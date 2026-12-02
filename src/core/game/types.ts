@@ -108,6 +108,7 @@ export interface UserSettings {
   id: 'default';
   soundEnabled: boolean;
   reducedMotion: boolean;
+  eyeCareMode: boolean;
   showPokerLabels: boolean;
   autoAdvance: boolean;
 }

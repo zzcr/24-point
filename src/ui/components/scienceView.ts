@@ -92,6 +92,104 @@ export function computeSkyStyle(localSolarHour: number): {
   };
 }
 
+export function renderScienceFullscreenHud(lab: EarthLabState): string {
+  const info = deriveEarthInfo(lab);
+  const city = info.city;
+  const fsTelemetryText =
+    lab.mode === 'daynight'
+      ? `📍 中国·${city.name} ｜ ${info.timeIcon} ${info.timePhase} ｜ 北京时间 ${info.beijingTimeText} ｜ 当地太阳时 ${info.localSolarText}`
+      : `📍 中国·${city.name} ｜ ${info.northIcon} ${info.northSeason}（约${info.cityTempC}°C · 白昼${info.cityDaylightHours}h）｜ ${info.monthLabel} · ${info.sunDirectLabel} ｜ 倾角 ${lab.tiltDeg.toFixed(1)}°`;
+
+  return `
+    <div class="fs-top-hud">
+      <div class="fs-top-left">
+        <button class="nav-pill ${lab.mode === 'daynight' ? 'active' : ''}" data-action="sci-set-mode" data-mode="daynight">
+          ☀️ 昼夜自转
+        </button>
+        <button class="nav-pill ${lab.mode === 'seasons' ? 'active' : ''}" data-action="sci-set-mode" data-mode="seasons">
+          🌸 四季公转
+        </button>
+        <div class="fs-city-strip">
+          ${CHINA_CITIES.map(
+            (c) => `
+            <button class="city-pill ${c.id === city.id ? 'active' : ''}" data-action="sci-set-city" data-city="${c.id}">
+              ${escapeHtml(c.name)}
+            </button>
+          `,
+          ).join('')}
+        </div>
+      </div>
+      <button class="canvas-fs-btn exit" data-action="sci-toggle-fullscreen" title="退出全屏 (Esc)">
+        ✕ 退出全屏
+      </button>
+    </div>
+
+    <div class="fs-bottom-hud">
+      <div class="fs-telemetry" id="sci-fs-telemetry">${escapeHtml(fsTelemetryText)}</div>
+      <div class="fs-controls-row">
+        <button class="btn-cosmic ${lab.playing ? '' : 'btn-emerald'}" style="padding:7px 14px;font-size:0.84rem;" data-action="sci-toggle-play">
+          ${lab.playing ? '⏸️ 暂停' : '▶️ 播放'}
+        </button>
+        ${
+          lab.mode === 'daynight'
+            ? `
+              <input
+                id="sci-fs-slider"
+                class="cosmic-range fs-range"
+                type="range"
+                min="0"
+                max="24"
+                step="0.1"
+                value="${lab.hour.toFixed(1)}"
+                data-science-input="hour"
+                aria-label="全屏时间滑块"
+              />
+              <div class="fs-quick-group">
+                <button class="btn-soft" data-action="sci-set-hour" data-value="6">🌅 清晨</button>
+                <button class="btn-soft" data-action="sci-set-hour" data-value="12">☀️ 正午</button>
+                <button class="btn-soft" data-action="sci-set-hour" data-value="18">🌇 傍晚</button>
+                <button class="btn-soft" data-action="sci-set-hour" data-value="0">🌙 午夜</button>
+              </div>
+            `
+            : `
+              <input
+                id="sci-fs-slider"
+                class="cosmic-range fs-range"
+                type="range"
+                min="0"
+                max="360"
+                step="1"
+                value="${Math.round(lab.orbitDeg)}"
+                data-science-input="orbitDeg"
+                aria-label="全屏公转滑块"
+              />
+              <div class="fs-quick-group">
+                <button class="btn-soft" data-action="sci-set-orbit" data-value="0">🌸 春分</button>
+                <button class="btn-soft" data-action="sci-set-orbit" data-value="90">☀️ 夏至</button>
+                <button class="btn-soft" data-action="sci-set-orbit" data-value="180">🍂 秋分</button>
+                <button class="btn-soft" data-action="sci-set-orbit" data-value="270">❄️ 冬至</button>
+                <button class="btn-soft" data-action="sci-set-tilt" data-value="${lab.tiltDeg < 2 ? '23.5' : '0'}" style="border-color:#a78bfa;">
+                  ${lab.tiltDeg < 2 ? '🌍 恢复23.5°' : '🧪 摆正0°'}
+                </button>
+              </div>
+            `
+        }
+      </div>
+    </div>
+  `;
+}
+
+export function renderScienceFullscreenModal(lab: EarthLabState): string {
+  return `
+    <div class="earth-canvas-wrap is-fullscreen" id="earth-canvas-wrap">
+      <canvas id="earth-lab-canvas"></canvas>
+      <div id="earth-fs-hud-layer">
+        ${renderScienceFullscreenHud(lab)}
+      </div>
+    </div>
+  `;
+}
+
 export function renderScienceView(
   lab: EarthLabState,
   quizAnswers: Readonly<Record<string, number>>,
@@ -271,93 +369,19 @@ export function renderScienceView(
     `;
   }).join('');
 
-  const fsTelemetryText =
-    lab.mode === 'daynight'
-      ? `📍 中国·${city.name} ｜ ${info.timeIcon} ${info.timePhase} ｜ 北京时间 ${info.beijingTimeText} ｜ 当地太阳时 ${info.localSolarText}`
-      : `📍 中国·${city.name} ｜ ${info.northIcon} ${info.northSeason}（约${info.cityTempC}°C · 白昼${info.cityDaylightHours}h）｜ ${info.monthLabel} · ${info.sunDirectLabel} ｜ 倾角 ${lab.tiltDeg.toFixed(1)}°`;
-
-  const fullscreenHudHtml = isFullscreen
+  const canvasAreaHtml = isFullscreen
     ? `
-      <div class="fs-top-hud">
-        <div class="fs-top-left">
-          <button class="nav-pill ${lab.mode === 'daynight' ? 'active' : ''}" data-action="sci-set-mode" data-mode="daynight">
-            ☀️ 昼夜自转
-          </button>
-          <button class="nav-pill ${lab.mode === 'seasons' ? 'active' : ''}" data-action="sci-set-mode" data-mode="seasons">
-            🌸 四季公转
-          </button>
-          <div class="fs-city-strip">
-            ${CHINA_CITIES.map(
-              (c) => `
-              <button class="city-pill ${c.id === city.id ? 'active' : ''}" data-action="sci-set-city" data-city="${c.id}">
-                ${escapeHtml(c.name)}
-              </button>
-            `,
-            ).join('')}
-          </div>
-        </div>
-        <button class="canvas-fs-btn exit" data-action="sci-toggle-fullscreen" title="退出全屏 (Esc)">
-          ✕ 退出全屏
-        </button>
-      </div>
-
-      <div class="fs-bottom-hud">
-        <div class="fs-telemetry" id="sci-fs-telemetry">${escapeHtml(fsTelemetryText)}</div>
-        <div class="fs-controls-row">
-          <button class="btn-cosmic ${lab.playing ? '' : 'btn-emerald'}" style="padding:7px 14px;font-size:0.84rem;" data-action="sci-toggle-play">
-            ${lab.playing ? '⏸️ 暂停' : '▶️ 播放'}
-          </button>
-          ${
-            lab.mode === 'daynight'
-              ? `
-                <input
-                  id="sci-fs-slider"
-                  class="cosmic-range fs-range"
-                  type="range"
-                  min="0"
-                  max="24"
-                  step="0.1"
-                  value="${lab.hour.toFixed(1)}"
-                  data-science-input="hour"
-                  aria-label="全屏时间滑块"
-                />
-                <div class="fs-quick-group">
-                  <button class="btn-soft" data-action="sci-set-hour" data-value="6">🌅 清晨</button>
-                  <button class="btn-soft" data-action="sci-set-hour" data-value="12">☀️ 正午</button>
-                  <button class="btn-soft" data-action="sci-set-hour" data-value="18">🌇 傍晚</button>
-                  <button class="btn-soft" data-action="sci-set-hour" data-value="0">🌙 午夜</button>
-                </div>
-              `
-              : `
-                <input
-                  id="sci-fs-slider"
-                  class="cosmic-range fs-range"
-                  type="range"
-                  min="0"
-                  max="360"
-                  step="1"
-                  value="${Math.round(lab.orbitDeg)}"
-                  data-science-input="orbitDeg"
-                  aria-label="全屏公转滑块"
-                />
-                <div class="fs-quick-group">
-                  <button class="btn-soft" data-action="sci-set-orbit" data-value="0">🌸 春分</button>
-                  <button class="btn-soft" data-action="sci-set-orbit" data-value="90">☀️ 夏至</button>
-                  <button class="btn-soft" data-action="sci-set-orbit" data-value="180">🍂 秋分</button>
-                  <button class="btn-soft" data-action="sci-set-orbit" data-value="270">❄️ 冬至</button>
-                  <button class="btn-soft" data-action="sci-set-tilt" data-value="${lab.tiltDeg < 2 ? '23.5' : '0'}" style="border-color:#a78bfa;">
-                    ${lab.tiltDeg < 2 ? '🌍 恢复23.5°' : '🧪 摆正0°'}
-                  </button>
-                </div>
-              `
-          }
-        </div>
+      <div class="earth-canvas-wrap" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-weight:800;">
+        🌌 3D 地球实验室正在全屏影院模式播放中...
       </div>
     `
     : `
-      <button class="canvas-fs-btn" data-action="sci-toggle-fullscreen" title="全屏沉浸观看">
-        ⛶ 全屏观看
-      </button>
+      <div class="earth-canvas-wrap" id="earth-canvas-wrap">
+        <canvas id="earth-lab-canvas"></canvas>
+        <button class="canvas-fs-btn" data-action="sci-toggle-fullscreen" title="全屏沉浸观看">
+          ⛶ 全屏观看
+        </button>
+      </div>
     `;
 
   return `
@@ -381,10 +405,7 @@ export function renderScienceView(
     <section class="glass-panel science-stage-panel">
       ${cityPickerHtml}
 
-      <div class="earth-canvas-wrap ${isFullscreen ? 'is-fullscreen' : ''}" id="earth-canvas-wrap">
-        <canvas id="earth-lab-canvas"></canvas>
-        ${fullscreenHudHtml}
-      </div>
+      ${canvasAreaHtml}
 
       <div class="science-toolbar">
         <div style="display:flex;gap:8px;flex-wrap:wrap;">

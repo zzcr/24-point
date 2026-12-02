@@ -20,6 +20,8 @@ import { renderMascotBar } from './components/mascot';
 import { renderModal } from './components/modals';
 import {
   computeSkyStyle,
+  renderScienceFullscreenHud,
+  renderScienceFullscreenModal,
   renderScienceView,
   SCIENCE_QUIZ,
 } from './components/scienceView';
@@ -39,6 +41,10 @@ export class Star24App {
   private readonly fx: CosmicFxCanvas | null;
   private archiveTab: ArchiveTab = 'overview';
   private lastRenderSignature = '';
+  private lastHeaderSignature = '';
+  private lastModalSignature = '';
+  private lastToastSignature = '';
+  private shellMounted = false;
   private confirmResetArmed = false;
   private isAnimatingFusion = false;
   private earthLabCtrl: EarthLabController | null = null;
@@ -144,8 +150,11 @@ export class Star24App {
 
   private onStateChange(state: AppState): void {
     document.body.classList.toggle('reduced-motion', state.settings.reducedMotion);
+    document.body.classList.toggle('eye-care-mode', state.settings.eyeCareMode);
     this.starfield?.setReducedMotion(state.settings.reducedMotion);
+    this.starfield?.setEyeCareMode(state.settings.eyeCareMode);
     this.fx?.setReducedMotion(state.settings.reducedMotion);
+    this.fx?.setEyeCareMode(state.settings.eyeCareMode);
     this.earthLabCtrl?.setReducedMotion(state.settings.reducedMotion);
 
     const sig = this.computeRenderSignature(state);
@@ -176,7 +185,26 @@ export class Star24App {
     timerPillEl.classList.toggle('urgent', isUrgent);
   }
 
+  private ensureShellMounted(): void {
+    if (this.shellMounted && document.getElementById('app-main-slot')) return;
+    this.root.innerHTML = `
+      <div class="app-shell">
+        <div id="app-header-slot"></div>
+        <main class="main-stage" id="app-main-slot"></main>
+      </div>
+      <div id="app-fs-slot"></div>
+      <div id="app-modal-slot"></div>
+      <div id="app-toast-slot"></div>
+    `;
+    this.shellMounted = true;
+    this.lastHeaderSignature = '';
+    this.lastModalSignature = '';
+    this.lastToastSignature = '';
+  }
+
   private render(state: AppState): void {
+    this.ensureShellMounted();
+
     const diffStats = this.store.getDifficultyStats();
     let mainHtml = '';
 
@@ -196,22 +224,58 @@ export class Star24App {
       );
     }
 
-    const toastHtml = state.toast
-      ? `<div class="toast-float tone-${state.toast.tone}" role="status">${escapeHtml(state.toast.text)}</div>`
-      : '';
+    // Update header ONLY when header-relevant state actually changes (zero flicker on card clicks!)
+    const headerSig = JSON.stringify({
+      view: state.view,
+      nickname: state.profile.nickname,
+      avatarId: state.profile.avatarId,
+      stars: state.profile.totalStars,
+      sound: state.settings.soundEnabled,
+      eyeCare: state.settings.eyeCareMode,
+      unmastered: state.reviewBank.filter((r) => !r.mastered).length,
+    });
+    if (headerSig !== this.lastHeaderSignature) {
+      this.lastHeaderSignature = headerSig;
+      const headerSlot = document.getElementById('app-header-slot');
+      if (headerSlot) headerSlot.innerHTML = renderHeader(state);
+    }
+
+    // Update modal slot only when modal changes
+    const modalSig = JSON.stringify({
+      modal: state.modal,
+      profile: state.modal === 'profile' ? state.profile : null,
+      settings: state.modal === 'settings' ? state.settings : null,
+    });
+    if (modalSig !== this.lastModalSignature) {
+      this.lastModalSignature = modalSig;
+      const modalSlot = document.getElementById('app-modal-slot');
+      if (modalSlot) modalSlot.innerHTML = renderModal(state);
+    }
+
+    // Update toast slot only when toast changes
+    const toastSig = state.toast ? `${state.toast.id}_${state.toast.text}` : '';
+    if (toastSig !== this.lastToastSignature) {
+      this.lastToastSignature = toastSig;
+      const toastSlot = document.getElementById('app-toast-slot');
+      if (toastSlot) {
+        toastSlot.innerHTML = state.toast
+          ? `<div class="toast-float tone-${state.toast.tone}" role="status">${escapeHtml(state.toast.text)}</div>`
+          : '';
+      }
+    }
+
+    const fsModalHtml =
+      state.view === 'science' && this.earthLabFullscreen
+        ? renderScienceFullscreenModal(this.earthLabState)
+        : '';
 
     this.destroyEarthLab();
 
-    this.root.innerHTML = `
-      <div class="app-shell">
-        ${renderHeader(state)}
-        <main class="main-stage">
-          ${mainHtml}
-        </main>
-      </div>
-      ${renderModal(state)}
-      ${toastHtml}
-    `;
+    const mainSlot = document.getElementById('app-main-slot');
+    if (mainSlot) mainSlot.innerHTML = mainHtml;
+
+    const fsSlot = document.getElementById('app-fs-slot');
+    if (fsSlot) fsSlot.innerHTML = fsModalHtml;
 
     if (state.view === 'science') {
       this.mountEarthLab(state.settings.reducedMotion);
@@ -463,15 +527,6 @@ export class Star24App {
         equationText,
         isSolved24,
       });
-
-      // Flash the arena border with the operator's elemental glow
-      const arena = document.getElementById('game-arena-panel');
-      if (arena) {
-        arena.style.setProperty('--fusion-flash', isSolved24 ? 'rgba(253, 224, 71, 0.75)' : pal.primary);
-        arena.classList.remove('flash-fusion');
-        void arena.offsetWidth;
-        arena.classList.add('flash-fusion');
-      }
     } finally {
       this.isAnimatingFusion = false;
     }
@@ -529,7 +584,7 @@ export class Star24App {
         if (mode) {
           soundEngine.playSelect();
           this.earthLabState = { ...this.earthLabState, mode, playing: true };
-          this.onStateChange(this.store.getState());
+          this.syncScienceUpdate(true);
         }
         break;
       }
@@ -538,33 +593,33 @@ export class Star24App {
         if (cityId) {
           soundEngine.playSelect();
           this.earthLabState = { ...this.earthLabState, cityId };
-          this.onStateChange(this.store.getState());
+          this.syncScienceUpdate(true);
         }
         break;
       }
       case 'sci-toggle-play':
         soundEngine.playSelect();
         this.earthLabState = { ...this.earthLabState, playing: !this.earthLabState.playing };
-        this.onStateChange(this.store.getState());
+        this.syncScienceUpdate(true);
         break;
       case 'sci-set-speed': {
         const spd = Number(actionEl.dataset.value);
         if (Number.isFinite(spd) && spd > 0) {
           soundEngine.playSelect();
           this.earthLabState = { ...this.earthLabState, speed: spd };
-          this.onStateChange(this.store.getState());
+          this.syncScienceUpdate(true);
         }
         break;
       }
       case 'sci-toggle-rays':
         soundEngine.playSelect();
         this.earthLabState = { ...this.earthLabState, showRays: !this.earthLabState.showRays };
-        this.onStateChange(this.store.getState());
+        this.syncScienceUpdate(true);
         break;
       case 'sci-toggle-guides':
         soundEngine.playSelect();
         this.earthLabState = { ...this.earthLabState, showGuides: !this.earthLabState.showGuides };
-        this.onStateChange(this.store.getState());
+        this.syncScienceUpdate(true);
         break;
       case 'sci-set-hour': {
         const hr = Number(actionEl.dataset.value);
@@ -574,7 +629,7 @@ export class Star24App {
           this.earthLabCtrl?.setState(this.earthLabState);
           this.patchScienceLiveDom();
           const playBtn = this.root.querySelector<HTMLElement>('[data-action="sci-toggle-play"]');
-          if (playBtn) playBtn.textContent = '▶️ 播放动画';
+          if (playBtn) playBtn.textContent = this.earthLabFullscreen ? '▶️ 播放' : '▶️ 播放动画';
         }
         break;
       }
@@ -586,7 +641,7 @@ export class Star24App {
           this.earthLabCtrl?.setState(this.earthLabState);
           this.patchScienceLiveDom();
           const playBtn = this.root.querySelector<HTMLElement>('[data-action="sci-toggle-play"]');
-          if (playBtn) playBtn.textContent = '▶️ 播放动画';
+          if (playBtn) playBtn.textContent = this.earthLabFullscreen ? '▶️ 播放' : '▶️ 播放动画';
         }
         break;
       }
@@ -597,13 +652,11 @@ export class Star24App {
         const tilt = Number(actionEl.dataset.value);
         if (Number.isFinite(tilt)) {
           soundEngine.playMerge('+');
-          const wasZero = this.earthLabState.tiltDeg < 2;
-          const isZero = tilt < 2;
           this.earthLabState = { ...this.earthLabState, tiltDeg: tilt };
           this.earthLabCtrl?.setState(this.earthLabState);
           this.patchScienceLiveDom();
-          if (wasZero !== isZero && this.earthLabFullscreen) {
-            this.onStateChange(this.store.getState());
+          if (this.earthLabFullscreen) {
+            this.refreshFullscreenHudInPlace();
           }
         }
         break;
@@ -644,6 +697,15 @@ export class Star24App {
       case 'toggle-sound': {
         const cur = this.store.getState().settings.soundEnabled;
         void this.store.updateSettings({ soundEnabled: !cur });
+        break;
+      }
+      case 'toggle-eye-care': {
+        const next = !this.store.getState().settings.eyeCareMode;
+        void this.store.updateSettings({ eyeCareMode: next });
+        this.store.showToast(
+          next ? '🌿 已开启护眼模式（豆沙绿低蓝光 · 柔光防闪烁）' : '🌌 已切换回深空宇宙模式',
+          'success',
+        );
         break;
       }
       case 'toggle-setting': {
@@ -812,18 +874,46 @@ export class Star24App {
     void this.store.updateProfile(nickname, avatarId);
   };
 
+  /**
+   * When inside element fullscreen, update canvas & HUD in-place so the browser
+   * NEVER drops native element fullscreen when switching modes or cities!
+   */
+  private syncScienceUpdate(refreshHud: boolean): void {
+    if (this.earthLabFullscreen) {
+      this.earthLabCtrl?.setState(this.earthLabState);
+      if (refreshHud) {
+        this.refreshFullscreenHudInPlace();
+      } else {
+        this.patchScienceLiveDom();
+      }
+      return;
+    }
+    this.onStateChange(this.store.getState());
+  }
+
+  private refreshFullscreenHudInPlace(): void {
+    const hudLayer = document.getElementById('earth-fs-hud-layer');
+    if (hudLayer) {
+      hudLayer.innerHTML = renderScienceFullscreenHud(this.earthLabState);
+    }
+  }
+
   private setEarthLabFullscreen(next: boolean): void {
     soundEngine.playSelect();
     this.earthLabFullscreen = next;
     document.body.style.overflow = next ? 'hidden' : '';
 
+    // Synchronously render so #earth-canvas-wrap is mounted at top level outside glass-panel
+    this.onStateChange(this.store.getState());
+
     if (next) {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
+      // Request native fullscreen strictly on the animation container element itself!
+      const wrapEl = document.getElementById('earth-canvas-wrap');
+      void wrapEl?.requestFullscreen?.().catch(() => {});
     } else if (document.fullscreenElement) {
       void document.exitFullscreen?.().catch(() => {});
     }
 
-    this.onStateChange(this.store.getState());
     window.requestAnimationFrame(() => this.earthLabCtrl?.forceResize());
   }
 

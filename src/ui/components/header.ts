@@ -36,6 +36,9 @@ export function renderHeader(state: AppState): string {
           </button>
         </div>
         <div class="header-util-group">
+          <button class="icon-btn ${settings.eyeCareMode ? 'eye-care-on' : ''}" data-action="toggle-eye-care" title="${settings.eyeCareMode ? '关闭护眼模式（切回深空）' : '开启护眼模式（柔和低蓝光）'}" aria-label="切换护眼模式">
+            🌿
+          </button>
           <button class="icon-btn" data-action="open-tutorial" title="玩法说明" aria-label="玩法说明">❓</button>
           <button class="icon-btn" data-action="toggle-sound" title="${settings.soundEnabled ? '关闭音效' : '开启音效'}" aria-label="切换音效">
             ${settings.soundEnabled ? '🔊' : '🔇'}

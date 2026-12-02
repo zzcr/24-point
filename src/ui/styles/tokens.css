@@ -59,3 +59,48 @@
   --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
   --transition-bounce: 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* ==========================================================================
+   Eye-Care Mode (护眼模式: Warm Sage Paper · Low Blue Light · Zero Glare)
+   ========================================================================== */
+body.eye-care-mode {
+  --bg-deep: #e4eee0;
+  --bg-mid: #dde9d8;
+  --bg-nebula: #edf2e3;
+
+  --surface-glass: rgba(248, 250, 241, 0.92);
+  --surface-glass-strong: rgba(251, 252, 245, 0.98);
+  --surface-card: rgba(238, 245, 232, 0.92);
+  --surface-hover: rgba(227, 238, 220, 0.96);
+
+  --border-soft: rgba(94, 132, 102, 0.28);
+  --border-glow: rgba(56, 128, 86, 0.55);
+
+  --text-primary: #1f2e24;
+  --text-secondary: #3b5244;
+  --text-muted: #5f7868;
+
+  --accent-cyan: #2b7a78;
+  --accent-gold: #b7791f;
+  --accent-pink: #b85c7e;
+  --accent-emerald: #2f855a;
+  --accent-purple: #6b5b95;
+  --accent-orange: #c06c30;
+
+  /* Gentle Pastel Matte Card Palettes (Zero Neon Strain) */
+  --card-0-bg: linear-gradient(155deg, #5da7b8 0%, #3d7d91 100%);
+  --card-0-shadow: #2b5c6b;
+  --card-1-bg: linear-gradient(155deg, #e0915a 0%, #c46f3b 100%);
+  --card-1-shadow: #914e25;
+  --card-2-bg: linear-gradient(155deg, #9582bd 0%, #715e9c 100%);
+  --card-2-shadow: #4f4070;
+  --card-3-bg: linear-gradient(155deg, #5da87a 0%, #3d8259 100%);
+  --card-3-shadow: #295c3e;
+
+  --card-merged-bg: linear-gradient(155deg, #e9c46a 0%, #d49b38 100%);
+  --card-merged-shadow: #9b6d1f;
+
+  --shadow-glass: 0 6px 20px rgba(45, 72, 52, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  background: linear-gradient(160deg, #e6efe1 0%, #dce8d6 55%, #e8eedc 100%) !important;
+  color: var(--text-primary);
+}

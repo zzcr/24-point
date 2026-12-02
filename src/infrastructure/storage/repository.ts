@@ -42,6 +42,7 @@ export function createDefaultSettings(): UserSettings {
     id: 'default',
     soundEnabled: true,
     reducedMotion: false,
+    eyeCareMode: false,
     showPokerLabels: false,
     autoAdvance: false,
   };
@@ -82,6 +83,9 @@ export class GameRepository {
     let settings = existingSettings;
     if (!settings) {
       settings = createDefaultSettings();
+      await this.db.put(STORES.SETTINGS, settings);
+    } else if (settings.eyeCareMode === undefined) {
+      settings = { ...createDefaultSettings(), ...settings };
       await this.db.put(STORES.SETTINGS, settings);
     }
 

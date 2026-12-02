@@ -26,6 +26,7 @@ export class StarfieldCanvas {
   private shootingStars: ShootingStar[] = [];
   private rafId: number | null = null;
   private reducedMotion = false;
+  private eyeCareMode = false;
   private width = 0;
   private height = 0;
 
@@ -38,7 +39,17 @@ export class StarfieldCanvas {
 
   setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
-    if (reduced) {
+    this.syncLoop();
+  }
+
+  setEyeCareMode(enabled: boolean): void {
+    if (this.eyeCareMode === enabled) return;
+    this.eyeCareMode = enabled;
+    this.syncLoop();
+  }
+
+  private syncLoop(): void {
+    if (this.reducedMotion || this.eyeCareMode) {
       this.stop();
       this.drawFrame(0);
     } else if (this.rafId === null) {
@@ -92,6 +103,32 @@ export class StarfieldCanvas {
     const ctx = this.ctx;
     if (!ctx) return;
     ctx.clearRect(0, 0, this.width, this.height);
+
+    // Calm static soft-sage warm decorative dots in Eye-Care Mode (zero flashing!)
+    if (this.eyeCareMode) {
+      const drawSoftCloud = (cx: number, cy: number, radius: number, color: string) => {
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawSoftCloud(this.width * 0.18, this.height * 0.22, 300, 'rgba(134, 189, 146, 0.22)');
+      drawSoftCloud(this.width * 0.82, this.height * 0.3, 300, 'rgba(232, 206, 152, 0.22)');
+      drawSoftCloud(this.width * 0.5, this.height * 0.85, 340, 'rgba(147, 197, 184, 0.18)');
+
+      for (const s of this.stars) {
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = '#5a7d66';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
 
     // Subtle pastel cosmic nebula clouds
     const drawCloud = (cx: number, cy: number, radius: number, color: string) => {

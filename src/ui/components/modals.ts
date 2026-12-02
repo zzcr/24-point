@@ -87,6 +87,16 @@ export function renderModal(state: AppState): string {
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div class="toggle-row">
               <div>
+                <div style="font-weight:800;">🌿 护眼模式（低蓝光柔和豆沙绿）</div>
+                <div style="font-size:0.8rem;color:var(--text-muted);">采用温暖米绿护眼配色，减弱光晕并关闭闪烁星空，保护视力</div>
+              </div>
+              <button class="nav-pill ${settings.eyeCareMode ? 'active' : ''}" data-action="toggle-setting" data-key="eyeCareMode">
+                ${settings.eyeCareMode ? '已开启' : '已关闭'}
+              </button>
+            </div>
+
+            <div class="toggle-row">
+              <div>
                 <div style="font-weight:800;">🔊 星际音效</div>
                 <div style="font-size:0.8rem;color:var(--text-muted);">合成音符与答对欢呼音效</div>
               </div>

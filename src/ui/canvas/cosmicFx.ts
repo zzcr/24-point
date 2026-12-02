@@ -111,6 +111,7 @@ export class CosmicFxCanvas {
   private labels: FloatingLabel[] = [];
   private rafId: number | null = null;
   private reducedMotion = false;
+  private eyeCareMode = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -121,6 +122,10 @@ export class CosmicFxCanvas {
 
   setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
+  }
+
+  setEyeCareMode(enabled: boolean): void {
+    this.eyeCareMode = enabled;
   }
 
   private resize = (): void => {
@@ -444,14 +449,14 @@ export class CosmicFxCanvas {
     const t = sw.life / sw.maxLife;
     const ease = 1 - Math.pow(1 - t, 3);
     const currentR = sw.radius + (sw.maxRadius - sw.radius) * ease;
-    const alpha = Math.max(0, 1 - t);
+    const alpha = Math.max(0, 1 - t) * (this.eyeCareMode ? 0.42 : 0.72);
 
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = sw.color;
     ctx.lineWidth = Math.max(1, sw.lineWidth * (1 - t * 0.7));
     ctx.shadowColor = sw.color;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = this.eyeCareMode ? 4 : 10;
     ctx.translate(sw.x, sw.y);
 
     if (sw.style === 'ring') {
@@ -500,7 +505,7 @@ export class CosmicFxCanvas {
 
   private drawBeam(ctx: CanvasRenderingContext2D, beam: EnergyBeam): void {
     const t = beam.life / beam.maxLife;
-    const alpha = Math.sin(Math.min(1, t) * Math.PI);
+    const alpha = Math.sin(Math.min(1, t) * Math.PI) * (this.eyeCareMode ? 0.52 : 0.78);
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, alpha);
@@ -511,19 +516,19 @@ export class CosmicFxCanvas {
     grad.addColorStop(0.5, beam.secondaryColor);
     grad.addColorStop(1, '#ffffff');
 
-    // Outer plasma glow
+    // Outer plasma glow (softened to prevent eye glare)
     ctx.strokeStyle = grad;
     ctx.shadowColor = beam.color;
-    ctx.shadowBlur = 22;
-    ctx.lineWidth = beam.width * (1.2 - t * 0.4);
+    ctx.shadowBlur = this.eyeCareMode ? 5 : 12;
+    ctx.lineWidth = beam.width * (1.05 - t * 0.35);
     ctx.beginPath();
     ctx.moveTo(beam.from.x, beam.from.y);
     ctx.quadraticCurveTo(beam.ctrl.x, beam.ctrl.y, beam.to.x, beam.to.y);
     ctx.stroke();
 
-    // Inner bright core
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = Math.max(1.5, beam.width * 0.35);
+    // Inner core
+    ctx.strokeStyle = this.eyeCareMode ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = Math.max(1.2, beam.width * 0.28);
     ctx.beginPath();
     ctx.moveTo(beam.from.x, beam.from.y);
     ctx.quadraticCurveTo(beam.ctrl.x, beam.ctrl.y, beam.to.x, beam.to.y);

@@ -36,6 +36,11 @@
   background: rgba(255, 255, 255, 0.18);
   transform: translateY(-1px);
 }
+.icon-btn.eye-care-on {
+  background: rgba(52, 211, 153, 0.28);
+  border-color: #2f855a;
+  box-shadow: 0 0 10px rgba(47, 133, 90, 0.25);
+}
 
 .profile-chip {
   display: inline-flex;
@@ -437,7 +442,7 @@
   animation: selectedFloat 1.7s ease-in-out infinite;
 }
 .num-card.selected .num-card-shine::after {
-  animation: holoShine 1.8s ease-in-out infinite;
+  animation: holoShine 720ms ease-out 1;
 }
 
 /* Outer glowing energy targeting frame */
@@ -498,11 +503,11 @@
 }
 .num-card.status-solved {
   border-color: #fde047;
-  box-shadow: 0 0 46px rgba(253, 224, 71, 0.9), 0 0 85px rgba(56, 189, 248, 0.55), 0 8px 0 var(--card-shadow);
-  animation: celebrateJump 0.8s ease-in-out infinite;
+  box-shadow: 0 0 28px rgba(253, 224, 71, 0.72), 0 8px 0 var(--card-shadow);
+  animation: celebrateJump 0.9s ease-in-out 2;
 }
 .num-card.status-solved .num-card-shine::after {
-  animation: holoShine 1.4s ease-in-out infinite;
+  animation: holoShine 800ms ease-out 1;
 }
 .num-card.status-wrong {
   animation: shakeGentle 0.45s ease-in-out;
@@ -1218,10 +1223,11 @@
   color: #ffffff;
 }
 
-.earth-canvas-wrap.is-fullscreen {
+.earth-canvas-wrap.is-fullscreen,
+.earth-canvas-wrap:fullscreen {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 95;
   width: 100vw;
   height: 100dvh;
   border-radius: 0;
@@ -1763,4 +1769,154 @@
     width: 56px;
     height: 56px;
   }
+}
+
+/* Eye-Care Mode Component Overrides (Warm Sage Paper Readability) */
+body.eye-care-mode .brand-title {
+  background: linear-gradient(90deg, #276749, #2b7a78, #975a16);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+body.eye-care-mode .nav-pill,
+body.eye-care-mode .icon-btn,
+body.eye-care-mode .btn-soft,
+body.eye-care-mode .variant-pill,
+body.eye-care-mode .city-pill {
+  background: rgba(94, 132, 102, 0.12);
+  border-color: rgba(94, 132, 102, 0.28);
+  color: var(--text-primary);
+}
+body.eye-care-mode .nav-pill.active,
+body.eye-care-mode .variant-pill.active,
+body.eye-care-mode .btn-soft.active-chip {
+  background: rgba(47, 133, 90, 0.2);
+  border-color: #2f855a;
+  color: #17452e;
+  box-shadow: none;
+}
+body.eye-care-mode .profile-chip {
+  background: rgba(226, 239, 221, 0.9);
+  border-color: rgba(94, 132, 102, 0.35);
+  color: var(--text-primary);
+}
+body.eye-care-mode .profile-chip-stars {
+  color: #b7791f;
+}
+body.eye-care-mode .mascot-bar,
+body.eye-care-mode .fusion-reactor,
+body.eye-care-mode .science-controls-card,
+body.eye-care-mode .season-stats-panel,
+body.eye-care-mode .city-picker-bar,
+body.eye-care-mode .timer-pill,
+body.eye-care-mode .text-input {
+  background: rgba(235, 243, 229, 0.92);
+  border-color: rgba(94, 132, 102, 0.32);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+body.eye-care-mode .mascot-text,
+body.eye-care-mode .stat-box-val,
+body.eye-care-mode .hint-banner-msg {
+  color: var(--text-primary);
+}
+body.eye-care-mode .mascot-name,
+body.eye-care-mode .hint-banner-title {
+  color: #2f855a;
+}
+body.eye-care-mode .planet-card.selected {
+  background: linear-gradient(170deg, #eff6e8, #dfecd6);
+  box-shadow: 0 4px 16px rgba(47, 133, 90, 0.2);
+}
+body.eye-care-mode .mode-card {
+  background: rgba(232, 241, 226, 0.85);
+}
+body.eye-care-mode .mode-card.selected,
+body.eye-care-mode .mode-card.selected.comp {
+  background: rgba(47, 133, 90, 0.14);
+  border-color: #2f855a;
+  box-shadow: none;
+}
+body.eye-care-mode .resume-banner {
+  background: linear-gradient(125deg, rgba(233, 196, 106, 0.28), rgba(144, 190, 152, 0.28));
+  border-color: #b7791f;
+  box-shadow: none;
+}
+body.eye-care-mode .resume-badge {
+  background: rgba(183, 121, 31, 0.16);
+  color: #8c5a12;
+}
+body.eye-care-mode .step-chip,
+body.eye-care-mode .alt-sol-chip {
+  background: rgba(47, 133, 90, 0.14);
+  border-color: rgba(47, 133, 90, 0.35);
+  color: #1f4d35;
+}
+body.eye-care-mode .reactor-slot {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--text-muted);
+}
+body.eye-care-mode .reactor-slot.filled {
+  background: #2f855a;
+  border-color: #276749;
+  color: #ffffff;
+  box-shadow: none;
+}
+body.eye-care-mode .reactor-target {
+  background: rgba(183, 121, 31, 0.14);
+  border-color: rgba(183, 121, 31, 0.4);
+  color: #8c5a12;
+}
+body.eye-care-mode .num-card.selected {
+  box-shadow:
+    0 0 0 3px #d69e2e,
+    0 10px 0 var(--card-shadow),
+    0 12px 22px rgba(47, 133, 90, 0.28);
+  animation: none;
+  transform: translateY(-10px) scale(1.06);
+}
+body.eye-care-mode .num-card-lock-frame {
+  border-color: #d69e2e;
+  box-shadow: none;
+  animation: none;
+}
+body.eye-care-mode .num-card.ready-target {
+  box-shadow: 0 7px 0 var(--card-shadow), 0 0 0 2px rgba(214, 158, 46, 0.55);
+  animation: none;
+}
+body.eye-care-mode .op-orb {
+  box-shadow: 0 5px 0 var(--op-shadow), 0 6px 12px rgba(45, 72, 52, 0.18);
+}
+body.eye-care-mode .op-orb.active {
+  box-shadow: 0 6px 0 var(--op-shadow), 0 0 0 3px #d69e2e;
+}
+body.eye-care-mode .stat-box,
+body.eye-care-mode .list-row,
+body.eye-care-mode .badge-card,
+body.eye-care-mode .toggle-row,
+body.eye-care-mode .quiz-card {
+  background: rgba(235, 243, 229, 0.8);
+  border-color: rgba(94, 132, 102, 0.24);
+}
+body.eye-care-mode .quiz-opt {
+  background: rgba(250, 252, 246, 0.9);
+  border-color: rgba(94, 132, 102, 0.28);
+  color: var(--text-primary);
+}
+body.eye-care-mode .science-math-link,
+body.eye-care-mode .season-direct-pill {
+  background: rgba(233, 196, 106, 0.2);
+  border-color: rgba(183, 121, 31, 0.35);
+  color: #3d3012;
+}
+body.eye-care-mode .toast-float {
+  background: #234734;
+  color: #f4faf5;
+  border-color: #68b087;
+}
+body.eye-care-mode .hud-progress-track {
+  background: rgba(94, 132, 102, 0.2);
+}
+body.eye-care-mode .btn-soft.danger {
+  color: #b8324a;
+  border-color: rgba(184, 50, 74, 0.35);
 }
