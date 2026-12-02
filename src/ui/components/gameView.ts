@@ -259,19 +259,19 @@ export function renderGameView(state: AppState): string {
   return `
     <div class="game-layout">
       <div class="game-hud">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button class="btn-soft" style="padding:7px 12px;font-size:0.84rem;" data-action="pause-to-home">
-            ← 暂停返回
+        <div class="hud-left">
+          <button class="btn-soft hud-back-btn" data-action="pause-to-home">
+            ← 暂停
           </button>
           <span class="planet-tier-pill" style="background:${cfg.badgeGradient};">
             ${session.mode === 'competition' ? '🏆 赛' : '🎯 练'} · ${cfg.label}
           </span>
-          ${puzzle?.requiresFraction ? `<span class="step-chip" style="background:rgba(167,139,250,0.28);border-color:#a78bfa;color:#ede9fe;">🔮 分数神题</span>` : ''}
+          ${puzzle?.requiresFraction ? `<span class="step-chip" style="background:rgba(167,139,250,0.28);border-color:#a78bfa;color:#ede9fe;">🔮 分数题</span>` : ''}
         </div>
 
-        <div>
+        <div class="hud-center">
           <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:800;">
-            <span>${isEndlessOrBlitz ? `第 ${session.currentIndex + 1} 题（已对 ${session.results.filter((r) => r.outcome === 'solved').length} 题）` : `进度：第 ${session.currentIndex + 1} / ${session.puzzles.length} 题`}</span>
+            <span>${isEndlessOrBlitz ? `第 ${session.currentIndex + 1} 题（已对 ${session.results.filter((r) => r.outcome === 'solved').length} 题）` : `第 ${session.currentIndex + 1} / ${session.puzzles.length} 题`}</span>
             <span style="color:var(--accent-gold);">得分：${session.score}</span>
           </div>
           <div class="hud-progress-track">
@@ -279,8 +279,8 @@ export function renderGameView(state: AppState): string {
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;justify-content:center;">
-          ${session.combo >= 2 ? `<span class="combo-pill">🔥 ${session.combo} 连击</span>` : ''}
+        <div class="hud-right">
+          ${session.combo >= 2 ? `<span class="combo-pill">🔥 ${session.combo}</span>` : ''}
           <div id="game-timer-pill" class="timer-pill ${isUrgent ? 'urgent' : ''}" title="${session.timeLimitMs !== null ? '比赛倒计时' : '本次训练用时'}">
             <span>${session.timeLimitMs !== null ? '⏳' : '⏱️'}</span>
             <span id="game-timer-text">${formatClock(remainingMs)}</span>

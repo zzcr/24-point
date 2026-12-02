@@ -44,7 +44,7 @@ export function renderHomeView(
                   进度：${progressText} ｜ 得分：${activeSession.score} ｜ ${timeText}
                 </div>
               </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <div class="resume-actions">
                 <button class="btn-cosmic btn-gold" data-action="resume-session">
                   ▶️ 继续上次进度
                 </button>
@@ -93,10 +93,14 @@ export function renderHomeView(
         aria-pressed="${isSelected}"
       >
         <div class="planet-svg-wrap">${renderPlanetSvg(cfg.id)}</div>
-        <span class="planet-tier-pill" style="background:${cfg.badgeGradient};">${cfg.label}</span>
-        <div class="planet-name">${cfg.planetName}</div>
-        <div class="planet-stars" aria-label="难度${cfg.stars}星">${starsStr}</div>
-        <div class="planet-meta">已破 ${stat?.uniqueSolved ?? 0} 题${stat?.bestCompetitionRank ? ` · 赛评 ${stat.bestCompetitionRank}` : ''}</div>
+        <div class="planet-card-body">
+          <div class="planet-card-head">
+            <span class="planet-tier-pill" style="background:${cfg.badgeGradient};">${cfg.label}</span>
+            <div class="planet-name">${cfg.planetName}</div>
+          </div>
+          <div class="planet-stars" aria-label="难度${cfg.stars}星">${starsStr}</div>
+          <div class="planet-meta">已破 ${stat?.uniqueSolved ?? 0} 题${stat?.bestCompetitionRank ? ` · 赛评 ${stat.bestCompetitionRank}` : ''}</div>
+        </div>
       </button>
     `;
   }).join('');
