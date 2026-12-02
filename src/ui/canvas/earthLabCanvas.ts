@@ -1,4 +1,8 @@
-import { Earth3DRenderer, type Vec3 } from './earth3d';
+import {
+  getSharedEarth3DRenderer,
+  type Earth3DRenderer,
+  type Vec3,
+} from './earth3d';
 import {
   computeCityAstronomy,
   getCityById,
@@ -182,12 +186,8 @@ export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
   };
 }
 
-let sharedEarth3D: Earth3DRenderer | null = null;
 function getEarth3DRenderer(): Earth3DRenderer {
-  if (!sharedEarth3D) {
-    sharedEarth3D = new Earth3DRenderer();
-  }
-  return sharedEarth3D;
+  return getSharedEarth3DRenderer();
 }
 
 /**
@@ -630,7 +630,7 @@ export class EarthLabController {
       spinRad,
       sunDir,
       cloudOffsetRad: this.cloudAngle,
-      bufferSize: compact ? 156 : w > 960 ? 236 : 196,
+      bufferSize: compact ? 220 : w > 960 ? 340 : 276,
     };
     this.earth3D.drawSphere(ctx, sphereOpts);
 
@@ -771,7 +771,7 @@ export class EarthLabController {
         spinRad: ((city.lon - 20) * Math.PI) / 180 + now * 0.0007,
         sunDir: sunDirFromEarth,
         cloudOffsetRad: this.cloudAngle,
-        bufferSize: 92,
+        bufferSize: 128,
       };
       this.earth3D.drawSphere(ctx, orbOpts);
 
@@ -892,7 +892,7 @@ export class EarthLabController {
       spinRad: ((city.lon - 38) * Math.PI) / 180, // puts city cleanly on front-right sunlit side!
       sunDir: { x: 0.96, y: 0, z: 0.28 },
       cloudOffsetRad: this.cloudAngle,
-      bufferSize: 130,
+      bufferSize: 196,
     };
     this.earth3D.drawSphere(ctx, zoomOpts);
 

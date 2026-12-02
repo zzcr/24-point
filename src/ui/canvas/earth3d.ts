@@ -20,7 +20,7 @@ export interface SphereRenderOptions {
   sunDir: Vec3;
   /** Cloud drift angle in radians */
   cloudOffsetRad: number;
-  /** Render resolution of the sphere buffer (e.g., 160 for big Earth, 84 for orbiting Earth) */
+  /** Render resolution of the sphere buffer */
   bufferSize?: number;
 }
 
@@ -34,20 +34,26 @@ interface SphereLutEntry {
 }
 
 /**
- * Realistic procedural 3D Blue Marble Earth renderer using an equirectangular
- * world map texture + real 3D spherical lighting, ocean sun-glint, golden twilight
- * terminator scattering, night city lights, drifting 3D clouds, and Fresnel atmosphere!
+ * Studio-grade 3D Topographic Earth Renderer:
+ * - Loads real NASA Blue Marble Topography + Bathymetry (1024x512 decoded),
+ *   NASA Black Marble Night City Lights, and NASA SRTM Global Elevation Bump Map.
+ * - Uses smooth bilinear texture sampling + true 3D elevation normal-bump shading
+ *   so plateaus (Tibetan), mountain peaks (Himalayas/Andes), deserts (Sahara),
+ *   oases (Nile), basins (Sichuan/Tarim/Amazon), and ocean trenches pop in crisp 3D!
  */
 export class Earth3DRenderer {
-  private readonly texW = 512;
-  private readonly texH = 256;
+  private texW = 512;
+  private texH = 256;
   private dayTex: Uint8ClampedArray;
   private nightTex: Uint8ClampedArray;
-  private landMask: Uint8Array;
+  private oceanMask: Uint8Array;
+  private bumpDu: Float32Array;
+  private bumpDv: Float32Array;
   private cloudTex: Uint8Array;
   private lutCache = new Map<number, SphereLutEntry[]>();
   private scratchCanvas: HTMLCanvasElement;
   private scratchCtx: CanvasRenderingContext2D;
+  private texturesLoaded = false;
 
   constructor() {
     this.scratchCanvas = document.createElement('canvas');
@@ -55,324 +61,192 @@ export class Earth3DRenderer {
     if (!ctx) throw new Error('Failed to create 2D context for 3D Earth renderer');
     this.scratchCtx = ctx;
 
-    const { dayTex, nightTex, landMask, cloudTex } = this.buildProceduralWorldTextures();
-    this.dayTex = dayTex;
-    this.nightTex = nightTex;
-    this.landMask = landMask;
-    this.cloudTex = cloudTex;
+    // Instant lightweight procedural fallback while NASA high-res textures decode (~20ms)
+    const fallback = this.buildFallbackTextures(512, 256);
+    this.dayTex = fallback.dayTex;
+    this.nightTex = fallback.nightTex;
+    this.oceanMask = fallback.oceanMask;
+    this.bumpDu = fallback.bumpDu;
+    this.bumpDv = fallback.bumpDv;
+    this.cloudTex = fallback.cloudTex;
+
+    void this.loadHighResSatelliteTextures();
   }
 
-  private lonToX(lonDeg: number): number {
-    return ((lonDeg + 180) / 360) * this.texW;
-  }
-
-  private latToY(latDeg: number): number {
-    return ((90 - latDeg) / 180) * this.texH;
-  }
-
-  private drawGeoPolygon(
-    ctx: CanvasRenderingContext2D,
-    coords: readonly [number, number][],
-    fill: string | CanvasGradient,
-  ): void {
-    if (coords.length < 3) return;
-    ctx.beginPath();
-    coords.forEach(([lon, lat], i) => {
-      const x = this.lonToX(lon);
-      const y = this.latToY(lat);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+  private loadImage(src: string): Promise<HTMLImageElement | null> {
+    return new Promise((resolve) => {
+      if (typeof Image === 'undefined') {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
     });
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
   }
 
-  /**
-   * Generates a crisp, recognizable procedural world map (equirectangular 512x256)
-   * with Asia/China, Europe, Africa, Americas, Australia, Antarctica, polar ice,
-   * relief shading, night city lights, and swirling cloud deck.
-   */
-  private buildProceduralWorldTextures(): {
-    dayTex: Uint8ClampedArray;
-    nightTex: Uint8ClampedArray;
-    landMask: Uint8Array;
-    cloudTex: Uint8Array;
-  } {
-    const w = this.texW;
-    const h = this.texH;
+  private rasterizeToBuffer(
+    img: HTMLImageElement,
+    w: number,
+    h: number,
+  ): Uint8ClampedArray {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  }
 
-    // 1. Day texture canvas
+  private async loadHighResSatelliteTextures(): Promise<void> {
+    if (this.texturesLoaded) return;
+
+    const [dayImg, nightImg, topoImg] = await Promise.all([
+      this.loadImage('./images/earth/earth_day.jpg'),
+      this.loadImage('./images/earth/earth_night.jpg'),
+      this.loadImage('./images/earth/earth_topo.jpg'),
+    ]);
+
+    if (!dayImg) return;
+
+    const w = 1024;
+    const h = 512;
+    const dayData = this.rasterizeToBuffer(dayImg, w, h);
+    const nightData = nightImg
+      ? this.rasterizeToBuffer(nightImg, w, h)
+      : new Uint8ClampedArray(w * h * 4);
+    const topoData = topoImg ? this.rasterizeToBuffer(topoImg, w, h) : null;
+
+    // Vivid color tuning + smart ocean mask detection from NASA Blue Marble Bathymetry
+    const oceanMask = new Uint8Array(w * h);
+    const elev = new Float32Array(w * h);
+
+    for (let i = 0; i < w * h; i++) {
+      const idx = i * 4;
+      let r = dayData[idx]!;
+      let g = dayData[idx + 1]!;
+      let b = dayData[idx + 2]!;
+
+      const topoVal = topoData ? topoData[idx]! / 255 : 0;
+      // Ocean detection: strong blue dominance AND near-zero SRTM land elevation
+      const isWater = b > r + 14 && b > g + 4 && topoVal < 0.035;
+      oceanMask[i] = isWater ? 1 : 0;
+
+      if (isWater) {
+        // Enrich shallow coastal turquoise & deep sapphire ocean trenches!
+        r = Math.min(255, Math.round(r * 0.92));
+        g = Math.min(255, Math.round(g * 1.06 + 6));
+        b = Math.min(255, Math.round(b * 1.15 + 14));
+        // Subtle ocean floor relief from bathymetry brightness
+        elev[i] = (b / 255) * 0.06;
+      } else {
+        // Gently boost saturation & landform clarity (deserts, oases, emerald basins, snowy plateaus!)
+        const avg = (r + g + b) / 3;
+        r = Math.min(255, Math.max(0, Math.round(avg + (r - avg) * 1.24 + 4)));
+        g = Math.min(255, Math.max(0, Math.round(avg + (g - avg) * 1.26 + 5)));
+        b = Math.min(255, Math.max(0, Math.round(avg + (b - avg) * 1.16)));
+
+        // High mountain peaks (Himalayas, Andes, Tibetan ridges): crisp snowy ridge highlight
+        if (topoVal > 0.56) {
+          const snowMix = Math.min(0.65, (topoVal - 0.56) * 1.9);
+          r = Math.round(r * (1 - snowMix) + 245 * snowMix);
+          g = Math.round(g * (1 - snowMix) + 250 * snowMix);
+          b = Math.round(b * (1 - snowMix) + 255 * snowMix);
+        }
+        elev[i] = topoVal;
+      }
+
+      dayData[idx] = r;
+      dayData[idx + 1] = g;
+      dayData[idx + 2] = b;
+    }
+
+    // Compute 3D elevation gradient bump map (Sobel derivative) for crisp mountain/plateau/basin relief!
+    const bumpDu = new Float32Array(w * h);
+    const bumpDv = new Float32Array(w * h);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1 + w) % w;
+        const xp = (x + 1) % w;
+        const du = elev[y * w + xp]! - elev[y * w + xm]!;
+        const dv = elev[(y + 1) * w + x]! - elev[(y - 1) * w + x]!;
+        bumpDu[y * w + x] = du * 3.8;
+        bumpDv[y * w + x] = dv * 3.8;
+      }
+    }
+
+    // Generate delicate wispy 1024x512 cloud layer so it enhances 3D realism without hiding landforms
+    const cloudTex = this.buildWispyClouds(w, h);
+
+    this.texW = w;
+    this.texH = h;
+    this.dayTex = dayData;
+    this.nightTex = nightData;
+    this.oceanMask = oceanMask;
+    this.bumpDu = bumpDu;
+    this.bumpDv = bumpDv;
+    this.cloudTex = cloudTex;
+    this.texturesLoaded = true;
+  }
+
+  private buildWispyClouds(w: number, h: number): Uint8Array {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, w, h);
+
+    for (let i = 0; i < 85; i++) {
+      const cx = (i * 173 + 29) % w;
+      const cy = ((i * 89 + 34) % (h - 60)) + 30;
+      const rx = 24 + ((i * 41) % 58);
+      const ry = 5 + ((i * 13) % 14);
+      const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+      g.addColorStop(0.6, 'rgba(255, 255, 255, 0.12)');
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(((i % 7) - 3) * 0.08);
+      ctx.scale(1, ry / rx);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const raw = ctx.getImageData(0, 0, w, h).data;
+    const out = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      out[i] = raw[i * 4 + 3]!;
+    }
+    return out;
+  }
+
+  private buildFallbackTextures(w: number, h: number) {
     const dayCanvas = document.createElement('canvas');
     dayCanvas.width = w;
     dayCanvas.height = h;
     const dctx = dayCanvas.getContext('2d')!;
-
-    // Deep realistic bathymetric ocean gradient
-    const oceanGrad = dctx.createLinearGradient(0, 0, 0, h);
-    oceanGrad.addColorStop(0, '#0c4a6e');
-    oceanGrad.addColorStop(0.2, '#0369a1');
-    oceanGrad.addColorStop(0.5, '#0284c7');
-    oceanGrad.addColorStop(0.8, '#0369a1');
-    oceanGrad.addColorStop(1, '#0c4a6e');
-    dctx.fillStyle = oceanGrad;
+    const grad = dctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0c4a6e');
+    grad.addColorStop(0.5, '#0284c7');
+    grad.addColorStop(1, '#0c4a6e');
+    dctx.fillStyle = grad;
     dctx.fillRect(0, 0, w, h);
 
-    // Subtle ocean depth variations
-    for (let i = 0; i < 36; i++) {
-      const ox = ((i * 137) % w);
-      const oy = ((i * 73 + 25) % h);
-      const og = dctx.createRadialGradient(ox, oy, 4, ox, oy, 42);
-      og.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-      og.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      dctx.fillStyle = og;
-      dctx.fillRect(ox - 45, oy - 45, 90, 90);
-    }
-
-    // 2. Mask canvas to distinguish ocean vs land for specular sun-glint
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = w;
-    maskCanvas.height = h;
-    const mctx = maskCanvas.getContext('2d')!;
-    mctx.fillStyle = '#000';
-    mctx.fillRect(0, 0, w, h);
-
-    // Recognizable geographic polygons [lon, lat]
-    const continents: { coords: [number, number][]; color: string }[] = [
-      // Eurasia (Europe + Russia + Central/East/South Asia)
-      {
-        color: '#22a666',
-        coords: [
-          [-10, 36], [-9, 43], [-4, 48], [2, 51], [8, 54], [5, 61], [15, 69],
-          [32, 70], [58, 70], [82, 73], [112, 73], [142, 70], [170, 66],
-          [162, 58], [142, 53], [135, 44], [129, 36], [122, 31], [120, 23],
-          [114, 22], [108, 21], [109, 12], [103, 2], [98, 15], [90, 22],
-          [78, 8], [72, 20], [66, 25], [56, 26], [52, 22], [44, 13],
-          [35, 31], [27, 36], [23, 38], [16, 40], [12, 44], [3, 43],
-        ],
-      },
-      // China subtle vibrant emerald highlight region (makes China immediately recognizable for kids!)
-      {
-        color: '#34d399',
-        coords: [
-          [75, 39], [85, 47], [96, 44], [110, 44], [122, 52], [134, 48],
-          [129, 41], [122, 37], [121, 31], [119, 25], [114, 22], [108, 21],
-          [100, 22], [97, 28], [88, 28], [80, 31],
-        ],
-      },
-      // Tibetan Plateau / Gobi warm desert-highland tint
-      {
-        color: '#d4b46a',
-        coords: [
-          [78, 36], [90, 42], [104, 41], [101, 32], [89, 29], [80, 32],
-        ],
-      },
-      // Japan islands
-      {
-        color: '#34d399',
-        coords: [
-          [130, 31], [135, 34], [141, 38], [144, 43], [141, 44], [138, 37], [131, 33],
-        ],
-      },
-      // Taiwan & Hainan
-      {
-        color: '#34d399',
-        coords: [[120.2, 22], [121.8, 22.8], [121.9, 25.2], [120.5, 24.5]],
-      },
-      {
-        color: '#34d399',
-        coords: [[108.6, 18.3], [110.8, 18.5], [110.9, 20.0], [109.0, 19.8]],
-      },
-      // Indonesia / SE Asia islands
-      {
-        color: '#16a34a',
-        coords: [[96, 5], [105, -6], [116, -8], [118, -3], [104, 0]],
-      },
-      {
-        color: '#16a34a',
-        coords: [[110, 1], [118, 5], [119, -3], [111, -3]],
-      },
-      // Africa
-      {
-        color: '#2ea860',
-        coords: [
-          [-16, 15], [-10, 31], [10, 37], [32, 31], [43, 12], [51, 11],
-          [41, -2], [40, -15], [32, -26], [20, -35], [14, -22], [9, -4],
-          [8, 4], [-8, 5], [-17, 14],
-        ],
-      },
-      // Sahara Desert golden sand
-      {
-        color: '#e0be72',
-        coords: [
-          [-15, 22], [-5, 31], [12, 32], [31, 29], [36, 18], [20, 15], [0, 16], [-14, 18],
-        ],
-      },
-      // Madagascar
-      {
-        color: '#22a666',
-        coords: [[44, -25], [47, -25], [50, -13], [46, -15]],
-      },
-      // Australia (great for South Hemisphere contrast!)
-      {
-        color: '#d99b52',
-        coords: [
-          [114, -22], [122, -16], [131, -12], [142, -11], [153, -26],
-          [150, -37], [138, -36], [128, -32], [115, -34], [113, -27],
-        ],
-      },
-      // Australia green east coast
-      {
-        color: '#34d399',
-        coords: [
-          [143, -14], [153, -26], [150, -37], [145, -36], [147, -24],
-        ],
-      },
-      // North America
-      {
-        color: '#27ab64',
-        coords: [
-          [-165, 65], [-140, 70], [-110, 69], [-82, 62], [-64, 58], [-55, 48],
-          [-68, 44], [-75, 35], [-81, 25], [-89, 30], [-97, 26], [-96, 18],
-          [-84, 10], [-90, 14], [-105, 20], [-117, 32], [-125, 42], [-134, 57],
-          [-152, 60],
-        ],
-      },
-      // Greenland
-      {
-        color: '#e2f2ff',
-        coords: [
-          [-52, 60], [-40, 62], [-22, 72], [-26, 82], [-56, 81], [-60, 72],
-        ],
-      },
-      // South America
-      {
-        color: '#22a666',
-        coords: [
-          [-80, 10], [-70, 12], [-60, 7], [-50, 1], [-35, -6], [-38, -15],
-          [-44, -23], [-54, -34], [-65, -44], [-68, -55], [-74, -50], [-72, -30],
-          [-71, -18], [-81, -5],
-        ],
-      },
-      // Antarctica
-      {
-        color: '#eaf4ff',
-        coords: [
-          [-180, -72], [-120, -73], [-60, -68], [0, -70], [60, -69],
-          [120, -68], [180, -72], [180, -90], [-180, -90],
-        ],
-      },
-    ];
-
-    for (const poly of continents) {
-      this.drawGeoPolygon(dctx, poly.coords, poly.color);
-      this.drawGeoPolygon(mctx, poly.coords, '#ffffff');
-    }
-
-    // Subtle Arctic ice cap
-    dctx.fillStyle = 'rgba(240, 249, 255, 0.85)';
-    dctx.fillRect(0, 0, w, Math.round(h * 0.065));
-
-    // Soft coastal glow outline
-    dctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
-    dctx.lineWidth = 1.4;
-    for (const poly of continents.slice(0, 14)) {
-      dctx.beginPath();
-      poly.coords.forEach(([lon, lat], i) => {
-        const x = this.lonToX(lon);
-        const y = this.latToY(lat);
-        if (i === 0) dctx.moveTo(x, y);
-        else dctx.lineTo(x, y);
-      });
-      dctx.closePath();
-      dctx.stroke();
-    }
-
-    // 3. Night city lights texture
-    const nightCanvas = document.createElement('canvas');
-    nightCanvas.width = w;
-    nightCanvas.height = h;
-    const nctx = nightCanvas.getContext('2d')!;
-    nctx.fillStyle = '#000';
-    nctx.fillRect(0, 0, w, h);
-
-    // Bright urban clusters [lon, lat, radius]
-    const cityHubs: [number, number, number][] = [
-      [114.1, 22.5, 5.5], // Shenzhen / Pearl River Delta
-      [121.5, 31.2, 5.5], // Shanghai / Yangtze Delta
-      [116.4, 39.9, 5.2], // Beijing / Jing-Jin-Ji
-      [104.1, 30.6, 4.0], // Chengdu
-      [126.5, 45.8, 3.2], // Harbin
-      [139.7, 35.7, 4.8], // Tokyo
-      [127.0, 37.5, 3.5], // Seoul
-      [77.2, 28.6, 5.0], // India
-      [72.8, 19.1, 4.2],
-      [2.3, 48.8, 5.5], // Europe
-      [13.4, 52.5, 5.0],
-      [37.6, 55.7, 4.0],
-      [31.2, 30.0, 4.0], // Cairo
-      [-74.0, 40.7, 5.5], // US East
-      [-87.6, 41.8, 4.5],
-      [-118.2, 34.0, 4.5], // US West
-      [-46.6, -23.5, 4.0], // Sao Paulo
-      [151.2, -33.8, 3.5], // Sydney
-    ];
-
-    for (const [lon, lat, rad] of cityHubs) {
-      const cx = this.lonToX(lon);
-      const cy = this.latToY(lat);
-      const g = nctx.createRadialGradient(cx, cy, 0.5, cx, cy, rad);
-      g.addColorStop(0, 'rgba(255, 232, 145, 1)');
-      g.addColorStop(0.5, 'rgba(251, 180, 60, 0.55)');
-      g.addColorStop(1, 'rgba(251, 180, 60, 0)');
-      nctx.fillStyle = g;
-      nctx.beginPath();
-      nctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      nctx.fill();
-    }
-
-    // 4. Procedural wispy 3D cloud deck
-    const cloudCanvas = document.createElement('canvas');
-    cloudCanvas.width = w;
-    cloudCanvas.height = h;
-    const cctx = cloudCanvas.getContext('2d')!;
-    cctx.clearRect(0, 0, w, h);
-    for (let i = 0; i < 68; i++) {
-      const cx = ((i * 97 + 19) % w);
-      const cy = ((i * 53 + 22) % (h - 32)) + 16;
-      const rx = 14 + ((i * 29) % 28);
-      const ry = 4 + ((i * 11) % 8);
-      const g = cctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
-      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      cctx.save();
-      cctx.translate(cx, cy);
-      cctx.scale(1, ry / rx);
-      cctx.fillStyle = g;
-      cctx.beginPath();
-      cctx.arc(0, 0, rx, 0, Math.PI * 2);
-      cctx.fill();
-      cctx.restore();
-    }
-
-    const dayData = dctx.getImageData(0, 0, w, h).data;
-    const nightData = nctx.getImageData(0, 0, w, h).data;
-    const maskData = mctx.getImageData(0, 0, w, h).data;
-    const cloudData = cctx.getImageData(0, 0, w, h).data;
-
-    const landMask = new Uint8Array(w * h);
-    const cloudTex = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      landMask[i] = maskData[i * 4]! > 100 ? 1 : 0;
-      cloudTex[i] = cloudData[i * 4 + 3]!;
-    }
-
-    return {
-      dayTex: dayData,
-      nightTex: nightData,
-      landMask,
-      cloudTex,
-    };
+    const dayTex = dctx.getImageData(0, 0, w, h).data;
+    const nightTex = new Uint8ClampedArray(w * h * 4);
+    const oceanMask = new Uint8Array(w * h).fill(1);
+    const bumpDu = new Float32Array(w * h);
+    const bumpDv = new Float32Array(w * h);
+    const cloudTex = this.buildWispyClouds(w, h);
+    return { dayTex, nightTex, oceanMask, bumpDu, bumpDv, cloudTex };
   }
 
   private getLut(size: number): SphereLutEntry[] {
@@ -392,8 +266,8 @@ export class Earth3DRenderer {
         if (r2 >= 1.0) continue;
         const nz = Math.sqrt(1 - r2);
         const edgeDist = (1 - Math.sqrt(r2)) * half;
-        const edgeAlpha = Math.min(1, Math.max(0, edgeDist * 0.95));
-        const fresnel = Math.pow(1 - nz, 2.6);
+        const edgeAlpha = Math.min(1, Math.max(0, edgeDist * 1.1));
+        const fresnel = Math.pow(1 - nz, 2.7);
         entries.push({
           pixelIndex: (py * size + px) * 4,
           nx,
@@ -421,20 +295,17 @@ export class Earth3DRenderer {
     const latRad = (latDeg * Math.PI) / 180;
     const lonRad = (lonDeg * Math.PI) / 180;
 
-    // Local Earth-fixed unit vector: +Y is South in screen space, so North is -sin(lat)
     const cosLat = Math.cos(latRad);
     const x1 = cosLat * Math.sin(lonRad - opts.spinRad);
     const y1 = -Math.sin(latRad);
     const z1 = cosLat * Math.cos(lonRad - opts.spinRad);
 
-    // Apply X-axis latitude pitch (positive brings Northern Hemisphere toward viewer)
     const pitch = opts.pitchRad ?? 0;
     const cosP = Math.cos(pitch);
     const sinP = Math.sin(pitch);
     const y2 = y1 * cosP + z1 * sinP;
     const z2 = -y1 * sinP + z1 * cosP;
 
-    // Apply axial tilt around Z axis (tilts North Pole to the right when tiltRad > 0)
     const cosT = Math.cos(opts.tiltRad);
     const sinT = Math.sin(opts.tiltRad);
     const sx = x1 * cosT - y2 * sinT;
@@ -450,10 +321,15 @@ export class Earth3DRenderer {
   }
 
   /**
-   * Renders a photorealistic 3D lit Earth sphere directly onto targetCtx!
+   * Renders a crisp, high-detail 3D Topographic Relief Earth sphere with:
+   * - Bilinear satellite texture filtering
+   * - SRTM 3D elevation normal-bump shading (mountains, plateaus, basins!)
+   * - Ocean Phong specular sun-glint & shallow bathymetry
+   * - Golden twilight terminator scattering + real NASA night city lights
+   * - Drifting clouds + Fresnel atmospheric limb glow
    */
   drawSphere(targetCtx: CanvasRenderingContext2D, opts: SphereRenderOptions): void {
-    const size = opts.bufferSize ?? Math.min(188, Math.max(88, Math.round(opts.radius * 2.1)));
+    const size = opts.bufferSize ?? Math.min(300, Math.max(120, Math.round(opts.radius * 2.2)));
     const lut = this.getLut(size);
 
     if (this.scratchCanvas.width !== size || this.scratchCanvas.height !== size) {
@@ -470,7 +346,7 @@ export class Earth3DRenderer {
     const sy = opts.sunDir.y / sLen;
     const sz = opts.sunDir.z / sLen;
 
-    // Halfway vector for Phong-Blinn ocean specular sun glint (view vector = (0, 0, 1))
+    // Halfway vector for ocean specular glint
     const hxRaw = sx;
     const hyRaw = sy;
     const hzRaw = sz + 1;
@@ -479,7 +355,6 @@ export class Earth3DRenderer {
     const hy = hyRaw / hLen;
     const hz = hzRaw / hLen;
 
-    // Inverse axial tilt rotation (-tiltRad) & inverse pitch (-pitchRad)
     const cosT = Math.cos(-opts.tiltRad);
     const sinT = Math.sin(-opts.tiltRad);
     const pitch = opts.pitchRad ?? 0;
@@ -488,9 +363,12 @@ export class Earth3DRenderer {
 
     const texW = this.texW;
     const texH = this.texH;
+    const texHm1 = texH - 1;
     const dayTex = this.dayTex;
     const nightTex = this.nightTex;
-    const landMask = this.landMask;
+    const oceanMask = this.oceanMask;
+    const bumpDu = this.bumpDu;
+    const bumpDv = this.bumpDv;
     const cloudTex = this.cloudTex;
     const spinRad = opts.spinRad;
     const cloudOffset = opts.cloudOffsetRad;
@@ -504,7 +382,7 @@ export class Earth3DRenderer {
       const ny = e.ny;
       const nz = e.nz;
 
-      // Undo Z-axis tilt then undo X-axis pitch into Earth-fixed local frame
+      // Undo Z-axis tilt then X-axis pitch into Earth-fixed local frame
       const x2 = nx * cosT - ny * sinT;
       const y2 = nx * sinT + ny * cosT;
       const z2 = nz;
@@ -513,73 +391,111 @@ export class Earth3DRenderer {
       const ly = y2 * cosP - z2 * sinP;
       const lz = y2 * sinP + z2 * cosP;
 
-      // Spherical UV mapping
-      const lat = Math.asin(Math.max(-1, Math.min(1, -ly))); // +PI/2 North, -PI/2 South
+      // Spherical UV (continuous floating coordinates for smooth bilinear filtering)
+      const lat = Math.asin(Math.max(-1, Math.min(1, -ly)));
       let lon = Math.atan2(lx, lz) + spinRad;
-      lon = ((lon + Math.PI) % twoPi + twoPi) % twoPi; // 0..2PI
+      lon = ((lon + Math.PI) % twoPi + twoPi) % twoPi;
 
-      const u = Math.floor(lon * invTwoPi * texW) % texW;
-      const v = Math.min(texH - 1, Math.max(0, Math.floor((0.5 - lat * invPi) * texH)));
-      const texIdx = v * texW + u;
-      const rgbaIdx = texIdx * 4;
+      const uf = lon * invTwoPi * texW;
+      const vf = Math.min(texHm1, Math.max(0, (0.5 - lat * invPi) * texHm1));
+      const u0 = Math.floor(uf) % texW;
+      const u1 = (u0 + 1) % texW;
+      const v0 = Math.floor(vf);
+      const v1 = v0 < texHm1 ? v0 + 1 : texHm1;
+      const fu = uf - Math.floor(uf);
+      const fv = vf - v0;
+      const invFu = 1 - fu;
+      const invFv = 1 - fv;
 
-      // Cloud sample (drifts slightly relative to surface)
+      const w00 = invFu * invFv;
+      const w10 = fu * invFv;
+      const w01 = invFu * fv;
+      const w11 = fu * fv;
+
+      const i00 = (v0 * texW + u0) * 4;
+      const i10 = (v0 * texW + u1) * 4;
+      const i01 = (v1 * texW + u0) * 4;
+      const i11 = (v1 * texW + u1) * 4;
+
+      // Bilinear sampled high-res satellite day color
+      const baseR =
+        dayTex[i00]! * w00 + dayTex[i10]! * w10 + dayTex[i01]! * w01 + dayTex[i11]! * w11;
+      const baseG =
+        dayTex[i00 + 1]! * w00 +
+        dayTex[i10 + 1]! * w10 +
+        dayTex[i01 + 1]! * w01 +
+        dayTex[i11 + 1]! * w11;
+      const baseB =
+        dayTex[i00 + 2]! * w00 +
+        dayTex[i10 + 2]! * w10 +
+        dayTex[i01 + 2]! * w01 +
+        dayTex[i11 + 2]! * w11;
+
+      const texIdx = v0 * texW + u0;
+
+      // Cloud sample (delicate 3D wispy layer)
       const cu = Math.floor((((lon + cloudOffset) % twoPi) * invTwoPi) * texW) % texW;
-      const cloudAlpha = (cloudTex[v * texW + cu]! / 255) * 0.72;
+      const cloudAlpha = (cloudTex[v0 * texW + cu]! / 255) * 0.48;
 
-      // Surface albedo (blend clouds over day surface)
-      const baseR = dayTex[rgbaIdx]!;
-      const baseG = dayTex[rgbaIdx + 1]!;
-      const baseB = dayTex[rgbaIdx + 2]!;
-
-      const surfR = baseR * (1 - cloudAlpha) + 245 * cloudAlpha;
-      const surfG = baseG * (1 - cloudAlpha) + 250 * cloudAlpha;
+      const surfR = baseR * (1 - cloudAlpha) + 248 * cloudAlpha;
+      const surfG = baseG * (1 - cloudAlpha) + 251 * cloudAlpha;
       const surfB = baseB * (1 - cloudAlpha) + 255 * cloudAlpha;
 
-      // Lambertian 3D illumination
-      const ndotl = nx * sx + ny * sy + nz * sz;
+      // True 3D Topographic Relief Bump-Normal Perturbation!
+      const bDu = bumpDu[texIdx]!;
+      const bDv = bumpDv[texIdx]!;
+      let bnx = nx - bDu * (1 - cloudAlpha);
+      let bny = ny - bDv * (1 - cloudAlpha);
+      let bnz = nz;
+      const bInvLen = 1 / (Math.hypot(bnx, bny, bnz) || 1);
+      bnx *= bInvLen;
+      bny *= bInvLen;
+      bnz *= bInvLen;
 
-      // Smooth day-to-night transition across terminator
-      const dayFactor = Math.min(1, Math.max(0, (ndotl + 0.14) / 0.34));
-      const diffuse = 0.14 + Math.max(0, ndotl) * 1.02;
+      // Smooth geometric terminator from true sphere normal; crisp mountain/plateau shading from bumped normal!
+      const geoNdotl = nx * sx + ny * sy + nz * sz;
+      const bumpNdotl = bnx * sx + bny * sy + bnz * sz;
 
-      // Golden-coral atmospheric twilight band right along the terminator!
-      const twilight = Math.max(0, 1 - Math.abs(ndotl - 0.01) / 0.17);
+      const dayFactor = Math.min(1, Math.max(0, (geoNdotl + 0.14) / 0.34));
+      const diffuse = 0.16 + Math.max(0, bumpNdotl) * 1.05;
 
-      // Specular sun glint on ocean water (not on land or thick clouds)
+      // Golden-coral atmospheric twilight band along the terminator
+      const twilight = Math.max(0, 1 - Math.abs(geoNdotl - 0.01) / 0.16);
+
+      // Phong-Blinn specular sun glint on ocean water
       let spec = 0;
-      if (ndotl > 0.05 && landMask[texIdx] === 0) {
+      if (geoNdotl > 0.06 && oceanMask[texIdx] === 1) {
         const ndoth = Math.max(0, nx * hx + ny * hy + nz * hz);
-        spec = Math.pow(ndoth, 28) * 115 * (1 - cloudAlpha);
+        spec = Math.pow(ndoth, 32) * 105 * (1 - cloudAlpha);
       }
 
-      // Night hemisphere base + glowing golden city lights
+      // Real NASA night city lights shining in the dark hemisphere!
       const nightStrength = 1 - dayFactor;
-      const cityR = nightTex[rgbaIdx]!;
-      const cityG = nightTex[rgbaIdx + 1]!;
-      const cityB = nightTex[rgbaIdx + 2]!;
+      const cityR = nightTex[i00]!;
+      const cityG = nightTex[i00 + 1]!;
+      const cityB = nightTex[i00 + 2]!;
 
       let r =
         surfR * diffuse * dayFactor +
-        (surfR * 0.09 + cityR * 1.15) * nightStrength +
-        twilight * 62 +
+        (surfR * 0.085 + cityR * 1.15) * nightStrength +
+        twilight * 56 +
         spec;
       let g =
         surfG * diffuse * dayFactor +
-        (surfG * 0.12 + cityG * 0.92) * nightStrength +
-        twilight * 24 +
-        spec * 0.95;
+        (surfG * 0.115 + cityG * 0.96) * nightStrength +
+        twilight * 22 +
+        spec * 0.96;
       let b =
         surfB * diffuse * dayFactor +
-        (surfB * 0.24 + cityB * 0.45) * nightStrength +
-        twilight * 10 +
-        spec * 0.85;
+        (surfB * 0.21 + cityB * 0.58) * nightStrength +
+        twilight * 9 +
+        spec * 0.9;
 
-      // Fresnel blue atmospheric limb scattering (stronger on sunlit limb!)
-      const limbLight = 0.28 + Math.max(0, ndotl + 0.25) * 0.95;
+      // NASA Apollo Fresnel blue atmospheric limb scattering
+      const limbLight = 0.24 + Math.max(0, geoNdotl + 0.25) * 0.92;
       const fres = e.fresnel * limbLight;
-      r += fres * 58;
-      g += fres * 165;
+      r += fres * 52;
+      g += fres * 158;
       b += fres * 255;
 
       const pi = e.pixelIndex;
@@ -595,20 +511,19 @@ export class Earth3DRenderer {
     const halo = targetCtx.createRadialGradient(
       opts.cx,
       opts.cy,
-      opts.radius * 0.92,
+      opts.radius * 0.93,
       opts.cx,
       opts.cy,
-      opts.radius * 1.24,
+      opts.radius * 1.22,
     );
-    halo.addColorStop(0, 'rgba(56, 189, 248, 0.46)');
-    halo.addColorStop(0.55, 'rgba(99, 102, 241, 0.14)');
+    halo.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+    halo.addColorStop(0.55, 'rgba(99, 102, 241, 0.12)');
     halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
     targetCtx.fillStyle = halo;
     targetCtx.beginPath();
-    targetCtx.arc(opts.cx, opts.cy, opts.radius * 1.24, 0, Math.PI * 2);
+    targetCtx.arc(opts.cx, opts.cy, opts.radius * 1.22, 0, Math.PI * 2);
     targetCtx.fill();
 
-    // Draw 3D rendered sphere smoothly onto target canvas
     targetCtx.save();
     targetCtx.imageSmoothingEnabled = true;
     targetCtx.imageSmoothingQuality = 'high';

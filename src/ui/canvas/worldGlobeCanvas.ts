@@ -340,10 +340,10 @@ export class WorldGlobeController {
       tiltRad: 0,
       spinRad: this.spinRad,
       pitchRad: this.pitchRad,
-      // Front-upper-right studio sunlight so all continents look vivid & 3D!
-      sunDir: { x: 0.55, y: -0.35, z: 0.76 },
+      // Front-upper-right studio sunlight so plateaus, mountain ridges & deserts cast crisp 3D relief!
+      sunDir: { x: 0.62, y: -0.34, z: 0.71 },
       cloudOffsetRad: this.cloudAngle,
-      bufferSize: Math.min(248, Math.max(150, Math.round(radius * 2.05))),
+      bufferSize: Math.min(360, Math.max(220, Math.round(radius * 2.15))),
     };
     this.earth3D.drawSphere(ctx, sphereOpts);
 
