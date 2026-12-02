@@ -106,7 +106,8 @@ export function renderSummaryView(state: AppState): string {
             ? `<button class="btn-cosmic btn-gold" data-action="play-next-tier" data-difficulty="${nextDiff.id}">🚀 挑战下一星：${nextDiff.label}</button>`
             : ''
         }
-        <button class="btn-soft" data-action="go-home">🪐 返回星际大厅</button>
+        <button class="btn-soft" data-action="go-math24">🧮 返回 24 点大厅</button>
+        <button class="btn-soft" data-action="go-home">🏠 返回探索首页</button>
       </div>
     </section>
 

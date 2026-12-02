@@ -9,7 +9,7 @@ export function renderModal(state: AppState): string {
       <div class="modal-backdrop" data-action="close-modal">
         <div class="modal-card" data-stop-propagation="true" role="dialog" aria-modal="true" aria-label="玩法说明">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h2 style="font-size:1.22rem;font-weight:900;">🧑‍🚀 星际24点 · 玩法指南</h2>
+            <h2 style="font-size:1.22rem;font-weight:900;">🧑‍🚀 星芽探知馆 · 探索与玩法指南</h2>
             <button class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:12px;font-size:0.92rem;color:var(--text-secondary);line-height:1.6;">
@@ -54,14 +54,14 @@ export function renderModal(state: AppState): string {
               <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">选择太空形象</div>
               <div class="avatar-picker">
                 ${AVATAR_OPTIONS.map(
-                  (opt) => `
+      (opt) => `
                   <label class="avatar-option ${profile.avatarId === opt.id ? 'selected' : ''}">
                     <input type="radio" name="avatarId" value="${opt.id}" ${profile.avatarId === opt.id ? 'checked' : ''} style="display:none;" />
                     ${renderAvatarSvg(opt.id, 46)}
                     <span>${opt.label}</span>
                   </label>
                 `,
-                ).join('')}
+    ).join('')}
               </div>
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px;">

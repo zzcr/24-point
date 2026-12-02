@@ -311,16 +311,16 @@
   .header-nav-tabs {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
   }
 
   .header-nav-tabs .nav-pill {
     justify-content: center;
-    padding: 7px 4px;
-    font-size: 0.78rem;
+    padding: 7px 2px;
+    font-size: 0.74rem;
     white-space: nowrap;
-    gap: 3px;
+    gap: 2px;
   }
 
   /* Mobile Home Resume & Planets */

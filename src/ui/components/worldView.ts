@@ -1,23 +1,33 @@
+import type {
+  WorldQuizMode,
+  WorldQuizStatsRecord,
+  WorldQuizTier,
+} from '../../core/world/worldQuizBank';
 import { escapeHtml } from './icons';
 import { renderMascotBar } from './mascot';
+import { renderWorldArenaSection } from './worldArena';
 import {
   COMPARISON_GROUPS,
   VERTICAL_MILESTONES,
   WORLD_EXTREMES,
-  WORLD_QUIZ,
   type ComparisonGroup,
   type WorldCategory,
   type WorldExtremeItem,
 } from './worldData';
 
+export type WorldSubTab = 'explore' | 'arena';
+
 export interface WorldViewState {
+  subTab: WorldSubTab;
   category: WorldCategory;
   activeMilestoneId: string;
   activeComparisonId: ComparisonGroup['id'];
   selectedCardId: string;
   exploredIds: string[];
   autoRotate: boolean;
-  quizAnswers: Record<string, number>;
+  quizMode: WorldQuizMode;
+  quizTier: WorldQuizTier;
+  quizStats: WorldQuizStatsRecord;
 }
 
 function formatGps(lat: number, lon: number): string {
@@ -214,6 +224,35 @@ function renderVerticalExplorerSvg(activeMilestoneId: string): string {
 }
 
 export function renderWorldView(state: WorldViewState, isFullscreen = false): string {
+  const hasActiveQuiz = state.quizStats.activeSession?.status === 'playing';
+  const subTabBarHtml = `
+    <div class="glass-panel world-subtab-bar">
+      <div>
+        <h2 style="font-size:1.18rem;font-weight:900;">🏔️ 世界之最 · 3D 地理探险与赛题集</h2>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">先在 3D 地球仪看实景学知识，再到地理赛题集训练比赛冲 S 级！</p>
+      </div>
+      <div class="tab-bar" role="tablist">
+        <button class="nav-pill ${state.subTab === 'explore' ? 'active' : ''}" data-action="world-set-subtab" data-subtab="explore">
+          🌐 3D 地球与实景图鉴
+        </button>
+        <button class="nav-pill ${state.subTab === 'arena' ? 'active' : ''}" data-action="world-set-subtab" data-subtab="arena">
+          🏆 地理赛题集（训练/比赛）${hasActiveQuiz ? ' ●' : ''}
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (state.subTab === 'arena') {
+    return `
+      ${subTabBarHtml}
+      ${renderWorldArenaSection({
+        selectedMode: state.quizMode,
+        selectedTier: state.quizTier,
+        stats: state.quizStats,
+      })}
+    `;
+  }
+
   const exploredSet = new Set(state.exploredIds);
   const activeItem = getActiveWorldItem(state.selectedCardId);
   const activeMilestone =
@@ -277,54 +316,17 @@ export function renderWorldView(state: WorldViewState, isFullscreen = false): st
     })
     .join('');
 
-  const quizHtml = WORLD_QUIZ.map((q) => {
-    const picked = state.quizAnswers[q.id];
-    const answered = picked !== undefined;
-    const isCorrect = picked === q.correctIndex;
-    return `
-      <div class="quiz-card">
-        <div style="font-weight:900;font-size:0.94rem;margin-bottom:8px;">${escapeHtml(q.question)}</div>
-        <div class="quiz-options">
-          ${q.options
-            .map((opt, idx) => {
-              let cls = 'quiz-opt';
-              if (answered) {
-                if (idx === q.correctIndex) cls += ' correct';
-                else if (idx === picked) cls += ' wrong';
-              }
-              return `
-                <button class="${cls}" data-action="world-answer-quiz" data-qid="${q.id}" data-idx="${idx}">
-                  ${escapeHtml(opt)}
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-        ${
-          answered
-            ? `<div class="quiz-feedback ${isCorrect ? 'ok' : 'retry'}">${isCorrect ? '🌟 ' : '💡 '}${escapeHtml(q.explanation)}</div>`
-            : ''
-        }
-      </div>
-    `;
-  }).join('');
-
   return `
+    ${subTabBarHtml}
+
     ${renderMascotBar(
       'happy',
-      `快用手任意转动这颗 3D 地球仪！点一点地球上的发光图标，飞往全球 12 大「世界之最」欣赏真实风光照片与地理奇迹吧！`,
+      `快用手任意转动这颗 3D 地球仪！点一点地球上的发光图标，飞往全球 12 大「世界之最」欣赏真实风光照片，学完还能去「🏆 地理赛题集」训练和比赛！`,
       `已探索 ${exploredSet.size}/${WORLD_EXTREMES.length}`,
     )}
 
     <!-- Section 1: Hero 3D Interactive Globe + Real Scenic Photo Spotlight -->
     <section class="glass-panel" style="display:flex;flex-direction:column;gap:14px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div>
-          <h2 style="font-size:1.22rem;font-weight:900;">🌐 3D 世界之最交互地球仪 · 实景探险</h2>
-          <p style="font-size:0.83rem;color:var(--text-muted);margin-top:2px;">上下左右自由拖拽 3D 地球，点击任意地标瞬间飞往实地观看高清实景照！</p>
-        </div>
-      </div>
-
       <div class="world-3d-hero-grid">
         ${globeStageHtml}
         <div class="world-spotlight-card" id="world-spotlight-card">
@@ -435,10 +437,20 @@ export function renderWorldView(state: WorldViewState, isFullscreen = false): st
       </div>
     </section>
 
-    <!-- Section 5: World Extremes Mini Quiz -->
-    <section class="glass-panel" style="display:flex;flex-direction:column;gap:12px;">
-      <h3 style="font-size:1.08rem;font-weight:900;">🧠 世界之最探险小问答</h3>
-      <div class="quiz-grid">${quizHtml}</div>
+    <!-- Section 5: Direct Launch Banner to World Extremes Training & Competition Arena -->
+    <section class="resume-banner">
+      <div>
+        <div class="resume-badge">🏆 地理知识赛题集 · 28 道分级精选赛题</div>
+        <div style="font-size:1.12rem;font-weight:900;">学完 3D 图鉴了吗？来场「世界之最」训练或限时速答赛！</div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;">
+          包含实景看图猜地标、尺度对比与趣味原理，分为入门 / 进阶 / 大师三档，成绩自动保存！
+        </div>
+      </div>
+      <div class="resume-actions">
+        <button class="btn-cosmic btn-gold" data-action="world-set-subtab" data-subtab="arena">
+          🏆 进入地理赛题集
+        </button>
+      </div>
     </section>
   `;
 }

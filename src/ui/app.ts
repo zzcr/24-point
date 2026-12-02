@@ -1,8 +1,18 @@
 import { GameStore, type AppState } from '../application/gameStore';
-import type { AvatarId, CompetitionVariant, TrainingVariant, UserSettings } from '../core/game/types';
+import type { AvatarId, CompetitionVariant, RankGrade, TrainingVariant, UserSettings } from '../core/game/types';
 import type { DifficultyId } from '../core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '../core/math/fraction';
+import {
+  createDefaultWorldQuizStats,
+  generateWorldQuizSession,
+  gradeWorldQuiz,
+  scoreWorldQuizAnswer,
+  type WorldQuizMode,
+  type WorldQuizRecord,
+  type WorldQuizTier,
+} from '../core/world/worldQuizBank';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
+import { GameRepository } from '../infrastructure/storage/repository';
 import { CosmicFxCanvas, getOperatorPalette, type Point } from './canvas/cosmicFx';
 import {
   deriveEarthInfo,
@@ -19,6 +29,7 @@ import { renderHomeView } from './components/homeView';
 import { escapeHtml, formatClock } from './components/icons';
 import { renderMascotBar } from './components/mascot';
 import { renderModal } from './components/modals';
+import { renderPortalHomeView } from './components/portalView';
 import {
   computeSkyStyle,
   renderScienceFullscreenHud,
@@ -27,17 +38,14 @@ import {
   SCIENCE_QUIZ,
 } from './components/scienceView';
 import { renderSummaryView } from './components/summaryView';
-import {
-  WORLD_QUIZ,
-  type ComparisonGroup,
-  type WorldCategory,
-} from './components/worldData';
+import type { ComparisonGroup, WorldCategory } from './components/worldData';
 import {
   getActiveWorldItem,
   renderWorldFullscreenHud,
   renderWorldFullscreenModal,
   renderWorldSpotlightCard,
   renderWorldView,
+  type WorldSubTab,
   type WorldViewState,
 } from './components/worldView';
 
@@ -51,6 +59,7 @@ function rectCenter(rect: DOMRect): Point {
 export class Star24App {
   private readonly root: HTMLElement;
   private readonly store: GameStore;
+  private readonly worldRepo = new GameRepository();
   private readonly starfield: StarfieldCanvas | null;
   private readonly fx: CosmicFxCanvas | null;
   private archiveTab: ArchiveTab = 'overview';
@@ -77,14 +86,19 @@ export class Star24App {
   private earthLabFullscreen = false;
   private worldGlobeCtrl: WorldGlobeController | null = null;
   private worldFullscreen = false;
+  private worldQuizTimer: number | null = null;
+  private worldQuizLastTick = 0;
   private worldState: WorldViewState = {
+    subTab: 'explore',
     category: 'all',
     activeMilestoneId: 'everest_v',
     activeComparisonId: 'peaks',
     selectedCardId: 'everest',
     exploredIds: ['everest'],
     autoRotate: false,
-    quizAnswers: {},
+    quizMode: 'training',
+    quizTier: 'starter',
+    quizStats: createDefaultWorldQuizStats(),
   };
 
   constructor(root: HTMLElement, store = new GameStore()) {
@@ -118,7 +132,13 @@ export class Star24App {
         </div>
       </div>
     `;
-    await this.store.init();
+    await Promise.all([
+      this.store.init(),
+      this.worldRepo.loadWorldQuizStats().then((stats) => {
+        this.worldState = { ...this.worldState, quizStats: stats };
+      }),
+    ]);
+    this.onStateChange(this.store.getState());
   }
 
   private computeRenderSignature(state: AppState): string {
@@ -142,14 +162,27 @@ export class Star24App {
               quiz: this.scienceQuizAnswers,
             }
           : null,
+      worldStatsUpdated: this.worldState.quizStats.updatedAt,
       worldSig:
         state.view === 'world'
           ? {
+              subTab: this.worldState.subTab,
               category: this.worldState.category,
               activeMilestoneId: this.worldState.activeMilestoneId,
               activeComparisonId: this.worldState.activeComparisonId,
               fullscreen: this.worldFullscreen,
-              quiz: this.worldState.quizAnswers,
+              quizMode: this.worldState.quizMode,
+              quizTier: this.worldState.quizTier,
+              quizStatsUpdated: this.worldState.quizStats.updatedAt,
+              quizSessionState: this.worldState.quizStats.activeSession
+                ? {
+                    status: this.worldState.quizStats.activeSession.status,
+                    idx: this.worldState.quizStats.activeSession.currentIndex,
+                    sel: this.worldState.quizStats.activeSession.selectedOption,
+                    hint: this.worldState.quizStats.activeSession.showHint,
+                    score: this.worldState.quizStats.activeSession.score,
+                  }
+                : null,
             }
           : null,
       selectedMode: state.selectedMode,
@@ -246,13 +279,15 @@ export class Star24App {
     let mainHtml = '';
 
     if (state.view === 'home') {
+      mainHtml = renderPortalHomeView(state, this.worldState.quizStats);
+    } else if (state.view === 'math24') {
       mainHtml = renderHomeView(state, diffStats);
     } else if (state.view === 'game') {
       mainHtml = renderGameView(state);
     } else if (state.view === 'summary') {
       mainHtml = renderSummaryView(state);
     } else if (state.view === 'archive') {
-      mainHtml = renderArchiveView(state, diffStats, this.archiveTab);
+      mainHtml = renderArchiveView(state, diffStats, this.archiveTab, this.worldState.quizStats);
     } else if (state.view === 'science') {
       mainHtml = renderScienceView(
         this.earthLabState,
@@ -322,7 +357,12 @@ export class Star24App {
     if (state.view === 'science') {
       this.mountEarthLab(state.settings.reducedMotion);
     } else if (state.view === 'world') {
-      this.mountWorldGlobe(state.settings.reducedMotion, state.settings.eyeCareMode);
+      if (this.worldState.subTab === 'explore') {
+        this.mountWorldGlobe(state.settings.reducedMotion, state.settings.eyeCareMode);
+      }
+      this.syncWorldQuizTimer();
+    } else {
+      this.stopWorldQuizTimer();
     }
   }
 
@@ -396,6 +436,98 @@ export class Star24App {
         }
       }
     });
+  }
+
+  private updateWorldQuizStats(next: WorldViewState['quizStats']): void {
+    const stamped = { ...next, updatedAt: Date.now() };
+    this.worldState = { ...this.worldState, quizStats: stamped };
+    void this.worldRepo.saveWorldQuizStats(stamped);
+    this.onStateChange(this.store.getState());
+  }
+
+  private finishWorldQuizSession(): void {
+    this.stopWorldQuizTimer();
+    const prev = this.worldState.quizStats;
+    const sess = prev.activeSession;
+    if (!sess) return;
+
+    const { rank } = gradeWorldQuiz(sess.results, sess.questions.length);
+    const rankOrder: Record<RankGrade, number> = { S: 4, A: 3, B: 2, C: 1 };
+    const prevRank = prev.bestRanks[sess.tier];
+    const bestRank =
+      !prevRank || rankOrder[rank] > rankOrder[prevRank] ? rank : prevRank;
+    const bestScore = Math.max(prev.bestScores[sess.tier] ?? 0, sess.score);
+
+    soundEngine.playFanfare();
+    this.fx?.burst('big');
+
+    this.updateWorldQuizStats({
+      ...prev,
+      bestScores: { ...prev.bestScores, [sess.tier]: bestScore },
+      bestRanks: { ...prev.bestRanks, [sess.tier]: bestRank },
+      activeSession: { ...sess, status: 'summary' },
+    });
+  }
+
+  private syncWorldQuizTimer(): void {
+    const sess = this.worldState.quizStats.activeSession;
+    const shouldRun =
+      this.store.getState().view === 'world' &&
+      this.worldState.subTab === 'arena' &&
+      sess?.status === 'playing';
+
+    if (!shouldRun) {
+      this.stopWorldQuizTimer();
+      return;
+    }
+
+    if (this.worldQuizTimer !== null) return;
+    this.worldQuizLastTick = performance.now();
+    this.worldQuizTimer = window.setInterval(() => {
+      const cur = this.worldState.quizStats.activeSession;
+      if (
+        !cur ||
+        cur.status !== 'playing' ||
+        this.store.getState().view !== 'world' ||
+        this.worldState.subTab !== 'arena'
+      ) {
+        this.stopWorldQuizTimer();
+        return;
+      }
+
+      const nowPerf = performance.now();
+      const delta = Math.min(1000, Math.max(0, Math.round(nowPerf - this.worldQuizLastTick)));
+      this.worldQuizLastTick = nowPerf;
+
+      // Pause clock while reading explanation after answering
+      if (cur.selectedOption !== null) return;
+
+      const nextTotal = cur.totalElapsedMs + delta;
+      const nextQ = cur.questionElapsedMs + delta;
+
+      if (cur.timeLimitMs !== null && nextTotal >= cur.timeLimitMs) {
+        cur.totalElapsedMs = cur.timeLimitMs;
+        cur.questionElapsedMs = nextQ;
+        this.finishWorldQuizSession();
+        return;
+      }
+
+      cur.totalElapsedMs = nextTotal;
+      cur.questionElapsedMs = nextQ;
+
+      const timerText = document.getElementById('wq-timer-text');
+      const timerPill = document.getElementById('wq-timer-pill');
+      const clockMs = cur.timeLimitMs !== null ? Math.max(0, cur.timeLimitMs - nextTotal) : nextTotal;
+      if (timerText) timerText.textContent = formatClock(clockMs);
+      if (timerPill) timerPill.classList.toggle('urgent', cur.timeLimitMs !== null && clockMs <= 15_000);
+    }, 250);
+  }
+
+  private stopWorldQuizTimer(): void {
+    if (this.worldQuizTimer !== null) {
+      window.clearInterval(this.worldQuizTimer);
+      this.worldQuizTimer = null;
+    }
   }
 
   private setWorldFullscreen(next: boolean): void {
@@ -703,6 +835,40 @@ export class Star24App {
         this.confirmResetArmed = false;
         this.store.navigate('home');
         break;
+      case 'go-math24':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.store.navigate('math24');
+        break;
+      case 'portal-quick-math-comp':
+        this.confirmResetArmed = false;
+        this.store.setMode('competition');
+        this.store.navigate('math24');
+        break;
+      case 'portal-go-science-daynight':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.earthLabState = { ...this.earthLabState, mode: 'daynight', playing: true };
+        this.store.navigate('science');
+        break;
+      case 'portal-go-science-seasons':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.earthLabState = { ...this.earthLabState, mode: 'seasons', playing: true };
+        this.store.navigate('science');
+        break;
+      case 'portal-go-world-explore':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.worldState = { ...this.worldState, subTab: 'explore' };
+        this.store.navigate('world');
+        break;
+      case 'portal-go-world-arena':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.worldState = { ...this.worldState, subTab: 'arena' };
+        this.store.navigate('world');
+        break;
       case 'go-science':
         this.confirmResetArmed = false;
         soundEngine.playSelect();
@@ -777,22 +943,161 @@ export class Star24App {
         }
         break;
       }
-      case 'world-answer-quiz': {
-        const qid = actionEl.dataset.qid;
+      case 'world-set-subtab': {
+        const subTab = actionEl.dataset.subtab as WorldSubTab | undefined;
+        if (subTab) {
+          soundEngine.playSelect();
+          this.worldState = { ...this.worldState, subTab };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'wq-select-mode': {
+        const mode = actionEl.dataset.mode as WorldQuizMode | undefined;
+        if (mode) {
+          soundEngine.playSelect();
+          this.worldState = { ...this.worldState, quizMode: mode };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'wq-select-tier': {
+        const tier = actionEl.dataset.tier as WorldQuizTier | undefined;
+        if (tier) {
+          soundEngine.playSelect();
+          this.worldState = { ...this.worldState, quizTier: tier };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'wq-start': {
+        soundEngine.playMerge('+');
+        const session = generateWorldQuizSession({
+          mode: this.worldState.quizMode,
+          tier: this.worldState.quizTier,
+        });
+        this.updateWorldQuizStats({ ...this.worldState.quizStats, activeSession: session });
+        break;
+      }
+      case 'wq-start-review': {
+        soundEngine.playMerge('+');
+        const session = generateWorldQuizSession({
+          mode: 'training',
+          tier: this.worldState.quizTier,
+          reviewIds: this.worldState.quizStats.wrongQuestionIds,
+        });
+        this.updateWorldQuizStats({ ...this.worldState.quizStats, activeSession: session });
+        break;
+      }
+      case 'wq-hint': {
+        const sess = this.worldState.quizStats.activeSession;
+        if (sess && sess.status === 'playing' && sess.selectedOption === null) {
+          soundEngine.playSelect();
+          this.updateWorldQuizStats({
+            ...this.worldState.quizStats,
+            activeSession: { ...sess, showHint: true },
+          });
+        }
+        break;
+      }
+      case 'wq-answer': {
         const idx = Number(actionEl.dataset.idx);
-        if (qid && Number.isInteger(idx)) {
-          const q = WORLD_QUIZ.find((item) => item.id === qid);
+        const sess = this.worldState.quizStats.activeSession;
+        if (!sess || sess.status !== 'playing' || sess.selectedOption !== null || !Number.isInteger(idx)) {
+          break;
+        }
+        const q = sess.questions[sess.currentIndex];
+        if (!q) break;
+
+        const isCorrect = idx === q.correctIndex;
+        const nextCombo = isCorrect ? sess.combo + 1 : 0;
+        const nextMaxCombo = Math.max(sess.maxCombo, nextCombo);
+        const points = scoreWorldQuizAnswer({
+          tier: sess.tier,
+          mode: sess.mode,
+          isCorrect,
+          elapsedMs: sess.questionElapsedMs,
+          comboAfter: nextCombo,
+          usedHint: sess.showHint,
+        });
+
+        const rec: WorldQuizRecord = {
+          questionId: q.id,
+          selectedIndex: idx,
+          isCorrect,
+          elapsedMs: sess.questionElapsedMs,
+          pointsEarned: points,
+        };
+
+        const prevStats = this.worldState.quizStats;
+        const wrongSet = new Set(prevStats.wrongQuestionIds);
+        if (isCorrect) {
+          wrongSet.delete(q.id);
+          soundEngine.playSolved();
+          this.fx?.burst('small');
+        } else {
+          wrongSet.add(q.id);
+          soundEngine.playWrong();
+        }
+
+        this.updateWorldQuizStats({
+          ...prevStats,
+          totalAnswered: prevStats.totalAnswered + 1,
+          totalCorrect: prevStats.totalCorrect + (isCorrect ? 1 : 0),
+          wrongQuestionIds: Array.from(wrongSet),
+          activeSession: {
+            ...sess,
+            selectedOption: idx,
+            score: sess.score + points,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            results: [...sess.results, rec],
+          },
+        });
+        break;
+      }
+      case 'wq-next': {
+        const sess = this.worldState.quizStats.activeSession;
+        if (!sess || sess.status !== 'playing') break;
+        if (sess.currentIndex >= sess.questions.length - 1) {
+          this.finishWorldQuizSession();
+        } else {
+          soundEngine.playSelect();
+          this.updateWorldQuizStats({
+            ...this.worldState.quizStats,
+            activeSession: {
+              ...sess,
+              currentIndex: sess.currentIndex + 1,
+              selectedOption: null,
+              showHint: false,
+              questionElapsedMs: 0,
+            },
+          });
+        }
+        break;
+      }
+      case 'wq-exit':
+      case 'wq-back-lobby': {
+        soundEngine.playUndo();
+        this.stopWorldQuizTimer();
+        this.updateWorldQuizStats({ ...this.worldState.quizStats, activeSession: null });
+        break;
+      }
+      case 'wq-view-on-globe': {
+        const id = actionEl.dataset.id;
+        if (id) {
+          soundEngine.playOperator('+');
+          const explored = this.worldState.exploredIds.includes(id)
+            ? this.worldState.exploredIds
+            : [...this.worldState.exploredIds, id];
           this.worldState = {
             ...this.worldState,
-            quizAnswers: { ...this.worldState.quizAnswers, [qid]: idx },
+            subTab: 'explore',
+            selectedCardId: id,
+            exploredIds: explored,
           };
-          if (q && q.correctIndex === idx) {
-            soundEngine.playSolved();
-            this.fx?.burst('small');
-          } else {
-            soundEngine.playWrong();
-          }
           this.onStateChange(this.store.getState());
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         break;
       }
@@ -899,7 +1204,7 @@ export class Star24App {
         break;
       }
       case 'pause-to-home':
-        this.store.navigate('home');
+        this.store.navigate('math24');
         break;
       case 'open-tutorial':
         this.store.openModal('tutorial');

@@ -2,6 +2,10 @@ import type { AppState } from '../../application/gameStore';
 import { ACHIEVEMENT_DEFS } from '../../core/game/achievements';
 import type { DifficultyStats } from '../../core/game/types';
 import { DIFFICULTY_LIST, DIFFICULTY_MAP } from '../../core/math/difficulty';
+import {
+  WORLD_QUIZ_TIERS,
+  type WorldQuizStatsRecord,
+} from '../../core/world/worldQuizBank';
 import { escapeHtml, formatClock, renderPlanetSvg } from './icons';
 
 export type ArchiveTab = 'overview' | 'review' | 'history' | 'badges';
@@ -10,6 +14,7 @@ export function renderArchiveView(
   state: AppState,
   difficultyStats: readonly DifficultyStats[],
   activeTab: ArchiveTab,
+  worldQuizStats?: WorldQuizStatsRecord,
 ): string {
   const { profile, reviewBank, history, achievements } = state;
   const unlockedSet = new Set(achievements.map((a) => a.id));
@@ -62,9 +67,36 @@ export function renderArchiveView(
       </div>
 
       <div class="glass-panel" style="display:flex;flex-direction:column;gap:10px;">
-        <h3 style="font-size:1.05rem;font-weight:900;">🪐 五大难度星球探索进度</h3>
+        <h3 style="font-size:1.05rem;font-weight:900;">🧮 速算 24 点 · 五大难度星球探索进度</h3>
         ${tierRows}
       </div>
+
+      ${
+        worldQuizStats
+          ? `
+            <div class="glass-panel" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <h3 style="font-size:1.05rem;font-weight:900;">🏔️ 世界之最 · 地理赛题成长记录</h3>
+                <button class="btn-soft" style="padding:5px 12px;font-size:0.8rem;" data-action="portal-go-world-arena">🏆 去挑战地理赛题</button>
+              </div>
+              ${WORLD_QUIZ_TIERS.map(
+                (t) => `
+                <div class="list-row">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="world-badge" style="background:${t.color};">${t.badge}</span>
+                    <strong>${t.label}</strong>
+                  </div>
+                  <div style="display:flex;gap:16px;font-size:0.85rem;">
+                    <span>最高得分：<strong style="color:#fde047;">${worldQuizStats.bestScores[t.id] ?? 0}</strong></span>
+                    <span>最佳评级：<strong style="color:#38bdf8;">${worldQuizStats.bestRanks[t.id] ?? '—'}</strong></span>
+                  </div>
+                </div>
+              `,
+              ).join('')}
+            </div>
+          `
+          : ''
+      }
     `;
   } else if (activeTab === 'review') {
     const rows =
@@ -169,8 +201,8 @@ export function renderArchiveView(
   return `
     <div class="glass-panel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
       <div>
-        <h2 style="font-size:1.2rem;font-weight:900;">📓 ${escapeHtml(profile.nickname)} 的星际成长档案</h2>
-        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">全部战绩、错题与勋章均持久化保存在浏览器 IndexedDB 中</p>
+        <h2 style="font-size:1.2rem;font-weight:900;">📓 ${escapeHtml(profile.nickname)} 的星芽探知成长档案</h2>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">汇总 24 点速算与世界之最地理赛题的全部战绩、错题与勋章（IndexedDB 持久化）</p>
       </div>
       <div class="tab-bar" role="tablist">
         <button class="nav-pill ${activeTab === 'overview' ? 'active' : ''}" data-action="archive-tab" data-tab="overview">🪐 星系进度</button>

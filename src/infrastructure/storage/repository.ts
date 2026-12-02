@@ -7,6 +7,10 @@ import type {
   UserProfile,
   UserSettings,
 } from '../../core/game/types';
+import {
+  createDefaultWorldQuizStats,
+  type WorldQuizStatsRecord,
+} from '../../core/world/worldQuizBank';
 import { STORES, Star24Database } from './db';
 
 export interface HydratedData {
@@ -139,6 +143,18 @@ export class GameRepository {
     return this.db.put(STORES.ACHIEVEMENTS, record);
   }
 
+  async loadWorldQuizStats(): Promise<WorldQuizStatsRecord> {
+    const existing = await this.db.get<WorldQuizStatsRecord>(STORES.WORLD_QUIZ, 'default');
+    if (existing) return existing;
+    const fresh = createDefaultWorldQuizStats();
+    await this.db.put(STORES.WORLD_QUIZ, fresh);
+    return fresh;
+  }
+
+  saveWorldQuizStats(record: WorldQuizStatsRecord): Promise<void> {
+    return this.db.put(STORES.WORLD_QUIZ, record);
+  }
+
   async resetAllData(): Promise<HydratedData> {
     await Promise.all([
       this.db.clear(STORES.PROFILE),
@@ -148,6 +164,7 @@ export class GameRepository {
       this.db.clear(STORES.SOLVED_PUZZLES),
       this.db.clear(STORES.REVIEW_BANK),
       this.db.clear(STORES.ACHIEVEMENTS),
+      this.db.clear(STORES.WORLD_QUIZ),
     ]);
     return this.hydrateAll();
   }

@@ -1,5 +1,5 @@
 const DB_NAME = 'star24_cosmos_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = {
   PROFILE: 'profile',
@@ -9,6 +9,7 @@ export const STORES = {
   SOLVED_PUZZLES: 'solved_puzzles',
   REVIEW_BANK: 'review_bank',
   ACHIEVEMENTS: 'achievements',
+  WORLD_QUIZ: 'world_quiz',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -61,6 +62,9 @@ export class Star24Database {
         }
         if (!db.objectStoreNames.contains(STORES.ACHIEVEMENTS)) {
           db.createObjectStore(STORES.ACHIEVEMENTS, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORES.WORLD_QUIZ)) {
+          db.createObjectStore(STORES.WORLD_QUIZ, { keyPath: 'id' });
         }
       };
 
