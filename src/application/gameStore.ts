@@ -40,7 +40,7 @@ import {
   GameRepository,
 } from '../infrastructure/storage/repository';
 
-export type AppView = 'home' | 'game' | 'summary' | 'archive' | 'science';
+export type AppView = 'home' | 'game' | 'summary' | 'archive' | 'science' | 'world';
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'encourage' | 'celebrate';
 export type ModalType = 'none' | 'profile' | 'tutorial' | 'settings';
 

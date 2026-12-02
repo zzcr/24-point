@@ -1920,3 +1920,462 @@ body.eye-care-mode .btn-soft.danger {
   color: #b8324a;
   border-color: rgba(184, 50, 74, 0.35);
 }
+
+/* ==========================================================================
+   World Extremes (世界之最) 3D Globe + Real Scenic Photos Styles
+   ========================================================================== */
+.world-3d-hero-grid {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.world-globe-box {
+  position: relative;
+  width: 100%;
+  min-height: 430px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1.5px solid rgba(125, 211, 252, 0.36);
+  background: #060a22;
+  touch-action: none;
+}
+
+#world-globe-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.world-globe-controls {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+}
+
+.globe-mini-btn {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 62, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(165, 195, 255, 0.32);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.globe-mini-btn:hover,
+.globe-mini-btn.active {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+}
+
+.world-spotlight-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: rgba(15, 23, 62, 0.72);
+  border: 1.5px solid rgba(125, 211, 252, 0.32);
+}
+
+.world-photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.2;
+  overflow: hidden;
+  background: #0a1030;
+}
+
+.world-spotlight-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 420ms ease;
+}
+.world-photo-frame:hover .world-spotlight-img {
+  transform: scale(1.04);
+}
+
+.world-photo-overlay-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.world-china-tag.solid {
+  background: rgba(225, 29, 72, 0.88);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.world-photo-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 12px 8px;
+  background: linear-gradient(180deg, rgba(6, 10, 28, 0) 0%, rgba(6, 10, 28, 0.86) 100%);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.world-spotlight-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.world-spotlight-metric {
+  font-family: var(--font-number);
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.world-spotlight-nav {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Gallery Card Photo Thumbnails */
+.world-card-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.5;
+  overflow: hidden;
+  background: #0a1030;
+}
+.world-card-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 320ms ease;
+}
+.world-card:hover .world-card-thumb {
+  transform: scale(1.06);
+}
+.thumb-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.world-explored-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 185, 129, 0.88);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+.world-card-content {
+  padding: 11px 13px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Fullscreen Floating Photo Overlay inside 3D World Globe */
+.world-fs-photo-card {
+  position: absolute;
+  left: 16px;
+  bottom: 36px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(11, 16, 44, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(125, 211, 252, 0.38);
+  color: #ffffff;
+}
+.world-fs-thumb {
+  width: 128px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.world-fs-card-info {
+  min-width: 0;
+}
+
+.vertical-explorer-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+.vertical-svg-card {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1.5px solid rgba(125, 211, 252, 0.32);
+  background: #09102e;
+}
+.vertical-cross-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 270px;
+  display: block;
+}
+.vertical-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vertical-pills {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.vertical-detail-card {
+  flex: 1;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 62, 0.66);
+  border: 1.5px solid rgba(125, 211, 252, 0.38);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vertical-meter-pill {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  color: #0b102c;
+  font-family: var(--font-number);
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+.world-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.world-card {
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1.5px solid rgba(255, 255, 255, 0.13);
+  overflow: hidden;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+.world-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--world-accent, var(--accent-cyan));
+}
+.world-card.expanded {
+  border-color: var(--world-accent, var(--accent-cyan));
+  background: rgba(25, 36, 86, 0.72);
+}
+.world-card-trigger {
+  width: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.world-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.world-card-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.world-badge {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #0b102c;
+}
+.world-china-tag {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 63, 94, 0.22);
+  border: 1px solid rgba(251, 113, 133, 0.5);
+  color: #fecdd3;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.world-explored-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #34d399;
+}
+.world-card-title {
+  font-size: 1.06rem;
+  font-weight: 900;
+  margin-top: 3px;
+}
+.world-card-metric {
+  font-family: var(--font-number);
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #fde047;
+  margin-top: 2px;
+}
+.world-expand-arrow {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.world-card-loc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.world-card-summary {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+.world-card-hint {
+  padding: 6px 14px 10px;
+  font-size: 0.75rem;
+  color: var(--accent-cyan);
+  font-weight: 700;
+}
+.world-card-detail {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.world-detail-box {
+  padding: 9px 11px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.world-detail-box.metaphor {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #e0f2fe;
+}
+.world-detail-box.math {
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  color: #fef3c7;
+}
+
+/* Proportional Bar Comparison */
+.comparison-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.comp-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.comp-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+.comp-bar-track {
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.comp-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Eye-Care Mode Overrides for World Extremes */
+body.eye-care-mode .vertical-detail-card,
+body.eye-care-mode .world-card,
+body.eye-care-mode .world-spotlight-card {
+  background: rgba(238, 245, 232, 0.92);
+  border-color: rgba(94, 132, 102, 0.28);
+}
+body.eye-care-mode .world-spotlight-metric {
+  color: #b7791f;
+}
+body.eye-care-mode .world-card.expanded {
+  background: rgba(246, 250, 240, 0.98);
+  border-color: #2f855a;
+}
+body.eye-care-mode .world-card-metric {
+  color: #b7791f;
+}
+body.eye-care-mode .world-china-tag {
+  background: rgba(184, 50, 74, 0.12);
+  color: #9b2c2c;
+}
+body.eye-care-mode .world-detail-box.metaphor {
+  background: rgba(43, 122, 120, 0.12);
+  color: #1f3d3b;
+}
+body.eye-care-mode .world-detail-box.math {
+  background: rgba(233, 196, 106, 0.24);
+  color: #3d3012;
+}
+body.eye-care-mode .comp-bar-track {
+  background: rgba(94, 132, 102, 0.18);
+}
+
+@media (max-width: 900px) {
+  .world-3d-hero-grid,
+  .vertical-explorer-grid {
+    grid-template-columns: 1fr;
+  }
+  .world-globe-box {
+    min-height: 340px;
+  }
+  .world-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .world-globe-box {
+    min-height: 300px;
+  }
+  .world-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .world-fs-photo-card {
+    right: 12px;
+    left: 12px;
+    bottom: 32px;
+    max-width: none;
+  }
+  .world-fs-thumb {
+    width: 92px;
+    height: 64px;
+  }
+}

@@ -11,6 +11,7 @@ import {
   type EarthLabState,
 } from './canvas/earthLabCanvas';
 import { StarfieldCanvas } from './canvas/starfield';
+import { WorldGlobeController } from './canvas/worldGlobeCanvas';
 import { renderArchiveView, type ArchiveTab } from './components/archiveView';
 import { renderGameView } from './components/gameView';
 import { renderHeader } from './components/header';
@@ -26,6 +27,19 @@ import {
   SCIENCE_QUIZ,
 } from './components/scienceView';
 import { renderSummaryView } from './components/summaryView';
+import {
+  WORLD_QUIZ,
+  type ComparisonGroup,
+  type WorldCategory,
+} from './components/worldData';
+import {
+  getActiveWorldItem,
+  renderWorldFullscreenHud,
+  renderWorldFullscreenModal,
+  renderWorldSpotlightCard,
+  renderWorldView,
+  type WorldViewState,
+} from './components/worldView';
 
 function rectCenter(rect: DOMRect): Point {
   return {
@@ -61,6 +75,17 @@ export class Star24App {
   };
   private scienceQuizAnswers: Record<string, number> = {};
   private earthLabFullscreen = false;
+  private worldGlobeCtrl: WorldGlobeController | null = null;
+  private worldFullscreen = false;
+  private worldState: WorldViewState = {
+    category: 'all',
+    activeMilestoneId: 'everest_v',
+    activeComparisonId: 'peaks',
+    selectedCardId: 'everest',
+    exploredIds: ['everest'],
+    autoRotate: false,
+    quizAnswers: {},
+  };
 
   constructor(root: HTMLElement, store = new GameStore()) {
     this.root = root;
@@ -117,6 +142,16 @@ export class Star24App {
               quiz: this.scienceQuizAnswers,
             }
           : null,
+      worldSig:
+        state.view === 'world'
+          ? {
+              category: this.worldState.category,
+              activeMilestoneId: this.worldState.activeMilestoneId,
+              activeComparisonId: this.worldState.activeComparisonId,
+              fullscreen: this.worldFullscreen,
+              quiz: this.worldState.quizAnswers,
+            }
+          : null,
       selectedMode: state.selectedMode,
       selectedDifficulty: state.selectedDifficulty,
       trainingVariant: state.trainingVariant,
@@ -156,6 +191,8 @@ export class Star24App {
     this.fx?.setReducedMotion(state.settings.reducedMotion);
     this.fx?.setEyeCareMode(state.settings.eyeCareMode);
     this.earthLabCtrl?.setReducedMotion(state.settings.reducedMotion);
+    this.worldGlobeCtrl?.setReducedMotion(state.settings.reducedMotion);
+    this.worldGlobeCtrl?.setEyeCareMode(state.settings.eyeCareMode);
 
     const sig = this.computeRenderSignature(state);
     if (sig === this.lastRenderSignature) {
@@ -222,6 +259,8 @@ export class Star24App {
         this.scienceQuizAnswers,
         this.earthLabFullscreen,
       );
+    } else if (state.view === 'world') {
+      mainHtml = renderWorldView(this.worldState, this.worldFullscreen);
     }
 
     // Update header ONLY when header-relevant state actually changes (zero flicker on card clicks!)
@@ -267,9 +306,12 @@ export class Star24App {
     const fsModalHtml =
       state.view === 'science' && this.earthLabFullscreen
         ? renderScienceFullscreenModal(this.earthLabState)
-        : '';
+        : state.view === 'world' && this.worldFullscreen
+          ? renderWorldFullscreenModal(this.worldState)
+          : '';
 
     this.destroyEarthLab();
+    this.destroyWorldGlobe();
 
     const mainSlot = document.getElementById('app-main-slot');
     if (mainSlot) mainSlot.innerHTML = mainHtml;
@@ -279,7 +321,98 @@ export class Star24App {
 
     if (state.view === 'science') {
       this.mountEarthLab(state.settings.reducedMotion);
+    } else if (state.view === 'world') {
+      this.mountWorldGlobe(state.settings.reducedMotion, state.settings.eyeCareMode);
     }
+  }
+
+  private destroyWorldGlobe(): void {
+    if (this.worldGlobeCtrl) {
+      this.worldGlobeCtrl.destroy();
+      this.worldGlobeCtrl = null;
+    }
+  }
+
+  private mountWorldGlobe(reducedMotion: boolean, eyeCareMode: boolean): void {
+    const canvas = document.getElementById('world-globe-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    this.worldGlobeCtrl = new WorldGlobeController(
+      canvas,
+      this.worldState.selectedCardId,
+      (landmarkId) => {
+        soundEngine.playSelect();
+        this.selectWorldLandmarkInPlace(landmarkId, false);
+      },
+    );
+    this.worldGlobeCtrl.setReducedMotion(reducedMotion);
+    this.worldGlobeCtrl.setEyeCareMode(eyeCareMode);
+    this.worldGlobeCtrl.setAutoRotate(this.worldState.autoRotate);
+  }
+
+  private selectWorldLandmarkInPlace(id: string, flyCamera: boolean): void {
+    const explored = this.worldState.exploredIds.includes(id)
+      ? this.worldState.exploredIds
+      : [...this.worldState.exploredIds, id];
+
+    this.worldState = {
+      ...this.worldState,
+      selectedCardId: id,
+      exploredIds: explored,
+      autoRotate: false,
+    };
+
+    if (flyCamera) {
+      this.worldGlobeCtrl?.flyToLandmark(id);
+    }
+
+    const active = getActiveWorldItem(id);
+    const spotlight = document.getElementById('world-spotlight-card');
+    if (spotlight) {
+      spotlight.innerHTML = renderWorldSpotlightCard(active, explored.length);
+    }
+
+    const autoBtn = document.getElementById('world-auto-btn');
+    if (autoBtn) {
+      autoBtn.classList.remove('active');
+      autoBtn.textContent = '🔄 自转';
+    }
+
+    if (this.worldFullscreen) {
+      const fsHud = document.getElementById('world-fs-hud-layer');
+      if (fsHud) fsHud.innerHTML = renderWorldFullscreenHud(this.worldState);
+    }
+
+    // Update active highlight & explored badge on gallery cards without re-rendering 3D canvas!
+    this.root.querySelectorAll<HTMLElement>('[data-world-card-id]').forEach((el) => {
+      const cid = el.dataset.worldCardId;
+      el.classList.toggle('expanded', cid === id);
+      if (cid === id && !el.querySelector('.world-explored-pill')) {
+        const thumbWrap = el.querySelector('.world-card-thumb-wrap');
+        if (thumbWrap) {
+          const pill = document.createElement('span');
+          pill.className = 'world-explored-pill';
+          pill.textContent = '✓ 已探索';
+          thumbWrap.appendChild(pill);
+        }
+      }
+    });
+  }
+
+  private setWorldFullscreen(next: boolean): void {
+    soundEngine.playSelect();
+    this.worldFullscreen = next;
+    document.body.style.overflow = next ? 'hidden' : '';
+
+    this.onStateChange(this.store.getState());
+
+    if (next) {
+      const wrapEl = document.getElementById('world-globe-wrap');
+      void wrapEl?.requestFullscreen?.().catch(() => {});
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+
+    window.requestAnimationFrame(() => this.worldGlobeCtrl?.forceResize());
   }
 
   private destroyEarthLab(): void {
@@ -575,6 +708,94 @@ export class Star24App {
         soundEngine.playSelect();
         this.store.navigate('science');
         break;
+      case 'go-world':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.store.navigate('world');
+        break;
+      case 'world-set-milestone': {
+        const id = actionEl.dataset.id;
+        if (id) {
+          soundEngine.playSelect();
+          this.worldState = { ...this.worldState, activeMilestoneId: id };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'world-set-cat': {
+        const cat = actionEl.dataset.cat as WorldCategory | undefined;
+        if (cat) {
+          soundEngine.playSelect();
+          this.worldState = { ...this.worldState, category: cat };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'world-fly-to': {
+        const id = actionEl.dataset.id;
+        if (id) {
+          soundEngine.playOperator('+');
+          this.selectWorldLandmarkInPlace(id, true);
+          if (!this.worldFullscreen && actionEl.classList.contains('world-card-trigger')) {
+            document.getElementById('world-globe-wrap')?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+          }
+        }
+        break;
+      }
+      case 'world-toggle-rotate': {
+        soundEngine.playSelect();
+        const nextAuto = !this.worldState.autoRotate;
+        this.worldState = { ...this.worldState, autoRotate: nextAuto };
+        this.worldGlobeCtrl?.setAutoRotate(nextAuto);
+        const btn = document.getElementById('world-auto-btn');
+        if (btn) {
+          btn.classList.toggle('active', nextAuto);
+          btn.textContent = nextAuto ? '⏸️ 停转' : '🔄 自转';
+        }
+        break;
+      }
+      case 'world-zoom-in':
+        soundEngine.playSelect();
+        this.worldGlobeCtrl?.adjustZoom(0.14);
+        break;
+      case 'world-zoom-out':
+        soundEngine.playSelect();
+        this.worldGlobeCtrl?.adjustZoom(-0.14);
+        break;
+      case 'world-toggle-fullscreen':
+        this.setWorldFullscreen(!this.worldFullscreen);
+        break;
+      case 'world-set-comp': {
+        const comp = actionEl.dataset.comp as ComparisonGroup['id'] | undefined;
+        if (comp) {
+          soundEngine.playSelect();
+          this.worldState = { ...this.worldState, activeComparisonId: comp };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'world-answer-quiz': {
+        const qid = actionEl.dataset.qid;
+        const idx = Number(actionEl.dataset.idx);
+        if (qid && Number.isInteger(idx)) {
+          const q = WORLD_QUIZ.find((item) => item.id === qid);
+          this.worldState = {
+            ...this.worldState,
+            quizAnswers: { ...this.worldState.quizAnswers, [qid]: idx },
+          };
+          if (q && q.correctIndex === idx) {
+            soundEngine.playSolved();
+            this.fx?.burst('small');
+          } else {
+            soundEngine.playWrong();
+          }
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
       case 'go-archive':
         this.confirmResetArmed = false;
         this.store.navigate('archive');
@@ -918,9 +1139,13 @@ export class Star24App {
   }
 
   private handleFullscreenChange = (): void => {
-    // If user exited browser native fullscreen via Esc, sync our overlay state too
     if (!document.fullscreenElement && this.earthLabFullscreen) {
       this.earthLabFullscreen = false;
+      document.body.style.overflow = '';
+      this.onStateChange(this.store.getState());
+    }
+    if (!document.fullscreenElement && this.worldFullscreen) {
+      this.worldFullscreen = false;
       document.body.style.overflow = '';
       this.onStateChange(this.store.getState());
     }
@@ -934,6 +1159,10 @@ export class Star24App {
 
     if (e.key === 'Escape' && this.earthLabFullscreen) {
       this.setEarthLabFullscreen(false);
+      return;
+    }
+    if (e.key === 'Escape' && this.worldFullscreen) {
+      this.setWorldFullscreen(false);
       return;
     }
 

@@ -30,6 +30,10 @@
   gap: 10px;
 }
 
+.mobile-top-right {
+  display: none;
+}
+
 .mobile-only-profile {
   display: none;
 }
@@ -274,48 +278,49 @@
     display: none;
   }
 
-  .mobile-only-profile {
-    display: inline-flex;
-    padding: 3px 10px 3px 4px;
-    gap: 6px;
+  .mobile-top-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
   }
 
-  .desktop-only-profile {
+  .mobile-top-right .icon-btn {
+    width: 31px;
+    height: 31px;
+    font-size: 0.9rem;
+  }
+
+  .mobile-only-profile {
+    display: inline-flex;
+    padding: 3px 8px 3px 3px;
+    gap: 5px;
+  }
+
+  .desktop-only-profile,
+  .desktop-util-group {
     display: none;
   }
 
   .header-actions {
     width: 100%;
-    justify-content: space-between;
-    flex-wrap: nowrap;
-    gap: 6px;
     padding-top: 6px;
     border-top: 1px solid rgba(165, 195, 255, 0.14);
   }
 
   .header-nav-tabs {
-    flex: 1;
-    gap: 6px;
-    min-width: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 
   .header-nav-tabs .nav-pill {
-    flex: 1;
     justify-content: center;
-    padding: 7px 8px;
-    font-size: 0.8rem;
+    padding: 7px 4px;
+    font-size: 0.78rem;
     white-space: nowrap;
-  }
-
-  .header-util-group {
-    gap: 5px;
-    flex-shrink: 0;
-  }
-
-  .header-util-group .icon-btn {
-    width: 34px;
-    height: 34px;
-    font-size: 0.94rem;
+    gap: 3px;
   }
 
   /* Mobile Home Resume & Planets */

@@ -14,6 +14,8 @@ export interface SphereRenderOptions {
   tiltRad: number;
   /** Earth spin angle in radians (longitude facing viewer front) */
   spinRad: number;
+  /** Optional latitude pitch in radians (positive brings Northern Hemisphere toward viewer) */
+  pitchRad?: number;
   /** Normalized 3D direction vector pointing FROM Earth TOWARD the Sun (screen space: +x right, +y down, +z toward viewer) */
   sunDir: Vec3;
   /** Cloud drift angle in radians */
@@ -414,24 +416,30 @@ export class Earth3DRenderer {
   projectLatLon(
     latDeg: number,
     lonDeg: number,
-    opts: Pick<SphereRenderOptions, 'cx' | 'cy' | 'radius' | 'tiltRad' | 'spinRad'>,
+    opts: Pick<SphereRenderOptions, 'cx' | 'cy' | 'radius' | 'tiltRad' | 'spinRad' | 'pitchRad'>,
   ): { x: number; y: number; z: number; visible: boolean } {
     const latRad = (latDeg * Math.PI) / 180;
     const lonRad = (lonDeg * Math.PI) / 180;
 
     // Local Earth-fixed unit vector: +Y is South in screen space, so North is -sin(lat)
-    // Lon = 0 faces +Z when spinRad = 0
     const cosLat = Math.cos(latRad);
-    const localX = cosLat * Math.sin(lonRad - opts.spinRad);
-    const localY = -Math.sin(latRad);
-    const localZ = cosLat * Math.cos(lonRad - opts.spinRad);
+    const x1 = cosLat * Math.sin(lonRad - opts.spinRad);
+    const y1 = -Math.sin(latRad);
+    const z1 = cosLat * Math.cos(lonRad - opts.spinRad);
+
+    // Apply X-axis latitude pitch (positive brings Northern Hemisphere toward viewer)
+    const pitch = opts.pitchRad ?? 0;
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+    const y2 = y1 * cosP + z1 * sinP;
+    const z2 = -y1 * sinP + z1 * cosP;
 
     // Apply axial tilt around Z axis (tilts North Pole to the right when tiltRad > 0)
     const cosT = Math.cos(opts.tiltRad);
     const sinT = Math.sin(opts.tiltRad);
-    const sx = localX * cosT - localY * sinT;
-    const sy = localX * sinT + localY * cosT;
-    const sz = localZ;
+    const sx = x1 * cosT - y2 * sinT;
+    const sy = x1 * sinT + y2 * cosT;
+    const sz = z2;
 
     return {
       x: opts.cx + sx * opts.radius,
@@ -471,9 +479,12 @@ export class Earth3DRenderer {
     const hy = hyRaw / hLen;
     const hz = hzRaw / hLen;
 
-    // Inverse axial tilt rotation (-tiltRad) to map screen normal -> Earth local coords
+    // Inverse axial tilt rotation (-tiltRad) & inverse pitch (-pitchRad)
     const cosT = Math.cos(-opts.tiltRad);
     const sinT = Math.sin(-opts.tiltRad);
+    const pitch = opts.pitchRad ?? 0;
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
 
     const texW = this.texW;
     const texH = this.texH;
@@ -493,10 +504,14 @@ export class Earth3DRenderer {
       const ny = e.ny;
       const nz = e.nz;
 
-      // Rotate into Earth's local tilted coordinate frame
-      const lx = nx * cosT - ny * sinT;
-      const ly = nx * sinT + ny * cosT;
-      const lz = nz;
+      // Undo Z-axis tilt then undo X-axis pitch into Earth-fixed local frame
+      const x2 = nx * cosT - ny * sinT;
+      const y2 = nx * sinT + ny * cosT;
+      const z2 = nz;
+
+      const lx = x2;
+      const ly = y2 * cosP - z2 * sinP;
+      const lz = y2 * sinP + z2 * cosP;
 
       // Spherical UV mapping
       const lat = Math.asin(Math.max(-1, Math.min(1, -ly))); // +PI/2 North, -PI/2 South
@@ -606,4 +621,12 @@ export class Earth3DRenderer {
     );
     targetCtx.restore();
   }
+}
+
+let sharedRendererInstance: Earth3DRenderer | null = null;
+export function getSharedEarth3DRenderer(): Earth3DRenderer {
+  if (!sharedRendererInstance) {
+    sharedRendererInstance = new Earth3DRenderer();
+  }
+  return sharedRendererInstance;
 }

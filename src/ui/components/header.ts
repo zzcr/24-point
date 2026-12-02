@@ -16,11 +16,15 @@ export function renderHeader(state: AppState): string {
           </div>
         </button>
 
-        <button class="profile-chip mobile-only-profile" data-action="open-profile" title="编辑宇航员资料">
-          <span class="profile-chip-avatar">${renderAvatarSvg(profile.avatarId, 28)}</span>
-          <span class="profile-chip-name">${escapeHtml(profile.nickname)}</span>
-          <span class="profile-chip-stars">⭐ ${profile.totalStars}</span>
-        </button>
+        <div class="mobile-top-right">
+          <button class="icon-btn ${settings.eyeCareMode ? 'eye-care-on' : ''}" data-action="toggle-eye-care" title="护眼模式" aria-label="切换护眼模式">🌿</button>
+          <button class="icon-btn" data-action="toggle-sound" title="切换音效" aria-label="切换音效">${settings.soundEnabled ? '🔊' : '🔇'}</button>
+          <button class="icon-btn" data-action="open-settings" title="设置" aria-label="系统设置">⚙️</button>
+          <button class="profile-chip mobile-only-profile" data-action="open-profile" title="编辑宇航员资料">
+            <span class="profile-chip-avatar">${renderAvatarSvg(profile.avatarId, 26)}</span>
+            <span class="profile-chip-stars">⭐${profile.totalStars}</span>
+          </button>
+        </div>
       </div>
 
       <nav class="header-actions" aria-label="主导航">
@@ -31,11 +35,14 @@ export function renderHeader(state: AppState): string {
           <button class="nav-pill ${view === 'science' ? 'active' : ''}" data-action="go-science">
             <span>🌍</span><span class="nav-label-full">地球课堂</span><span class="nav-label-short">地球</span>
           </button>
+          <button class="nav-pill ${view === 'world' ? 'active' : ''}" data-action="go-world">
+            <span>🏔️</span><span class="nav-label-full">世界之最</span><span class="nav-label-short">世界</span>
+          </button>
           <button class="nav-pill ${view === 'archive' ? 'active' : ''}" data-action="go-archive">
             <span>📓</span><span class="nav-label-full">成长档案${unmasteredReview > 0 ? ` (${unmasteredReview})` : ''}</span><span class="nav-label-short">档案${unmasteredReview > 0 ? `(${unmasteredReview})` : ''}</span>
           </button>
         </div>
-        <div class="header-util-group">
+        <div class="header-util-group desktop-util-group">
           <button class="icon-btn ${settings.eyeCareMode ? 'eye-care-on' : ''}" data-action="toggle-eye-care" title="${settings.eyeCareMode ? '关闭护眼模式（切回深空）' : '开启护眼模式（柔和低蓝光）'}" aria-label="切换护眼模式">
             🌿
           </button>
