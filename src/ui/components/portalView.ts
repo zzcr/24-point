@@ -2,6 +2,10 @@ import type { AppState } from '../../application/gameStore';
 import { ACHIEVEMENT_DEFS } from '../../core/game/achievements';
 import { DIFFICULTY_MAP } from '../../core/math/difficulty';
 import {
+  EARTH_QUIZ_TIER_MAP,
+  type EarthQuizStatsRecord,
+} from '../../core/science/earthQuizBank';
+import {
   WORLD_QUESTION_BANK,
   WORLD_QUIZ_TIER_MAP,
   type WorldQuizStatsRecord,
@@ -12,11 +16,16 @@ import { renderMascotBar } from './mascot';
 export function renderPortalHomeView(
   state: AppState,
   worldQuizStats: WorldQuizStatsRecord,
+  earthQuizStats: EarthQuizStatsRecord,
 ): string {
   const { profile, activeSession, achievements, settings } = state;
   const activeWorldQuiz =
     worldQuizStats.activeSession?.status === 'playing'
       ? worldQuizStats.activeSession
+      : null;
+  const activeEarthQuiz =
+    earthQuizStats.activeSession?.status === 'playing'
+      ? earthQuizStats.activeSession
       : null;
 
   // Unified resume banners if user has unfinished 24-point or Geography quiz
@@ -65,6 +74,26 @@ export function renderPortalHomeView(
     `);
   }
 
+  if (activeEarthQuiz) {
+    const cfg = EARTH_QUIZ_TIER_MAP[activeEarthQuiz.tier];
+    resumeCards.push(`
+      <div class="resume-banner" style="border-color:rgba(52,211,153,0.6);">
+        <div>
+          <div class="resume-badge" style="background:rgba(52,211,153,0.22);color:#6ee7b7;">💾 地球课堂赛题待续答</div>
+          <div style="font-size:1.02rem;font-weight:900;">
+            ${activeEarthQuiz.mode === 'competition' ? '🏆 天文速答赛' : '🎯 天文训练营'} · ${cfg.label}
+          </div>
+          <div style="font-size:0.83rem;color:var(--text-secondary);margin-top:3px;">
+            第 ${activeEarthQuiz.currentIndex + 1} / ${activeEarthQuiz.questions.length} 题 ｜ 得分 ${activeEarthQuiz.score}
+          </div>
+        </div>
+        <div class="resume-actions">
+          <button class="btn-cosmic btn-emerald" data-action="portal-go-science-arena">▶️ 继续天文赛题</button>
+        </div>
+      </div>
+    `);
+  }
+
   return `
     ${resumeCards.join('')}
 
@@ -82,6 +111,7 @@ export function renderPortalHomeView(
         <div class="portal-quick-stats">
           <div class="portal-stat-pill"><span>⭐</span><strong>${profile.totalStars}</strong><span>探索星星</span></div>
           <div class="portal-stat-pill"><span>🧮</span><strong>${profile.totalSolved}</strong><span>24点破题</span></div>
+          <div class="portal-stat-pill"><span>🌍</span><strong>${earthQuizStats.totalCorrect}</strong><span>天文答对</span></div>
           <div class="portal-stat-pill"><span>🏔️</span><strong>${worldQuizStats.totalCorrect}</strong><span>地理答对</span></div>
           <div class="portal-stat-pill"><span>🏅</span><strong>${achievements.length}/${ACHIEVEMENT_DEFS.length}</strong><span>宇宙勋章</span></div>
         </div>
@@ -149,14 +179,14 @@ export function renderPortalHomeView(
             <div class="portal-mod-tags">
               <span>☀️ 自转与昼夜</span>
               <span>🌸 公转与四季</span>
-              <span>⛶ 独立全屏演示</span>
+              <span>🏆 24道天文赛题</span>
             </div>
             <div class="portal-mod-actions">
               <button class="btn-cosmic btn-emerald" style="flex:1;padding:10px 14px;font-size:0.92rem;" data-action="portal-go-science-daynight">
-                ☀️ 探索白天黑夜
+                🌍 3D 地球实验
               </button>
-              <button class="btn-soft" style="padding:10px 12px;font-size:0.84rem;" data-action="portal-go-science-seasons">
-                🌸 看四季
+              <button class="btn-soft" style="padding:10px 12px;font-size:0.84rem;" data-action="portal-go-science-arena">
+                🏆 天文赛题
               </button>
             </div>
           </div>

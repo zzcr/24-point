@@ -3,6 +3,16 @@ import type { AvatarId, CompetitionVariant, RankGrade, TrainingVariant, UserSett
 import type { DifficultyId } from '../core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '../core/math/fraction';
 import {
+  createDefaultEarthQuizStats,
+  EARTH_QUESTION_BANK,
+  generateEarthQuizSession,
+  gradeEarthQuiz,
+  scoreEarthQuizAnswer,
+  type EarthQuizMode,
+  type EarthQuizRecord,
+  type EarthQuizTier,
+} from '../core/science/earthQuizBank';
+import {
   createDefaultWorldQuizStats,
   generateWorldQuizSession,
   gradeWorldQuiz,
@@ -35,7 +45,8 @@ import {
   renderScienceFullscreenHud,
   renderScienceFullscreenModal,
   renderScienceView,
-  SCIENCE_QUIZ,
+  type SciencePageState,
+  type ScienceSubTab,
 } from './components/scienceView';
 import { renderSummaryView } from './components/summaryView';
 import type { ComparisonGroup, WorldCategory } from './components/worldData';
@@ -82,8 +93,15 @@ export class Star24App {
     showRays: true,
     showGuides: true,
   };
-  private scienceQuizAnswers: Record<string, number> = {};
   private earthLabFullscreen = false;
+  private earthQuizTimer: number | null = null;
+  private earthQuizLastTick = 0;
+  private sciencePageState: SciencePageState = {
+    subTab: 'lab',
+    quizMode: 'training',
+    quizTier: 'starter',
+    quizStats: createDefaultEarthQuizStats(),
+  };
   private worldGlobeCtrl: WorldGlobeController | null = null;
   private worldFullscreen = false;
   private worldQuizTimer: number | null = null;
@@ -137,6 +155,9 @@ export class Star24App {
       this.worldRepo.loadWorldQuizStats().then((stats) => {
         this.worldState = { ...this.worldState, quizStats: stats };
       }),
+      this.worldRepo.loadEarthQuizStats().then((stats) => {
+        this.sciencePageState = { ...this.sciencePageState, quizStats: stats };
+      }),
     ]);
     this.onStateChange(this.store.getState());
   }
@@ -148,9 +169,11 @@ export class Star24App {
       view: state.view,
       modal: state.modal,
       archiveTab: this.archiveTab,
+      scienceStatsUpdated: this.sciencePageState.quizStats.updatedAt,
       scienceSig:
         state.view === 'science'
           ? {
+              subTab: this.sciencePageState.subTab,
               mode: this.earthLabState.mode,
               cityId: this.earthLabState.cityId,
               playing: this.earthLabState.playing,
@@ -159,7 +182,17 @@ export class Star24App {
               showGuides: this.earthLabState.showGuides,
               fullscreen: this.earthLabFullscreen,
               tiltIsZero: this.earthLabState.tiltDeg < 2,
-              quiz: this.scienceQuizAnswers,
+              quizMode: this.sciencePageState.quizMode,
+              quizTier: this.sciencePageState.quizTier,
+              quizSession: this.sciencePageState.quizStats.activeSession
+                ? {
+                    status: this.sciencePageState.quizStats.activeSession.status,
+                    idx: this.sciencePageState.quizStats.activeSession.currentIndex,
+                    sel: this.sciencePageState.quizStats.activeSession.selectedOption,
+                    hint: this.sciencePageState.quizStats.activeSession.showHint,
+                    score: this.sciencePageState.quizStats.activeSession.score,
+                  }
+                : null,
             }
           : null,
       worldStatsUpdated: this.worldState.quizStats.updatedAt,
@@ -279,7 +312,11 @@ export class Star24App {
     let mainHtml = '';
 
     if (state.view === 'home') {
-      mainHtml = renderPortalHomeView(state, this.worldState.quizStats);
+      mainHtml = renderPortalHomeView(
+        state,
+        this.worldState.quizStats,
+        this.sciencePageState.quizStats,
+      );
     } else if (state.view === 'math24') {
       mainHtml = renderHomeView(state, diffStats);
     } else if (state.view === 'game') {
@@ -287,11 +324,17 @@ export class Star24App {
     } else if (state.view === 'summary') {
       mainHtml = renderSummaryView(state);
     } else if (state.view === 'archive') {
-      mainHtml = renderArchiveView(state, diffStats, this.archiveTab, this.worldState.quizStats);
+      mainHtml = renderArchiveView(
+        state,
+        diffStats,
+        this.archiveTab,
+        this.worldState.quizStats,
+        this.sciencePageState.quizStats,
+      );
     } else if (state.view === 'science') {
       mainHtml = renderScienceView(
         this.earthLabState,
-        this.scienceQuizAnswers,
+        this.sciencePageState,
         this.earthLabFullscreen,
       );
     } else if (state.view === 'world') {
@@ -355,14 +398,20 @@ export class Star24App {
     if (fsSlot) fsSlot.innerHTML = fsModalHtml;
 
     if (state.view === 'science') {
-      this.mountEarthLab(state.settings.reducedMotion);
+      if (this.sciencePageState.subTab === 'lab') {
+        this.mountEarthLab(state.settings.reducedMotion);
+      }
+      this.syncEarthQuizTimer();
+      this.stopWorldQuizTimer();
     } else if (state.view === 'world') {
       if (this.worldState.subTab === 'explore') {
         this.mountWorldGlobe(state.settings.reducedMotion, state.settings.eyeCareMode);
       }
       this.syncWorldQuizTimer();
+      this.stopEarthQuizTimer();
     } else {
       this.stopWorldQuizTimer();
+      this.stopEarthQuizTimer();
     }
   }
 
@@ -436,6 +485,100 @@ export class Star24App {
         }
       }
     });
+  }
+
+  private updateEarthQuizStats(next: SciencePageState['quizStats']): void {
+    const stamped = { ...next, updatedAt: Date.now() };
+    this.sciencePageState = { ...this.sciencePageState, quizStats: stamped };
+    void this.worldRepo.saveEarthQuizStats(stamped);
+    this.onStateChange(this.store.getState());
+  }
+
+  private finishEarthQuizSession(): void {
+    this.stopEarthQuizTimer();
+    const prev = this.sciencePageState.quizStats;
+    const sess = prev.activeSession;
+    if (!sess) return;
+
+    const { rank } = gradeEarthQuiz(sess.results, sess.questions.length);
+    const rankOrder: Record<RankGrade, number> = { S: 4, A: 3, B: 2, C: 1 };
+    const prevRank = prev.bestRanks[sess.tier];
+    const bestRank =
+      !prevRank || rankOrder[rank] > rankOrder[prevRank] ? rank : prevRank;
+    const bestScore = Math.max(prev.bestScores[sess.tier] ?? 0, sess.score);
+
+    soundEngine.playFanfare();
+    this.fx?.burst('big');
+
+    this.updateEarthQuizStats({
+      ...prev,
+      bestScores: { ...prev.bestScores, [sess.tier]: bestScore },
+      bestRanks: { ...prev.bestRanks, [sess.tier]: bestRank },
+      activeSession: { ...sess, status: 'summary' },
+    });
+  }
+
+  private syncEarthQuizTimer(): void {
+    const sess = this.sciencePageState.quizStats.activeSession;
+    const shouldRun =
+      this.store.getState().view === 'science' &&
+      this.sciencePageState.subTab === 'arena' &&
+      sess?.status === 'playing';
+
+    if (!shouldRun) {
+      this.stopEarthQuizTimer();
+      return;
+    }
+
+    if (this.earthQuizTimer !== null) return;
+    this.earthQuizLastTick = performance.now();
+    this.earthQuizTimer = window.setInterval(() => {
+      const cur = this.sciencePageState.quizStats.activeSession;
+      if (
+        !cur ||
+        cur.status !== 'playing' ||
+        this.store.getState().view !== 'science' ||
+        this.sciencePageState.subTab !== 'arena'
+      ) {
+        this.stopEarthQuizTimer();
+        return;
+      }
+
+      const nowPerf = performance.now();
+      const delta = Math.min(1000, Math.max(0, Math.round(nowPerf - this.earthQuizLastTick)));
+      this.earthQuizLastTick = nowPerf;
+
+      if (cur.selectedOption !== null) return;
+
+      const nextTotal = cur.totalElapsedMs + delta;
+      const nextQ = cur.questionElapsedMs + delta;
+
+      if (cur.timeLimitMs !== null && nextTotal >= cur.timeLimitMs) {
+        cur.totalElapsedMs = cur.timeLimitMs;
+        cur.questionElapsedMs = nextQ;
+        this.finishEarthQuizSession();
+        return;
+      }
+
+      cur.totalElapsedMs = nextTotal;
+      cur.questionElapsedMs = nextQ;
+
+      const timerText = document.getElementById('eq-timer-text');
+      const timerPill = document.getElementById('eq-timer-pill');
+      const clockMs =
+        cur.timeLimitMs !== null ? Math.max(0, cur.timeLimitMs - nextTotal) : nextTotal;
+      if (timerText) timerText.textContent = formatClock(clockMs);
+      if (timerPill) {
+        timerPill.classList.toggle('urgent', cur.timeLimitMs !== null && clockMs <= 15_000);
+      }
+    }, 250);
+  }
+
+  private stopEarthQuizTimer(): void {
+    if (this.earthQuizTimer !== null) {
+      window.clearInterval(this.earthQuizTimer);
+      this.earthQuizTimer = null;
+    }
   }
 
   private updateWorldQuizStats(next: WorldViewState['quizStats']): void {
@@ -849,12 +992,20 @@ export class Star24App {
         this.confirmResetArmed = false;
         soundEngine.playSelect();
         this.earthLabState = { ...this.earthLabState, mode: 'daynight', playing: true };
+        this.sciencePageState = { ...this.sciencePageState, subTab: 'lab' };
         this.store.navigate('science');
         break;
       case 'portal-go-science-seasons':
         this.confirmResetArmed = false;
         soundEngine.playSelect();
         this.earthLabState = { ...this.earthLabState, mode: 'seasons', playing: true };
+        this.sciencePageState = { ...this.sciencePageState, subTab: 'lab' };
+        this.store.navigate('science');
+        break;
+      case 'portal-go-science-arena':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.sciencePageState = { ...this.sciencePageState, subTab: 'arena' };
         this.store.navigate('science');
         break;
       case 'portal-go-world-explore':
@@ -1187,19 +1338,174 @@ export class Star24App {
         }
         break;
       }
-      case 'sci-answer-quiz': {
-        const qid = actionEl.dataset.qid;
-        const idx = Number(actionEl.dataset.idx);
-        if (qid && Number.isInteger(idx)) {
-          const q = SCIENCE_QUIZ.find((item) => item.id === qid);
-          this.scienceQuizAnswers = { ...this.scienceQuizAnswers, [qid]: idx };
-          if (q && q.correctIndex === idx) {
-            soundEngine.playSolved();
-            this.fx?.burst('small');
-          } else {
-            soundEngine.playWrong();
-          }
+      case 'sci-set-subtab': {
+        const subTab = actionEl.dataset.subtab as ScienceSubTab | undefined;
+        if (subTab) {
+          soundEngine.playSelect();
+          this.sciencePageState = { ...this.sciencePageState, subTab };
           this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'eq-select-mode': {
+        const mode = actionEl.dataset.mode as EarthQuizMode | undefined;
+        if (mode) {
+          soundEngine.playSelect();
+          this.sciencePageState = { ...this.sciencePageState, quizMode: mode };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'eq-select-tier': {
+        const tier = actionEl.dataset.tier as EarthQuizTier | undefined;
+        if (tier) {
+          soundEngine.playSelect();
+          this.sciencePageState = { ...this.sciencePageState, quizTier: tier };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'eq-start': {
+        soundEngine.playMerge('+');
+        const session = generateEarthQuizSession({
+          mode: this.sciencePageState.quizMode,
+          tier: this.sciencePageState.quizTier,
+        });
+        this.updateEarthQuizStats({
+          ...this.sciencePageState.quizStats,
+          activeSession: session,
+        });
+        break;
+      }
+      case 'eq-start-review': {
+        soundEngine.playMerge('+');
+        const session = generateEarthQuizSession({
+          mode: 'training',
+          tier: this.sciencePageState.quizTier,
+          reviewIds: this.sciencePageState.quizStats.wrongQuestionIds,
+        });
+        this.updateEarthQuizStats({
+          ...this.sciencePageState.quizStats,
+          activeSession: session,
+        });
+        break;
+      }
+      case 'eq-hint': {
+        const sess = this.sciencePageState.quizStats.activeSession;
+        if (sess && sess.status === 'playing' && sess.selectedOption === null) {
+          soundEngine.playSelect();
+          this.updateEarthQuizStats({
+            ...this.sciencePageState.quizStats,
+            activeSession: { ...sess, showHint: true },
+          });
+        }
+        break;
+      }
+      case 'eq-answer': {
+        const idx = Number(actionEl.dataset.idx);
+        const sess = this.sciencePageState.quizStats.activeSession;
+        if (!sess || sess.status !== 'playing' || sess.selectedOption !== null || !Number.isInteger(idx)) {
+          break;
+        }
+        const q = sess.questions[sess.currentIndex];
+        if (!q) break;
+
+        const isCorrect = idx === q.correctIndex;
+        const nextCombo = isCorrect ? sess.combo + 1 : 0;
+        const nextMaxCombo = Math.max(sess.maxCombo, nextCombo);
+        const points = scoreEarthQuizAnswer({
+          tier: sess.tier,
+          mode: sess.mode,
+          isCorrect,
+          elapsedMs: sess.questionElapsedMs,
+          comboAfter: nextCombo,
+          usedHint: sess.showHint,
+        });
+
+        const rec: EarthQuizRecord = {
+          questionId: q.id,
+          selectedIndex: idx,
+          isCorrect,
+          elapsedMs: sess.questionElapsedMs,
+          pointsEarned: points,
+        };
+
+        const prevStats = this.sciencePageState.quizStats;
+        const wrongSet = new Set(prevStats.wrongQuestionIds);
+        if (isCorrect) {
+          wrongSet.delete(q.id);
+          soundEngine.playSolved();
+          this.fx?.burst('small');
+        } else {
+          wrongSet.add(q.id);
+          soundEngine.playWrong();
+        }
+
+        this.updateEarthQuizStats({
+          ...prevStats,
+          totalAnswered: prevStats.totalAnswered + 1,
+          totalCorrect: prevStats.totalCorrect + (isCorrect ? 1 : 0),
+          wrongQuestionIds: Array.from(wrongSet),
+          activeSession: {
+            ...sess,
+            selectedOption: idx,
+            score: sess.score + points,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            results: [...sess.results, rec],
+          },
+        });
+        break;
+      }
+      case 'eq-next': {
+        const sess = this.sciencePageState.quizStats.activeSession;
+        if (!sess || sess.status !== 'playing') break;
+        if (sess.currentIndex >= sess.questions.length - 1) {
+          this.finishEarthQuizSession();
+        } else {
+          soundEngine.playSelect();
+          this.updateEarthQuizStats({
+            ...this.sciencePageState.quizStats,
+            activeSession: {
+              ...sess,
+              currentIndex: sess.currentIndex + 1,
+              selectedOption: null,
+              showHint: false,
+              questionElapsedMs: 0,
+            },
+          });
+        }
+        break;
+      }
+      case 'eq-exit':
+      case 'eq-back-lobby': {
+        soundEngine.playUndo();
+        this.stopEarthQuizTimer();
+        this.updateEarthQuizStats({
+          ...this.sciencePageState.quizStats,
+          activeSession: null,
+        });
+        break;
+      }
+      case 'eq-verify-3d': {
+        const qid = actionEl.dataset.qid;
+        const q = EARTH_QUESTION_BANK.find((item) => item.id === qid);
+        if (q) {
+          soundEngine.playOperator('+');
+          const p = q.demoPreset;
+          this.earthLabState = {
+            ...this.earthLabState,
+            mode: p.mode,
+            cityId: p.cityId ?? this.earthLabState.cityId,
+            hour: p.hour ?? this.earthLabState.hour,
+            orbitDeg: p.orbitDeg ?? this.earthLabState.orbitDeg,
+            tiltDeg: p.tiltDeg ?? 23.5,
+            playing: false,
+          };
+          this.sciencePageState = { ...this.sciencePageState, subTab: 'lab' };
+          this.onStateChange(this.store.getState());
+          this.store.showToast('🔬 已为你定位到对应的 3D 天文实验时刻！', 'success');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         break;
       }

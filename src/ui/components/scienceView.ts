@@ -1,3 +1,9 @@
+import {
+  EARTH_QUESTION_BANK,
+  type EarthQuizMode,
+  type EarthQuizStatsRecord,
+  type EarthQuizTier,
+} from '../../core/science/earthQuizBank';
 import { CHINA_CITIES } from '../canvas/earthData';
 import {
   deriveEarthInfo,
@@ -5,61 +11,16 @@ import {
 } from '../canvas/earthLabCanvas';
 import { escapeHtml } from './icons';
 import { renderMascotBar } from './mascot';
+import { renderScienceArenaSection } from './scienceArena';
 
-export interface ScienceQuizQuestion {
-  id: string;
-  question: string;
-  options: readonly string[];
-  correctIndex: number;
-  explanation: string;
+export type ScienceSubTab = 'lab' | 'arena';
+
+export interface SciencePageState {
+  subTab: ScienceSubTab;
+  quizMode: EarthQuizMode;
+  quizTier: EarthQuizTier;
+  quizStats: EarthQuizStatsRecord;
 }
-
-export const SCIENCE_QUIZ: readonly ScienceQuizQuestion[] = [
-  {
-    id: 'q_daynight',
-    question: '1. 地球上为什么会每天交替出现白天和黑夜？',
-    options: [
-      'A. 太阳每天晚上会关灯睡觉',
-      'B. 地球绕着地轴自西向东自转，朝向太阳是白天、背向太阳是黑夜',
-      'C. 月亮把太阳挡住了',
-    ],
-    correctIndex: 1,
-    explanation: '答对啦！地球自己不发光，绕着地轴自西向东自转一圈约 24 小时，所以每天都有白天和黑夜！',
-  },
-  {
-    id: 'q_seasons',
-    question: '2. 地球有春夏秋冬四季，最关键的原因是什么？',
-    options: [
-      'A. 地轴倾斜 23.5° 并绕太阳公转，导致阳光直射点南北移动',
-      'B. 夏天地球离太阳近、冬天离太阳远',
-      'C. 太阳夏天变热、冬天变冷',
-    ],
-    correctIndex: 0,
-    explanation: '太棒了！并不是距离远近哦（北半球冬天地球反而更靠近太阳！），真正原因是地轴倾斜 23.5° + 公转！',
-  },
-  {
-    id: 'q_tilt0',
-    question: '3. 如果做实验把地球的地轴摆正成 0°（完全垂直），会发生什么？',
-    options: [
-      'A. 一年会有八个季节',
-      'B. 太阳永远直射赤道，地球不再有春夏秋冬交替',
-      'C. 地球会停止自转',
-    ],
-    correctIndex: 1,
-    explanation: '完全正确！你可以拉动上面的「地轴倾角」滑块到 0° 亲自验证一下哦！',
-  },
-  {
-    id: 'q_city_east_west',
-    question: '4. 同样在北京时间早上 7:00，为什么上海比乌鲁木齐更早天亮？',
-    options: [
-      'A. 因为地球自西向东转，上海在东边更早转入太阳光照区',
-      'B. 因为上海海拔更高',
-      'C. 因为乌鲁木齐没有阳光',
-    ],
-    correctIndex: 0,
-    explanation: '超厉害！你可以在上面分别切换「上海」「深圳」「乌鲁木齐」，亲眼看 3D 地球上不同经度的日出先后！',
-  },
-];
 
 export function computeSkyStyle(localSolarHour: number): {
   bg: string;
@@ -192,9 +153,38 @@ export function renderScienceFullscreenModal(lab: EarthLabState): string {
 
 export function renderScienceView(
   lab: EarthLabState,
-  quizAnswers: Readonly<Record<string, number>>,
+  pageState: SciencePageState,
   isFullscreen = false,
 ): string {
+  const hasActiveQuiz = pageState.quizStats.activeSession?.status === 'playing';
+  const subTabBarHtml = `
+    <section class="glass-panel world-subtab-bar">
+      <div>
+        <h2 style="font-size:1.18rem;font-weight:900;">🌍 地球课堂 · 3D 实验室与天文赛题集</h2>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">先动手转 3D 地球做昼夜/四季实验，再到天文赛题集训练比赛冲 S 级！</p>
+      </div>
+      <div class="tab-bar" role="tablist">
+        <button class="nav-pill ${pageState.subTab === 'lab' ? 'active' : ''}" data-action="sci-set-subtab" data-subtab="lab">
+          🌍 3D 昼夜与四季实验室
+        </button>
+        <button class="nav-pill ${pageState.subTab === 'arena' ? 'active' : ''}" data-action="sci-set-subtab" data-subtab="arena">
+          🏆 天文赛题集（训练/比赛）${hasActiveQuiz ? ' ●' : ''}
+        </button>
+      </div>
+    </section>
+  `;
+
+  if (pageState.subTab === 'arena') {
+    return `
+      ${subTabBarHtml}
+      ${renderScienceArenaSection({
+        selectedMode: pageState.quizMode,
+        selectedTier: pageState.quizTier,
+        stats: pageState.quizStats,
+      })}
+    `;
+  }
+
   const info = deriveEarthInfo(lab);
   const city = info.city;
   const sky = computeSkyStyle(info.localSolarHour);
@@ -337,38 +327,6 @@ export function renderScienceView(
         </div>
       `;
 
-  const quizHtml = SCIENCE_QUIZ.map((q) => {
-    const picked = quizAnswers[q.id];
-    const answered = picked !== undefined;
-    const isCorrect = picked === q.correctIndex;
-    return `
-      <div class="quiz-card">
-        <div style="font-weight:900;font-size:0.94rem;margin-bottom:8px;">${escapeHtml(q.question)}</div>
-        <div class="quiz-options">
-          ${q.options
-            .map((opt, idx) => {
-              let cls = 'quiz-opt';
-              if (answered) {
-                if (idx === q.correctIndex) cls += ' correct';
-                else if (idx === picked) cls += ' wrong';
-              }
-              return `
-                <button class="${cls}" data-action="sci-answer-quiz" data-qid="${q.id}" data-idx="${idx}">
-                  ${escapeHtml(opt)}
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-        ${
-          answered
-            ? `<div class="quiz-feedback ${isCorrect ? 'ok' : 'retry'}">${isCorrect ? '🌟 ' : '💡 '}${escapeHtml(q.explanation)}</div>`
-            : ''
-        }
-      </div>
-    `;
-  }).join('');
-
   const canvasAreaHtml = isFullscreen
     ? `
       <div class="earth-canvas-wrap" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-weight:800;">
@@ -385,12 +343,10 @@ export function renderScienceView(
     `;
 
   return `
-    <section class="glass-panel science-header-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-        <div>
-          <h2 style="font-size:1.2rem;font-weight:900;">🌍 3D 地球实验室 · 昼夜与四季</h2>
-          <p style="font-size:0.83rem;color:var(--text-muted);margin-top:3px;">真实 3D 蓝星光影、晨昏霞光、城市夜灯与中国城市精准定位，动手探索宇宙规律！</p>
-        </div>
+    ${subTabBarHtml}
+
+    <section class="glass-panel science-stage-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div class="science-mode-switch" role="tablist">
           <button class="nav-pill ${lab.mode === 'daynight' ? 'active' : ''}" data-action="sci-set-mode" data-mode="daynight">
             ☀️ 白天与黑夜（自转）
@@ -399,10 +355,11 @@ export function renderScienceView(
             🌸 春夏秋冬（公转）
           </button>
         </div>
+        <button class="btn-soft" style="border-color:var(--accent-gold);color:#fde047;padding:6px 12px;font-size:0.82rem;" data-action="sci-set-subtab" data-subtab="arena">
+          🏆 去做天文赛题 (${EARTH_QUESTION_BANK.length}题)
+        </button>
       </div>
-    </section>
 
-    <section class="glass-panel science-stage-panel">
       ${cityPickerHtml}
 
       ${canvasAreaHtml}
@@ -434,9 +391,19 @@ export function renderScienceView(
       )}
     </div>
 
-    <section class="glass-panel" style="display:flex;flex-direction:column;gap:12px;">
-      <h3 style="font-size:1.08rem;font-weight:900;">🧠 星宝宇宙小问答（边玩边记牢！）</h3>
-      <div class="quiz-grid">${quizHtml}</div>
+    <section class="resume-banner" style="border-color:rgba(52,211,153,0.55);">
+      <div>
+        <div class="resume-badge" style="background:rgba(52,211,153,0.22);color:#6ee7b7;">🏆 天文赛题集 · ${EARTH_QUESTION_BANK.length} 道分级赛题</div>
+        <div style="font-size:1.1rem;font-weight:900;">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;">
+          答完任意题目都能一键回到 3D 实验室亲眼验证，成绩与错题本自动存入 IndexedDB！
+        </div>
+      </div>
+      <div class="resume-actions">
+        <button class="btn-cosmic btn-emerald" data-action="sci-set-subtab" data-subtab="arena">
+          🏆 进入天文赛题集
+        </button>
+      </div>
     </section>
   `;
 }

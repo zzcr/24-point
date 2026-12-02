@@ -8,6 +8,10 @@ import type {
   UserSettings,
 } from '../../core/game/types';
 import {
+  createDefaultEarthQuizStats,
+  type EarthQuizStatsRecord,
+} from '../../core/science/earthQuizBank';
+import {
   createDefaultWorldQuizStats,
   type WorldQuizStatsRecord,
 } from '../../core/world/worldQuizBank';
@@ -152,6 +156,18 @@ export class GameRepository {
   }
 
   saveWorldQuizStats(record: WorldQuizStatsRecord): Promise<void> {
+    return this.db.put(STORES.WORLD_QUIZ, record);
+  }
+
+  async loadEarthQuizStats(): Promise<EarthQuizStatsRecord> {
+    const existing = await this.db.get<EarthQuizStatsRecord>(STORES.WORLD_QUIZ, 'earth_science');
+    if (existing) return existing;
+    const fresh = createDefaultEarthQuizStats();
+    await this.db.put(STORES.WORLD_QUIZ, fresh);
+    return fresh;
+  }
+
+  saveEarthQuizStats(record: EarthQuizStatsRecord): Promise<void> {
     return this.db.put(STORES.WORLD_QUIZ, record);
   }
 
