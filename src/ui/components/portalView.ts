@@ -2,6 +2,11 @@ import type { AppState } from '../../application/gameStore';
 import { ACHIEVEMENT_DEFS } from '../../core/game/achievements';
 import { DIFFICULTY_MAP } from '../../core/math/difficulty';
 import {
+  COSMOS_QUESTION_BANK,
+  COSMOS_QUIZ_TIER_MAP,
+  type CosmosQuizStatsRecord,
+} from '../../core/cosmos/cosmosQuizBank';
+import {
   EARTH_QUIZ_TIER_MAP,
   type EarthQuizStatsRecord,
 } from '../../core/science/earthQuizBank';
@@ -17,6 +22,7 @@ export function renderPortalHomeView(
   state: AppState,
   worldQuizStats: WorldQuizStatsRecord,
   earthQuizStats: EarthQuizStatsRecord,
+  cosmosQuizStats: CosmosQuizStatsRecord,
 ): string {
   const { profile, activeSession, achievements, settings } = state;
   const activeWorldQuiz =
@@ -26,6 +32,10 @@ export function renderPortalHomeView(
   const activeEarthQuiz =
     earthQuizStats.activeSession?.status === 'playing'
       ? earthQuizStats.activeSession
+      : null;
+  const activeCosmosQuiz =
+    cosmosQuizStats.activeSession?.status === 'playing'
+      ? cosmosQuizStats.activeSession
       : null;
 
   // Unified resume banners if user has unfinished 24-point or Geography quiz
@@ -94,6 +104,26 @@ export function renderPortalHomeView(
     `);
   }
 
+  if (activeCosmosQuiz) {
+    const cfg = COSMOS_QUIZ_TIER_MAP[activeCosmosQuiz.tier];
+    resumeCards.push(`
+      <div class="resume-banner" style="border-color:rgba(167,139,250,0.65);">
+        <div>
+          <div class="resume-badge" style="background:rgba(167,139,250,0.25);color:#ddd6fe;">💾 宇宙之最赛题待续答</div>
+          <div style="font-size:1.02rem;font-weight:900;">
+            ${activeCosmosQuiz.mode === 'competition' ? '🏆 宇宙之最速答赛' : '🎯 宇宙训练营'} · ${cfg.label}
+          </div>
+          <div style="font-size:0.83rem;color:var(--text-secondary);margin-top:3px;">
+            第 ${activeCosmosQuiz.currentIndex + 1} / ${activeCosmosQuiz.questions.length} 题 ｜ 得分 ${activeCosmosQuiz.score}
+          </div>
+        </div>
+        <div class="resume-actions">
+          <button class="btn-cosmic" data-action="portal-go-cosmos-arena">▶️ 继续宇宙赛题</button>
+        </div>
+      </div>
+    `);
+  }
+
   return `
     ${resumeCards.join('')}
 
@@ -113,6 +143,7 @@ export function renderPortalHomeView(
           <div class="portal-stat-pill"><span>🧮</span><strong>${profile.totalSolved}</strong><span>24点破题</span></div>
           <div class="portal-stat-pill"><span>🌍</span><strong>${earthQuizStats.totalCorrect}</strong><span>天文答对</span></div>
           <div class="portal-stat-pill"><span>🏔️</span><strong>${worldQuizStats.totalCorrect}</strong><span>地理答对</span></div>
+          <div class="portal-stat-pill"><span>🌌</span><strong>${cosmosQuizStats.totalCorrect}</strong><span>宇宙答对</span></div>
           <div class="portal-stat-pill"><span>🏅</span><strong>${achievements.length}/${ACHIEVEMENT_DEFS.length}</strong><span>宇宙勋章</span></div>
         </div>
       </div>
@@ -127,8 +158,8 @@ export function renderPortalHomeView(
     <!-- Core Modules Showcase Grid -->
     <section class="portal-modules-section" aria-label="全站核心互动模块">
       <div class="portal-section-head">
-        <h2>🧭 精选好玩模块 · 选择你的探险方向</h2>
-        <span>涵盖「趣味数学赛题」「3D 天文科普」「3D 世界地理与赛题」三大主题</span>
+        <h2>🧭 四大精选好玩模块 · 选择你的探险方向</h2>
+        <span>涵盖「速算24点」「3D 地球实验室」「世界之最」「宇宙科普与赛题」四大主题</span>
       </div>
 
       <div class="portal-modules-grid">
@@ -214,6 +245,36 @@ export function renderPortalHomeView(
               </button>
               <button class="btn-soft" style="padding:10px 12px;font-size:0.84rem;" data-action="portal-go-world-arena">
                 🏆 地理赛题
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Module 4: Cosmos Science (8 Planets, Solar System, Milky Way, Black Hole + Quiz) -->
+        <article class="portal-module-card mod-cosmos">
+          <div class="portal-mod-banner mod-banner-cosmos">
+            <div class="mod-banner-visual">
+              <span style="font-size:2.4rem;">☀️</span>
+              <span style="font-size:2.8rem;">🪐</span>
+              <span style="font-size:2.2rem;">🌌</span>
+              <span class="mod-pin-tag" style="background:rgba(124,58,237,0.92);">🕳️ 黑洞探秘</span>
+            </div>
+            <span class="mod-cat-pill">🌌 宇宙科普 + 赛题</span>
+          </div>
+          <div class="portal-mod-body">
+            <h3>宇宙科普 · 八大行星与黑洞</h3>
+            <p>观察实时运行的 3D 太阳系八大行星公转，探索千亿恒星的银河系与神秘黑洞，挑战 ${COSMOS_QUESTION_BANK.length} 道「宇宙之最」分级训练与速答赛！</p>
+            <div class="portal-mod-tags">
+              <span>🪐 实时太阳系</span>
+              <span>🌌 银河系与黑洞</span>
+              <span>🏆 宇宙之最赛题</span>
+            </div>
+            <div class="portal-mod-actions">
+              <button class="btn-cosmic" style="flex:1;padding:10px 14px;font-size:0.92rem;" data-action="portal-go-cosmos-explore">
+                🪐 探索太阳系
+              </button>
+              <button class="btn-soft" style="padding:10px 12px;font-size:0.84rem;" data-action="portal-go-cosmos-arena">
+                🏆 宇宙之最赛题
               </button>
             </div>
           </div>

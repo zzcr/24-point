@@ -3,6 +3,10 @@ import { ACHIEVEMENT_DEFS } from '../../core/game/achievements';
 import type { DifficultyStats } from '../../core/game/types';
 import { DIFFICULTY_LIST, DIFFICULTY_MAP } from '../../core/math/difficulty';
 import {
+  COSMOS_QUIZ_TIERS,
+  type CosmosQuizStatsRecord,
+} from '../../core/cosmos/cosmosQuizBank';
+import {
   EARTH_QUIZ_TIERS,
   type EarthQuizStatsRecord,
 } from '../../core/science/earthQuizBank';
@@ -20,6 +24,7 @@ export function renderArchiveView(
   activeTab: ArchiveTab,
   worldQuizStats?: WorldQuizStatsRecord,
   earthQuizStats?: EarthQuizStatsRecord,
+  cosmosQuizStats?: CosmosQuizStatsRecord,
 ): string {
   const { profile, reviewBank, history, achievements } = state;
   const unlockedSet = new Set(achievements.map((a) => a.id));
@@ -94,6 +99,33 @@ export function renderArchiveView(
                   <div style="display:flex;gap:16px;font-size:0.85rem;">
                     <span>最高得分：<strong style="color:#fde047;">${earthQuizStats.bestScores[t.id] ?? 0}</strong></span>
                     <span>最佳评级：<strong style="color:#38bdf8;">${earthQuizStats.bestRanks[t.id] ?? '—'}</strong></span>
+                  </div>
+                </div>
+              `,
+              ).join('')}
+            </div>
+          `
+          : ''
+      }
+
+      ${
+        cosmosQuizStats
+          ? `
+            <div class="glass-panel" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <h3 style="font-size:1.05rem;font-weight:900;">🌌 宇宙科普 · 宇宙之最赛题成长记录</h3>
+                <button class="btn-soft" style="padding:5px 12px;font-size:0.8rem;" data-action="portal-go-cosmos-arena">🏆 去挑战宇宙之最</button>
+              </div>
+              ${COSMOS_QUIZ_TIERS.map(
+                (t) => `
+                <div class="list-row">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="world-badge" style="background:${t.color};">${t.badge}</span>
+                    <strong>${t.label}</strong>
+                  </div>
+                  <div style="display:flex;gap:16px;font-size:0.85rem;">
+                    <span>最高得分：<strong style="color:#fde047;">${cosmosQuizStats.bestScores[t.id] ?? 0}</strong></span>
+                    <span>最佳评级：<strong style="color:#38bdf8;">${cosmosQuizStats.bestRanks[t.id] ?? '—'}</strong></span>
                   </div>
                 </div>
               `,

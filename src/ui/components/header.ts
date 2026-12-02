@@ -42,6 +42,9 @@ export function renderHeader(state: AppState): string {
           <button class="nav-pill ${view === 'world' ? 'active' : ''}" data-action="go-world">
             <span>🏔️</span><span class="nav-label-full">世界之最</span><span class="nav-label-short">世界</span>
           </button>
+          <button class="nav-pill ${view === 'cosmos' ? 'active' : ''}" data-action="go-cosmos">
+            <span>🌌</span><span class="nav-label-full">宇宙科普</span><span class="nav-label-short">宇宙</span>
+          </button>
           <button class="nav-pill ${view === 'archive' ? 'active' : ''}" data-action="go-archive">
             <span>📓</span><span class="nav-label-full">成长档案${unmasteredReview > 0 ? ` (${unmasteredReview})` : ''}</span><span class="nav-label-short">档案</span>
           </button>

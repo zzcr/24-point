@@ -1,4 +1,13 @@
 import { GameStore, type AppState } from '../application/gameStore';
+import {
+  createDefaultCosmosQuizStats,
+  generateCosmosQuizSession,
+  gradeCosmosQuiz,
+  scoreCosmosQuizAnswer,
+  type CosmosQuizMode,
+  type CosmosQuizRecord,
+  type CosmosQuizTier,
+} from '../core/cosmos/cosmosQuizBank';
 import type { AvatarId, CompetitionVariant, RankGrade, TrainingVariant, UserSettings } from '../core/game/types';
 import type { DifficultyId } from '../core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '../core/math/fraction';
@@ -30,9 +39,19 @@ import {
   type EarthLabMode,
   type EarthLabState,
 } from './canvas/earthLabCanvas';
+import { SolarSystemController } from './canvas/solarSystemCanvas';
 import { StarfieldCanvas } from './canvas/starfield';
 import { WorldGlobeController } from './canvas/worldGlobeCanvas';
 import { renderArchiveView, type ArchiveTab } from './components/archiveView';
+import {
+  getActiveSolarBody,
+  renderCosmosFullscreenHud,
+  renderCosmosFullscreenModal,
+  renderCosmosSpotlightCard,
+  renderCosmosView,
+  type CosmosPageState,
+  type CosmosSubTab,
+} from './components/cosmosView';
 import { renderGameView } from './components/gameView';
 import { renderHeader } from './components/header';
 import { renderHomeView } from './components/homeView';
@@ -118,6 +137,20 @@ export class Star24App {
     quizTier: 'starter',
     quizStats: createDefaultWorldQuizStats(),
   };
+  private solarCtrl: SolarSystemController | null = null;
+  private cosmosFullscreen = false;
+  private cosmosQuizTimer: number | null = null;
+  private cosmosQuizLastTick = 0;
+  private cosmosPageState: CosmosPageState = {
+    subTab: 'explore',
+    selectedBodyId: 'saturn',
+    playing: true,
+    speed: 1,
+    topDown: false,
+    quizMode: 'training',
+    quizTier: 'starter',
+    quizStats: createDefaultCosmosQuizStats(),
+  };
 
   constructor(root: HTMLElement, store = new GameStore()) {
     this.root = root;
@@ -157,6 +190,9 @@ export class Star24App {
       }),
       this.worldRepo.loadEarthQuizStats().then((stats) => {
         this.sciencePageState = { ...this.sciencePageState, quizStats: stats };
+      }),
+      this.worldRepo.loadCosmosQuizStats().then((stats) => {
+        this.cosmosPageState = { ...this.cosmosPageState, quizStats: stats };
       }),
     ]);
     this.onStateChange(this.store.getState());
@@ -218,6 +254,26 @@ export class Star24App {
                 : null,
             }
           : null,
+      cosmosStatsUpdated: this.cosmosPageState.quizStats.updatedAt,
+      cosmosSig:
+        state.view === 'cosmos'
+          ? {
+              subTab: this.cosmosPageState.subTab,
+              fullscreen: this.cosmosFullscreen,
+              quizMode: this.cosmosPageState.quizMode,
+              quizTier: this.cosmosPageState.quizTier,
+              quizStatsUpdated: this.cosmosPageState.quizStats.updatedAt,
+              quizSessionState: this.cosmosPageState.quizStats.activeSession
+                ? {
+                    status: this.cosmosPageState.quizStats.activeSession.status,
+                    idx: this.cosmosPageState.quizStats.activeSession.currentIndex,
+                    sel: this.cosmosPageState.quizStats.activeSession.selectedOption,
+                    hint: this.cosmosPageState.quizStats.activeSession.showHint,
+                    score: this.cosmosPageState.quizStats.activeSession.score,
+                  }
+                : null,
+            }
+          : null,
       selectedMode: state.selectedMode,
       selectedDifficulty: state.selectedDifficulty,
       trainingVariant: state.trainingVariant,
@@ -259,6 +315,8 @@ export class Star24App {
     this.earthLabCtrl?.setReducedMotion(state.settings.reducedMotion);
     this.worldGlobeCtrl?.setReducedMotion(state.settings.reducedMotion);
     this.worldGlobeCtrl?.setEyeCareMode(state.settings.eyeCareMode);
+    this.solarCtrl?.setReducedMotion(state.settings.reducedMotion);
+    this.solarCtrl?.setEyeCareMode(state.settings.eyeCareMode);
 
     const sig = this.computeRenderSignature(state);
     if (sig === this.lastRenderSignature) {
@@ -316,6 +374,7 @@ export class Star24App {
         state,
         this.worldState.quizStats,
         this.sciencePageState.quizStats,
+        this.cosmosPageState.quizStats,
       );
     } else if (state.view === 'math24') {
       mainHtml = renderHomeView(state, diffStats);
@@ -330,6 +389,7 @@ export class Star24App {
         this.archiveTab,
         this.worldState.quizStats,
         this.sciencePageState.quizStats,
+        this.cosmosPageState.quizStats,
       );
     } else if (state.view === 'science') {
       mainHtml = renderScienceView(
@@ -339,6 +399,8 @@ export class Star24App {
       );
     } else if (state.view === 'world') {
       mainHtml = renderWorldView(this.worldState, this.worldFullscreen);
+    } else if (state.view === 'cosmos') {
+      mainHtml = renderCosmosView(this.cosmosPageState, this.cosmosFullscreen);
     }
 
     // Update header ONLY when header-relevant state actually changes (zero flicker on card clicks!)
@@ -386,10 +448,13 @@ export class Star24App {
         ? renderScienceFullscreenModal(this.earthLabState)
         : state.view === 'world' && this.worldFullscreen
           ? renderWorldFullscreenModal(this.worldState)
-          : '';
+          : state.view === 'cosmos' && this.cosmosFullscreen
+            ? renderCosmosFullscreenModal(this.cosmosPageState)
+            : '';
 
     this.destroyEarthLab();
     this.destroyWorldGlobe();
+    this.destroySolarSystem();
 
     const mainSlot = document.getElementById('app-main-slot');
     if (mainSlot) mainSlot.innerHTML = mainHtml;
@@ -403,15 +468,25 @@ export class Star24App {
       }
       this.syncEarthQuizTimer();
       this.stopWorldQuizTimer();
+      this.stopCosmosQuizTimer();
     } else if (state.view === 'world') {
       if (this.worldState.subTab === 'explore') {
         this.mountWorldGlobe(state.settings.reducedMotion, state.settings.eyeCareMode);
       }
       this.syncWorldQuizTimer();
       this.stopEarthQuizTimer();
+      this.stopCosmosQuizTimer();
+    } else if (state.view === 'cosmos') {
+      if (this.cosmosPageState.subTab === 'explore') {
+        this.mountSolarSystem(state.settings.reducedMotion, state.settings.eyeCareMode);
+      }
+      this.syncCosmosQuizTimer();
+      this.stopEarthQuizTimer();
+      this.stopWorldQuizTimer();
     } else {
       this.stopWorldQuizTimer();
       this.stopEarthQuizTimer();
+      this.stopCosmosQuizTimer();
     }
   }
 
@@ -688,6 +763,166 @@ export class Star24App {
     }
 
     window.requestAnimationFrame(() => this.worldGlobeCtrl?.forceResize());
+  }
+
+  private destroySolarSystem(): void {
+    if (this.solarCtrl) {
+      this.solarCtrl.destroy();
+      this.solarCtrl = null;
+    }
+  }
+
+  private mountSolarSystem(reducedMotion: boolean, eyeCareMode: boolean): void {
+    const canvas = document.getElementById('cosmos-solar-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    this.solarCtrl = new SolarSystemController(
+      canvas,
+      this.cosmosPageState.selectedBodyId,
+      (bodyId) => {
+        soundEngine.playSelect();
+        this.selectCosmosBodyInPlace(bodyId);
+      },
+    );
+    this.solarCtrl.setPlaying(this.cosmosPageState.playing);
+    this.solarCtrl.setSpeed(this.cosmosPageState.speed);
+    this.solarCtrl.setTopDown(this.cosmosPageState.topDown);
+    this.solarCtrl.setReducedMotion(reducedMotion);
+    this.solarCtrl.setEyeCareMode(eyeCareMode);
+  }
+
+  private selectCosmosBodyInPlace(id: string): void {
+    this.cosmosPageState = { ...this.cosmosPageState, selectedBodyId: id };
+    this.solarCtrl?.setSelectedId(id);
+
+    const active = getActiveSolarBody(id);
+    const spotlight = document.getElementById('cosmos-spotlight-card');
+    if (spotlight) {
+      spotlight.innerHTML = renderCosmosSpotlightCard(active);
+    }
+
+    this.root
+      .querySelectorAll<HTMLElement>('[data-action="cosmos-select-body"]')
+      .forEach((el) => {
+        if (el.classList.contains('city-pill')) {
+          el.classList.toggle('active', el.dataset.id === id);
+        }
+      });
+
+    if (this.cosmosFullscreen) {
+      const fsHud = document.getElementById('cosmos-fs-hud-layer');
+      if (fsHud) fsHud.innerHTML = renderCosmosFullscreenHud(this.cosmosPageState);
+    }
+  }
+
+  private setCosmosFullscreen(next: boolean): void {
+    soundEngine.playSelect();
+    this.cosmosFullscreen = next;
+    document.body.style.overflow = next ? 'hidden' : '';
+
+    this.onStateChange(this.store.getState());
+
+    if (next) {
+      const wrapEl = document.getElementById('cosmos-solar-wrap');
+      void wrapEl?.requestFullscreen?.().catch(() => {});
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+
+    window.requestAnimationFrame(() => this.solarCtrl?.forceResize());
+  }
+
+  private updateCosmosQuizStats(next: CosmosPageState['quizStats']): void {
+    const stamped = { ...next, updatedAt: Date.now() };
+    this.cosmosPageState = { ...this.cosmosPageState, quizStats: stamped };
+    void this.worldRepo.saveCosmosQuizStats(stamped);
+    this.onStateChange(this.store.getState());
+  }
+
+  private finishCosmosQuizSession(): void {
+    this.stopCosmosQuizTimer();
+    const prev = this.cosmosPageState.quizStats;
+    const sess = prev.activeSession;
+    if (!sess) return;
+
+    const { rank } = gradeCosmosQuiz(sess.results, sess.questions.length);
+    const rankOrder: Record<RankGrade, number> = { S: 4, A: 3, B: 2, C: 1 };
+    const prevRank = prev.bestRanks[sess.tier];
+    const bestRank =
+      !prevRank || rankOrder[rank] > rankOrder[prevRank] ? rank : prevRank;
+    const bestScore = Math.max(prev.bestScores[sess.tier] ?? 0, sess.score);
+
+    soundEngine.playFanfare();
+    this.fx?.burst('big');
+
+    this.updateCosmosQuizStats({
+      ...prev,
+      bestScores: { ...prev.bestScores, [sess.tier]: bestScore },
+      bestRanks: { ...prev.bestRanks, [sess.tier]: bestRank },
+      activeSession: { ...sess, status: 'summary' },
+    });
+  }
+
+  private syncCosmosQuizTimer(): void {
+    const sess = this.cosmosPageState.quizStats.activeSession;
+    const shouldRun =
+      this.store.getState().view === 'cosmos' &&
+      this.cosmosPageState.subTab === 'arena' &&
+      sess?.status === 'playing';
+
+    if (!shouldRun) {
+      this.stopCosmosQuizTimer();
+      return;
+    }
+
+    if (this.cosmosQuizTimer !== null) return;
+    this.cosmosQuizLastTick = performance.now();
+    this.cosmosQuizTimer = window.setInterval(() => {
+      const cur = this.cosmosPageState.quizStats.activeSession;
+      if (
+        !cur ||
+        cur.status !== 'playing' ||
+        this.store.getState().view !== 'cosmos' ||
+        this.cosmosPageState.subTab !== 'arena'
+      ) {
+        this.stopCosmosQuizTimer();
+        return;
+      }
+
+      const nowPerf = performance.now();
+      const delta = Math.min(1000, Math.max(0, Math.round(nowPerf - this.cosmosQuizLastTick)));
+      this.cosmosQuizLastTick = nowPerf;
+
+      if (cur.selectedOption !== null) return;
+
+      const nextTotal = cur.totalElapsedMs + delta;
+      const nextQ = cur.questionElapsedMs + delta;
+
+      if (cur.timeLimitMs !== null && nextTotal >= cur.timeLimitMs) {
+        cur.totalElapsedMs = cur.timeLimitMs;
+        cur.questionElapsedMs = nextQ;
+        this.finishCosmosQuizSession();
+        return;
+      }
+
+      cur.totalElapsedMs = nextTotal;
+      cur.questionElapsedMs = nextQ;
+
+      const timerText = document.getElementById('cq-timer-text');
+      const timerPill = document.getElementById('cq-timer-pill');
+      const clockMs =
+        cur.timeLimitMs !== null ? Math.max(0, cur.timeLimitMs - nextTotal) : nextTotal;
+      if (timerText) timerText.textContent = formatClock(clockMs);
+      if (timerPill) {
+        timerPill.classList.toggle('urgent', cur.timeLimitMs !== null && clockMs <= 15_000);
+      }
+    }, 250);
+  }
+
+  private stopCosmosQuizTimer(): void {
+    if (this.cosmosQuizTimer !== null) {
+      window.clearInterval(this.cosmosQuizTimer);
+      this.cosmosQuizTimer = null;
+    }
   }
 
   private destroyEarthLab(): void {
@@ -1020,6 +1255,18 @@ export class Star24App {
         this.worldState = { ...this.worldState, subTab: 'arena' };
         this.store.navigate('world');
         break;
+      case 'portal-go-cosmos-explore':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.cosmosPageState = { ...this.cosmosPageState, subTab: 'explore' };
+        this.store.navigate('cosmos');
+        break;
+      case 'portal-go-cosmos-arena':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.cosmosPageState = { ...this.cosmosPageState, subTab: 'arena' };
+        this.store.navigate('cosmos');
+        break;
       case 'go-science':
         this.confirmResetArmed = false;
         soundEngine.playSelect();
@@ -1030,6 +1277,234 @@ export class Star24App {
         soundEngine.playSelect();
         this.store.navigate('world');
         break;
+      case 'go-cosmos':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.store.navigate('cosmos');
+        break;
+      case 'cosmos-set-subtab': {
+        const subTab = actionEl.dataset.subtab as CosmosSubTab | undefined;
+        if (subTab) {
+          soundEngine.playSelect();
+          this.cosmosPageState = { ...this.cosmosPageState, subTab };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'cosmos-select-body': {
+        const id = actionEl.dataset.id;
+        if (id) {
+          soundEngine.playOperator('+');
+          this.selectCosmosBodyInPlace(id);
+        }
+        break;
+      }
+      case 'cosmos-toggle-play': {
+        soundEngine.playSelect();
+        const nextPlaying = !this.cosmosPageState.playing;
+        this.cosmosPageState = { ...this.cosmosPageState, playing: nextPlaying };
+        this.solarCtrl?.setPlaying(nextPlaying);
+        const playBtn = document.getElementById('cosmos-play-btn');
+        if (playBtn) playBtn.textContent = nextPlaying ? '⏸️ 暂停' : '▶️ 播放';
+        if (this.cosmosFullscreen) {
+          const fsHud = document.getElementById('cosmos-fs-hud-layer');
+          if (fsHud) fsHud.innerHTML = renderCosmosFullscreenHud(this.cosmosPageState);
+        }
+        break;
+      }
+      case 'cosmos-toggle-view': {
+        soundEngine.playSelect();
+        const nextTopDown = !this.cosmosPageState.topDown;
+        this.cosmosPageState = { ...this.cosmosPageState, topDown: nextTopDown };
+        this.solarCtrl?.setTopDown(nextTopDown);
+        const viewBtn = document.getElementById('cosmos-view-btn');
+        if (viewBtn) viewBtn.textContent = nextTopDown ? '📐 3D倾斜' : '🔭 俯视';
+        if (this.cosmosFullscreen) {
+          const fsHud = document.getElementById('cosmos-fs-hud-layer');
+          if (fsHud) fsHud.innerHTML = renderCosmosFullscreenHud(this.cosmosPageState);
+        }
+        break;
+      }
+      case 'cosmos-set-speed': {
+        const spd = Number(actionEl.dataset.value);
+        if (Number.isFinite(spd) && spd > 0) {
+          soundEngine.playSelect();
+          this.cosmosPageState = { ...this.cosmosPageState, speed: spd };
+          this.solarCtrl?.setSpeed(spd);
+          this.root
+            .querySelectorAll<HTMLElement>('[data-action="cosmos-set-speed"]')
+            .forEach((el) => {
+              el.classList.toggle('active-chip', Number(el.dataset.value) === spd);
+            });
+          if (this.cosmosFullscreen) {
+            const fsHud = document.getElementById('cosmos-fs-hud-layer');
+            if (fsHud) fsHud.innerHTML = renderCosmosFullscreenHud(this.cosmosPageState);
+          }
+        }
+        break;
+      }
+      case 'cosmos-toggle-fullscreen':
+        this.setCosmosFullscreen(!this.cosmosFullscreen);
+        break;
+      case 'cq-select-mode': {
+        const mode = actionEl.dataset.mode as CosmosQuizMode | undefined;
+        if (mode) {
+          soundEngine.playSelect();
+          this.cosmosPageState = { ...this.cosmosPageState, quizMode: mode };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'cq-select-tier': {
+        const tier = actionEl.dataset.tier as CosmosQuizTier | undefined;
+        if (tier) {
+          soundEngine.playSelect();
+          this.cosmosPageState = { ...this.cosmosPageState, quizTier: tier };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'cq-start': {
+        soundEngine.playMerge('+');
+        const session = generateCosmosQuizSession({
+          mode: this.cosmosPageState.quizMode,
+          tier: this.cosmosPageState.quizTier,
+        });
+        this.updateCosmosQuizStats({
+          ...this.cosmosPageState.quizStats,
+          activeSession: session,
+        });
+        break;
+      }
+      case 'cq-start-review': {
+        soundEngine.playMerge('+');
+        const session = generateCosmosQuizSession({
+          mode: 'training',
+          tier: this.cosmosPageState.quizTier,
+          reviewIds: this.cosmosPageState.quizStats.wrongQuestionIds,
+        });
+        this.updateCosmosQuizStats({
+          ...this.cosmosPageState.quizStats,
+          activeSession: session,
+        });
+        break;
+      }
+      case 'cq-hint': {
+        const sess = this.cosmosPageState.quizStats.activeSession;
+        if (sess && sess.status === 'playing' && sess.selectedOption === null) {
+          soundEngine.playSelect();
+          this.updateCosmosQuizStats({
+            ...this.cosmosPageState.quizStats,
+            activeSession: { ...sess, showHint: true },
+          });
+        }
+        break;
+      }
+      case 'cq-answer': {
+        const idx = Number(actionEl.dataset.idx);
+        const sess = this.cosmosPageState.quizStats.activeSession;
+        if (
+          !sess ||
+          sess.status !== 'playing' ||
+          sess.selectedOption !== null ||
+          !Number.isInteger(idx)
+        ) {
+          break;
+        }
+        const q = sess.questions[sess.currentIndex];
+        if (!q) break;
+
+        const isCorrect = idx === q.correctIndex;
+        const nextCombo = isCorrect ? sess.combo + 1 : 0;
+        const nextMaxCombo = Math.max(sess.maxCombo, nextCombo);
+        const points = scoreCosmosQuizAnswer({
+          tier: sess.tier,
+          mode: sess.mode,
+          isCorrect,
+          elapsedMs: sess.questionElapsedMs,
+          comboAfter: nextCombo,
+          usedHint: sess.showHint,
+        });
+
+        const rec: CosmosQuizRecord = {
+          questionId: q.id,
+          selectedIndex: idx,
+          isCorrect,
+          elapsedMs: sess.questionElapsedMs,
+          pointsEarned: points,
+        };
+
+        const prevStats = this.cosmosPageState.quizStats;
+        const wrongSet = new Set(prevStats.wrongQuestionIds);
+        if (isCorrect) {
+          wrongSet.delete(q.id);
+          soundEngine.playSolved();
+          this.fx?.burst('small');
+        } else {
+          wrongSet.add(q.id);
+          soundEngine.playWrong();
+        }
+
+        this.updateCosmosQuizStats({
+          ...prevStats,
+          totalAnswered: prevStats.totalAnswered + 1,
+          totalCorrect: prevStats.totalCorrect + (isCorrect ? 1 : 0),
+          wrongQuestionIds: Array.from(wrongSet),
+          activeSession: {
+            ...sess,
+            selectedOption: idx,
+            score: sess.score + points,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            results: [...sess.results, rec],
+          },
+        });
+        break;
+      }
+      case 'cq-next': {
+        const sess = this.cosmosPageState.quizStats.activeSession;
+        if (!sess || sess.status !== 'playing') break;
+        if (sess.currentIndex >= sess.questions.length - 1) {
+          this.finishCosmosQuizSession();
+        } else {
+          soundEngine.playSelect();
+          this.updateCosmosQuizStats({
+            ...this.cosmosPageState.quizStats,
+            activeSession: {
+              ...sess,
+              currentIndex: sess.currentIndex + 1,
+              selectedOption: null,
+              showHint: false,
+              questionElapsedMs: 0,
+            },
+          });
+        }
+        break;
+      }
+      case 'cq-exit':
+      case 'cq-back-lobby': {
+        soundEngine.playUndo();
+        this.stopCosmosQuizTimer();
+        this.updateCosmosQuizStats({
+          ...this.cosmosPageState.quizStats,
+          activeSession: null,
+        });
+        break;
+      }
+      case 'cq-view-solar': {
+        const id = actionEl.dataset.id;
+        if (id) {
+          soundEngine.playOperator('+');
+          this.cosmosPageState = {
+            ...this.cosmosPageState,
+            subTab: 'explore',
+            selectedBodyId: id,
+          };
+          this.onStateChange(this.store.getState());
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        break;
+      }
       case 'world-set-milestone': {
         const id = actionEl.dataset.id;
         if (id) {
@@ -1760,6 +2235,11 @@ export class Star24App {
       document.body.style.overflow = '';
       this.onStateChange(this.store.getState());
     }
+    if (!document.fullscreenElement && this.cosmosFullscreen) {
+      this.cosmosFullscreen = false;
+      document.body.style.overflow = '';
+      this.onStateChange(this.store.getState());
+    }
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
@@ -1774,6 +2254,10 @@ export class Star24App {
     }
     if (e.key === 'Escape' && this.worldFullscreen) {
       this.setWorldFullscreen(false);
+      return;
+    }
+    if (e.key === 'Escape' && this.cosmosFullscreen) {
+      this.setCosmosFullscreen(false);
       return;
     }
 
