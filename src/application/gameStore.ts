@@ -415,6 +415,7 @@ export class GameStore {
     const session = this.state.activeSession;
     if (!session || session.status !== 'playing') return;
 
+    const usedOp = session.board.selectedOp ?? undefined;
     const outcome = selectCard(session.board, cardId);
     if (outcome.event === 'noop') return;
 
@@ -440,7 +441,7 @@ export class GameStore {
     }
 
     if (outcome.event === 'merged') {
-      soundEngine.playMerge();
+      soundEngine.playMerge(usedOp);
       this.patch({ activeSession: updatedSession, mascotMood: 'thinking' });
       void this.repo.saveActiveSession(updatedSession);
       return;
@@ -464,7 +465,7 @@ export class GameStore {
 
     const nextBoard = selectOperator(session.board, op);
     if (nextBoard.selectedOp === op) {
-      soundEngine.playOperator();
+      soundEngine.playOperator(op);
     } else {
       soundEngine.playWrong();
     }

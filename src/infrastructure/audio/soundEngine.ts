@@ -1,6 +1,8 @@
+import type { Operator } from '../../core/math/fraction';
+
 /**
- * Kid-friendly Web Audio API cosmic synthesizer.
- * Zero external audio files needed — instant response, pleasant marimba/chime tones.
+ * Kid-friendly Web Audio API cosmic synthesizer with elemental voices
+ * tailored to +, -, *, / card fusion!
  */
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -44,7 +46,7 @@ class SoundEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     if (slideToFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + durationSec);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + durationSec);
     }
 
     gain.gain.setValueAtTime(0.0001, now);
@@ -59,20 +61,70 @@ class SoundEngine {
   }
 
   playSelect(): void {
-    this.playTone(523.25, 0.1, 'triangle', 0.12, 0, 620);
+    this.playTone(523.25, 0.1, 'triangle', 0.12, 0, 659.25);
   }
 
-  playOperator(): void {
-    this.playTone(659.25, 0.09, 'sine', 0.11, 0, 740);
+  playOperator(op?: Operator): void {
+    switch (op) {
+      case '+':
+        this.playTone(587.33, 0.11, 'triangle', 0.12, 0, 783.99);
+        break;
+      case '-':
+        this.playTone(740, 0.1, 'sine', 0.11, 0, 523.25);
+        break;
+      case '*':
+        this.playTone(659.25, 0.1, 'triangle', 0.12, 0, 987.77);
+        this.playTone(987.77, 0.09, 'sine', 0.07, 0.04, 1318.5);
+        break;
+      case '/':
+        this.playTone(880, 0.1, 'sine', 0.11, 0, 659.25);
+        this.playTone(659.25, 0.09, 'triangle', 0.07, 0.04, 880);
+        break;
+      default:
+        this.playTone(659.25, 0.09, 'sine', 0.11, 0, 740);
+    }
   }
 
-  playMerge(): void {
-    this.playTone(440, 0.12, 'triangle', 0.13, 0, 660);
-    this.playTone(660, 0.14, 'sine', 0.1, 0.06, 880);
+  playWhoosh(op: Operator): void {
+    if (op === '+') {
+      this.playTone(330, 0.18, 'sine', 0.09, 0, 660);
+    } else if (op === '-') {
+      this.playTone(820, 0.16, 'triangle', 0.09, 0, 340);
+    } else if (op === '*') {
+      this.playTone(392, 0.19, 'triangle', 0.1, 0, 1046.5);
+    } else {
+      this.playTone(698.46, 0.18, 'sine', 0.09, 0, 440);
+    }
+  }
+
+  playMerge(op?: Operator): void {
+    if (op === '+') {
+      // Warm glowing fusion chord
+      this.playTone(523.25, 0.16, 'triangle', 0.13, 0, 659.25);
+      this.playTone(659.25, 0.18, 'sine', 0.11, 0.05, 783.99);
+    } else if (op === '-') {
+      // Crisp ice-laser slice chime
+      this.playTone(987.77, 0.12, 'triangle', 0.12, 0, 587.33);
+      this.playTone(783.99, 0.14, 'sine', 0.09, 0.05, 523.25);
+    } else if (op === '*') {
+      // Supernova starburst arpeggio
+      this.playTone(523.25, 0.12, 'triangle', 0.12, 0);
+      this.playTone(783.99, 0.14, 'triangle', 0.12, 0.04);
+      this.playTone(1046.5, 0.18, 'sine', 0.11, 0.08, 1318.5);
+    } else if (op === '/') {
+      // Crystalline quantum split bell
+      this.playTone(880, 0.13, 'sine', 0.12, 0);
+      this.playTone(1174.66, 0.15, 'triangle', 0.1, 0.045);
+      this.playTone(659.25, 0.16, 'sine', 0.09, 0.08);
+    } else {
+      this.playTone(440, 0.12, 'triangle', 0.13, 0, 660);
+      this.playTone(660, 0.14, 'sine', 0.1, 0.06, 880);
+    }
   }
 
   playUndo(): void {
-    this.playTone(460, 0.1, 'sine', 0.09, 0, 320);
+    this.playTone(520, 0.11, 'sine', 0.09, 0, 320);
+    this.playTone(390, 0.1, 'triangle', 0.07, 0.04, 260);
   }
 
   playWrong(): void {
@@ -81,17 +133,16 @@ class SoundEngine {
   }
 
   playSolved(): void {
-    // Bright C-major cosmic arpeggio
-    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
     notes.forEach((n, idx) => {
-      this.playTone(n, 0.22, 'triangle', 0.14, idx * 0.075);
+      this.playTone(n, 0.26, 'triangle', 0.14, idx * 0.065);
     });
   }
 
   playFanfare(): void {
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
     notes.forEach((n, idx) => {
-      this.playTone(n, 0.3, 'triangle', 0.15, idx * 0.09);
+      this.playTone(n, 0.32, 'triangle', 0.15, idx * 0.08);
     });
   }
 

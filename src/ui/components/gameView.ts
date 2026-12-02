@@ -5,6 +5,36 @@ import { Fraction, formatOperatorSymbol, type Operator } from '../../core/math/f
 import { escapeHtml, formatClock, formatPokerLabel } from './icons';
 import { renderMascotBar } from './mascot';
 
+const OPERATOR_META: Record<
+  Operator,
+  { cls: string; tag: string; coreBg: string; coreGlow: string }
+> = {
+  '+': {
+    cls: 'op-add',
+    tag: '聚变',
+    coreBg: 'linear-gradient(135deg, #34d399, #059669)',
+    coreGlow: 'rgba(52, 211, 153, 0.8)',
+  },
+  '-': {
+    cls: 'op-sub',
+    tag: '激光',
+    coreBg: 'linear-gradient(135deg, #38bdf8, #2563eb)',
+    coreGlow: 'rgba(56, 189, 248, 0.85)',
+  },
+  '*': {
+    cls: 'op-mul',
+    tag: '超新星',
+    coreBg: 'linear-gradient(135deg, #f472b6, #9333ea)',
+    coreGlow: 'rgba(244, 114, 182, 0.85)',
+  },
+  '/': {
+    cls: 'op-div',
+    tag: '量子',
+    coreBg: 'linear-gradient(135deg, #fbbf24, #ea580c)',
+    coreGlow: 'rgba(251, 191, 36, 0.85)',
+  },
+};
+
 function renderCardValueHtml(card: CardNode): string {
   const frac = Fraction.fromData(card.value);
   if (frac.isInteger()) {
@@ -30,7 +60,13 @@ export function renderGameView(state: AppState): string {
 
   const progressPct = isEndlessOrBlitz
     ? Math.min(100, ((session.results.length % 10) / 10) * 100 || 10)
-    : Math.min(100, ((session.currentIndex + (board.questionStatus === 'solved' || board.questionStatus === 'skipped' ? 1 : 0)) / session.puzzles.length) * 100);
+    : Math.min(
+        100,
+        ((session.currentIndex +
+          (board.questionStatus === 'solved' || board.questionStatus === 'skipped' ? 1 : 0)) /
+          session.puzzles.length) *
+          100,
+      );
 
   const remainingMs =
     session.timeLimitMs !== null
@@ -38,9 +74,7 @@ export function renderGameView(state: AppState): string {
       : session.totalElapsedMs;
   const isUrgent = session.timeLimitMs !== null && remainingMs <= 15_000;
 
-  const isBookmarked = puzzle
-    ? state.reviewBank.some((r) => r.key === puzzle.key)
-    : false;
+  const isBookmarked = puzzle ? state.reviewBank.some((r) => r.key === puzzle.key) : false;
 
   const isFinishedQuestion =
     board.questionStatus === 'solved' || board.questionStatus === 'skipped';
@@ -48,9 +82,37 @@ export function renderGameView(state: AppState): string {
   const isLastFixedQuestion =
     !isEndlessOrBlitz && session.currentIndex >= session.puzzles.length - 1;
 
+  const selectedCard = board.selectedCardId
+    ? board.cards.find((c) => c.id === board.selectedCardId) ?? null
+    : null;
+  const selectedValText = selectedCard ? Fraction.fromData(selectedCard.value).toString() : null;
+  const opMeta = board.selectedOp ? OPERATOR_META[board.selectedOp] : null;
+  const isArmed = Boolean(selectedCard && board.selectedOp);
+
+  // Holographic Fusion Reactor Bar
+  const reactorHtml = !isFinishedQuestion
+    ? `
+      <div class="fusion-reactor ${isArmed ? 'is-armed' : ''}" style="${opMeta ? `--reactor-color:${opMeta.coreGlow};` : ''}" aria-label="能量融合反应堆">
+        <span class="reactor-slot ${selectedValText ? 'filled' : 'waiting'}">
+          ${selectedValText ? escapeHtml(selectedValText) : '?'}
+        </span>
+        <span class="reactor-beam ${selectedValText ? 'lit' : ''}"></span>
+        <span class="reactor-core ${opMeta ? 'lit' : ''}" style="${opMeta ? `--core-bg:${opMeta.coreBg};--core-glow:${opMeta.coreGlow};` : ''}">
+          ${board.selectedOp ? formatOperatorSymbol(board.selectedOp) : '✦'}
+        </span>
+        <span class="reactor-beam ${isArmed ? 'lit' : ''}"></span>
+        <span class="reactor-slot ${isArmed ? 'waiting' : ''}">
+          ${isArmed ? '选卡' : '?'}
+        </span>
+        <span class="reactor-target">⚡ 目标 24</span>
+      </div>
+    `
+    : '';
+
   const cardsHtml = board.cards
     .map((card, idx) => {
       const isSelected = board.selectedCardId === card.id;
+      const isReadyTarget = Boolean(isArmed && !isSelected && !isFinishedQuestion);
       const pokerLabel =
         state.settings.showPokerLabels && card.isOriginal
           ? formatPokerLabel(card.value.n)
@@ -66,6 +128,7 @@ export function renderGameView(state: AppState): string {
         'num-card',
         card.isOriginal ? `color-${card.colorIndex % 4}` : 'is-merged',
         isSelected ? 'selected' : '',
+        isReadyTarget ? 'ready-target' : '',
         card.justMerged ? 'just-merged' : '',
         statusClass,
       ]
@@ -81,6 +144,8 @@ export function renderGameView(state: AppState): string {
           aria-pressed="${isSelected}"
           aria-label="数字卡片 ${Fraction.fromData(card.value).toString()}"
         >
+          <span class="num-card-shine" aria-hidden="true"></span>
+          ${isSelected ? `<span class="num-card-lock-frame" aria-hidden="true"></span><span class="num-card-selected-badge">⚡ 已选中</span>` : ''}
           <span class="num-card-hotkey">${idx + 1}</span>
           ${pokerLabel ? `<span class="num-card-poker">${pokerLabel}</span>` : ''}
           ${renderCardValueHtml(card)}
@@ -94,16 +159,18 @@ export function renderGameView(state: AppState): string {
   const operatorsHtml = operators
     .map((op) => {
       const active = board.selectedOp === op;
+      const meta = OPERATOR_META[op];
       return `
         <button
-          class="op-orb ${active ? 'active' : ''}"
+          class="op-orb ${meta.cls} ${active ? 'active' : ''}"
           data-action="click-op"
           data-op="${op}"
           ${isFinishedQuestion ? 'disabled' : ''}
           aria-pressed="${active}"
-          aria-label="运算符 ${formatOperatorSymbol(op)}"
+          aria-label="运算符 ${formatOperatorSymbol(op)} ${meta.tag}"
         >
-          ${formatOperatorSymbol(op)}
+          <span class="op-orb-symbol">${formatOperatorSymbol(op)}</span>
+          <span class="op-orb-tag">${meta.tag}</span>
         </button>
       `;
     })
@@ -114,7 +181,7 @@ export function renderGameView(state: AppState): string {
       ? board.stepsLog
           .map((s, idx) => `<span class="step-chip">第${idx + 1}步：${escapeHtml(s)}</span>`)
           .join('')
-      : `<span style="font-size:0.84rem;color:var(--text-muted);">💡 点两张数字卡 + 运算符号，将它们融合吧（支持键盘 1~4 和 +-*/）</span>`;
+      : `<span style="font-size:0.84rem;color:var(--text-muted);">✨ 选两张数字卡 + 元素符号，触发星际能量融合（快捷键 1~4 和 +-*/）</span>`;
 
   const hintBannerHtml =
     state.activeHintBanner && !isFinishedQuestion
@@ -221,16 +288,14 @@ export function renderGameView(state: AppState): string {
         </div>
       </div>
 
-      ${renderMascotBar(
-        state.mascotMood,
-        board.feedbackText,
-        `目标：24`,
-      )}
+      ${renderMascotBar(state.mascotMood, board.feedbackText, `目标：24`)}
 
-      <section class="arena-panel" aria-label="24点能量融合操作区">
+      <section class="arena-panel" id="game-arena-panel" aria-label="24点能量融合操作区">
+        ${reactorHtml}
+
         <div class="steps-trail">${stepsTrailHtml}</div>
 
-        <div class="cards-stage" data-count="${board.cards.length}">
+        <div class="cards-stage ${selectedCard && !board.selectedOp ? 'has-first-only' : ''}" data-count="${board.cards.length}">
           ${cardsHtml}
         </div>
 
