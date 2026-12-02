@@ -1,0 +1,1089 @@
+import { evaluateNewAchievements } from '../core/game/achievements';
+import {
+  calculateQuestionPoints,
+  createActiveSession,
+  createInitialBoard,
+  evaluateSessionGrade,
+  resetBoard,
+  selectCard,
+  selectOperator,
+  undoMove,
+} from '../core/game/reducer';
+import type {
+  ActiveSession,
+  AvatarId,
+  CompetitionVariant,
+  DifficultyStats,
+  GameMode,
+  QuestionRecord,
+  RankGrade,
+  ReviewPuzzleRecord,
+  SessionHistoryRecord,
+  SolvedPuzzleRecord,
+  TrainingVariant,
+  UnlockedAchievement,
+  UserProfile,
+  UserSettings,
+} from '../core/game/types';
+import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '../core/math/difficulty';
+import type { Operator } from '../core/math/fraction';
+import {
+  createSinglePuzzleFromNumbers,
+  generatePuzzleBatch,
+  type PuzzleItem,
+} from '../core/math/puzzleGenerator';
+import { buildProgressiveHint, solve24, type SolutionDetail } from '../core/math/solver';
+import { soundEngine } from '../infrastructure/audio/soundEngine';
+import {
+  createDefaultProfile,
+  createDefaultSettings,
+  GameRepository,
+} from '../infrastructure/storage/repository';
+
+export type AppView = 'home' | 'game' | 'summary' | 'archive';
+export type MascotMood = 'idle' | 'thinking' | 'happy' | 'encourage' | 'celebrate';
+export type ModalType = 'none' | 'profile' | 'tutorial' | 'settings';
+
+export interface ToastMessage {
+  id: number;
+  text: string;
+  tone: 'info' | 'success' | 'warning';
+}
+
+export interface AppState {
+  ready: boolean;
+  view: AppView;
+  modal: ModalType;
+  selectedMode: GameMode;
+  selectedDifficulty: DifficultyId;
+  trainingVariant: TrainingVariant;
+  competitionVariant: CompetitionVariant;
+  profile: UserProfile;
+  settings: UserSettings;
+  activeSession: ActiveSession | null;
+  lastCompletedSession: SessionHistoryRecord | null;
+  history: SessionHistoryRecord[];
+  solvedPuzzles: SolvedPuzzleRecord[];
+  reviewBank: ReviewPuzzleRecord[];
+  achievements: UnlockedAchievement[];
+  mascotMood: MascotMood;
+  toast: ToastMessage | null;
+  newlyUnlockedAchievementIds: string[];
+  currentSolutions: SolutionDetail[];
+  activeHintBanner: { title: string; message: string } | null;
+  showAllSolutions: boolean;
+}
+
+type Listener = (state: AppState) => void;
+type CelebrateListener = (intensity: 'small' | 'big') => void;
+
+const RANK_ORDER: Record<RankGrade, number> = { S: 4, A: 3, B: 2, C: 1 };
+
+export class GameStore {
+  private state: AppState;
+  private listeners = new Set<Listener>();
+  private celebrateListeners = new Set<CelebrateListener>();
+  private readonly repo: GameRepository;
+  private timerHandle: number | null = null;
+  private lastTickAt = 0;
+  private lastPersistedTickAt = 0;
+  private toastTimer: number | null = null;
+  private autoAdvanceTimer: number | null = null;
+
+  constructor(repo = new GameRepository()) {
+    this.repo = repo;
+    this.state = {
+      ready: false,
+      view: 'home',
+      modal: 'none',
+      selectedMode: 'training',
+      selectedDifficulty: 'starter',
+      trainingVariant: 'mission',
+      competitionVariant: 'standard',
+      profile: createDefaultProfile(),
+      settings: createDefaultSettings(),
+      activeSession: null,
+      lastCompletedSession: null,
+      history: [],
+      solvedPuzzles: [],
+      reviewBank: [],
+      achievements: [],
+      mascotMood: 'idle',
+      toast: null,
+      newlyUnlockedAchievementIds: [],
+      currentSolutions: [],
+      activeHintBanner: null,
+      showAllSolutions: false,
+    };
+  }
+
+  getState(): AppState {
+    return this.state;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  onCelebrate(listener: CelebrateListener): () => void {
+    this.celebrateListeners.add(listener);
+    return () => this.celebrateListeners.delete(listener);
+  }
+
+  private emit(): void {
+    for (const listener of this.listeners) {
+      listener(this.state);
+    }
+  }
+
+  private triggerCelebrate(intensity: 'small' | 'big'): void {
+    for (const listener of this.celebrateListeners) {
+      listener(intensity);
+    }
+  }
+
+  private patch(partial: Partial<AppState>): void {
+    this.state = { ...this.state, ...partial };
+    this.emit();
+  }
+
+  showToast(text: string, tone: ToastMessage['tone'] = 'info'): void {
+    if (this.toastTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.toastTimer);
+    }
+    const toast: ToastMessage = { id: Date.now(), text, tone };
+    this.patch({ toast });
+    if (typeof window !== 'undefined') {
+      this.toastTimer = window.setTimeout(() => {
+        if (this.state.toast?.id === toast.id) {
+          this.patch({ toast: null });
+        }
+      }, 3200);
+    }
+  }
+
+  async init(): Promise<void> {
+    const hydrated = await this.repo.hydrateAll();
+    soundEngine.setEnabled(hydrated.settings.soundEnabled);
+
+    const active = hydrated.activeSession;
+    let initialView: AppView = 'home';
+    let currentSolutions: SolutionDetail[] = [];
+    let activeHintBanner: { title: string; message: string } | null = null;
+
+    if (active && active.status !== 'completed') {
+      const currentPuzzle = active.puzzles[active.currentIndex];
+      if (currentPuzzle) {
+        currentSolutions = solve24(currentPuzzle.numbers, 12).solutions;
+        const lvl = active.board.hintLevel;
+        if (lvl !== 0 && currentSolutions[0]) {
+          activeHintBanner = buildProgressiveHint(currentSolutions[0], lvl);
+        }
+      }
+      if (active.status === 'playing') {
+        initialView = 'game';
+      }
+    }
+
+    this.patch({
+      ready: true,
+      view: initialView,
+      profile: hydrated.profile,
+      settings: hydrated.settings,
+      activeSession: active,
+      selectedMode: active?.mode ?? 'training',
+      selectedDifficulty: active?.difficulty ?? 'starter',
+      history: hydrated.history,
+      solvedPuzzles: hydrated.solvedPuzzles,
+      reviewBank: hydrated.reviewBank,
+      achievements: hydrated.achievements,
+      currentSolutions,
+      activeHintBanner,
+      mascotMood: initialView === 'game' ? 'happy' : 'idle',
+    });
+
+    if (initialView === 'game') {
+      this.startTimerLoop();
+      this.showToast('欢迎回来！已为你恢复上次的星际进度 ✨', 'success');
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('visibilitychange', this.handleVisibilityChange);
+      window.addEventListener('pagehide', this.flushActiveSessionSync);
+    }
+  }
+
+  destroy(): void {
+    this.stopTimerLoop();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('visibilitychange', this.handleVisibilityChange);
+      window.removeEventListener('pagehide', this.flushActiveSessionSync);
+    }
+  }
+
+  private handleVisibilityChange = (): void => {
+    if (document.visibilityState === 'hidden') {
+      this.flushActiveSessionSync();
+    } else if (this.state.view === 'game' && this.state.activeSession?.status === 'playing') {
+      this.lastTickAt = performance.now();
+    }
+  };
+
+  private flushActiveSessionSync = (): void => {
+    if (this.state.activeSession && this.state.activeSession.status !== 'completed') {
+      void this.repo.saveActiveSession({
+        ...this.state.activeSession,
+        updatedAt: Date.now(),
+      });
+    }
+  };
+
+  getDifficultyStats(): DifficultyStats[] {
+    return DIFFICULTY_LIST.map((cfg) => {
+      const uniqueSolved = this.state.solvedPuzzles.filter(
+        (p) => p.difficulty === cfg.id,
+      ).length;
+      const tierHistory = this.state.history.filter((h) => h.difficulty === cfg.id);
+      const compHistory = tierHistory.filter((h) => h.mode === 'competition');
+      let bestScore = 0;
+      let bestRank: RankGrade | null = null;
+      for (const rec of compHistory) {
+        if (rec.score > bestScore) bestScore = rec.score;
+        if (!bestRank || RANK_ORDER[rec.rank] > RANK_ORDER[bestRank]) {
+          bestRank = rec.rank;
+        }
+      }
+      return {
+        difficulty: cfg.id,
+        uniqueSolved,
+        bestCompetitionScore: bestScore,
+        bestCompetitionRank: bestRank,
+        completedSessions: tierHistory.length,
+      };
+    });
+  }
+
+  setMode(mode: GameMode): void {
+    soundEngine.playSelect();
+    this.patch({ selectedMode: mode });
+  }
+
+  setDifficulty(difficulty: DifficultyId): void {
+    soundEngine.playSelect();
+    this.patch({ selectedDifficulty: difficulty });
+  }
+
+  setTrainingVariant(variant: TrainingVariant): void {
+    soundEngine.playSelect();
+    this.patch({ trainingVariant: variant });
+  }
+
+  setCompetitionVariant(variant: CompetitionVariant): void {
+    soundEngine.playSelect();
+    this.patch({ competitionVariant: variant });
+  }
+
+  openModal(modal: ModalType): void {
+    this.patch({ modal });
+  }
+
+  navigate(view: AppView): void {
+    this.clearAutoAdvance();
+    if (view !== 'game' && this.state.activeSession?.status === 'playing') {
+      // Auto-pause when navigating away from game so timer pauses cleanly and resumes later
+      const paused: ActiveSession = {
+        ...this.state.activeSession,
+        status: 'paused',
+        updatedAt: Date.now(),
+      };
+      this.stopTimerLoop();
+      this.patch({ view, activeSession: paused, modal: 'none' });
+      void this.repo.saveActiveSession(paused);
+      return;
+    }
+    this.patch({ view, modal: 'none' });
+  }
+
+  async startNewSession(params?: {
+    mode?: GameMode;
+    difficulty?: DifficultyId;
+    variant?: TrainingVariant | CompetitionVariant;
+    customPuzzles?: PuzzleItem[];
+  }): Promise<void> {
+    this.clearAutoAdvance();
+    const mode = params?.mode ?? this.state.selectedMode;
+    const difficulty = params?.difficulty ?? this.state.selectedDifficulty;
+    const variant =
+      params?.variant ??
+      (mode === 'training' ? this.state.trainingVariant : this.state.competitionVariant);
+
+    const cfg = DIFFICULTY_MAP[difficulty];
+    const solvedSet = new Set(this.state.solvedPuzzles.map((p) => p.key));
+
+    let puzzles: PuzzleItem[];
+    if (params?.customPuzzles && params.customPuzzles.length > 0) {
+      puzzles = params.customPuzzles;
+    } else {
+      const batchSize =
+        (mode === 'training' && variant === 'endless') ||
+        (mode === 'competition' && variant === 'blitz')
+          ? 20
+          : cfg.defaultQuestionCount;
+      puzzles = generatePuzzleBatch(difficulty, batchSize, solvedSet);
+    }
+
+    const session = createActiveSession({ mode, variant, difficulty, puzzles });
+    const first = session.puzzles[0]!;
+    const currentSolutions = solve24(first.numbers, 12).solutions;
+
+    await this.repo.saveActiveSession(session);
+    soundEngine.playMerge();
+
+    this.patch({
+      view: 'game',
+      selectedMode: mode,
+      selectedDifficulty: difficulty,
+      activeSession: session,
+      currentSolutions,
+      activeHintBanner: null,
+      showAllSolutions: false,
+      mascotMood: 'idle',
+      newlyUnlockedAchievementIds: [],
+    });
+
+    this.startTimerLoop();
+  }
+
+  async resumeActiveSession(): Promise<void> {
+    const active = this.state.activeSession;
+    if (!active || active.status === 'completed') return;
+
+    const resumed: ActiveSession = {
+      ...active,
+      status: 'playing',
+      updatedAt: Date.now(),
+    };
+    const currentPuzzle = resumed.puzzles[resumed.currentIndex];
+    const currentSolutions = currentPuzzle ? solve24(currentPuzzle.numbers, 12).solutions : [];
+    const resumedHintLevel = resumed.board.hintLevel;
+    const activeHintBanner =
+      resumedHintLevel !== 0 && currentSolutions[0]
+        ? buildProgressiveHint(currentSolutions[0], resumedHintLevel)
+        : null;
+
+    await this.repo.saveActiveSession(resumed);
+    soundEngine.playSelect();
+
+    this.patch({
+      view: 'game',
+      activeSession: resumed,
+      currentSolutions,
+      activeHintBanner,
+      showAllSolutions: false,
+      mascotMood: 'happy',
+    });
+
+    this.startTimerLoop();
+  }
+
+  async abandonActiveSession(): Promise<void> {
+    this.stopTimerLoop();
+    this.clearAutoAdvance();
+    await this.repo.clearActiveSession();
+    this.patch({
+      activeSession: null,
+      view: 'home',
+      activeHintBanner: null,
+      showAllSolutions: false,
+    });
+    this.showToast('已清除当前未完成的任务', 'info');
+  }
+
+  async practiceReviewPuzzle(record: ReviewPuzzleRecord): Promise<void> {
+    const puzzle = createSinglePuzzleFromNumbers(record.numbers, record.difficulty);
+    await this.startNewSession({
+      mode: 'training',
+      difficulty: record.difficulty,
+      variant: 'mission',
+      customPuzzles: [puzzle],
+    });
+    this.showToast('正在专攻收藏难题，加油拿下它！💪', 'info');
+  }
+
+  async handleCardClick(cardId: string): Promise<void> {
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+
+    const outcome = selectCard(session.board, cardId);
+    if (outcome.event === 'noop') return;
+
+    const now = Date.now();
+    let updatedSession: ActiveSession = {
+      ...session,
+      board: outcome.board,
+      updatedAt: now,
+    };
+
+    if (outcome.event === 'selected' || outcome.event === 'deselected') {
+      soundEngine.playSelect();
+      this.patch({ activeSession: updatedSession, mascotMood: 'thinking' });
+      void this.repo.saveActiveSession(updatedSession);
+      return;
+    }
+
+    if (outcome.event === 'invalid_div_zero') {
+      soundEngine.playWrong();
+      this.patch({ activeSession: updatedSession, mascotMood: 'encourage' });
+      void this.repo.saveActiveSession(updatedSession);
+      return;
+    }
+
+    if (outcome.event === 'merged') {
+      soundEngine.playMerge();
+      this.patch({ activeSession: updatedSession, mascotMood: 'thinking' });
+      void this.repo.saveActiveSession(updatedSession);
+      return;
+    }
+
+    if (outcome.event === 'wrong') {
+      soundEngine.playWrong();
+      this.patch({ activeSession: updatedSession, mascotMood: 'encourage' });
+      void this.repo.saveActiveSession(updatedSession);
+      return;
+    }
+
+    if (outcome.event === 'solved') {
+      await this.handleQuestionSolved(updatedSession);
+    }
+  }
+
+  handleOperatorClick(op: Operator): void {
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+
+    const nextBoard = selectOperator(session.board, op);
+    if (nextBoard.selectedOp === op) {
+      soundEngine.playOperator();
+    } else {
+      soundEngine.playWrong();
+    }
+    const updated: ActiveSession = {
+      ...session,
+      board: nextBoard,
+      updatedAt: Date.now(),
+    };
+    this.patch({ activeSession: updated, mascotMood: 'thinking' });
+    void this.repo.saveActiveSession(updated);
+  }
+
+  handleUndo(): void {
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+    if (session.board.history.length === 0) return;
+
+    soundEngine.playUndo();
+    const updated: ActiveSession = {
+      ...session,
+      board: undoMove(session.board),
+      updatedAt: Date.now(),
+    };
+    this.patch({ activeSession: updated, mascotMood: 'idle' });
+    void this.repo.saveActiveSession(updated);
+  }
+
+  handleResetBoard(): void {
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+    const puzzle = session.puzzles[session.currentIndex];
+    if (!puzzle) return;
+
+    soundEngine.playUndo();
+    const updated: ActiveSession = {
+      ...session,
+      board: resetBoard(puzzle, session.board.hintLevel),
+      updatedAt: Date.now(),
+    };
+    this.patch({ activeSession: updated, mascotMood: 'idle' });
+    void this.repo.saveActiveSession(updated);
+  }
+
+  handleRequestHint(): void {
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+    if (session.board.questionStatus === 'solved' || session.board.questionStatus === 'skipped') {
+      return;
+    }
+
+    const cfg = DIFFICULTY_MAP[session.difficulty];
+    if (
+      session.mode === 'competition' &&
+      session.hintsUsedTotal >= cfg.competitionHintLimit &&
+      session.board.hintLevel === 0
+    ) {
+      soundEngine.playWrong();
+      this.showToast(
+        `本场「${cfg.label}」比赛仅限使用 ${cfg.competitionHintLimit} 次紧急提示哦！`,
+        'warning',
+      );
+      return;
+    }
+
+    const bestSolution = this.state.currentSolutions[0];
+    if (!bestSolution) return;
+
+    const nextLevel = Math.min(3, session.board.hintLevel + 1) as 1 | 2 | 3;
+    const isNewHint = nextLevel > session.board.hintLevel;
+    const hint = buildProgressiveHint(bestSolution, nextLevel);
+
+    soundEngine.playSelect();
+    const updated: ActiveSession = {
+      ...session,
+      hintsUsedTotal: isNewHint ? session.hintsUsedTotal + 1 : session.hintsUsedTotal,
+      board: {
+        ...session.board,
+        hintLevel: nextLevel,
+        feedbackText: `${hint.title}：${hint.message}`,
+      },
+      updatedAt: Date.now(),
+    };
+
+    this.patch({
+      activeSession: updated,
+      activeHintBanner: hint,
+      mascotMood: 'happy',
+    });
+    void this.repo.saveActiveSession(updated);
+  }
+
+  toggleAllSolutions(): void {
+    this.patch({ showAllSolutions: !this.state.showAllSolutions });
+  }
+
+  async handleSkipQuestion(): Promise<void> {
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+    if (session.board.questionStatus === 'solved' || session.board.questionStatus === 'skipped') {
+      return;
+    }
+    const puzzle = session.puzzles[session.currentIndex];
+    if (!puzzle) return;
+
+    soundEngine.playUndo();
+    const now = Date.now();
+    const record: QuestionRecord = {
+      puzzleKey: puzzle.key,
+      numbers: puzzle.numbers,
+      difficulty: puzzle.difficulty,
+      outcome: 'skipped',
+      userExpression: '',
+      bestExpression: puzzle.bestExpression,
+      elapsedMs: session.questionElapsedMs,
+      hintsUsed: session.board.hintLevel,
+      pointsEarned: 0,
+      requiresFraction: puzzle.requiresFraction,
+    };
+
+    const updated: ActiveSession = {
+      ...session,
+      combo: 0,
+      results: [...session.results, record],
+      board: {
+        ...session.board,
+        selectedCardId: null,
+        selectedOp: null,
+        questionStatus: 'skipped',
+        feedbackText: `已加入错题本！参考解法：${puzzle.bestExpression} = 24`,
+      },
+      updatedAt: now,
+    };
+
+    await this.upsertReviewPuzzle(puzzle, 'skipped');
+    await this.repo.saveActiveSession(updated);
+
+    this.patch({
+      activeSession: updated,
+      mascotMood: 'encourage',
+      showAllSolutions: true,
+    });
+  }
+
+  async toggleBookmarkCurrentPuzzle(): Promise<void> {
+    const session = this.state.activeSession;
+    if (!session) return;
+    const puzzle = session.puzzles[session.currentIndex];
+    if (!puzzle) return;
+
+    const existing = this.state.reviewBank.find((r) => r.key === puzzle.key);
+    if (existing) {
+      await this.repo.deleteReviewPuzzle(puzzle.key);
+      this.patch({
+        reviewBank: this.state.reviewBank.filter((r) => r.key !== puzzle.key),
+      });
+      this.showToast('已从错题/收藏本移除', 'info');
+    } else {
+      await this.upsertReviewPuzzle(puzzle, 'bookmark');
+      this.showToast('已收藏到星际错题本 ⭐', 'success');
+    }
+  }
+
+  async removeReviewPuzzle(key: string): Promise<void> {
+    await this.repo.deleteReviewPuzzle(key);
+    this.patch({
+      reviewBank: this.state.reviewBank.filter((r) => r.key !== key),
+    });
+  }
+
+  private async upsertReviewPuzzle(
+    puzzle: PuzzleItem,
+    reason: ReviewPuzzleRecord['reason'],
+  ): Promise<void> {
+    const now = Date.now();
+    const existing = this.state.reviewBank.find((r) => r.key === puzzle.key);
+    const nextRecord: ReviewPuzzleRecord = existing
+      ? {
+          ...existing,
+          reason: existing.reason === 'bookmark' ? 'bookmark' : reason,
+          attempts: existing.attempts + 1,
+          mastered: false,
+          updatedAt: now,
+        }
+      : {
+          key: puzzle.key,
+          numbers: puzzle.numbers,
+          difficulty: puzzle.difficulty,
+          bestExpression: puzzle.bestExpression,
+          requiresFraction: puzzle.requiresFraction,
+          reason,
+          attempts: 1,
+          mastered: false,
+          addedAt: now,
+          updatedAt: now,
+        };
+
+    await this.repo.saveReviewPuzzle(nextRecord);
+    const nextList = [
+      nextRecord,
+      ...this.state.reviewBank.filter((r) => r.key !== puzzle.key),
+    ];
+    this.patch({ reviewBank: nextList });
+  }
+
+  private async handleQuestionSolved(session: ActiveSession): Promise<void> {
+    const puzzle = session.puzzles[session.currentIndex];
+    if (!puzzle) return;
+
+    const now = Date.now();
+    const nextCombo = session.combo + 1;
+    const nextMaxCombo = Math.max(session.maxCombo, nextCombo);
+    const points = calculateQuestionPoints({
+      difficulty: session.difficulty,
+      elapsedMs: session.questionElapsedMs,
+      hintsUsed: session.board.hintLevel,
+      comboAfterSolve: nextCombo,
+      mode: session.mode,
+    });
+
+    const record: QuestionRecord = {
+      puzzleKey: puzzle.key,
+      numbers: puzzle.numbers,
+      difficulty: puzzle.difficulty,
+      outcome: 'solved',
+      userExpression: session.board.lastExpression,
+      bestExpression: puzzle.bestExpression,
+      elapsedMs: session.questionElapsedMs,
+      hintsUsed: session.board.hintLevel,
+      pointsEarned: points,
+      requiresFraction: puzzle.requiresFraction,
+    };
+
+    const updatedSession: ActiveSession = {
+      ...session,
+      score: session.score + points,
+      combo: nextCombo,
+      maxCombo: nextMaxCombo,
+      results: [...session.results, record],
+      updatedAt: now,
+    };
+
+    // Update profile metrics immediately and persist
+    const prevProfile = this.state.profile;
+    const updatedProfile: UserProfile = {
+      ...prevProfile,
+      xp: prevProfile.xp + Math.max(10, Math.round(points / 4)),
+      totalSolved: prevProfile.totalSolved + 1,
+      bestCombo: Math.max(prevProfile.bestCombo, nextMaxCombo),
+      fractionSolvedCount:
+        prevProfile.fractionSolvedCount + (puzzle.requiresFraction ? 1 : 0),
+      fastestSolveMs:
+        prevProfile.fastestSolveMs === null
+          ? session.questionElapsedMs
+          : Math.min(prevProfile.fastestSolveMs, session.questionElapsedMs),
+      updatedAt: now,
+    };
+
+    // Update solved puzzles set
+    const existingSolved = this.state.solvedPuzzles.find((s) => s.key === puzzle.key);
+    const solvedRecord: SolvedPuzzleRecord = existingSolved
+      ? {
+          ...existingSolved,
+          solvedCount: existingSolved.solvedCount + 1,
+          bestTimeMs: Math.min(existingSolved.bestTimeMs, session.questionElapsedMs),
+          lastSolvedAt: now,
+        }
+      : {
+          key: puzzle.key,
+          difficulty: puzzle.difficulty,
+          solvedCount: 1,
+          bestTimeMs: session.questionElapsedMs,
+          lastSolvedAt: now,
+        };
+    const nextSolvedList = [
+      ...this.state.solvedPuzzles.filter((s) => s.key !== puzzle.key),
+      solvedRecord,
+    ];
+
+    // If this puzzle was in reviewBank, mark as mastered!
+    let nextReviewBank = this.state.reviewBank;
+    const reviewItem = this.state.reviewBank.find((r) => r.key === puzzle.key);
+    if (reviewItem && !reviewItem.mastered) {
+      const masteredItem: ReviewPuzzleRecord = {
+        ...reviewItem,
+        mastered: true,
+        updatedAt: now,
+      };
+      await this.repo.saveReviewPuzzle(masteredItem);
+      nextReviewBank = this.state.reviewBank.map((r) =>
+        r.key === puzzle.key ? masteredItem : r,
+      );
+    }
+
+    await Promise.all([
+      this.repo.saveActiveSession(updatedSession),
+      this.repo.saveProfile(updatedProfile),
+      this.repo.saveSolvedPuzzle(solvedRecord),
+    ]);
+
+    soundEngine.playSolved();
+    this.triggerCelebrate('small');
+
+    this.patch({
+      activeSession: updatedSession,
+      profile: updatedProfile,
+      solvedPuzzles: nextSolvedList,
+      reviewBank: nextReviewBank,
+      mascotMood: 'celebrate',
+    });
+
+    await this.checkAndUnlockAchievements({
+      lastQuestionSolvedMs: session.questionElapsedMs,
+      lastQuestionRequiresFraction: puzzle.requiresFraction,
+    });
+
+    // Optional auto-advance if user enabled it in settings
+    if (this.state.settings.autoAdvance && typeof window !== 'undefined') {
+      this.clearAutoAdvance();
+      this.autoAdvanceTimer = window.setTimeout(() => {
+        void this.goToNextQuestion();
+      }, 1500);
+    }
+  }
+
+  async goToNextQuestion(): Promise<void> {
+    this.clearAutoAdvance();
+    const session = this.state.activeSession;
+    if (!session || session.status !== 'playing') return;
+
+    const isEndlessOrBlitz =
+      (session.mode === 'training' && session.variant === 'endless') ||
+      (session.mode === 'competition' && session.variant === 'blitz');
+
+    const nextIndex = session.currentIndex + 1;
+
+    if (nextIndex >= session.puzzles.length) {
+      if (isEndlessOrBlitz) {
+        // Append another batch seamlessly!
+        const exclude = new Set([
+          ...this.state.solvedPuzzles.map((s) => s.key),
+          ...session.puzzles.map((p) => p.key),
+        ]);
+        const more = generatePuzzleBatch(session.difficulty, 15, exclude);
+        session.puzzles = [...session.puzzles, ...more];
+      } else {
+        await this.finishSession();
+        return;
+      }
+    }
+
+    const nextPuzzle = session.puzzles[nextIndex]!;
+    const nextSolutions = solve24(nextPuzzle.numbers, 12).solutions;
+
+    const updated: ActiveSession = {
+      ...session,
+      currentIndex: nextIndex,
+      board: createInitialBoard(nextPuzzle),
+      questionElapsedMs: 0,
+      updatedAt: Date.now(),
+    };
+
+    await this.repo.saveActiveSession(updated);
+    soundEngine.playSelect();
+
+    this.patch({
+      activeSession: updated,
+      currentSolutions: nextSolutions,
+      activeHintBanner: null,
+      showAllSolutions: false,
+      mascotMood: 'idle',
+    });
+  }
+
+  async finishSession(timedOut = false): Promise<void> {
+    this.stopTimerLoop();
+    this.clearAutoAdvance();
+
+    const session = this.state.activeSession;
+    if (!session) return;
+
+    const now = Date.now();
+    const finalResults = [...session.results];
+
+    // If timed out mid-question, log the current question as timeout and save to review bank
+    if (
+      timedOut &&
+      session.board.questionStatus !== 'solved' &&
+      session.board.questionStatus !== 'skipped'
+    ) {
+      const currentPuzzle = session.puzzles[session.currentIndex];
+      if (currentPuzzle) {
+        finalResults.push({
+          puzzleKey: currentPuzzle.key,
+          numbers: currentPuzzle.numbers,
+          difficulty: currentPuzzle.difficulty,
+          outcome: 'timeout',
+          userExpression: '',
+          bestExpression: currentPuzzle.bestExpression,
+          elapsedMs: session.questionElapsedMs,
+          hintsUsed: session.board.hintLevel,
+          pointsEarned: 0,
+          requiresFraction: currentPuzzle.requiresFraction,
+        });
+        await this.upsertReviewPuzzle(currentPuzzle, 'timeout');
+      }
+    }
+
+    const totalQuestions =
+      session.variant === 'endless' || session.variant === 'blitz'
+        ? Math.max(1, finalResults.length)
+        : session.puzzles.length;
+
+    const solvedCount = finalResults.filter((r) => r.outcome === 'solved').length;
+    const skippedCount = finalResults.length - solvedCount;
+    const { stars, rank } = evaluateSessionGrade({
+      results: finalResults,
+      totalQuestions,
+      hintsUsedTotal: session.hintsUsedTotal,
+    });
+
+    const historyRecord: SessionHistoryRecord = {
+      sessionId: session.sessionId,
+      mode: session.mode,
+      variant: session.variant,
+      difficulty: session.difficulty,
+      completedAt: now,
+      totalQuestions,
+      solvedCount,
+      skippedCount,
+      score: session.score,
+      maxCombo: session.maxCombo,
+      totalElapsedMs: session.totalElapsedMs,
+      starsEarned: stars,
+      rank,
+      hintsUsedTotal: session.hintsUsedTotal,
+      results: finalResults,
+    };
+
+    const updatedProfile: UserProfile = {
+      ...this.state.profile,
+      totalStars: this.state.profile.totalStars + stars,
+      totalMatches:
+        this.state.profile.totalMatches + (session.mode === 'competition' ? 1 : 0),
+      updatedAt: now,
+    };
+
+    await Promise.all([
+      this.repo.addSessionHistory(historyRecord),
+      this.repo.saveProfile(updatedProfile),
+      this.repo.clearActiveSession(),
+    ]);
+
+    const nextHistory = [historyRecord, ...this.state.history];
+
+    soundEngine.playFanfare();
+    this.triggerCelebrate('big');
+
+    this.patch({
+      view: 'summary',
+      activeSession: null,
+      lastCompletedSession: historyRecord,
+      profile: updatedProfile,
+      history: nextHistory,
+      mascotMood: 'celebrate',
+      activeHintBanner: null,
+      showAllSolutions: false,
+    });
+
+    await this.checkAndUnlockAchievements({ lastSession: historyRecord });
+  }
+
+  private async checkAndUnlockAchievements(extra: {
+    lastSession?: SessionHistoryRecord;
+    lastQuestionSolvedMs?: number;
+    lastQuestionRequiresFraction?: boolean;
+  }): Promise<void> {
+    const already = new Set(this.state.achievements.map((a) => a.id));
+    const newly = evaluateNewAchievements({
+      alreadyUnlocked: already,
+      profile: this.state.profile,
+      difficultyStats: this.getDifficultyStats(),
+      ...extra,
+    });
+
+    if (newly.length === 0) return;
+
+    const now = Date.now();
+    const added: UnlockedAchievement[] = newly.map((id) => ({ id, unlockedAt: now }));
+    await Promise.all(added.map((a) => this.repo.saveAchievement(a)));
+
+    this.patch({
+      achievements: [...this.state.achievements, ...added],
+      newlyUnlockedAchievementIds: [...this.state.newlyUnlockedAchievementIds, ...newly],
+    });
+    this.showToast(`解锁新宇宙勋章！快去成长档案看看吧 🏅`, 'success');
+  }
+
+  async updateProfile(nickname: string, avatarId: AvatarId): Promise<void> {
+    const trimmed = nickname.trim().slice(0, 12) || '星际小船长';
+    const updated: UserProfile = {
+      ...this.state.profile,
+      nickname: trimmed,
+      avatarId,
+      updatedAt: Date.now(),
+    };
+    await this.repo.saveProfile(updated);
+    this.patch({ profile: updated, modal: 'none' });
+    this.showToast('宇航员档案已更新 ✨', 'success');
+  }
+
+  async updateSettings(partial: Partial<Omit<UserSettings, 'id'>>): Promise<void> {
+    const updated: UserSettings = {
+      ...this.state.settings,
+      ...partial,
+    };
+    soundEngine.setEnabled(updated.soundEnabled);
+    await this.repo.saveSettings(updated);
+    this.patch({ settings: updated });
+  }
+
+  async resetAllProgress(): Promise<void> {
+    this.stopTimerLoop();
+    this.clearAutoAdvance();
+    const fresh = await this.repo.resetAllData();
+    soundEngine.setEnabled(fresh.settings.soundEnabled);
+    this.patch({
+      view: 'home',
+      modal: 'none',
+      profile: fresh.profile,
+      settings: fresh.settings,
+      activeSession: null,
+      lastCompletedSession: null,
+      history: [],
+      solvedPuzzles: [],
+      reviewBank: [],
+      achievements: [],
+      newlyUnlockedAchievementIds: [],
+      activeHintBanner: null,
+    });
+    this.showToast('所有本地 IndexedDB 数据已清空重置', 'info');
+  }
+
+  private clearAutoAdvance(): void {
+    if (this.autoAdvanceTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.autoAdvanceTimer);
+      this.autoAdvanceTimer = null;
+    }
+  }
+
+  private startTimerLoop(): void {
+    this.stopTimerLoop();
+    if (typeof window === 'undefined') return;
+    this.lastTickAt = performance.now();
+    this.lastPersistedTickAt = this.lastTickAt;
+
+    this.timerHandle = window.setInterval(() => {
+      const session = this.state.activeSession;
+      if (!session || session.status !== 'playing' || this.state.view !== 'game') {
+        return;
+      }
+      if (document.visibilityState === 'hidden') return;
+
+      const nowPerf = performance.now();
+      const delta = Math.min(1000, Math.max(0, Math.round(nowPerf - this.lastTickAt)));
+      this.lastTickAt = nowPerf;
+
+      // Pause clock while viewing solved/skipped celebration banner
+      if (
+        session.board.questionStatus === 'solved' ||
+        session.board.questionStatus === 'skipped'
+      ) {
+        return;
+      }
+
+      const nextTotal = session.totalElapsedMs + delta;
+      const nextQuestion = session.questionElapsedMs + delta;
+
+      // Competition countdown check
+      if (session.timeLimitMs !== null) {
+        const prevRemainingSec = Math.ceil((session.timeLimitMs - session.totalElapsedMs) / 1000);
+        const nextRemainingSec = Math.ceil((session.timeLimitMs - nextTotal) / 1000);
+
+        if (nextRemainingSec <= 10 && nextRemainingSec > 0 && nextRemainingSec < prevRemainingSec) {
+          soundEngine.playTick();
+        }
+
+        if (nextTotal >= session.timeLimitMs) {
+          const clamped: ActiveSession = {
+            ...session,
+            totalElapsedMs: session.timeLimitMs,
+            questionElapsedMs: nextQuestion,
+            updatedAt: Date.now(),
+          };
+          this.patch({ activeSession: clamped });
+          void this.finishSession(true);
+          return;
+        }
+      }
+
+      const updated: ActiveSession = {
+        ...session,
+        totalElapsedMs: nextTotal,
+        questionElapsedMs: nextQuestion,
+      };
+
+      this.patch({ activeSession: updated });
+
+      // Persist elapsed clock to IndexedDB every 1.5s without hammering writes
+      if (nowPerf - this.lastPersistedTickAt >= 1500) {
+        this.lastPersistedTickAt = nowPerf;
+        void this.repo.saveActiveSession({ ...updated, updatedAt: Date.now() });
+      }
+    }, 250);
+  }
+
+  private stopTimerLoop(): void {
+    if (this.timerHandle !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.timerHandle);
+      this.timerHandle = null;
+    }
+  }
+}

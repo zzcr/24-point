@@ -1,0 +1,124 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { GameStore } from '../application/gameStore';
+import { createInitialBoard, selectCard, selectOperator, undoMove } from '../core/game/reducer';
+import { createSinglePuzzleFromNumbers } from '../core/math/puzzleGenerator';
+import { Star24Database } from '../infrastructure/storage/db';
+import { GameRepository } from '../infrastructure/storage/repository';
+
+describe('Gameplay reducer & exact fraction merging', () => {
+  it('merges [3, 3, 8, 8] step by step via fraction 8/3 to reach 24', () => {
+    const puzzle = createSinglePuzzleFromNumbers([3, 3, 8, 8], 'pro');
+    let board = createInitialBoard(puzzle);
+
+    // Step 1: 8 / 3 = 8/3
+    board = selectCard(board, board.cards[2]!.id).board; // 8
+    board = selectOperator(board, '/');
+    const m1 = selectCard(board, board.cards[0]!.id); // 3
+    expect(m1.event).toBe('merged');
+    expect(m1.mergedResultText).toBe('8/3');
+    board = m1.board;
+    expect(board.cards).toHaveLength(3);
+
+    // Test undo restores 4 cards cleanly
+    const undone = undoMove(board);
+    expect(undone.cards).toHaveLength(4);
+
+    // Step 2: 3 - 8/3 = 1/3
+    const threeCard = board.cards.find((c) => c.value.n === 3 && c.value.d === 1)!;
+    const fracCard = board.cards.find((c) => c.value.n === 8 && c.value.d === 3)!;
+    board = selectCard(board, threeCard.id).board;
+    board = selectOperator(board, '-');
+    const m2 = selectCard(board, fracCard.id);
+    expect(m2.event).toBe('merged');
+    expect(m2.mergedResultText).toBe('1/3');
+    board = m2.board;
+
+    // Step 3: 8 / (1/3) = 24
+    const eightCard = board.cards.find((c) => c.value.n === 8 && c.value.d === 1)!;
+    const oneThirdCard = board.cards.find((c) => c.value.n === 1 && c.value.d === 3)!;
+    board = selectCard(board, eightCard.id).board;
+    board = selectOperator(board, '/');
+    const m3 = selectCard(board, oneThirdCard.id);
+    expect(m3.event).toBe('solved');
+    expect(m3.board.questionStatus).toBe('solved');
+  });
+});
+
+describe('IndexedDB full persistence & refresh resume', () => {
+  it('persists active session mid-move and resumes seamlessly after simulated page reload', async () => {
+    const dbName = `star24_test_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db1 = new Star24Database(dbName);
+    const repo1 = new GameRepository(db1);
+    const store1 = new GameStore(repo1);
+
+    await store1.init();
+    const customPuzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
+    await store1.startNewSession({
+      mode: 'competition',
+      difficulty: 'starter',
+      variant: 'standard',
+      customPuzzles: [customPuzzle],
+    });
+
+    // Perform 1 merge: 2 * 3 = 6
+    const initialCards = store1.getState().activeSession!.board.cards;
+    await store1.handleCardClick(initialCards[0]!.id);
+    store1.handleOperatorClick('*');
+    await store1.handleCardClick(initialCards[1]!.id);
+
+    expect(store1.getState().activeSession!.board.cards).toHaveLength(3);
+    expect(store1.getState().activeSession!.board.stepsLog).toEqual(['2 × 3 = 6']);
+
+    // Allow microtasks to finish persisting
+    await new Promise((r) => setTimeout(r, 40));
+    store1.destroy();
+    await db1.close();
+
+    // Simulate a full browser reload with a brand-new DB connection and GameStore
+    const db2 = new Star24Database(dbName);
+    const repo2 = new GameRepository(db2);
+    const store2 = new GameStore(repo2);
+    await store2.init();
+
+    const restored = store2.getState();
+    expect(restored.view).toBe('game');
+    expect(restored.activeSession).not.toBeNull();
+    expect(restored.activeSession!.mode).toBe('competition');
+    expect(restored.activeSession!.difficulty).toBe('starter');
+    expect(restored.activeSession!.board.cards).toHaveLength(3);
+    expect(restored.activeSession!.board.stepsLog).toEqual(['2 × 3 = 6']);
+
+    // Undo back to 4 cards and solve [2, 3, 4, 6] via 3 * 6 + 4 + 2 = 24
+    store2.handleUndo();
+    expect(store2.getState().activeSession!.board.cards).toHaveLength(4);
+
+    const r4 = store2.getState().activeSession!.board.cards;
+    await store2.handleCardClick(r4.find((x) => x.value.n === 3)!.id);
+    store2.handleOperatorClick('*');
+    await store2.handleCardClick(r4.find((x) => x.value.n === 6)!.id); // 18
+
+    const r3 = store2.getState().activeSession!.board.cards;
+    await store2.handleCardClick(r3.find((x) => x.value.n === 18)!.id);
+    store2.handleOperatorClick('+');
+    await store2.handleCardClick(r3.find((x) => x.value.n === 4)!.id); // 22
+
+    const r2 = store2.getState().activeSession!.board.cards;
+    await store2.handleCardClick(r2.find((x) => x.value.n === 22)!.id);
+    store2.handleOperatorClick('+');
+    await store2.handleCardClick(r2.find((x) => x.value.n === 2)!.id); // 24!
+
+    expect(store2.getState().activeSession!.board.questionStatus).toBe('solved');
+    expect(store2.getState().profile.totalSolved).toBe(1);
+    expect(store2.getState().solvedPuzzles).toHaveLength(1);
+
+    // Finish session and verify history persisted
+    await store2.goToNextQuestion();
+    expect(store2.getState().view).toBe('summary');
+    expect(store2.getState().history).toHaveLength(1);
+    expect(store2.getState().activeSession).toBeNull();
+
+    store2.destroy();
+    await db2.close();
+  });
+});

@@ -1,0 +1,21 @@
+{
+  "name": "star-24-point",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "星际24点 — 面向小学生的卡通宇宙主题速算24点训练与比赛系统",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "fake-indexeddb": "^6.2.5",
+    "typescript": "latest",
+    "vite": "latest",
+    "vitest": "latest"
+  }
+}
