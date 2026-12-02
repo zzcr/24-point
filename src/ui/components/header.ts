@@ -26,10 +26,13 @@ export function renderHeader(state: AppState): string {
       <nav class="header-actions" aria-label="主导航">
         <div class="header-nav-tabs">
           <button class="nav-pill ${view === 'home' ? 'active' : ''}" data-action="go-home">
-            <span>🚀</span><span>星际大厅</span>
+            <span>🚀</span><span class="nav-label-full">星际大厅</span><span class="nav-label-short">大厅</span>
+          </button>
+          <button class="nav-pill ${view === 'science' ? 'active' : ''}" data-action="go-science">
+            <span>🌍</span><span class="nav-label-full">地球课堂</span><span class="nav-label-short">地球</span>
           </button>
           <button class="nav-pill ${view === 'archive' ? 'active' : ''}" data-action="go-archive">
-            <span>📓</span><span>成长档案${unmasteredReview > 0 ? ` (${unmasteredReview})` : ''}</span>
+            <span>📓</span><span class="nav-label-full">成长档案${unmasteredReview > 0 ? ` (${unmasteredReview})` : ''}</span><span class="nav-label-short">档案${unmasteredReview > 0 ? `(${unmasteredReview})` : ''}</span>
           </button>
         </div>
         <div class="header-util-group">

@@ -1102,8 +1102,496 @@
   flex-wrap: wrap;
 }
 
+.nav-label-short {
+  display: none;
+}
+
+/* Earth Science Lab Styles */
+.city-picker-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 62, 0.72);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+}
+.city-picker-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+.city-coord-tag {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.city-pills-row {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.city-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+.city-pill:hover {
+  background: rgba(251, 113, 133, 0.22);
+  border-color: #fb7185;
+  color: #ffffff;
+}
+.city-pill.active {
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+}
+
+.science-mode-switch {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.science-stage-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.earth-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1.5px solid rgba(125, 211, 252, 0.35);
+  box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.14);
+  background: #0a1030;
+  touch-action: none;
+  cursor: grab;
+}
+.earth-canvas-wrap:active {
+  cursor: grabbing;
+}
+#earth-lab-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Fullscreen Theater Mode for 3D Earth Lab */
+.canvas-fs-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 12;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 62, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(253, 224, 71, 0.65);
+  color: #fde047;
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.canvas-fs-btn:hover {
+  background: rgba(253, 224, 71, 0.2);
+  transform: scale(1.04);
+}
+.canvas-fs-btn.exit {
+  position: static;
+  border-color: rgba(251, 113, 133, 0.78);
+  color: #fecdd3;
+  background: rgba(136, 19, 55, 0.72);
+  flex-shrink: 0;
+}
+.canvas-fs-btn.exit:hover {
+  background: rgba(225, 29, 72, 0.88);
+  color: #ffffff;
+}
+
+.earth-canvas-wrap.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  border: none;
+  background: #05081b;
+}
+
+.fs-top-hud {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 15;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.fs-top-hud > * {
+  pointer-events: auto;
+}
+.fs-top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: rgba(11, 16, 44, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(165, 195, 255, 0.25);
+}
+.fs-city-strip {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-left: 6px;
+  border-left: 1px solid rgba(165, 195, 255, 0.22);
+}
+.fs-city-strip .city-pill {
+  padding: 4px 9px;
+  font-size: 0.76rem;
+}
+
+.fs-bottom-hud {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: rgba(11, 16, 44, 0.76);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  max-width: 980px;
+  margin: 0 auto;
+}
+.fs-telemetry {
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #fde68a;
+  letter-spacing: 0.2px;
+}
+.fs-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.fs-range {
+  flex: 1;
+  min-width: 140px;
+}
+.fs-quick-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.fs-quick-group .btn-soft {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.science-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn-soft.active-chip {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+}
+
+.science-dashboard {
+  display: grid;
+  grid-template-columns: 0.95fr 1.25fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.science-controls-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 62, 0.65);
+  border: 1px solid rgba(165, 195, 255, 0.2);
+}
+.science-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cosmic-range {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  height: 8px;
+}
+.science-quick-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.science-quick-pills .btn-soft {
+  padding: 7px 6px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.science-math-link {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(56, 189, 248, 0.16));
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  font-size: 0.84rem;
+  color: #fef3c7;
+  line-height: 1.45;
+}
+
+/* Live Sky Window (Day/Night) */
+.sky-window {
+  position: relative;
+  min-height: 168px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px;
+  transition: background 300ms ease;
+}
+.sky-badge {
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 16, 44, 0.68);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 900;
+  z-index: 2;
+}
+.sky-celestial {
+  position: absolute;
+  transform: translate(-50%, 50%);
+  font-size: 2.2rem;
+  filter: drop-shadow(0 0 12px rgba(253, 224, 71, 0.8));
+  pointer-events: none;
+  transition: left 90ms linear, bottom 90ms linear;
+}
+.sky-ground {
+  position: relative;
+  z-index: 2;
+  margin: 0 -12px -10px;
+  padding: 8px 12px;
+  background: linear-gradient(180deg, #15803d, #14532d);
+  border-top: 2px solid rgba(134, 239, 172, 0.5);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #ecfdf5;
+  text-align: center;
+}
+
+/* Seasons Hemisphere Comparison & Tilt Experiment */
+.season-stats-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 62, 0.65);
+  border: 1px solid rgba(165, 195, 255, 0.2);
+}
+.season-stat-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.season-hemi-card {
+  padding: 12px 10px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.season-hemi-card.north {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.1);
+}
+.season-hemi-card.south {
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.1);
+}
+.season-hemi-title {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 800;
+}
+.season-hemi-main {
+  font-size: 1.25rem;
+  font-weight: 900;
+  margin: 4px 0;
+}
+.season-hemi-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.season-direct-pill {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 0.84rem;
+  text-align: center;
+  color: #e0f2fe;
+}
+.science-tilt-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Cosmic Quiz Cards */
+.quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.quiz-card {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.quiz-opt {
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 62, 0.7);
+  border: 1.5px solid rgba(165, 195, 255, 0.2);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.quiz-opt:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+}
+.quiz-opt.correct {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+.quiz-opt.wrong {
+  background: rgba(251, 113, 133, 0.22);
+  border-color: #fb7185;
+  color: #fecdd3;
+}
+.quiz-feedback {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  font-weight: 700;
+}
+.quiz-feedback.ok {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+.quiz-feedback.retry {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fde68a;
+}
+
+@media (max-width: 820px) {
+  .science-dashboard,
+  .quiz-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Mobile Responsive Component Refinements */
 @media (max-width: 640px) {
+  .nav-label-full {
+    display: none;
+  }
+  .nav-label-short {
+    display: inline;
+  }
+  .earth-canvas-wrap {
+    height: 270px;
+  }
+  .earth-canvas-wrap.is-fullscreen {
+    height: 100dvh;
+  }
+  .fs-top-hud {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+  .fs-top-left {
+    padding: 5px 8px;
+    gap: 5px;
+  }
+  .fs-city-strip {
+    padding-left: 0;
+    border-left: none;
+  }
+  .fs-bottom-hud {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 8px 10px;
+  }
+  .fs-telemetry {
+    font-size: 0.76rem;
+  }
+  .science-quick-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .science-toolbar {
+    justify-content: center;
+  }
   .profile-chip-avatar {
     width: 26px;
     height: 26px;

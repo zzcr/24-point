@@ -4,13 +4,25 @@ import type { DifficultyId } from '../core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '../core/math/fraction';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { CosmicFxCanvas, getOperatorPalette, type Point } from './canvas/cosmicFx';
+import {
+  deriveEarthInfo,
+  EarthLabController,
+  type EarthLabMode,
+  type EarthLabState,
+} from './canvas/earthLabCanvas';
 import { StarfieldCanvas } from './canvas/starfield';
 import { renderArchiveView, type ArchiveTab } from './components/archiveView';
 import { renderGameView } from './components/gameView';
 import { renderHeader } from './components/header';
 import { renderHomeView } from './components/homeView';
 import { escapeHtml, formatClock } from './components/icons';
+import { renderMascotBar } from './components/mascot';
 import { renderModal } from './components/modals';
+import {
+  computeSkyStyle,
+  renderScienceView,
+  SCIENCE_QUIZ,
+} from './components/scienceView';
 import { renderSummaryView } from './components/summaryView';
 
 function rectCenter(rect: DOMRect): Point {
@@ -29,6 +41,20 @@ export class Star24App {
   private lastRenderSignature = '';
   private confirmResetArmed = false;
   private isAnimatingFusion = false;
+  private earthLabCtrl: EarthLabController | null = null;
+  private earthLabState: EarthLabState = {
+    mode: 'daynight',
+    cityId: 'shenzhen',
+    playing: true,
+    speed: 1,
+    hour: 8.5,
+    orbitDeg: 90,
+    tiltDeg: 23.5,
+    showRays: true,
+    showGuides: true,
+  };
+  private scienceQuizAnswers: Record<string, number> = {};
+  private earthLabFullscreen = false;
 
   constructor(root: HTMLElement, store = new GameStore()) {
     this.root = root;
@@ -46,7 +72,9 @@ export class Star24App {
     this.root.addEventListener('click', this.handleClick);
     this.root.addEventListener('submit', this.handleSubmit);
     this.root.addEventListener('change', this.handleChange);
+    this.root.addEventListener('input', this.handleInput);
     window.addEventListener('keydown', this.handleKeyDown);
+    document.addEventListener('fullscreenchange', this.handleFullscreenChange);
   }
 
   async mount(): Promise<void> {
@@ -69,6 +97,20 @@ export class Star24App {
       view: state.view,
       modal: state.modal,
       archiveTab: this.archiveTab,
+      scienceSig:
+        state.view === 'science'
+          ? {
+              mode: this.earthLabState.mode,
+              cityId: this.earthLabState.cityId,
+              playing: this.earthLabState.playing,
+              speed: this.earthLabState.speed,
+              showRays: this.earthLabState.showRays,
+              showGuides: this.earthLabState.showGuides,
+              fullscreen: this.earthLabFullscreen,
+              tiltIsZero: this.earthLabState.tiltDeg < 2,
+              quiz: this.scienceQuizAnswers,
+            }
+          : null,
       selectedMode: state.selectedMode,
       selectedDifficulty: state.selectedDifficulty,
       trainingVariant: state.trainingVariant,
@@ -104,6 +146,7 @@ export class Star24App {
     document.body.classList.toggle('reduced-motion', state.settings.reducedMotion);
     this.starfield?.setReducedMotion(state.settings.reducedMotion);
     this.fx?.setReducedMotion(state.settings.reducedMotion);
+    this.earthLabCtrl?.setReducedMotion(state.settings.reducedMotion);
 
     const sig = this.computeRenderSignature(state);
     if (sig === this.lastRenderSignature) {
@@ -145,11 +188,19 @@ export class Star24App {
       mainHtml = renderSummaryView(state);
     } else if (state.view === 'archive') {
       mainHtml = renderArchiveView(state, diffStats, this.archiveTab);
+    } else if (state.view === 'science') {
+      mainHtml = renderScienceView(
+        this.earthLabState,
+        this.scienceQuizAnswers,
+        this.earthLabFullscreen,
+      );
     }
 
     const toastHtml = state.toast
       ? `<div class="toast-float tone-${state.toast.tone}" role="status">${escapeHtml(state.toast.text)}</div>`
       : '';
+
+    this.destroyEarthLab();
 
     this.root.innerHTML = `
       <div class="app-shell">
@@ -161,6 +212,121 @@ export class Star24App {
       ${renderModal(state)}
       ${toastHtml}
     `;
+
+    if (state.view === 'science') {
+      this.mountEarthLab(state.settings.reducedMotion);
+    }
+  }
+
+  private destroyEarthLab(): void {
+    if (this.earthLabCtrl) {
+      this.earthLabCtrl.destroy();
+      this.earthLabCtrl = null;
+    }
+  }
+
+  private mountEarthLab(reducedMotion: boolean): void {
+    const canvas = document.getElementById('earth-lab-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    this.earthLabCtrl = new EarthLabController(canvas, this.earthLabState, (next) => {
+      const wasPlaying = this.earthLabState.playing;
+      this.earthLabState = next;
+      if (wasPlaying !== next.playing) {
+        // User started dragging Earth directly -> update Play/Pause button label cleanly
+        const playBtn = this.root.querySelector<HTMLElement>('[data-action="sci-toggle-play"]');
+        if (playBtn) {
+          playBtn.textContent = next.playing ? '⏸️ 暂停动画' : '▶️ 播放动画';
+        }
+      }
+      this.patchScienceLiveDom();
+    });
+    this.earthLabCtrl.setReducedMotion(reducedMotion);
+  }
+
+  private patchScienceLiveDom(): void {
+    const lab = this.earthLabState;
+    const info = deriveEarthInfo(lab);
+
+    if (lab.mode === 'daynight') {
+      const sky = computeSkyStyle(info.localSolarHour);
+      const skyWin = document.getElementById('sci-sky-window');
+      const skyBadge = document.getElementById('sci-sky-badge');
+      const skyCel = document.getElementById('sci-sky-celestial');
+      const bjtInline = document.getElementById('sci-bjt-inline');
+      const hourVal = document.getElementById('sci-hour-val');
+      const hourSlider = document.getElementById('sci-hour-slider') as HTMLInputElement | null;
+
+      if (skyWin) skyWin.style.background = sky.bg;
+      if (skyBadge) {
+        skyBadge.textContent = `${info.timeIcon} ${info.city.name}·${info.timePhase} · 当地太阳时 ${info.localSolarText}`;
+      }
+      if (bjtInline) bjtInline.textContent = info.beijingTimeText;
+      if (skyCel) {
+        skyCel.textContent = sky.celestialIcon;
+        skyCel.style.left = `${sky.leftPct}%`;
+        skyCel.style.bottom = `${sky.bottomPct}%`;
+      }
+      if (hourVal) hourVal.textContent = info.beijingTimeText;
+      if (hourSlider && document.activeElement !== hourSlider) {
+        hourSlider.value = lab.hour.toFixed(1);
+      }
+    } else {
+      const northSeason = document.getElementById('sci-north-season');
+      const northMeta = document.getElementById('sci-north-meta');
+      const sunTimes = document.getElementById('sci-sun-times');
+      const southSeason = document.getElementById('sci-south-season');
+      const elevMeta = document.getElementById('sci-elev-meta');
+      const monthVal = document.getElementById('sci-month-val');
+      const termVal = document.getElementById('sci-term-val');
+      const directVal = document.getElementById('sci-direct-val');
+      const orbitVal = document.getElementById('sci-orbit-val');
+      const tiltVal = document.getElementById('sci-tilt-val');
+      const orbitSlider = document.getElementById('sci-orbit-slider') as HTMLInputElement | null;
+      const tiltSlider = document.getElementById('sci-tilt-slider') as HTMLInputElement | null;
+
+      if (northSeason) northSeason.textContent = `${info.northIcon} ${info.northSeason}`;
+      if (northMeta) northMeta.textContent = `约 ${info.cityTempC}°C · 白昼 ${info.cityDaylightHours}h`;
+      if (sunTimes) sunTimes.textContent = `日出 ${info.sunriseText} · 日落 ${info.sunsetText}`;
+      if (southSeason) southSeason.textContent = `${info.southIcon} ${info.southSeason}`;
+      if (elevMeta) elevMeta.textContent = `${info.city.name}正午太阳高度 ${info.noonElevationDeg}°`;
+      if (monthVal) monthVal.textContent = info.monthLabel;
+      if (termVal) termVal.textContent = info.solarTerm;
+      if (directVal) directVal.textContent = info.sunDirectLabel;
+      if (orbitVal) orbitVal.textContent = info.monthLabel;
+      if (tiltVal) tiltVal.textContent = `${lab.tiltDeg.toFixed(1)}°`;
+      if (orbitSlider && document.activeElement !== orbitSlider) {
+        orbitSlider.value = String(Math.round(lab.orbitDeg));
+      }
+      if (tiltSlider && document.activeElement !== tiltSlider) {
+        tiltSlider.value = String(lab.tiltDeg);
+      }
+    }
+
+    const fsTelemetry = document.getElementById('sci-fs-telemetry');
+    if (fsTelemetry) {
+      fsTelemetry.textContent =
+        lab.mode === 'daynight'
+          ? `📍 中国·${info.city.name} ｜ ${info.timeIcon} ${info.timePhase} ｜ 北京时间 ${info.beijingTimeText} ｜ 当地太阳时 ${info.localSolarText}`
+          : `📍 中国·${info.city.name} ｜ ${info.northIcon} ${info.northSeason}（约${info.cityTempC}°C · 白昼${info.cityDaylightHours}h）｜ ${info.monthLabel} · ${info.sunDirectLabel} ｜ 倾角 ${lab.tiltDeg.toFixed(1)}°`;
+    }
+    const fsSlider = document.getElementById('sci-fs-slider') as HTMLInputElement | null;
+    if (fsSlider && document.activeElement !== fsSlider) {
+      fsSlider.value =
+        lab.mode === 'daynight' ? lab.hour.toFixed(1) : String(Math.round(lab.orbitDeg));
+    }
+
+    const mascotWrap = document.getElementById('sci-mascot-wrap');
+    if (mascotWrap) {
+      const targetText = lab.mode === 'daynight' ? info.dayNightTip : info.seasonTip;
+      const textEl = mascotWrap.querySelector('.mascot-text');
+      if (textEl && textEl.textContent !== targetText) {
+        mascotWrap.innerHTML = renderMascotBar(
+          lab.tiltDeg < 2 && lab.mode === 'seasons' ? 'celebrate' : 'happy',
+          targetText,
+          `📍 中国·${info.city.name}`,
+        );
+      }
+    }
   }
 
   /**
@@ -349,10 +515,115 @@ export class Star24App {
         this.confirmResetArmed = false;
         this.store.navigate('home');
         break;
+      case 'go-science':
+        this.confirmResetArmed = false;
+        soundEngine.playSelect();
+        this.store.navigate('science');
+        break;
       case 'go-archive':
         this.confirmResetArmed = false;
         this.store.navigate('archive');
         break;
+      case 'sci-set-mode': {
+        const mode = actionEl.dataset.mode as EarthLabMode | undefined;
+        if (mode) {
+          soundEngine.playSelect();
+          this.earthLabState = { ...this.earthLabState, mode, playing: true };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'sci-set-city': {
+        const cityId = actionEl.dataset.city;
+        if (cityId) {
+          soundEngine.playSelect();
+          this.earthLabState = { ...this.earthLabState, cityId };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'sci-toggle-play':
+        soundEngine.playSelect();
+        this.earthLabState = { ...this.earthLabState, playing: !this.earthLabState.playing };
+        this.onStateChange(this.store.getState());
+        break;
+      case 'sci-set-speed': {
+        const spd = Number(actionEl.dataset.value);
+        if (Number.isFinite(spd) && spd > 0) {
+          soundEngine.playSelect();
+          this.earthLabState = { ...this.earthLabState, speed: spd };
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
+      case 'sci-toggle-rays':
+        soundEngine.playSelect();
+        this.earthLabState = { ...this.earthLabState, showRays: !this.earthLabState.showRays };
+        this.onStateChange(this.store.getState());
+        break;
+      case 'sci-toggle-guides':
+        soundEngine.playSelect();
+        this.earthLabState = { ...this.earthLabState, showGuides: !this.earthLabState.showGuides };
+        this.onStateChange(this.store.getState());
+        break;
+      case 'sci-set-hour': {
+        const hr = Number(actionEl.dataset.value);
+        if (Number.isFinite(hr)) {
+          soundEngine.playOperator('+');
+          this.earthLabState = { ...this.earthLabState, hour: hr, playing: false };
+          this.earthLabCtrl?.setState(this.earthLabState);
+          this.patchScienceLiveDom();
+          const playBtn = this.root.querySelector<HTMLElement>('[data-action="sci-toggle-play"]');
+          if (playBtn) playBtn.textContent = '▶️ 播放动画';
+        }
+        break;
+      }
+      case 'sci-set-orbit': {
+        const deg = Number(actionEl.dataset.value);
+        if (Number.isFinite(deg)) {
+          soundEngine.playOperator('*');
+          this.earthLabState = { ...this.earthLabState, orbitDeg: deg, playing: false };
+          this.earthLabCtrl?.setState(this.earthLabState);
+          this.patchScienceLiveDom();
+          const playBtn = this.root.querySelector<HTMLElement>('[data-action="sci-toggle-play"]');
+          if (playBtn) playBtn.textContent = '▶️ 播放动画';
+        }
+        break;
+      }
+      case 'sci-toggle-fullscreen':
+        this.setEarthLabFullscreen(!this.earthLabFullscreen);
+        break;
+      case 'sci-set-tilt': {
+        const tilt = Number(actionEl.dataset.value);
+        if (Number.isFinite(tilt)) {
+          soundEngine.playMerge('+');
+          const wasZero = this.earthLabState.tiltDeg < 2;
+          const isZero = tilt < 2;
+          this.earthLabState = { ...this.earthLabState, tiltDeg: tilt };
+          this.earthLabCtrl?.setState(this.earthLabState);
+          this.patchScienceLiveDom();
+          if (wasZero !== isZero && this.earthLabFullscreen) {
+            this.onStateChange(this.store.getState());
+          }
+        }
+        break;
+      }
+      case 'sci-answer-quiz': {
+        const qid = actionEl.dataset.qid;
+        const idx = Number(actionEl.dataset.idx);
+        if (qid && Number.isInteger(idx)) {
+          const q = SCIENCE_QUIZ.find((item) => item.id === qid);
+          this.scienceQuizAnswers = { ...this.scienceQuizAnswers, [qid]: idx };
+          if (q && q.correctIndex === idx) {
+            soundEngine.playSolved();
+            this.fx?.burst('small');
+          } else {
+            soundEngine.playWrong();
+          }
+          this.onStateChange(this.store.getState());
+        }
+        break;
+      }
       case 'pause-to-home':
         this.store.navigate('home');
         break;
@@ -501,6 +772,27 @@ export class Star24App {
     }
   };
 
+  private handleInput = (e: Event): void => {
+    const input = e.target as HTMLInputElement | null;
+    if (!input) return;
+    const field = input.dataset.scienceInput;
+    if (!field) return;
+
+    const val = Number(input.value);
+    if (!Number.isFinite(val)) return;
+
+    if (field === 'hour') {
+      this.earthLabState = { ...this.earthLabState, hour: val, playing: false };
+    } else if (field === 'orbitDeg') {
+      this.earthLabState = { ...this.earthLabState, orbitDeg: val, playing: false };
+    } else if (field === 'tiltDeg') {
+      this.earthLabState = { ...this.earthLabState, tiltDeg: val };
+    }
+
+    this.earthLabCtrl?.setState(this.earthLabState);
+    this.patchScienceLiveDom();
+  };
+
   private handleChange = (e: Event): void => {
     const input = e.target as HTMLInputElement | null;
     if (!input || input.name !== 'avatarId') return;
@@ -520,11 +812,40 @@ export class Star24App {
     void this.store.updateProfile(nickname, avatarId);
   };
 
+  private setEarthLabFullscreen(next: boolean): void {
+    soundEngine.playSelect();
+    this.earthLabFullscreen = next;
+    document.body.style.overflow = next ? 'hidden' : '';
+
+    if (next) {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+
+    this.onStateChange(this.store.getState());
+    window.requestAnimationFrame(() => this.earthLabCtrl?.forceResize());
+  }
+
+  private handleFullscreenChange = (): void => {
+    // If user exited browser native fullscreen via Esc, sync our overlay state too
+    if (!document.fullscreenElement && this.earthLabFullscreen) {
+      this.earthLabFullscreen = false;
+      document.body.style.overflow = '';
+      this.onStateChange(this.store.getState());
+    }
+  };
+
   private handleKeyDown = (e: KeyboardEvent): void => {
     const state = this.store.getState();
 
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.key === 'Escape' && this.earthLabFullscreen) {
+      this.setEarthLabFullscreen(false);
+      return;
+    }
 
     if (e.key === 'Escape' && state.modal !== 'none') {
       this.store.openModal('none');
