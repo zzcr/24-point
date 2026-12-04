@@ -70,6 +70,12 @@ async function handleResetAll(): Promise<void> {
           "
         >
           <div class="list-row" style="display: block">
+            <strong style="color: #fbbf24">思维动画馆</strong>
+            <div>
+              顶部「思维动画」里有一到六年级的数图形、鸡兔同笼、植树、行程和工程题。点「播放讲解」会边画边讲，也可以自己圈长方形、拖滑块试腿数。
+            </div>
+          </div>
+          <div class="list-row" style="display: block">
             <strong style="color: #38bdf8">第 1 步：两卡合一</strong>
             <div>
               每道题有 4 张数字能量卡，点击第 1 张卡片 → 点击运算符号（+ − × ÷）→ 点击第 2

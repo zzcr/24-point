@@ -92,6 +92,10 @@ function toggleSound(): void {
           <span>🧮</span><span class="nav-label-full">速算24点</span
           ><span class="nav-label-short">24点</span>
         </button>
+        <button class="nav-pill" :class="{ active: route.name === 'puzzles' }" @click="go('puzzles')">
+          <span>🎬</span><span class="nav-label-full">思维动画</span
+          ><span class="nav-label-short">思维</span>
+        </button>
         <button
           class="nav-pill"
           :class="{ active: route.name === 'science' }"

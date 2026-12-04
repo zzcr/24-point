@@ -46,6 +46,11 @@ export const router = createRouter({
       component: () => import('@/views/cosmos/CosmosView.vue'),
     },
     {
+      path: '/puzzles',
+      name: 'puzzles',
+      component: () => import('@/views/puzzles/PuzzleLabView.vue'),
+    },
+    {
       path: '/archive',
       name: 'archive',
       component: () => import('@/views/archive/ArchiveView.vue'),

@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { getTriFigure, pointsAttr } from '@/data/puzzles/figures';
+import type { DemoStep, TriangleProblem } from '@/core/puzzles/types';
+
+const props = defineProps<{
+  problem: TriangleProblem;
+  step: DemoStep | null;
+  sweepIndex: number;
+  foundIds: string[];
+}>();
+
+const emit = defineEmits<{
+  pick: [id: string];
+}>();
+
+const figure = computed(() => getTriFigure(props.problem.figureId));
+const phase = computed(() => (props.step?.cue.type === 'triangles' ? props.step.cue.phase : 'intro'));
+const activeId = computed(() => {
+  if (props.step?.cue.type !== 'triangles' || props.step.cue.phase !== 'sweep') return '';
+  return props.step.cue.ids[props.sweepIndex] ?? '';
+});
+const drawOrder = computed(() => [...figure.value.triangles].sort((a, b) => b.size - a.size));
+const found = computed(() => new Set(props.foundIds));
+</script>
+
+<template>
+  <div class="tri-wrap">
+    <svg class="tri-svg" :viewBox="figure.viewBox" role="img" aria-label="三角形图">
+      <polygon
+        v-for="tri in drawOrder"
+        :key="tri.id"
+        :points="pointsAttr(tri.points)"
+        class="tri-shape"
+        :class="{
+          hot: tri.id === activeId,
+          found: found.has(tri.id),
+          rest: phase === 'sweep' && activeId && tri.id !== activeId,
+        }"
+        @click="emit('pick', tri.id)"
+      />
+      <line
+        v-for="(edge, index) in figure.lines"
+        :key="index"
+        :x1="edge.x1"
+        :y1="edge.y1"
+        :x2="edge.x2"
+        :y2="edge.y2"
+        class="tri-line"
+      />
+    </svg>
+    <div class="tri-picks">
+      <button
+        v-for="tri in figure.triangles"
+        :key="tri.id"
+        class="btn-soft"
+        :class="{ 'active-chip': found.has(tri.id) || tri.id === activeId }"
+        @click="emit('pick', tri.id)"
+      >
+        {{ tri.name }}
+      </button>
+      <p class="tri-progress">已点出 {{ foundIds.length }} / {{ figure.triangles.length }} 个</p>
+    </div>
+  </div>
+</template>

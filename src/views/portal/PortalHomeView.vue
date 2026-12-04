@@ -56,6 +56,11 @@ function goMath24(comp = false): void {
   void router.push({ name: 'math24' });
 }
 
+function goPuzzles(): void {
+  soundEngine.playSelect();
+  void router.push({ name: 'puzzles' });
+}
+
 function goScience(mode: 'daynight' | 'seasons' | 'arena'): void {
   soundEngine.playSelect();
   if (mode === 'arena') {
@@ -180,8 +185,8 @@ function goCosmos(tab: 'explore' | 'arena'): void {
         }}！
       </h1>
       <p class="portal-lead">
-        在这里，你可以亲手转动 <strong>3D 地球</strong> 探索昼夜四季与全球实景奇观，还能挑战
-        <strong>速算 24 点</strong> 与 <strong>世界之最地理赛题</strong>，边玩边学、越学越聪明！
+        在这里，你可以亲手转动 <strong>3D 地球</strong>，挑战 <strong>速算 24 点</strong>，也可以去
+        <strong>思维动画馆</strong>看小学六年的数图形、鸡兔同笼和植树题怎样一步步亮起来。
       </p>
 
       <div class="portal-quick-stats">
@@ -214,18 +219,49 @@ function goCosmos(tab: 'explore' | 'arena'): void {
 
   <MascotBar
     mood="idle"
-    :text="`嗨 ${math24.profile.nickname}！今天想先去哪颗知识星球探险呢？点下面任意模块卡片马上出发，觉得屏幕太亮还可以点右上角 🌿 开启护眼模式哦~`"
-    :tag="math24.settings.eyeCareMode ? '🌿 护眼模式已开启' : '4 大探索模块已就绪'"
+    :text="`嗨 ${math24.profile.nickname}！今天想先去哪颗知识星球探险呢？思维动画馆可以自己圈长方形，也可以听语音讲解。屏幕太亮就点右上角 🌿。`"
+    :tag="math24.settings.eyeCareMode ? '🌿 护眼模式已开启' : '5 大探索模块已就绪'"
   />
 
-  <!-- 3. 四大精选互动模块网格 -->
+  <!-- 3. 互动模块网格 -->
   <section class="portal-modules-section" aria-label="全站核心互动模块">
     <div class="portal-section-head">
-      <h2>🧭 四大精选好玩模块 · 选择你的探险方向</h2>
-      <span>涵盖「速算24点」「3D 地球实验室」「世界之最」「宇宙科普与赛题」四大主题</span>
+      <h2>🧭 五大精选好玩模块 · 选择你的探险方向</h2>
+      <span>涵盖「思维动画」「速算24点」「3D 地球实验室」「世界之最」「宇宙科普与赛题」</span>
     </div>
 
     <div class="portal-modules-grid">
+      <article class="portal-module-card mod-puzzle">
+        <div class="portal-mod-banner mod-banner-puzzle">
+          <div class="mod-banner-visual">
+            <span class="puzzle-float-grid" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </span>
+          </div>
+          <span class="mod-cat-pill">🎬 小学思维动画</span>
+        </div>
+        <div class="portal-mod-body">
+          <h3>思维动画馆 · 一到六年级</h3>
+          <p>
+            数长方形、数正方形、鸡兔同笼、植树、相遇和工程题。每道题都有分步动画和中文语音，还可以自己圈图形、拖滑块试答案。
+          </p>
+          <div class="portal-mod-tags">
+            <span>🟦 点格子圈图形</span>
+            <span>🔊 中文语音讲解</span>
+            <span>🎞️ anime.js 动画</span>
+          </div>
+          <div class="portal-mod-actions">
+            <button
+              class="btn-cosmic btn-gold"
+              style="flex: 1; padding: 10px 14px; font-size: 0.92rem"
+              @click="goPuzzles"
+            >
+              🎬 进入思维动画馆
+            </button>
+          </div>
+        </div>
+      </article>
+
       <article class="portal-module-card mod-math">
         <div class="portal-mod-banner mod-banner-math">
           <div class="mod-banner-visual">
