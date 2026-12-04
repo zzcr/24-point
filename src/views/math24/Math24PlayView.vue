@@ -501,14 +501,14 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 步骤轨迹 -->
-        <div class="steps-trail">
+        <div class="steps-trail" :class="{ 'is-empty': board.stepsLog.length === 0 }">
           <template v-if="board.stepsLog.length > 0">
             <span v-for="(stepText, idx) in board.stepsLog" :key="idx" class="step-chip">
               第{{ idx + 1 }}步：{{ stepText }}
             </span>
           </template>
-          <span v-else style="font-size: 0.84rem; color: var(--text-muted)">
-            ✨ 选两张数字卡 + 元素符号，触发星际能量融合（快捷键 1~4 和 +-*/）
+          <span v-else class="steps-trail-empty">
+            ✨ 选两张数字卡 + 运算符号，合成 24（快捷键 1~4 和 +-*/）
           </span>
         </div>
 
@@ -623,49 +623,96 @@ onBeforeUnmount(() => {
         'is-wrong': isFinishedQuestion && board.questionStatus === 'skipped',
       }"
     >
-      <div v-if="!isFinishedQuestion" class="focus-dock-inner focus-math-tools">
-        <div class="focus-tools-group">
-          <button
-            class="btn-soft"
-            :disabled="board.history.length === 0"
-            @click="triggerUndoAction"
-          >
-            ↩️ 撤回 <kbd class="kbd-hint">Z</kbd>
-          </button>
-          <button
-            class="btn-soft"
-            :disabled="board.history.length === 0"
-            @click="math24.handleResetBoard()"
-          >
-            🔄 重置 <kbd class="kbd-hint">R</kbd>
-          </button>
-          <button
-            class="btn-soft"
-            :disabled="board.hintLevel >= 3"
-            @click="math24.handleRequestHint()"
-          >
-            💡 提示 {{ hintsLeftText }} <kbd class="kbd-hint">H</kbd>
-          </button>
-        </div>
+      <div v-if="!isFinishedQuestion" class="focus-dock-inner dock-action-bar">
+        <button
+          class="dock-action-btn"
+          :disabled="board.history.length === 0"
+          title="撤回上一步 (Z)"
+          @click="triggerUndoAction"
+        >
+          <span class="dock-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
+          </span>
+          <span class="dock-action-label">撤回<kbd class="kbd-hint">Z</kbd></span>
+        </button>
 
-        <div class="focus-tools-group">
-          <button
-            class="btn-soft"
-            title="收藏到错题本"
-            @click="math24.toggleBookmarkCurrentPuzzle()"
-          >
-            {{ isBookmarked ? '⭐ 已收藏' : '☆ 收藏' }}
-          </button>
-          <button class="btn-soft" @click="math24.handleSkipQuestion()">⏭️ 跳过</button>
-          <button
-            v-if="isEndlessOrBlitz && session.results.length > 0"
-            class="btn-soft"
-            style="border-color: var(--accent-gold); color: #fde047"
-            @click="math24.finishSession(false)"
-          >
-            🏁 结算战绩
-          </button>
-        </div>
+        <button
+          class="dock-action-btn"
+          :disabled="board.history.length === 0"
+          title="重置本题 (R)"
+          @click="math24.handleResetBoard()"
+        >
+          <span class="dock-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </span>
+          <span class="dock-action-label">重置<kbd class="kbd-hint">R</kbd></span>
+        </button>
+
+        <button
+          class="dock-action-btn is-accent-hint"
+          :disabled="board.hintLevel >= 3"
+          title="查看提示 (H)"
+          @click="math24.handleRequestHint()"
+        >
+          <span class="dock-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+              <path d="M9 18h6" />
+              <path d="M10 22h4" />
+            </svg>
+            <span v-if="hintsLeftText" class="dock-action-badge">{{ hintsLeftText.replace(/[()]/g, '') }}</span>
+          </span>
+          <span class="dock-action-label">提示<kbd class="kbd-hint">H</kbd></span>
+        </button>
+
+        <button
+          class="dock-action-btn"
+          :class="{ 'is-bookmarked': isBookmarked }"
+          title="收藏到错题本"
+          @click="math24.toggleBookmarkCurrentPuzzle()"
+        >
+          <span class="dock-action-icon">
+            <svg viewBox="0 0 24 24" :fill="isBookmarked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </span>
+          <span class="dock-action-label">{{ isBookmarked ? '已收藏' : '收藏' }}</span>
+        </button>
+
+        <button
+          class="dock-action-btn is-accent-skip"
+          title="跳过本题"
+          @click="math24.handleSkipQuestion()"
+        >
+          <span class="dock-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 4 15 12 5 20 5 4" />
+              <line x1="19" y1="5" x2="19" y2="19" />
+            </svg>
+          </span>
+          <span class="dock-action-label">跳过</span>
+        </button>
+
+        <button
+          v-if="isEndlessOrBlitz && session.results.length > 0"
+          class="dock-action-btn is-accent-finish"
+          title="提前结算战绩"
+          @click="math24.finishSession(false)"
+        >
+          <span class="dock-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+              <line x1="4" y1="22" x2="4" y2="15" />
+            </svg>
+          </span>
+          <span class="dock-action-label">结算</span>
+        </button>
       </div>
 
       <div v-else class="focus-dock-inner focus-dock-feedback-col">

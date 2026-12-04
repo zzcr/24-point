@@ -1689,15 +1689,15 @@
   }
 
   .num-card {
-    max-width: 146px;
-    aspect-ratio: 4 / 3.45;
-    border-radius: 20px;
-    padding: 8px;
-    gap: 4px;
-    box-shadow: 0 6px 0 var(--card-shadow), 0 10px 18px rgba(0, 0, 0, 0.34);
+    max-width: 152px;
+    aspect-ratio: 4 / 2.95;
+    border-radius: 18px;
+    padding: 6px;
+    gap: 2px;
+    box-shadow: 0 5px 0 var(--card-shadow), 0 8px 16px rgba(0, 0, 0, 0.32);
   }
   .num-card-value {
-    font-size: 2.25rem;
+    font-size: 2.15rem;
   }
   .num-card-hotkey {
     top: 7px;
@@ -1724,14 +1724,15 @@
   }
 
   .op-orb {
-    width: 70px;
-    height: 70px;
-    border-radius: 22px;
-    box-shadow: 0 5px 0 var(--op-shadow), 0 8px 16px var(--op-glow);
+    width: 62px;
+    height: 62px;
+    border-radius: 20px;
+    border-width: 3px;
+    box-shadow: 0 5px 0 var(--op-shadow), 0 8px 14px var(--op-glow);
   }
   .op-orb-svg {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
   }
 
   .timer-pill {
@@ -3136,5 +3137,184 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 @media (max-width: 780px) {
   .kbd-hint {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   Sleek Single-Row Dock Action Bar (24点底部快捷工具坞)
+   ========================================================================== */
+.steps-trail-empty {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.dock-action-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.dock-action-btn {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(165, 195, 255, 0.18);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 800;
+  transition: transform 140ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.dock-action-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(165, 195, 255, 0.42);
+  transform: translateY(-2px);
+}
+
+.dock-action-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+
+.dock-action-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.dock-action-icon {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dock-action-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dock-action-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.dock-action-badge {
+  position: absolute;
+  top: -7px;
+  right: -10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #291300;
+  font-family: var(--font-number);
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.dock-action-btn.is-accent-hint {
+  border-color: rgba(251, 191, 36, 0.34);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+}
+
+.dock-action-btn.is-accent-hint:hover:not(:disabled) {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.dock-action-btn.is-bookmarked {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.18);
+  color: #fde047;
+}
+
+.dock-action-btn.is-accent-skip {
+  border-color: rgba(244, 114, 182, 0.28);
+  background: rgba(244, 114, 182, 0.1);
+  color: #fbcfe8;
+}
+
+.dock-action-btn.is-accent-finish {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+body.eye-care-mode .dock-action-btn {
+  background: rgba(235, 244, 230, 0.92);
+  border-color: rgba(94, 132, 102, 0.26);
+  color: #213829;
+}
+
+body.eye-care-mode .dock-action-btn.is-accent-hint {
+  background: rgba(245, 222, 152, 0.42);
+  border-color: rgba(180, 128, 30, 0.4);
+  color: #6e480a;
+}
+
+body.eye-care-mode .dock-action-btn.is-bookmarked {
+  background: rgba(245, 222, 152, 0.62);
+  border-color: #b47d16;
+  color: #7c4d04;
+}
+
+body.eye-care-mode .dock-action-btn.is-accent-skip {
+  background: rgba(240, 214, 218, 0.55);
+  border-color: rgba(184, 50, 74, 0.32);
+  color: #7a1c2d;
+}
+
+@media (max-width: 640px) {
+  .focus-math-arena .steps-trail.is-empty {
+    display: none;
+  }
+
+  .focus-math-arena .cards-stage {
+    padding: 6px 2px 2px;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .dock-action-bar {
+    gap: 6px;
+  }
+
+  .dock-action-btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 4px;
+    border-radius: 14px;
+    font-size: 0.72rem;
+  }
+
+  .dock-action-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dock-action-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .dock-action-badge {
+    top: -5px;
+    right: -12px;
+    font-size: 0.58rem;
   }
 }
