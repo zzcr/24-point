@@ -125,7 +125,7 @@ function goCosmos(tab: 'explore' | 'arena'): void {
       </div>
     </div>
     <div class="resume-actions">
-      <button class="btn-cosmic" @click="goWorld('arena')">▶️ 继续地理赛题</button>
+      <button class="btn-cosmic" @click="router.push({ name: 'world-quiz' })">▶️ 继续地理赛题</button>
     </div>
   </div>
 
@@ -148,7 +148,7 @@ function goCosmos(tab: 'explore' | 'arena'): void {
       </div>
     </div>
     <div class="resume-actions">
-      <button class="btn-cosmic btn-emerald" @click="goScience('arena')">▶️ 继续天文赛题</button>
+      <button class="btn-cosmic btn-emerald" @click="router.push({ name: 'science-quiz' })">▶️ 继续天文赛题</button>
     </div>
   </div>
 
@@ -171,7 +171,7 @@ function goCosmos(tab: 'explore' | 'arena'): void {
       </div>
     </div>
     <div class="resume-actions">
-      <button class="btn-cosmic" @click="goCosmos('arena')">▶️ 继续宇宙赛题</button>
+      <button class="btn-cosmic" @click="router.push({ name: 'cosmos-quiz' })">▶️ 继续宇宙赛题</button>
     </div>
   </div>
 

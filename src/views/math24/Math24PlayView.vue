@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import MascotBar from '@/components/common/MascotBar.vue';
 import type { CardNode } from '@/core/game/types';
 import { DIFFICULTY_MAP } from '@/core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
@@ -326,10 +325,29 @@ function pauseToLobby(): void {
   void router.push({ name: 'math24' });
 }
 
+function toggleEyeCare(): void {
+  const next = !math24.settings.eyeCareMode;
+  void math24.updateSettings({ eyeCareMode: next });
+  math24.showToast(
+    next ? '🌿 已开启护眼模式（豆沙绿低蓝光）' : '🌌 已切换回深空宇宙模式',
+    'success',
+  );
+}
+
+function toggleSound(): void {
+  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+}
+
 function handleKeyDown(e: KeyboardEvent): void {
   if (math24.modal !== 'none' || !board.value || !session.value) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    pauseToLobby();
+    return;
+  }
 
   if (isFinishedQuestion.value && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
@@ -383,11 +401,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="session && cfg && board" class="game-layout">
-    <div class="game-hud">
-      <div class="hud-left">
-        <button class="btn-soft hud-back-btn" @click="pauseToLobby">← 暂停</button>
-        <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">
+  <div v-if="session && cfg && board" class="focus-arena-shell">
+    <!-- 顶部精简状态栏 -->
+    <header class="focus-topbar">
+      <div class="focus-topbar-left">
+        <button class="btn-soft focus-back-btn" title="暂停并返回大厅 (Esc)" @click="pauseToLobby">
+          ← 暂停
+        </button>
+        <span class="planet-tier-pill focus-tier-badge" :style="{ background: cfg.badgeGradient }">
           {{ session.mode === 'competition' ? '🏆 赛' : '🎯 练' }} · {{ cfg.label }}
         </span>
         <span
@@ -399,8 +420,8 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
-      <div class="hud-center">
-        <div style="display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 800">
+      <div class="focus-topbar-center">
+        <div class="focus-progress-meta">
           <span>
             {{
               isEndlessOrBlitz
@@ -408,224 +429,198 @@ onBeforeUnmount(() => {
                 : `第 ${session.currentIndex + 1} / ${session.puzzles.length} 题`
             }}
           </span>
-          <span style="color: var(--accent-gold)">得分：{{ session.score }}</span>
+          <span class="focus-score-text">得分 {{ session.score }}</span>
         </div>
-        <div class="hud-progress-track">
+        <div class="hud-progress-track focus-progress-track">
           <div class="hud-progress-fill" :style="{ width: `${progressPct}%` }"></div>
         </div>
       </div>
 
-      <div class="hud-right">
+      <div class="focus-topbar-right">
         <span v-if="session.combo >= 2" class="combo-pill">🔥 {{ session.combo }}</span>
         <div
-          class="timer-pill"
+          class="timer-pill focus-timer-pill"
           :class="{ urgent: isUrgent }"
           :title="session.timeLimitMs !== null ? '比赛倒计时' : '本次训练用时'"
         >
           <span>{{ session.timeLimitMs !== null ? '⏳' : '⏱️' }}</span>
           <span>{{ formatClock(remainingMs) }}</span>
         </div>
+        <button
+          class="icon-btn focus-util-btn"
+          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
+          title="切换护眼模式"
+          aria-label="切换护眼模式"
+          @click="toggleEyeCare"
+        >
+          🌿
+        </button>
+        <button
+          class="icon-btn focus-util-btn"
+          title="切换音效"
+          aria-label="切换音效"
+          @click="toggleSound"
+        >
+          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+        </button>
       </div>
+    </header>
+
+    <!-- 中央 24 点聚焦操作区 -->
+    <div class="focus-arena-main">
+      <section class="arena-panel focus-math-arena" aria-label="24点能量融合操作区">
+        <!-- 紧凑星宝状态条 -->
+        <div class="focus-math-status-strip">
+          <span class="focus-math-feedback-text">
+            {{ math24.mascotMood === 'celebrate' ? '🌟' : math24.mascotMood === 'encourage' ? '💫' : '🚀' }}
+            {{ board.feedbackText }}
+          </span>
+          <span class="step-chip" style="flex-shrink: 0">目标：24</span>
+        </div>
+
+        <!-- 能量融合反应堆 -->
+        <div
+          v-if="!isFinishedQuestion"
+          class="fusion-reactor"
+          :class="{ 'is-armed': isArmed }"
+          :style="opMeta ? { '--reactor-color': opMeta.coreGlow } : undefined"
+          aria-label="能量融合反应堆"
+        >
+          <span class="reactor-slot" :class="selectedValText ? 'filled' : 'waiting'">
+            {{ selectedValText ?? '?' }}
+          </span>
+          <span class="reactor-beam" :class="{ lit: Boolean(selectedValText) }"></span>
+          <span
+            class="reactor-core"
+            :class="{ lit: Boolean(opMeta) }"
+            :style="opMeta ? { '--core-bg': opMeta.coreBg, '--core-glow': opMeta.coreGlow } : undefined"
+          >
+            {{ board.selectedOp ? formatOperatorSymbol(board.selectedOp) : '✦' }}
+          </span>
+          <span class="reactor-beam" :class="{ lit: isArmed }"></span>
+          <span class="reactor-slot" :class="{ waiting: isArmed }">
+            {{ isArmed ? '选卡' : '?' }}
+          </span>
+          <span class="reactor-target">⚡ 目标 24</span>
+        </div>
+
+        <!-- 步骤轨迹 -->
+        <div class="steps-trail">
+          <template v-if="board.stepsLog.length > 0">
+            <span v-for="(stepText, idx) in board.stepsLog" :key="idx" class="step-chip">
+              第{{ idx + 1 }}步：{{ stepText }}
+            </span>
+          </template>
+          <span v-else style="font-size: 0.84rem; color: var(--text-muted)">
+            ✨ 选两张数字卡 + 元素符号，触发星际能量融合（快捷键 1~4 和 +-*/）
+          </span>
+        </div>
+
+        <!-- 数字卡片舞台 -->
+        <div
+          ref="cardsStageEl"
+          class="cards-stage"
+          :class="{ 'has-first-only': Boolean(selectedCard && !board.selectedOp) }"
+          :data-count="board.cards.length"
+        >
+          <button
+            v-for="(card, idx) in board.cards"
+            :key="card.id"
+            :ref="(el) => setCardRef(card.id, el)"
+            :class="cardClasses(card)"
+            :disabled="isFinishedQuestion"
+            :aria-pressed="board.selectedCardId === card.id"
+            :aria-label="`数字卡片 ${getCardFraction(card).toString()}`"
+            @click="triggerCardAction(card.id)"
+          >
+            <span class="num-card-shine" aria-hidden="true"></span>
+            <template v-if="board.selectedCardId === card.id">
+              <span class="num-card-lock-frame" aria-hidden="true"></span>
+              <span class="num-card-selected-badge">⚡ 已选中</span>
+            </template>
+            <span class="num-card-hotkey">{{ idx + 1 }}</span>
+            <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
+
+            <div v-if="getCardFraction(card).isInteger()" class="num-card-value">
+              {{ getCardFraction(card).n }}
+            </div>
+            <div
+              v-else
+              class="fraction-stack"
+              :aria-label="`${getCardFraction(card).n} 分之 ${getCardFraction(card).d}`"
+            >
+              <span class="fraction-num">{{ getCardFraction(card).n }}</span>
+              <span class="fraction-bar"></span>
+              <span class="fraction-den">{{ getCardFraction(card).d }}</span>
+            </div>
+
+            <span v-if="!card.isOriginal" class="num-card-expr" :title="card.expr">
+              {{ card.expr }}
+            </span>
+          </button>
+        </div>
+
+        <!-- 四则运算符球 -->
+        <div class="operators-row" role="group" aria-label="四则运算符号">
+          <button
+            v-for="op in OPERATORS"
+            :key="op"
+            :ref="(el) => setOpRef(op, el)"
+            class="op-orb"
+            :class="[OPERATOR_META[op].cls, { active: board.selectedOp === op }]"
+            :disabled="isFinishedQuestion"
+            :aria-pressed="board.selectedOp === op"
+            :aria-label="`运算符 ${formatOperatorSymbol(op)} ${OPERATOR_META[op].tag}`"
+            @click="triggerOperatorAction(op)"
+          >
+            <span class="op-orb-symbol">{{ formatOperatorSymbol(op) }}</span>
+            <span class="op-orb-tag">{{ OPERATOR_META[op].tag }}</span>
+          </button>
+        </div>
+
+        <!-- 渐进提示横幅 -->
+        <div v-if="math24.activeHintBanner && !isFinishedQuestion" class="hint-banner focus-hint-banner">
+          <div class="hint-banner-title">✨ {{ math24.activeHintBanner.title }}</div>
+          <div class="hint-banner-msg">{{ math24.activeHintBanner.message }}</div>
+        </div>
+      </section>
     </div>
 
-    <MascotBar :mood="math24.mascotMood" :text="board.feedbackText" tag="目标：24" />
-
-    <section class="arena-panel" aria-label="24点能量融合操作区">
-      <!-- 能量融合反应堆 -->
-      <div
-        v-if="!isFinishedQuestion"
-        class="fusion-reactor"
-        :class="{ 'is-armed': isArmed }"
-        :style="opMeta ? { '--reactor-color': opMeta.coreGlow } : undefined"
-        aria-label="能量融合反应堆"
-      >
-        <span class="reactor-slot" :class="selectedValText ? 'filled' : 'waiting'">
-          {{ selectedValText ?? '?' }}
-        </span>
-        <span class="reactor-beam" :class="{ lit: Boolean(selectedValText) }"></span>
-        <span
-          class="reactor-core"
-          :class="{ lit: Boolean(opMeta) }"
-          :style="opMeta ? { '--core-bg': opMeta.coreBg, '--core-glow': opMeta.coreGlow } : undefined"
-        >
-          {{ board.selectedOp ? formatOperatorSymbol(board.selectedOp) : '✦' }}
-        </span>
-        <span class="reactor-beam" :class="{ lit: isArmed }"></span>
-        <span class="reactor-slot" :class="{ waiting: isArmed }">
-          {{ isArmed ? '选卡' : '?' }}
-        </span>
-        <span class="reactor-target">⚡ 目标 24</span>
-      </div>
-
-      <!-- 步骤轨迹 -->
-      <div class="steps-trail">
-        <template v-if="board.stepsLog.length > 0">
-          <span v-for="(stepText, idx) in board.stepsLog" :key="idx" class="step-chip">
-            第{{ idx + 1 }}步：{{ stepText }}
-          </span>
-        </template>
-        <span v-else style="font-size: 0.84rem; color: var(--text-muted)">
-          ✨ 选两张数字卡 + 元素符号，触发星际能量融合（快捷键 1~4 和 +-*/）
-        </span>
-      </div>
-
-      <!-- 数字卡片舞台 -->
-      <div
-        ref="cardsStageEl"
-        class="cards-stage"
-        :class="{ 'has-first-only': Boolean(selectedCard && !board.selectedOp) }"
-        :data-count="board.cards.length"
-      >
-        <button
-          v-for="(card, idx) in board.cards"
-          :key="card.id"
-          :ref="(el) => setCardRef(card.id, el)"
-          :class="cardClasses(card)"
-          :disabled="isFinishedQuestion"
-          :aria-pressed="board.selectedCardId === card.id"
-          :aria-label="`数字卡片 ${getCardFraction(card).toString()}`"
-          @click="triggerCardAction(card.id)"
-        >
-          <span class="num-card-shine" aria-hidden="true"></span>
-          <template v-if="board.selectedCardId === card.id">
-            <span class="num-card-lock-frame" aria-hidden="true"></span>
-            <span class="num-card-selected-badge">⚡ 已选中</span>
-          </template>
-          <span class="num-card-hotkey">{{ idx + 1 }}</span>
-          <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
-
-          <div v-if="getCardFraction(card).isInteger()" class="num-card-value">
-            {{ getCardFraction(card).n }}
-          </div>
-          <div
-            v-else
-            class="fraction-stack"
-            :aria-label="`${getCardFraction(card).n} 分之 ${getCardFraction(card).d}`"
-          >
-            <span class="fraction-num">{{ getCardFraction(card).n }}</span>
-            <span class="fraction-bar"></span>
-            <span class="fraction-den">{{ getCardFraction(card).d }}</span>
-          </div>
-
-          <span v-if="!card.isOriginal" class="num-card-expr" :title="card.expr">
-            {{ card.expr }}
-          </span>
-        </button>
-      </div>
-
-      <!-- 四则运算符球 -->
-      <div class="operators-row" role="group" aria-label="四则运算符号">
-        <button
-          v-for="op in OPERATORS"
-          :key="op"
-          :ref="(el) => setOpRef(op, el)"
-          class="op-orb"
-          :class="[OPERATOR_META[op].cls, { active: board.selectedOp === op }]"
-          :disabled="isFinishedQuestion"
-          :aria-pressed="board.selectedOp === op"
-          :aria-label="`运算符 ${formatOperatorSymbol(op)} ${OPERATOR_META[op].tag}`"
-          @click="triggerOperatorAction(op)"
-        >
-          <span class="op-orb-symbol">{{ formatOperatorSymbol(op) }}</span>
-          <span class="op-orb-tag">{{ OPERATOR_META[op].tag }}</span>
-        </button>
-      </div>
-
-      <!-- 渐进提示横幅 -->
-      <div v-if="math24.activeHintBanner && !isFinishedQuestion" class="hint-banner">
-        <div class="hint-banner-title">✨ {{ math24.activeHintBanner.title }}</div>
-        <div class="hint-banner-msg">{{ math24.activeHintBanner.message }}</div>
-      </div>
-
-      <!-- 本题答对/跳过结算条 -->
-      <div
-        v-if="isFinishedQuestion"
-        class="result-action-bar"
-        :class="{ skipped: board.questionStatus === 'skipped' }"
-      >
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-          "
-        >
-          <div>
-            <template v-if="board.questionStatus === 'solved'">
-              <div style="font-size: 1.12rem; font-weight: 900; color: #6ee7b7">
-                🎉 破题成功！+{{ lastResult?.pointsEarned ?? 0 }} 分
-              </div>
-              <div style="font-size: 0.9rem; color: #e2e8f0; margin-top: 3px">
-                你的算式：<strong>{{ board.lastExpression }} = 24</strong>
-              </div>
-            </template>
-            <template v-else>
-              <div style="font-size: 1.08rem; font-weight: 900; color: #fdba74">
-                📘 本题已跳过并收入错题本
-              </div>
-              <div style="font-size: 0.9rem; color: #e2e8f0; margin-top: 3px">
-                参考解法：<strong>{{ puzzle?.bestExpression ?? '' }} = 24</strong>
-              </div>
-            </template>
-          </div>
-          <button class="btn-cosmic btn-emerald" @click="math24.goToNextQuestion()">
-            {{ isLastFixedQuestion ? '🏆 完成并查看战绩' : '下一题 →' }}
-          </button>
-        </div>
-
-        <div v-if="math24.currentSolutions.length > 0">
+    <!-- 底部固定操作与结算坞（无需滚动直接点击下一题） -->
+    <footer
+      class="focus-bottom-dock"
+      :class="{
+        'is-answered': isFinishedQuestion,
+        'is-correct': isFinishedQuestion && board.questionStatus === 'solved',
+        'is-wrong': isFinishedQuestion && board.questionStatus === 'skipped',
+      }"
+    >
+      <div v-if="!isFinishedQuestion" class="focus-dock-inner focus-math-tools">
+        <div class="focus-tools-group">
           <button
             class="btn-soft"
-            style="padding: 6px 12px; font-size: 0.82rem"
-            @click="math24.toggleAllSolutions()"
-          >
-            {{
-              math24.showAllSolutions
-                ? '收起更多解法 ▲'
-                : `查看全部参考解法（共 ${math24.currentSolutions.length} 种）▼`
-            }}
-          </button>
-          <div v-if="math24.showAllSolutions" class="alt-solutions-list" style="margin-top: 10px">
-            <span
-              v-for="(sol, sIdx) in math24.currentSolutions.slice(0, 8)"
-              :key="sIdx"
-              class="alt-sol-chip"
-            >
-              {{ sol.expression }} = 24
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 底部功能按钮行 -->
-      <div class="tools-row">
-        <div style="display: flex; gap: 8px; flex-wrap: wrap">
-          <button
-            class="btn-soft"
-            :disabled="board.history.length === 0 || isFinishedQuestion"
+            :disabled="board.history.length === 0"
             @click="triggerUndoAction"
           >
-            ↩️ 撤回
+            ↩️ 撤回 <kbd class="kbd-hint">Z</kbd>
           </button>
           <button
             class="btn-soft"
-            :disabled="board.history.length === 0 || isFinishedQuestion"
+            :disabled="board.history.length === 0"
             @click="math24.handleResetBoard()"
           >
-            🔄 重置
+            🔄 重置 <kbd class="kbd-hint">R</kbd>
           </button>
           <button
             class="btn-soft"
-            :disabled="isFinishedQuestion || board.hintLevel >= 3"
+            :disabled="board.hintLevel >= 3"
             @click="math24.handleRequestHint()"
           >
-            💡 提示 {{ hintsLeftText }}
+            💡 提示 {{ hintsLeftText }} <kbd class="kbd-hint">H</kbd>
           </button>
         </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <div class="focus-tools-group">
           <button
             class="btn-soft"
             title="收藏到错题本"
@@ -633,13 +628,7 @@ onBeforeUnmount(() => {
           >
             {{ isBookmarked ? '⭐ 已收藏' : '☆ 收藏' }}
           </button>
-          <button
-            class="btn-soft"
-            :disabled="isFinishedQuestion"
-            @click="math24.handleSkipQuestion()"
-          >
-            ⏭️ 跳过
-          </button>
+          <button class="btn-soft" @click="math24.handleSkipQuestion()">⏭️ 跳过</button>
           <button
             v-if="isEndlessOrBlitz && session.results.length > 0"
             class="btn-soft"
@@ -650,6 +639,66 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
-    </section>
+
+      <div v-else class="focus-dock-inner focus-dock-feedback-col">
+        <div class="focus-dock-feedback">
+          <div class="focus-feedback-copy">
+            <template v-if="board.questionStatus === 'solved'">
+              <div class="focus-feedback-title txt-correct">
+                <span class="focus-feedback-icon">🎉</span>
+                <span>破题成功！+{{ lastResult?.pointsEarned ?? 0 }} 分</span>
+              </div>
+              <p class="focus-feedback-explain">
+                你的算式：<strong>{{ board.lastExpression }} = 24</strong>
+              </p>
+            </template>
+            <template v-else>
+              <div class="focus-feedback-title txt-wrong">
+                <span class="focus-feedback-icon">📘</span>
+                <span>本题已跳过并收入错题本</span>
+              </div>
+              <p class="focus-feedback-explain">
+                参考解法：<strong>{{ puzzle?.bestExpression ?? '' }} = 24</strong>
+              </p>
+            </template>
+          </div>
+
+          <div class="focus-feedback-actions">
+            <button
+              v-if="math24.currentSolutions.length > 0"
+              class="btn-soft"
+              @click="math24.toggleAllSolutions()"
+            >
+              {{
+                math24.showAllSolutions
+                  ? '收起解法 ▲'
+                  : `全部解法 (${math24.currentSolutions.length}) ▼`
+              }}
+            </button>
+            <button
+              class="btn-cosmic focus-next-btn"
+              :class="board.questionStatus === 'solved' ? 'btn-emerald' : 'btn-gold'"
+              @click="math24.goToNextQuestion()"
+            >
+              <span>{{ isLastFixedQuestion ? '🏆 完成并查看战绩' : '下一题 →' }}</span>
+              <kbd class="kbd-hint kbd-on-primary">Enter</kbd>
+            </button>
+          </div>
+        </div>
+
+        <div
+          v-if="math24.showAllSolutions && math24.currentSolutions.length > 0"
+          class="alt-solutions-list"
+        >
+          <span
+            v-for="(sol, sIdx) in math24.currentSolutions.slice(0, 8)"
+            :key="sIdx"
+            class="alt-sol-chip"
+          >
+            {{ sol.expression }} = 24
+          </span>
+        </div>
+      </div>
+    </footer>
   </div>
 </template>

@@ -233,7 +233,7 @@ export const useCosmosStore = defineStore('cosmos', () => {
 
   function syncQuizTimer(isRouteActive: boolean): void {
     const sess = quizStats.value.activeSession;
-    const shouldRun = isRouteActive && subTab.value === 'arena' && sess?.status === 'playing';
+    const shouldRun = isRouteActive && sess?.status === 'playing';
     if (!shouldRun) {
       stopQuizTimer();
       return;
@@ -243,7 +243,7 @@ export const useCosmosStore = defineStore('cosmos', () => {
     lastTick = performance.now();
     quizTimer = window.setInterval(() => {
       const cur = quizStats.value.activeSession;
-      if (!cur || cur.status !== 'playing' || subTab.value !== 'arena') {
+      if (!cur || cur.status !== 'playing') {
         stopQuizTimer();
         return;
       }

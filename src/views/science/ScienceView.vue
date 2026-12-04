@@ -1,50 +1,32 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue';
-import QuizArenaPanel, { type QuizArenaCopy } from '@/components/quiz/QuizArenaPanel.vue';
+import { useRouter } from 'vue-router';
+import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
 import {
   EARTH_QUESTION_BANK,
   EARTH_QUIZ_TIER_MAP,
   EARTH_QUIZ_TIERS,
-  type EarthQuestion,
-} from '@/core/science/earthQuizBank';
+  SCIENCE_QUIZ_COPY,
+  SCIENCE_QUIZ_KIND_LABELS,
+  resolveScienceInspectTarget,
+} from '@/data/quiz/moduleQuizConfig';
 import { useScienceStore } from '@/stores/useScienceStore';
 import EarthLabStage from '@/views/science/EarthLabStage.vue';
 
+const router = useRouter();
 const science = useScienceStore();
 
-const KIND_LABELS: Record<string, string> = {
-  daynight: '☀️ 昼夜自转题',
-  seasons: '🌸 四季公转题',
-  experiment: '🧪 地轴实验题',
-  city: '📍 中国城市天文题',
-};
+function handleStart(): void {
+  science.startQuiz();
+  void router.push({ name: 'science-quiz' });
+}
 
-const ARENA_COPY: QuizArenaCopy = {
-  mascotIntro: `欢迎来到「地球课堂」天文赛题集！共收录 ${EARTH_QUESTION_BANK.length} 道昼夜自转、四季公转、0° 地轴实验与中国城市时差赛题，每道题都能一键跳转 3D 实验室亲眼验证！`,
-  totalLabel: '天文赛题总数',
-  totalColor: '#38bdf8',
-  trainingTitle: '天文训练营',
-  trainingDesc:
-    '轻松无倒计时压力，支持提示、详细科学解析，还能一键进入 3D 地球实验室亲眼验证答案！',
-  compTitle: '天文速答赛',
-  compDesc: '倒计时竞速闯关 + 连击加分 + 速度加成，冲击 S 级小小天文学家奖章与最高分纪录！',
-  tierStepTitle: '🌍 第二步：选择天文赛题等级',
-  startCompText: (label) => `开启「${label}」天文速答赛`,
-  startTrainText: (label) => `进入「${label}」天文训练营`,
-  startTrainBtnClass: 'btn-emerald',
-  defaultKindLabel: '🌍 天文问答',
-  hintBannerTitle: '💡 星宝天文线索',
-  inspectAnswerLabel: '🔬 去 3D 实验室验证',
-  inspectSummaryLabel: '🔬 3D 验证',
-  summaryCompBadge: '🏆 天文速答赛',
-  summaryTrainBadge: '🎯 天文训练营',
-  summarySubtitle: '地球课堂天文评级',
-  summaryReviewTitle: '📋 本局天文题目复盘',
-  backExploreLabel: '🌍 回 3D 实验室',
-};
+function handleStartReview(): void {
+  science.startReviewQuiz();
+  void router.push({ name: 'science-quiz' });
+}
 
-function resolveInspectTarget(q: EarthQuestion): string {
-  return q.id;
+function handleResume(): void {
+  void router.push({ name: 'science-quiz' });
 }
 
 function handleInspect(payload: { questionId: string; targetId: string }): void {
@@ -52,18 +34,6 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
-
-watch(
-  [() => science.subTab, () => science.quizStats.activeSession?.status],
-  () => {
-    science.syncQuizTimer(true);
-  },
-  { immediate: true },
-);
-
-onBeforeUnmount(() => {
-  science.stopQuizTimer();
-});
 </script>
 
 <template>
@@ -71,7 +41,7 @@ onBeforeUnmount(() => {
     <div>
       <h2 style="font-size: 1.18rem; font-weight: 900">🌍 地球课堂 · 3D 实验室与天文赛题集</h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
-        先动手转 3D 地球做昼夜/四季实验，再到天文赛题集训练比赛冲 S 级！
+        先动手转 3D 地球做昼夜/四季实验，再到天文赛题集开启独立全屏答题冲 S 级！
       </p>
     </div>
     <div class="tab-bar" role="tablist">
@@ -98,24 +68,22 @@ onBeforeUnmount(() => {
 
   <QuizArenaPanel
     v-else
+    view-mode="lobby"
     :total-bank-count="EARTH_QUESTION_BANK.length"
     :tiers="EARTH_QUIZ_TIERS"
     :tier-map="EARTH_QUIZ_TIER_MAP"
     :selected-mode="science.quizMode"
     :selected-tier="science.quizTier"
     :stats="science.quizStats"
-    :kind-labels="KIND_LABELS"
-    :copy="ARENA_COPY"
-    :resolve-inspect-target="resolveInspectTarget"
+    :kind-labels="SCIENCE_QUIZ_KIND_LABELS"
+    :copy="SCIENCE_QUIZ_COPY"
+    :resolve-inspect-target="resolveScienceInspectTarget"
     @select-mode="science.selectQuizMode"
     @select-tier="science.selectQuizTier"
-    @start="science.startQuiz"
-    @start-review="science.startReviewQuiz"
-    @hint="science.showQuizHint"
-    @answer="science.answerQuiz"
-    @next="science.nextQuizQuestion"
+    @start="handleStart"
+    @start-review="handleStartReview"
+    @resume="handleResume"
     @exit="science.exitQuiz"
-    @back-lobby="science.exitQuiz"
     @back-explore="science.setSubTab('lab')"
     @inspect="handleInspect"
   />

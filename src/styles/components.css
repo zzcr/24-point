@@ -2971,3 +2971,166 @@ body.eye-care-mode .deep-space-icon {
     align-items: flex-start;
   }
 }
+
+/* ==========================================================================
+   Focus Quiz Micro-Interactions & Tactile Option Cards (业界交互增强)
+   ========================================================================== */
+.focus-question-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.focus-q-counter {
+  font-family: var(--font-number);
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: var(--text-muted);
+}
+
+.focus-photo-box {
+  max-height: clamp(140px, 26vh, 220px);
+}
+
+.focus-photo-box .wq-photo-img {
+  max-height: clamp(140px, 26vh, 220px);
+}
+
+.focus-prompt {
+  font-size: clamp(1.06rem, 1.8vw, 1.28rem);
+  line-height: 1.5;
+}
+
+.focus-hint-banner {
+  padding: 10px 14px;
+}
+
+.focus-options-grid .wq-option-btn {
+  position: relative;
+  padding: 14px 16px;
+  box-shadow: 0 3px 0 rgba(8, 15, 42, 0.45);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+
+.focus-options-grid .wq-option-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 rgba(8, 15, 42, 0.5), 0 8px 18px rgba(56, 189, 248, 0.2);
+}
+
+.focus-options-grid .wq-option-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(8, 15, 42, 0.45);
+}
+
+.focus-options-grid .wq-option-btn.correct {
+  box-shadow: 0 3px 0 rgba(5, 150, 105, 0.55), 0 0 20px rgba(52, 211, 153, 0.3);
+  animation: quizCorrectPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.focus-options-grid .wq-option-btn.wrong {
+  box-shadow: 0 3px 0 rgba(190, 18, 60, 0.5);
+  animation: quizWrongShake 340ms ease-in-out;
+}
+
+.wq-opt-text {
+  flex: 1;
+}
+
+.wq-opt-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+
+.wq-opt-mark.mark-correct {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.wq-opt-mark.mark-wrong {
+  background: #f43f5e;
+  color: #ffffff;
+}
+
+/* Keyboard Shortcut Badges */
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: var(--font-number);
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: inherit;
+  margin-left: 3px;
+}
+
+.kbd-hint.kbd-on-primary {
+  background: rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+body.eye-care-mode .kbd-hint {
+  background: rgba(45, 74, 52, 0.1);
+  border-color: rgba(45, 74, 52, 0.22);
+}
+
+body.eye-care-mode .focus-options-grid .wq-option-btn {
+  box-shadow: 0 3px 0 rgba(94, 132, 102, 0.25);
+}
+
+/* Question Slide Transition */
+.quiz-slide-enter-active,
+.quiz-slide-leave-active {
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quiz-slide-enter-from {
+  opacity: 0;
+  transform: translateX(24px) scale(0.99);
+}
+
+.quiz-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-20px) scale(0.99);
+}
+
+body.reduced-motion .quiz-slide-enter-active,
+body.reduced-motion .quiz-slide-leave-active,
+body.reduced-motion .focus-options-grid .wq-option-btn.correct,
+body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes quizCorrectPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.028); }
+  100% { transform: scale(1); }
+}
+
+@keyframes quizWrongShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+  85% { transform: translateX(3px); }
+}
+
+@media (max-width: 780px) {
+  .kbd-hint {
+    display: none;
+  }
+}

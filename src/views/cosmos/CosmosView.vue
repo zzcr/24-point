@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import MascotBar from '@/components/common/MascotBar.vue';
-import QuizArenaPanel, { type QuizArenaCopy } from '@/components/quiz/QuizArenaPanel.vue';
+import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
 import {
   COSMOS_QUESTION_BANK,
+  COSMOS_QUIZ_COPY,
+  COSMOS_QUIZ_KIND_LABELS,
   COSMOS_QUIZ_TIER_MAP,
   COSMOS_QUIZ_TIERS,
-  type CosmosQuestion,
-} from '@/core/cosmos/cosmosQuizBank';
+  resolveCosmosInspectTarget,
+} from '@/data/quiz/moduleQuizConfig';
 import { DEEP_SPACE_TOPICS, SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import SolarSystemStage from '@/views/cosmos/SolarSystemStage.vue';
 
+const router = useRouter();
 const cosmos = useCosmosStore();
 
 const sortedPlanets = computed(() =>
@@ -19,55 +23,24 @@ const sortedPlanets = computed(() =>
 );
 const maxPlanetKm = computed(() => Math.max(...sortedPlanets.value.map((p) => p.diameterKm), 1));
 
-const KIND_LABELS: Record<string, string> = {
-  planets: '🪐 八大行星题',
-  extremes: '🏆 宇宙之最题',
-  galaxy: '🌌 银河与光年题',
-  blackhole: '🕳️ 神秘黑洞题',
-};
+function handleStart(): void {
+  cosmos.startQuiz();
+  void router.push({ name: 'cosmos-quiz' });
+}
 
-const ARENA_COPY: QuizArenaCopy = {
-  mascotIntro: `欢迎挑战「宇宙之最」赛题集！共收录 ${COSMOS_QUESTION_BANK.length} 道太阳系八大行星、银河系与黑洞精选赛题，来测测你是哪一级的宇宙小博士吧！`,
-  totalLabel: '宇宙赛题总数',
-  totalColor: '#a78bfa',
-  trainingTitle: '宇宙训练营',
-  trainingDesc: '轻松无倒计时压力，支持线索提示与趣味科学解析，错题自动收入巩固本！',
-  compTitle: '宇宙之最速答赛',
-  compDesc: '限时竞速 + 连击加成 + 速度加分，冲击 S 级银河小船长勋章与最高分纪录！',
-  tierStepTitle: '🌌 第二步：选择宇宙赛题等级',
-  startCompText: (label) => `开启「${label}」宇宙速答赛`,
-  startTrainText: (label) => `进入「${label}」宇宙训练营`,
-  defaultKindLabel: '🌌 宇宙问答',
-  hintBannerTitle: '💡 星宝宇宙线索',
-  inspectAnswerLabel: '🪐 去太阳系看它',
-  inspectSummaryLabel: '🪐 去太阳系看',
-  summaryCompBadge: '🏆 宇宙之最速答赛',
-  summaryTrainBadge: '🎯 宇宙训练营',
-  summarySubtitle: '宇宙之最评级',
-  summaryReviewTitle: '📋 本局宇宙赛题复盘',
-  backExploreLabel: '🪐 回太阳系图鉴',
-};
+function handleStartReview(): void {
+  cosmos.startReviewQuiz();
+  void router.push({ name: 'cosmos-quiz' });
+}
 
-function resolveInspectTarget(q: CosmosQuestion): string | undefined {
-  return q.focusBodyId;
+function handleResume(): void {
+  void router.push({ name: 'cosmos-quiz' });
 }
 
 function handleInspect(payload: { questionId: string; targetId: string }): void {
   cosmos.focusSolarBody(payload.targetId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
-watch(
-  [() => cosmos.subTab, () => cosmos.quizStats.activeSession?.status],
-  () => {
-    cosmos.syncQuizTimer(true);
-  },
-  { immediate: true },
-);
-
-onBeforeUnmount(() => {
-  cosmos.stopQuizTimer();
-});
 </script>
 
 <template>
@@ -205,24 +178,22 @@ onBeforeUnmount(() => {
 
   <QuizArenaPanel
     v-else
+    view-mode="lobby"
     :total-bank-count="COSMOS_QUESTION_BANK.length"
     :tiers="COSMOS_QUIZ_TIERS"
     :tier-map="COSMOS_QUIZ_TIER_MAP"
     :selected-mode="cosmos.quizMode"
     :selected-tier="cosmos.quizTier"
     :stats="cosmos.quizStats"
-    :kind-labels="KIND_LABELS"
-    :copy="ARENA_COPY"
-    :resolve-inspect-target="resolveInspectTarget"
+    :kind-labels="COSMOS_QUIZ_KIND_LABELS"
+    :copy="COSMOS_QUIZ_COPY"
+    :resolve-inspect-target="resolveCosmosInspectTarget"
     @select-mode="cosmos.selectQuizMode"
     @select-tier="cosmos.selectQuizTier"
-    @start="cosmos.startQuiz"
-    @start-review="cosmos.startReviewQuiz"
-    @hint="cosmos.showQuizHint"
-    @answer="cosmos.answerQuiz"
-    @next="cosmos.nextQuizQuestion"
+    @start="handleStart"
+    @start-review="handleStartReview"
+    @resume="handleResume"
     @exit="cosmos.exitQuiz"
-    @back-lobby="cosmos.exitQuiz"
     @back-explore="cosmos.setSubTab('explore')"
     @inspect="handleInspect"
   />

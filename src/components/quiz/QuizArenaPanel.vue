@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="TQuestion extends BaseQuizQuestion">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import {
   gradeQuiz,
@@ -9,6 +9,7 @@ import {
   type QuizTier,
   type QuizTierConfig,
 } from '@/core/quiz/quizEngine';
+import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock } from '@/utils/format';
 
 export interface QuizArenaCopy {
@@ -36,31 +37,41 @@ export interface QuizArenaCopy {
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
-const props = defineProps<{
-  totalBankCount: number;
-  tiers: readonly QuizTierConfig[];
-  tierMap: Record<QuizTier, QuizTierConfig>;
-  selectedMode: QuizMode;
-  selectedTier: QuizTier;
-  stats: QuizStatsRecord<string, TQuestion>;
-  kindLabels: Record<string, string>;
-  copy: QuizArenaCopy;
-  resolveInspectTarget: (q: TQuestion) => string | undefined;
-}>();
+const props = withDefaults(
+  defineProps<{
+    viewMode?: 'lobby' | 'focus';
+    totalBankCount: number;
+    tiers: readonly QuizTierConfig[];
+    tierMap: Record<QuizTier, QuizTierConfig>;
+    selectedMode: QuizMode;
+    selectedTier: QuizTier;
+    stats: QuizStatsRecord<string, TQuestion>;
+    kindLabels: Record<string, string>;
+    copy: QuizArenaCopy;
+    resolveInspectTarget: (q: TQuestion) => string | undefined;
+  }>(),
+  {
+    viewMode: 'lobby',
+  },
+);
 
 const emit = defineEmits<{
   (e: 'select-mode', mode: QuizMode): void;
   (e: 'select-tier', tier: QuizTier): void;
   (e: 'start'): void;
   (e: 'start-review'): void;
+  (e: 'resume'): void;
   (e: 'hint'): void;
   (e: 'answer', idx: number): void;
   (e: 'next'): void;
+  (e: 'pause'): void;
   (e: 'exit'): void;
   (e: 'back-lobby'): void;
   (e: 'back-explore'): void;
   (e: 'inspect', payload: { questionId: string; targetId: string }): void;
 }>();
+
+const math24 = useMath24Store();
 
 const session = computed(() => props.stats.activeSession);
 const currentTierCfg = computed(() => props.tierMap[props.selectedTier]);
@@ -80,7 +91,10 @@ const activeTierCfg = computed(() =>
 );
 const answered = computed(() => session.value?.selectedOption !== null);
 const isCorrect = computed(
-  () => Boolean(answered.value && activeQ.value && session.value?.selectedOption === activeQ.value.correctIndex),
+  () =>
+    Boolean(
+      answered.value && activeQ.value && session.value?.selectedOption === activeQ.value.correctIndex,
+    ),
 );
 const isLastQuestion = computed(() =>
   session.value ? session.value.currentIndex >= session.value.questions.length - 1 : false,
@@ -128,15 +142,88 @@ function optionClass(idx: number): string[] {
   else classes.push('muted');
   return classes;
 }
+
+function toggleEyeCare(): void {
+  const next = !math24.settings.eyeCareMode;
+  void math24.updateSettings({ eyeCareMode: next });
+  math24.showToast(
+    next ? '🌿 已开启护眼模式（豆沙绿低蓝光）' : '🌌 已切换回深空宇宙模式',
+    'success',
+  );
+}
+
+function toggleSound(): void {
+  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+}
+
+function handleKeyDown(e: KeyboardEvent): void {
+  if (props.viewMode !== 'focus') return;
+  if (math24.modal !== 'none') return;
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  const s = session.value;
+  if (!s || s.status !== 'playing' || !activeQ.value) return;
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    emit('pause');
+    return;
+  }
+
+  if (answered.value) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      emit('next');
+    }
+    return;
+  }
+
+  const keyUpper = e.key.toUpperCase();
+  const letterIdx = OPTION_LETTERS.indexOf(keyUpper as (typeof OPTION_LETTERS)[number]);
+  if (letterIdx >= 0 && letterIdx < activeQ.value.options.length) {
+    e.preventDefault();
+    emit('answer', letterIdx);
+    return;
+  }
+
+  if (e.key >= '1' && e.key <= '4') {
+    const numIdx = Number(e.key) - 1;
+    if (numIdx < activeQ.value.options.length) {
+      e.preventDefault();
+      emit('answer', numIdx);
+    }
+    return;
+  }
+
+  if (keyUpper === 'H') {
+    e.preventDefault();
+    emit('hint');
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeyDown);
+});
 </script>
 
 <template>
-  <!-- 1. 答题进行中 -->
-  <div v-if="session && session.status === 'playing' && activeQ" class="game-layout">
-    <div class="game-hud">
-      <div class="hud-left">
-        <button class="btn-soft hud-back-btn" @click="emit('exit')">← 退出</button>
-        <span class="world-badge" :style="{ background: activeTierCfg.color }">
+  <!-- 1. 沉浸式独立答题页（Focus Mode） -->
+  <div
+    v-if="viewMode === 'focus' && session && session.status === 'playing' && activeQ"
+    class="focus-arena-shell"
+  >
+    <!-- 顶部精简状态栏 -->
+    <header class="focus-topbar">
+      <div class="focus-topbar-left">
+        <button class="btn-soft focus-back-btn" title="暂停并返回大厅 (Esc)" @click="emit('pause')">
+          ← 暂停
+        </button>
+        <span class="world-badge focus-tier-badge" :style="{ background: activeTierCfg.color }">
           {{
             session.isReviewRound
               ? '📘 错题专攻'
@@ -145,238 +232,315 @@ function optionClass(idx: number): string[] {
         </span>
       </div>
 
-      <div class="hud-center">
-        <div style="display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 800">
+      <div class="focus-topbar-center">
+        <div class="focus-progress-meta">
           <span>第 {{ session.currentIndex + 1 }} / {{ session.questions.length }} 题</span>
-          <span style="color: var(--accent-gold)">得分：{{ session.score }}</span>
+          <span class="focus-score-text">得分 {{ session.score }}</span>
         </div>
-        <div class="hud-progress-track">
+        <div class="hud-progress-track focus-progress-track">
           <div class="hud-progress-fill" :style="{ width: `${progressPct}%` }"></div>
         </div>
       </div>
 
-      <div class="hud-right">
+      <div class="focus-topbar-right">
         <span v-if="session.combo >= 2" class="combo-pill">🔥 {{ session.combo }}</span>
-        <div class="timer-pill" :class="{ urgent: isUrgent }">
+        <div class="timer-pill focus-timer-pill" :class="{ urgent: isUrgent }">
           <span>{{ session.timeLimitMs !== null ? '⏳' : '⏱️' }}</span>
           <span>{{ formatClock(clockMs) }}</span>
         </div>
+        <button
+          class="icon-btn focus-util-btn"
+          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
+          title="切换护眼模式"
+          aria-label="切换护眼模式"
+          @click="toggleEyeCare"
+        >
+          🌿
+        </button>
+        <button
+          class="icon-btn focus-util-btn"
+          title="切换音效"
+          aria-label="切换音效"
+          @click="toggleSound"
+        >
+          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+        </button>
       </div>
+    </header>
+
+    <!-- 中央聚焦题目舞台 -->
+    <div class="focus-arena-main">
+      <Transition name="quiz-slide" mode="out-in">
+        <section :key="activeQ.id" class="glass-panel wq-question-panel focus-question-card">
+          <div class="focus-question-meta">
+            <span class="step-chip">{{ kindLabels[activeQ.kind] ?? copy.defaultKindLabel }}</span>
+            <span class="focus-q-counter">Q{{ session.currentIndex + 1 }}</span>
+          </div>
+
+          <div v-if="activeQ.image" class="wq-photo-box focus-photo-box">
+            <img :src="activeQ.image" alt="赛题实景图片" class="wq-photo-img" />
+          </div>
+
+          <h2 class="wq-prompt focus-prompt">{{ activeQ.prompt }}</h2>
+
+          <div v-if="session.showHint && !answered" class="hint-banner focus-hint-banner">
+            <div class="hint-banner-title">{{ copy.hintBannerTitle }}</div>
+            <div class="hint-banner-msg">{{ activeQ.hint }}</div>
+          </div>
+
+          <div class="wq-options-grid focus-options-grid">
+            <button
+              v-for="(opt, idx) in activeQ.options"
+              :key="idx"
+              :class="optionClass(idx)"
+              :disabled="answered"
+              @click="emit('answer', idx)"
+            >
+              <span class="wq-opt-letter">{{ OPTION_LETTERS[idx] }}</span>
+              <span class="wq-opt-text">{{ opt }}</span>
+              <span
+                v-if="answered && idx === activeQ.correctIndex"
+                class="wq-opt-mark mark-correct"
+                aria-hidden="true"
+              >
+                ✓
+              </span>
+              <span
+                v-else-if="answered && idx === session.selectedOption"
+                class="wq-opt-mark mark-wrong"
+                aria-hidden="true"
+              >
+                ✗
+              </span>
+            </button>
+          </div>
+        </section>
+      </Transition>
     </div>
 
-    <section class="glass-panel wq-question-panel">
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          flex-wrap: wrap;
-        "
-      >
-        <span class="step-chip">{{ kindLabels[activeQ.kind] ?? copy.defaultKindLabel }}</span>
+    <!-- 底部固定反馈与操作坞（Duolingo 风格，无需滚动即可点下一题） -->
+    <footer
+      class="focus-bottom-dock"
+      :class="{
+        'is-answered': answered,
+        'is-correct': answered && isCorrect,
+        'is-wrong': answered && !isCorrect,
+      }"
+    >
+      <div v-if="!answered" class="focus-dock-inner focus-dock-idle">
         <button
-          v-if="!answered"
-          class="btn-soft"
-          style="padding: 5px 12px; font-size: 0.8rem"
+          class="btn-soft focus-hint-btn"
+          :disabled="session.showHint"
           @click="emit('hint')"
         >
-          💡 看提示
+          💡 {{ session.showHint ? '线索已展开' : '看提示' }}
+          <kbd class="kbd-hint">H</kbd>
         </button>
-        <button
-          v-else-if="inspectTarget"
-          class="btn-soft"
-          style="padding: 5px 12px; font-size: 0.8rem; border-color: var(--accent-cyan)"
-          @click="emit('inspect', { questionId: activeQ.id, targetId: inspectTarget })"
-        >
-          {{ copy.inspectAnswerLabel }}
-        </button>
+        <span class="focus-shortcut-tip">
+          快捷键：<kbd class="kbd-hint">A</kbd>~<kbd class="kbd-hint">D</kbd> 或
+          <kbd class="kbd-hint">1</kbd>~<kbd class="kbd-hint">4</kbd> 快速作答
+        </span>
       </div>
 
-      <div v-if="activeQ.image" class="wq-photo-box">
-        <img :src="activeQ.image" alt="赛题实景图片" class="wq-photo-img" />
-      </div>
-
-      <h3 class="wq-prompt">{{ activeQ.prompt }}</h3>
-
-      <div v-if="session.showHint && !answered" class="hint-banner">
-        <div class="hint-banner-title">{{ copy.hintBannerTitle }}</div>
-        <div class="hint-banner-msg">{{ activeQ.hint }}</div>
-      </div>
-
-      <div class="wq-options-grid">
-        <button
-          v-for="(opt, idx) in activeQ.options"
-          :key="idx"
-          :class="optionClass(idx)"
-          :disabled="answered"
-          @click="emit('answer', idx)"
-        >
-          <span class="wq-opt-letter">{{ OPTION_LETTERS[idx] }}</span>
-          <span class="wq-opt-text">{{ opt }}</span>
-        </button>
-      </div>
-
-      <div v-if="answered" class="result-action-bar" :class="{ skipped: !isCorrect }">
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-          "
-        >
-          <div style="flex: 1; min-width: 200px">
-            <div
-              style="font-size: 1.05rem; font-weight: 900"
-              :style="{ color: isCorrect ? '#6ee7b7' : '#fdba74' }"
-            >
+      <div v-else class="focus-dock-inner focus-dock-feedback">
+        <div class="focus-feedback-copy">
+          <div class="focus-feedback-title" :class="isCorrect ? 'txt-correct' : 'txt-wrong'">
+            <span class="focus-feedback-icon">{{ isCorrect ? '🎉' : '💡' }}</span>
+            <span>
               {{
                 isCorrect
-                  ? `🎉 回答正确！+${lastResult?.pointsEarned ?? 0} 分`
-                  : `💡 再记一下！正确答案是 ${OPTION_LETTERS[activeQ.correctIndex]}`
+                  ? `回答正确！+${lastResult?.pointsEarned ?? 0} 分`
+                  : `再记一下！正确答案是 ${OPTION_LETTERS[activeQ.correctIndex]}`
               }}
-            </div>
-            <div
-              style="
-                font-size: 0.88rem;
-                color: var(--text-secondary);
-                margin-top: 4px;
-                line-height: 1.5;
-              "
-            >
-              {{ activeQ.explanation }}
-            </div>
+            </span>
           </div>
-          <button class="btn-cosmic btn-emerald" @click="emit('next')">
-            {{ isLastQuestion ? '🏆 查看赛绩' : '下一题 →' }}
+          <p class="focus-feedback-explain">{{ activeQ.explanation }}</p>
+        </div>
+
+        <div class="focus-feedback-actions">
+          <button
+            v-if="inspectTarget"
+            class="btn-soft focus-inspect-btn"
+            @click="emit('inspect', { questionId: activeQ.id, targetId: inspectTarget })"
+          >
+            {{ copy.inspectAnswerLabel }}
+          </button>
+          <button
+            class="btn-cosmic focus-next-btn"
+            :class="isCorrect ? 'btn-emerald' : 'btn-gold'"
+            @click="emit('next')"
+          >
+            <span>{{ isLastQuestion ? '🏆 查看赛绩' : '下一题 →' }}</span>
+            <kbd class="kbd-hint kbd-on-primary">Enter</kbd>
           </button>
         </div>
       </div>
-    </section>
+    </footer>
   </div>
 
-  <!-- 2. 本局结算复盘 -->
-  <template v-else-if="session && session.status === 'summary'">
-    <section
-      class="glass-panel"
-      style="text-align: center; display: flex; flex-direction: column; gap: 14px"
-    >
-      <div
-        style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap"
-      >
-        <span class="world-badge" :style="{ background: activeTierCfg.color }">
+  <!-- 2. 本局结算复盘（独立聚焦结算页） -->
+  <div v-else-if="viewMode === 'focus' && session && session.status === 'summary'" class="focus-summary-shell">
+    <header class="focus-topbar">
+      <div class="focus-topbar-left">
+        <button class="btn-soft focus-back-btn" @click="emit('back-lobby')">← 返回赛题大厅</button>
+        <span class="world-badge focus-tier-badge" :style="{ background: activeTierCfg.color }">
           {{ session.mode === 'competition' ? copy.summaryCompBadge : copy.summaryTrainBadge }} ·
           {{ activeTierCfg.label }}
         </span>
       </div>
+      <div class="focus-topbar-right">
+        <button
+          class="icon-btn focus-util-btn"
+          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
+          title="切换护眼模式"
+          @click="toggleEyeCare"
+        >
+          🌿
+        </button>
+        <button class="icon-btn focus-util-btn" title="切换音效" @click="toggleSound">
+          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+        </button>
+      </div>
+    </header>
 
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 22px;
-          flex-wrap: wrap;
-        "
+    <div class="focus-summary-scroll">
+      <section
+        class="glass-panel"
+        style="text-align: center; display: flex; flex-direction: column; gap: 14px"
       >
-        <div class="rank-medallion" :class="`rank-${summaryStats.rank}`">
-          {{ summaryStats.rank }}
-        </div>
-        <div>
-          <div style="font-size: 2rem; letter-spacing: 4px">
-            {{ '⭐'.repeat(summaryStats.stars) + '☆'.repeat(3 - summaryStats.stars) }}
-          </div>
-          <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
-            {{ copy.summarySubtitle }}
-          </div>
-        </div>
-      </div>
-
-      <div class="stats-cards-grid">
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: #fde047">{{ session.score }}</div>
-          <div class="stat-box-label">本局得分</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: #34d399">
-            {{ summaryStats.correctCount }}/{{ summaryStats.total }}
-          </div>
-          <div class="stat-box-label">答对题数 ({{ summaryStats.acc }}%)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: #38bdf8">
-            {{ formatClock(session.totalElapsedMs) }}
-          </div>
-          <div class="stat-box-label">总用时</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: #f472b6">{{ session.maxCombo }}</div>
-          <div class="stat-box-label">最高连击</div>
-        </div>
-      </div>
-
-      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
-        <button
-          class="btn-cosmic"
-          :class="copy.startTrainBtnClass"
-          @click="emit('start')"
-        >
-          🔄 再来一局
-        </button>
-        <button
-          v-if="wrongCount > 0"
-          class="btn-soft"
-          style="border-color: #fb7185; color: #fda4af"
-          @click="emit('start-review')"
-        >
-          📘 专攻错题（{{ wrongCount }} 题）
-        </button>
-        <button class="btn-soft" @click="emit('back-lobby')">📋 返回赛题大厅</button>
-        <button class="btn-soft" @click="emit('back-explore')">{{ copy.backExploreLabel }}</button>
-      </div>
-    </section>
-
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
-      <h3 style="font-size: 1.05rem; font-weight: 900">{{ copy.summaryReviewTitle }}</h3>
-      <div v-for="(q, idx) in session.questions" :key="q.id" class="list-row">
-        <div style="flex: 1; min-width: 200px">
-          <div style="font-weight: 800; font-size: 0.9rem">
-            <span
-              style="margin-right: 6px"
-              :style="{ color: session.results[idx]?.isCorrect ? '#34d399' : '#fb7185' }"
-            >
-              {{ session.results[idx]?.isCorrect ? '✓' : '✗' }}
-            </span>
-            #{{ idx + 1 }} {{ q.prompt }}
-          </div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px">
-            正确答案：<strong style="color: var(--text-primary)">{{
-              q.options[q.correctIndex]
-            }}</strong>
-            — {{ q.explanation }}
-          </div>
-        </div>
-        <button
-          v-if="resolveInspectTarget(q)"
-          class="btn-soft"
-          style="padding: 6px 10px; font-size: 0.76rem"
-          @click="
-            emit('inspect', {
-              questionId: q.id,
-              targetId: resolveInspectTarget(q)!,
-            })
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            flex-wrap: wrap;
           "
         >
-          {{ copy.inspectSummaryLabel }}
-        </button>
+          <div class="rank-medallion" :class="`rank-${summaryStats.rank}`">
+            {{ summaryStats.rank }}
+          </div>
+          <div>
+            <div style="font-size: 2rem; letter-spacing: 4px">
+              {{ '⭐'.repeat(summaryStats.stars) + '☆'.repeat(3 - summaryStats.stars) }}
+            </div>
+            <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
+              {{ copy.summarySubtitle }}
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-cards-grid">
+          <div class="stat-box">
+            <div class="stat-box-val" style="color: #fde047">{{ session.score }}</div>
+            <div class="stat-box-label">本局得分</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" style="color: #34d399">
+              {{ summaryStats.correctCount }}/{{ summaryStats.total }}
+            </div>
+            <div class="stat-box-label">答对题数 ({{ summaryStats.acc }}%)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" style="color: #38bdf8">
+              {{ formatClock(session.totalElapsedMs) }}
+            </div>
+            <div class="stat-box-label">总用时</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" style="color: #f472b6">{{ session.maxCombo }}</div>
+            <div class="stat-box-label">最高连击</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
+          <button
+            class="btn-cosmic"
+            :class="copy.startTrainBtnClass"
+            @click="emit('start')"
+          >
+            🔄 再来一局
+          </button>
+          <button
+            v-if="wrongCount > 0"
+            class="btn-soft"
+            style="border-color: #fb7185; color: #fda4af"
+            @click="emit('start-review')"
+          >
+            📘 专攻错题（{{ wrongCount }} 题）
+          </button>
+          <button class="btn-soft" @click="emit('back-lobby')">📋 返回赛题大厅</button>
+          <button class="btn-soft" @click="emit('back-explore')">{{ copy.backExploreLabel }}</button>
+        </div>
+      </section>
+
+      <section class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="font-size: 1.05rem; font-weight: 900">{{ copy.summaryReviewTitle }}</h3>
+        <div v-for="(q, idx) in session.questions" :key="q.id" class="list-row">
+          <div style="flex: 1; min-width: 200px">
+            <div style="font-weight: 800; font-size: 0.9rem">
+              <span
+                style="margin-right: 6px"
+                :style="{ color: session.results[idx]?.isCorrect ? '#34d399' : '#fb7185' }"
+              >
+                {{ session.results[idx]?.isCorrect ? '✓' : '✗' }}
+              </span>
+              #{{ idx + 1 }} {{ q.prompt }}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px">
+              正确答案：<strong style="color: var(--text-primary)">{{
+                q.options[q.correctIndex]
+              }}</strong>
+              — {{ q.explanation }}
+            </div>
+          </div>
+          <button
+            v-if="resolveInspectTarget(q)"
+            class="btn-soft"
+            style="padding: 6px 10px; font-size: 0.76rem"
+            @click="
+              emit('inspect', {
+                questionId: q.id,
+                targetId: resolveInspectTarget(q)!,
+              })
+            "
+          >
+            {{ copy.inspectSummaryLabel }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 3. 赛题大厅（Lobby Mode） -->
+  <template v-else>
+    <!-- 未完成赛题续答横幅 -->
+    <section
+      v-if="session && session.status === 'playing'"
+      class="resume-banner"
+      :style="{ borderColor: activeTierCfg.color }"
+    >
+      <div>
+        <div class="resume-badge">💾 本模块有未完成的答题进度</div>
+        <div style="font-size: 1.04rem; font-weight: 900">
+          {{
+            session.isReviewRound
+              ? '📘 错题专攻'
+              : `${session.mode === 'competition' ? copy.summaryCompBadge : copy.summaryTrainBadge}`
+          }}
+          · {{ activeTierCfg.label }}
+        </div>
+        <div style="font-size: 0.83rem; color: var(--text-secondary); margin-top: 3px">
+          第 {{ session.currentIndex + 1 }} / {{ session.questions.length }} 题 ｜ 当前得分
+          {{ session.score }}
+        </div>
+      </div>
+      <div class="resume-actions">
+        <button class="btn-cosmic btn-gold" @click="emit('resume')">▶️ 继续沉浸答题</button>
+        <button class="btn-soft danger" @click="emit('exit')">放弃本局</button>
       </div>
     </section>
-  </template>
 
-  <!-- 3. 赛题大厅 -->
-  <template v-else>
     <MascotBar mood="happy" :text="copy.mascotIntro" :tag="`已答对 ${stats.totalCorrect} 题`" />
 
     <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">

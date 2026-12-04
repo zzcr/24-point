@@ -1,0 +1,505 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import ShapeStage from '@/views/puzzles/stages/ShapeStage.vue';
+import ChickenStage from '@/views/puzzles/stages/ChickenStage.vue';
+import TreeStage from '@/views/puzzles/stages/TreeStage.vue';
+import TriangleStage from '@/views/puzzles/stages/TriangleStage.vue';
+import JourneyStage from '@/views/puzzles/stages/JourneyStage.vue';
+import TankStage from '@/views/puzzles/stages/TankStage.vue';
+import { buildDemo } from '@/core/puzzles/demoScript';
+import {
+  isSolidRect,
+  makeRect,
+  occupiedSet,
+  tallyShapes,
+  type FoundRect,
+  type GridCell,
+} from '@/core/puzzles/geometry';
+import { PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
+import { getTriFigure } from '@/data/puzzles/figures';
+import { chineseVoiceReady } from '@/infrastructure/audio/narrator';
+import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useMath24Store } from '@/stores/useMath24Store';
+import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
+
+const SEEN_KEY = 'starsprout.puzzle.seen.v1';
+
+const props = defineProps<{
+  id: string;
+}>();
+
+const router = useRouter();
+const math24 = useMath24Store();
+
+const seen = ref<string[]>(loadSeen());
+const anchor = ref<GridCell | null>(null);
+const hover = ref<GridCell | null>(null);
+const foundKeys = ref<string[]>([]);
+const hint = ref<FoundRect | null>(null);
+const triFound = ref<string[]>([]);
+const flash = ref('');
+const voiceHint = ref('');
+let flashTimer = 0;
+
+const problem = computed(() => {
+  const found = PUZZLE_BANK.find((item) => item.id === props.id) ?? PUZZLE_BANK[0];
+  if (!found) throw new Error('思维题库是空的');
+  return found;
+});
+
+const gradeProblems = computed(() => problemsByGrade(problem.value.grade));
+const currentGradeIndex = computed(() =>
+  Math.max(
+    0,
+    gradeProblems.value.findIndex((item) => item.id === problem.value.id),
+  ),
+);
+const prevProblem = computed(() =>
+  currentGradeIndex.value > 0 ? gradeProblems.value[currentGradeIndex.value - 1] ?? null : null,
+);
+const nextProblem = computed(() =>
+  currentGradeIndex.value < gradeProblems.value.length - 1
+    ? gradeProblems.value[currentGradeIndex.value + 1] ?? null
+    : null,
+);
+
+const steps = computed(() => buildDemo(problem.value));
+const reduced = computed(() => math24.settings.reducedMotion);
+const voiceAllowed = computed(() => math24.settings.soundEnabled);
+
+const player = usePuzzlePlayer(steps, reduced, voiceAllowed, () => {
+  markSeen(problem.value.id);
+  soundEngine.playSolved();
+});
+
+const current = computed(() => player.current.value);
+const stepProgressPct = computed(() =>
+  steps.value.length > 0
+    ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100)
+    : 0,
+);
+const shapePhase = computed(() =>
+  current.value?.cue.type === 'shape' ? current.value.cue.phase : 'intro',
+);
+const targets = computed(() => {
+  if (problem.value.kind !== 'shape') return [];
+  return tallyShapes(problem.value.cells).groups
+    .filter((group) => {
+      if (problem.value.kind !== 'shape') return false;
+      if (problem.value.ask === 'squares') return group.square;
+      if (problem.value.ask === 'longs') return !group.square;
+      return true;
+    })
+    .flatMap((group) => group.rects);
+});
+const foundRects = computed(() =>
+  targets.value.filter((rect) => foundKeys.value.includes(rect.key)),
+);
+const preview = computed(() => {
+  if (problem.value.kind !== 'shape' || !anchor.value || !hover.value) return null;
+  if (anchor.value.r === hover.value.r && anchor.value.c === hover.value.c) return null;
+  const rect = makeRect(anchor.value.r, anchor.value.c, hover.value.r, hover.value.c);
+  return {
+    rect,
+    solid: isSolidRect(occupiedSet(problem.value.cells), rect.r1, rect.c1, rect.r2, rect.c2),
+  };
+});
+const activeRect = computed(() => {
+  const step = current.value;
+  if (!step || step.cue.type !== 'shape' || step.cue.phase !== 'sweep') return null;
+  return step.cue.rects[player.sweepIndex.value] ?? null;
+});
+const sweepText = computed(() => {
+  const step = current.value;
+  if (!step || step.cue.type !== 'shape' || step.cue.phase !== 'sweep') return '';
+  const rect = step.cue.rects[player.sweepIndex.value];
+  if (!rect) return '';
+  const name = rect.square
+    ? `边长 ${rect.rows} 的正方形`
+    : `高 ${rect.rows}、宽 ${rect.cols} 的长方形`;
+  return `第 ${player.sweepIndex.value + 1} / ${step.cue.rects.length} 个 · ${name}`;
+});
+
+watch(
+  () => problem.value.id,
+  () => {
+    anchor.value = null;
+    hover.value = null;
+    foundKeys.value = [];
+    hint.value = null;
+    triFound.value = [];
+    flash.value = '';
+  },
+);
+
+watch(
+  () => player.stepIndex.value,
+  (index) => {
+    if (index >= steps.value.length - 1 && steps.value.length > 0) {
+      markSeen(problem.value.id);
+    }
+  },
+);
+
+function refreshVoices(): void {
+  const ready = chineseVoiceReady();
+  voiceHint.value = ready === false ? '这台设备没有中文语音，讲解会显示在字幕里。' : '';
+}
+
+function loadSeen(): string[] {
+  try {
+    const raw = localStorage.getItem(SEEN_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string');
+  } catch {
+    return [];
+  }
+}
+
+function markSeen(id: string): void {
+  if (seen.value.includes(id)) return;
+  seen.value = [...seen.value, id];
+  localStorage.setItem(SEEN_KEY, JSON.stringify(seen.value));
+}
+
+function showFlash(text: string): void {
+  flash.value = text;
+  if (flashTimer) window.clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(() => {
+    flash.value = '';
+  }, 2400);
+}
+
+function backToList(): void {
+  soundEngine.playUndo();
+  void router.push({ name: 'puzzles', query: { grade: String(problem.value.grade) } });
+}
+
+function goProblem(id: string): void {
+  soundEngine.playSelect();
+  void router.replace({ name: 'puzzle-play', params: { id } });
+}
+
+function toggleEyeCare(): void {
+  const next = !math24.settings.eyeCareMode;
+  void math24.updateSettings({ eyeCareMode: next });
+  math24.showToast(
+    next ? '🌿 已开启护眼模式（豆沙绿低蓝光）' : '🌌 已切换回深空宇宙模式',
+    'success',
+  );
+}
+
+function toggleSound(): void {
+  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+}
+
+function onPick(cell: GridCell): void {
+  if (problem.value.kind !== 'shape') return;
+  if (!anchor.value) {
+    anchor.value = cell;
+    soundEngine.playSelect();
+    return;
+  }
+  if (anchor.value.r === cell.r && anchor.value.c === cell.c) {
+    anchor.value = null;
+    return;
+  }
+  const rect = makeRect(anchor.value.r, anchor.value.c, cell.r, cell.c);
+  anchor.value = null;
+  if (!isSolidRect(occupiedSet(problem.value.cells), rect.r1, rect.c1, rect.r2, rect.c2)) {
+    soundEngine.playWrong();
+    showFlash('这里有缺口，圈不住一个完整的图形。');
+    return;
+  }
+  const wanted = targets.value.some((item) => item.key === rect.key);
+  if (!wanted) {
+    soundEngine.playWrong();
+    showFlash(
+      rect.square ? '这是正方形。这道题现在要找的是另一类。' : '这是长方形。这道题先只数正方形。',
+    );
+    return;
+  }
+  if (foundKeys.value.includes(rect.key)) {
+    soundEngine.playUndo();
+    showFlash('这个已经圈过了。');
+    return;
+  }
+  foundKeys.value = [...foundKeys.value, rect.key];
+  if (hint.value?.key === rect.key) hint.value = null;
+  if (foundKeys.value.length === targets.value.length) {
+    soundEngine.playSolved();
+    showFlash('全部找齐了！');
+    return;
+  }
+  soundEngine.playMerge('+');
+}
+
+function showHint(): void {
+  const next = targets.value.find((rect) => !foundKeys.value.includes(rect.key)) ?? null;
+  hint.value = next;
+  if (!next) showFlash('这一题的图形都找到了。');
+  else soundEngine.playSelect();
+}
+
+function onTri(id: string): void {
+  if (problem.value.kind !== 'triangles') return;
+  if (triFound.value.includes(id)) {
+    triFound.value = triFound.value.filter((item) => item !== id);
+    soundEngine.playUndo();
+    return;
+  }
+  triFound.value = [...triFound.value, id];
+  const total = getTriFigure(problem.value.figureId).triangles.length;
+  if (triFound.value.length === total) {
+    soundEngine.playSolved();
+    showFlash('三角形都点到了！');
+    return;
+  }
+  soundEngine.playSelect();
+}
+
+function toggleVoice(): void {
+  player.voiceOn.value = !player.voiceOn.value;
+  soundEngine.playSelect();
+}
+
+function toggleSlow(): void {
+  player.slow.value = !player.slow.value;
+  soundEngine.playSelect();
+}
+
+function handleKeyDown(e: KeyboardEvent): void {
+  if (math24.modal !== 'none') return;
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    backToList();
+  } else if (e.key === ' ') {
+    e.preventDefault();
+    player.toggle();
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    if (player.stepIndex.value > 0) player.prev();
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    if (player.stepIndex.value < steps.value.length - 1) player.next();
+  }
+}
+
+onMounted(() => {
+  refreshVoices();
+  window.speechSynthesis?.addEventListener('voiceschanged', refreshVoices);
+  window.addEventListener('keydown', handleKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.speechSynthesis?.removeEventListener('voiceschanged', refreshVoices);
+  window.removeEventListener('keydown', handleKeyDown);
+  if (flashTimer) window.clearTimeout(flashTimer);
+});
+</script>
+
+<template>
+  <div class="focus-arena-shell">
+    <!-- 顶部精简状态栏 -->
+    <header class="focus-topbar">
+      <div class="focus-topbar-left">
+        <button class="btn-soft focus-back-btn" title="返回思维题库 (Esc)" @click="backToList">
+          ← 返回题库
+        </button>
+        <span class="world-badge focus-tier-badge" style="background: linear-gradient(135deg, #0ea5e9, #7c3aed)">
+          {{ problem.grade }} 年级 · {{ problem.topic }}
+        </span>
+        <span
+          v-if="seen.includes(problem.id)"
+          class="step-chip"
+          style="border-color: var(--accent-emerald); color: #6ee7b7"
+        >
+          ✓ 已听完
+        </span>
+      </div>
+
+      <div class="focus-topbar-center">
+        <div class="focus-progress-meta">
+          <span>{{ problem.title }}（第 {{ currentGradeIndex + 1 }} / {{ gradeProblems.length }} 题）</span>
+          <span class="focus-score-text">步骤 {{ player.stepIndex.value + 1 }}/{{ steps.length }}</span>
+        </div>
+        <div class="hud-progress-track focus-progress-track">
+          <div class="hud-progress-fill" :style="{ width: `${stepProgressPct}%` }"></div>
+        </div>
+      </div>
+
+      <div class="focus-topbar-right">
+        <button
+          class="btn-soft focus-nav-step-btn"
+          :disabled="!prevProblem"
+          title="上一题"
+          @click="prevProblem && goProblem(prevProblem.id)"
+        >
+          ‹ 上一题
+        </button>
+        <button
+          class="btn-soft focus-nav-step-btn"
+          :disabled="!nextProblem"
+          title="下一题"
+          @click="nextProblem && goProblem(nextProblem.id)"
+        >
+          下一题 ›
+        </button>
+        <button
+          class="icon-btn focus-util-btn"
+          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
+          title="切换护眼模式"
+          @click="toggleEyeCare"
+        >
+          🌿
+        </button>
+        <button class="icon-btn focus-util-btn" title="切换音效" @click="toggleSound">
+          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+        </button>
+      </div>
+    </header>
+
+    <!-- 中央聚焦动画与作答舞台 -->
+    <div class="focus-arena-main">
+      <div class="puzzle-paper focus-puzzle-paper">
+        <div class="puzzle-q">
+          <span>{{ problem.grade }} 年级 · {{ problem.topic }}</span>
+          <h2>{{ problem.title }}</h2>
+          <p>{{ problem.question }}</p>
+        </div>
+
+        <ShapeStage
+          v-if="problem.kind === 'shape'"
+          :cells="problem.cells"
+          :phase="shapePhase"
+          :ask="problem.ask"
+          :grade="problem.grade"
+          :active="activeRect"
+          :found="foundRects"
+          :preview="preview"
+          :hint="hint"
+          :anchor-key="anchor ? `${anchor.r},${anchor.c}` : null"
+          :sweep-text="sweepText"
+          :reduced="reduced"
+          @pick="onPick"
+          @hover="hover = $event"
+        />
+        <ChickenStage
+          v-else-if="problem.kind === 'chicken'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+          :reduced="reduced"
+          :pace="player.slow.value ? 1.3 : 1"
+        />
+        <TreeStage
+          v-else-if="problem.kind === 'trees'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+          :reduced="reduced"
+        />
+        <TriangleStage
+          v-else-if="problem.kind === 'triangles'"
+          :problem="problem"
+          :step="current"
+          :sweep-index="player.sweepIndex.value"
+          :found-ids="triFound"
+          @pick="onTri"
+        />
+        <JourneyStage
+          v-else-if="problem.kind === 'journey'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+          :reduced="reduced"
+          :pace="player.slow.value ? 1.3 : 1"
+        />
+        <TankStage
+          v-else
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+          :reduced="reduced"
+          :pace="player.slow.value ? 1.3 : 1"
+        />
+
+        <p v-if="flash" class="puzzle-flash">{{ flash }}</p>
+        <div v-if="problem.kind === 'shape'" class="practice-row">
+          <span>自己圈：{{ foundKeys.length }} / {{ targets.length }}</span>
+          <button class="btn-soft" @click="showHint">💡 帮我找下一个</button>
+          <button
+            class="btn-soft"
+            @click="
+              foundKeys = [];
+              hint = null;
+            "
+          >
+            清空
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部固定讲解与控制坞 -->
+    <footer class="focus-bottom-dock focus-puzzle-dock">
+      <div class="focus-dock-inner focus-puzzle-dock-inner">
+        <p class="dock-caption">{{ current?.say }}</p>
+        <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
+        <div class="focus-puzzle-controls">
+          <div class="dock-actions">
+            <button
+              class="btn-soft"
+              :disabled="player.stepIndex.value === 0"
+              @click="player.prev()"
+            >
+              ← 上一步
+            </button>
+            <button class="btn-cosmic focus-play-btn" @click="player.toggle()">
+              {{ player.playing.value ? '⏸ 暂停讲解' : '▶ 播放讲解' }}
+              <kbd class="kbd-hint kbd-on-primary">Space</kbd>
+            </button>
+            <button
+              class="btn-soft"
+              :disabled="player.stepIndex.value >= steps.length - 1"
+              @click="player.next()"
+            >
+              下一步 →
+            </button>
+            <button class="btn-soft" @click="player.replay()">🔄 重播</button>
+            <button
+              class="btn-soft"
+              :class="{ 'active-chip': player.voiceOn.value }"
+              @click="toggleVoice"
+            >
+              {{ player.voiceOn.value ? '🔊 语音开' : '🔇 语音关' }}
+            </button>
+            <button
+              class="btn-soft"
+              :class="{ 'active-chip': player.slow.value }"
+              @click="toggleSlow"
+            >
+              {{ player.slow.value ? '🐢 慢速' : '⚡ 正常语速' }}
+            </button>
+          </div>
+          <div class="step-row" aria-label="讲解步骤">
+            <button
+              v-for="(step, index) in steps"
+              :key="step.id"
+              class="step-chip"
+              :class="{ active: index === player.stepIndex.value }"
+              @click="player.go(index)"
+            >
+              {{ index + 1 }}. {{ step.title }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+</template>

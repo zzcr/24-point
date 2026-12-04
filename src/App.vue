@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, watchEffect } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AppModals from '@/components/layout/AppModals.vue';
 import AppToast from '@/components/layout/AppToast.vue';
@@ -9,9 +9,12 @@ import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 
+const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
 const math24 = useMath24Store();
+
+const isFocusMode = computed(() => Boolean(route.meta.focusMode));
 
 let starfield: StarfieldCanvas | null = null;
 let fx: CosmicFxCanvas | null = null;
@@ -65,9 +68,9 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <div v-else class="app-shell">
-    <AppHeader />
-    <main class="main-stage">
+  <div v-else class="app-shell" :class="{ 'focus-shell': isFocusMode }">
+    <AppHeader v-if="!isFocusMode" />
+    <main class="main-stage" :class="{ 'focus-stage': isFocusMode }">
       <RouterView />
     </main>
     <AppModals />

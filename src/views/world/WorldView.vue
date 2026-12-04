@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import MascotBar from '@/components/common/MascotBar.vue';
-import QuizArenaPanel, { type QuizArenaCopy } from '@/components/quiz/QuizArenaPanel.vue';
+import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
 import {
   WORLD_QUESTION_BANK,
+  WORLD_QUIZ_COPY,
+  WORLD_QUIZ_KIND_LABELS,
   WORLD_QUIZ_TIER_MAP,
   WORLD_QUIZ_TIERS,
-  type WorldQuestion,
-} from '@/core/world/worldQuizBank';
+  resolveWorldInspectTarget,
+} from '@/data/quiz/moduleQuizConfig';
 import { COMPARISON_GROUPS, VERTICAL_MILESTONES, WORLD_EXTREMES } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useWorldStore } from '@/stores/useWorldStore';
 import VerticalScaleSvg from '@/views/world/VerticalScaleSvg.vue';
 import WorldGlobeStage from '@/views/world/WorldGlobeStage.vue';
 
+const router = useRouter();
 const world = useWorldStore();
 const globeStageRef = ref<InstanceType<typeof WorldGlobeStage> | null>(null);
 
@@ -21,35 +25,6 @@ const exploredSet = computed(() => new Set(world.exploredIds));
 const maxCompVal = computed(() =>
   Math.max(...world.activeComparison.items.map((i) => i.value), 1),
 );
-
-const KIND_LABELS: Record<string, string> = {
-  photo: '📸 实景识图题',
-  fact: '🎯 核心知识题',
-  compare: '⚖️ 尺度对比题',
-  reason: '🧠 科学原理题',
-};
-
-const ARENA_COPY: QuizArenaCopy = {
-  mascotIntro: `欢迎来到「世界之最」地理赛题集！共收录 ${WORLD_QUESTION_BANK.length} 道精选实景识图、尺度对比与趣味原理题，训练拿稳、比赛冲 S 级！所有成绩自动存入 IndexedDB~`,
-  totalLabel: '地理赛题总数',
-  totalColor: '#38bdf8',
-  trainingTitle: '地理训练营',
-  trainingDesc: '无倒计时压力，支持提示与详细科普解析，错题自动进入巩固本，轻松记住每个世界之最！',
-  compTitle: '地理速答赛',
-  compDesc: '限时竞速闯关 + 连击加成 + 速度加分，冲击 S 级地理小博士奖章与各档最高纪录！',
-  tierStepTitle: '🏔️ 第二步：选择赛题难度等级',
-  startCompText: (label) => `开启「${label}」地理速答赛`,
-  startTrainText: (label) => `进入「${label}」地理训练营`,
-  defaultKindLabel: '🌍 地理问答',
-  hintBannerTitle: '💡 星宝地理线索',
-  inspectAnswerLabel: '🌐 去 3D 地球看这里',
-  inspectSummaryLabel: '🌐 3D 定位',
-  summaryCompBadge: '🏆 地理速答赛',
-  summaryTrainBadge: '🎯 地理训练营',
-  summarySubtitle: '世界之最地理评级',
-  summaryReviewTitle: '📋 本局地理题目复盘',
-  backExploreLabel: '🌐 回 3D 地球图鉴',
-};
 
 function selectGalleryCard(id: string): void {
   soundEngine.playOperator('+');
@@ -59,26 +34,24 @@ function selectGalleryCard(id: string): void {
   }
 }
 
-function resolveInspectTarget(q: WorldQuestion): string {
-  return q.landmarkId;
+function handleStart(): void {
+  world.startQuiz();
+  void router.push({ name: 'world-quiz' });
+}
+
+function handleStartReview(): void {
+  world.startReviewQuiz();
+  void router.push({ name: 'world-quiz' });
+}
+
+function handleResume(): void {
+  void router.push({ name: 'world-quiz' });
 }
 
 function handleInspect(payload: { questionId: string; targetId: string }): void {
   world.viewLandmarkOnGlobe(payload.targetId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
-watch(
-  [() => world.subTab, () => world.quizStats.activeSession?.status],
-  () => {
-    world.syncQuizTimer(true);
-  },
-  { immediate: true },
-);
-
-onBeforeUnmount(() => {
-  world.stopQuizTimer();
-});
 </script>
 
 <template>
@@ -348,24 +321,22 @@ onBeforeUnmount(() => {
 
   <QuizArenaPanel
     v-else
+    view-mode="lobby"
     :total-bank-count="WORLD_QUESTION_BANK.length"
     :tiers="WORLD_QUIZ_TIERS"
     :tier-map="WORLD_QUIZ_TIER_MAP"
     :selected-mode="world.quizMode"
     :selected-tier="world.quizTier"
     :stats="world.quizStats"
-    :kind-labels="KIND_LABELS"
-    :copy="ARENA_COPY"
-    :resolve-inspect-target="resolveInspectTarget"
+    :kind-labels="WORLD_QUIZ_KIND_LABELS"
+    :copy="WORLD_QUIZ_COPY"
+    :resolve-inspect-target="resolveWorldInspectTarget"
     @select-mode="world.selectQuizMode"
     @select-tier="world.selectQuizTier"
-    @start="world.startQuiz"
-    @start-review="world.startReviewQuiz"
-    @hint="world.showQuizHint"
-    @answer="world.answerQuiz"
-    @next="world.nextQuizQuestion"
+    @start="handleStart"
+    @start-review="handleStartReview"
+    @resume="handleResume"
     @exit="world.exitQuiz"
-    @back-lobby="world.exitQuiz"
     @back-explore="world.setSubTab('explore')"
     @inspect="handleInspect"
   />
