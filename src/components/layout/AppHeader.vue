@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
@@ -10,13 +10,45 @@ const route = useRoute();
 const router = useRouter();
 const math24 = useMath24Store();
 
+const mobileMenuOpen = ref(false);
+const desktopMenuCollapsed = ref(false);
+
 const isMathActive = computed(
   () => route.name === 'math24' || route.name === 'game' || route.name === 'summary',
 );
 
+const currentNavLabel = computed(() => {
+  if (route.name === 'home') return '首页';
+  if (isMathActive.value) return '24点';
+  if (route.name === 'puzzles' || route.name === 'puzzle-play') return '思维';
+  if (route.name === 'science' || route.name === 'science-quiz') return '地球';
+  if (route.name === 'world' || route.name === 'world-quiz') return '世界';
+  if (route.name === 'cosmos' || route.name === 'cosmos-quiz') return '宇宙';
+  if (route.name === 'archive') return '档案';
+  return '菜单';
+});
+
+watch(
+  () => route.fullPath,
+  () => {
+    mobileMenuOpen.value = false;
+  },
+);
+
 function go(name: string, playAudio = true): void {
   if (playAudio) soundEngine.playSelect();
+  mobileMenuOpen.value = false;
   void router.push({ name });
+}
+
+function toggleMobileMenu(): void {
+  soundEngine.playSelect();
+  mobileMenuOpen.value = !mobileMenuOpen.value;
+}
+
+function toggleDesktopMenu(): void {
+  soundEngine.playSelect();
+  desktopMenuCollapsed.value = !desktopMenuCollapsed.value;
 }
 
 function toggleEyeCare(): void {
@@ -34,7 +66,14 @@ function toggleSound(): void {
 </script>
 
 <template>
-  <header class="top-header" :class="{ 'is-in-game': route.name === 'game' }">
+  <header
+    class="top-header"
+    :class="{
+      'is-in-game': route.name === 'game',
+      'mobile-menu-open': mobileMenuOpen,
+      'desktop-menu-collapsed': desktopMenuCollapsed,
+    }"
+  >
     <div class="header-top-row">
       <button class="brand-btn" title="返回星芽探知馆首页" @click="go('home', false)">
         <BrandLogoSvg />
@@ -58,22 +97,48 @@ function toggleSound(): void {
           {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
         </button>
         <button
-          class="icon-btn"
-          title="设置"
-          aria-label="系统设置"
-          @click="math24.openModal('settings')"
-        >
-          ⚙️
-        </button>
-        <button
           class="profile-chip mobile-only-profile"
           title="编辑小探险家资料"
           @click="math24.openModal('profile')"
         >
           <span class="profile-chip-avatar">
-            <AvatarSvg :avatar-id="math24.profile.avatarId" :size="26" />
+            <AvatarSvg :avatar-id="math24.profile.avatarId" :size="24" />
           </span>
           <span class="profile-chip-stars">⭐{{ math24.profile.totalStars }}</span>
+        </button>
+        <button
+          class="menu-toggle-btn mobile-menu-toggle"
+          :class="{ open: mobileMenuOpen }"
+          :aria-expanded="mobileMenuOpen"
+          aria-label="展开或折叠导航菜单"
+          @click="toggleMobileMenu"
+        >
+          <svg
+            v-if="!mobileMenuOpen"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+          <svg
+            v-else
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+          <span>{{ mobileMenuOpen ? '收起' : currentNavLabel }}</span>
         </button>
       </div>
     </div>
@@ -131,6 +196,15 @@ function toggleSound(): void {
       </div>
 
       <div class="header-util-group desktop-util-group">
+        <button
+          class="menu-toggle-btn desktop-menu-toggle"
+          :class="{ open: !desktopMenuCollapsed }"
+          :title="desktopMenuCollapsed ? '展开导航菜单' : '折叠导航菜单'"
+          :aria-expanded="!desktopMenuCollapsed"
+          @click="toggleDesktopMenu"
+        >
+          <span>{{ desktopMenuCollapsed ? `☰ ${currentNavLabel}` : '▴ 收起' }}</span>
+        </button>
         <button
           class="icon-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"

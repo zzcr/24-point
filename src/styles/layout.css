@@ -852,3 +852,74 @@ body.eye-care-mode .focus-math-status-strip {
     font-size: 0.76rem;
   }
 }
+
+/* ==========================================================================
+   Collapsible Header Menu (顶部菜单折叠/展开)
+   ========================================================================== */
+.menu-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(165, 195, 255, 0.28);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease, transform 140ms ease;
+}
+
+.menu-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: var(--accent-cyan);
+}
+
+.menu-toggle-btn.open {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent-cyan);
+}
+
+.menu-toggle-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.top-header.desktop-menu-collapsed .header-nav-tabs {
+  display: none;
+}
+
+body.eye-care-mode .menu-toggle-btn {
+  background: rgba(235, 244, 230, 0.92);
+  border-color: rgba(94, 132, 102, 0.3);
+  color: #213829;
+}
+
+body.eye-care-mode .menu-toggle-btn.open {
+  background: rgba(47, 133, 90, 0.18);
+  border-color: #2f855a;
+}
+
+@media (max-width: 640px) {
+  .top-header:not(.mobile-menu-open) .header-actions {
+    display: none;
+  }
+
+  .top-header.mobile-menu-open .header-actions {
+    display: flex;
+    animation: slideUpFade 180ms ease-out;
+  }
+
+  .top-header.desktop-menu-collapsed .header-nav-tabs {
+    display: grid;
+  }
+
+  .mobile-menu-toggle {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    height: 31px;
+  }
+}

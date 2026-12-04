@@ -629,6 +629,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div
+        class="desktop-only-launch-row"
         style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; padding-top: 4px"
       >
         <button
@@ -653,5 +654,41 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </section>
+
+    <!-- 移动端底部悬浮快速开始坞（无需滚到底部即可直接开始答题） -->
+    <div class="mobile-sticky-launch-spacer" aria-hidden="true"></div>
+    <div class="mobile-sticky-launch-bar" role="region" aria-label="快速开始答题">
+      <div class="mobile-launch-summary">
+        <div class="mobile-launch-title">
+          <span class="world-badge" :style="{ background: currentTierCfg.color }">
+            {{ currentTierCfg.label }}
+          </span>
+          <span>{{ selectedMode === 'competition' ? '🏆 速答赛' : '🎯 训练营' }}</span>
+        </div>
+        <div class="mobile-launch-sub">
+          {{
+            selectedMode === 'competition'
+              ? `🏁 ${currentTierCfg.competitionCount} 题 · ${currentTierCfg.competitionTimeSec}秒`
+              : `🎯 ${currentTierCfg.trainingCount} 题 · 无限时`
+          }}
+        </div>
+      </div>
+      <div class="mobile-launch-actions">
+        <button
+          v-if="wrongCount > 0"
+          class="btn-soft mobile-launch-review"
+          @click="emit('start-review')"
+        >
+          📘 错题({{ wrongCount }})
+        </button>
+        <button
+          class="btn-cosmic mobile-launch-cta"
+          :class="selectedMode === 'competition' ? 'btn-gold' : copy.startTrainBtnClass"
+          @click="emit('start')"
+        >
+          🚀 开始答题
+        </button>
+      </div>
+    </div>
   </template>
 </template>

@@ -251,7 +251,7 @@ async function handleResume(): Promise<void> {
       </div>
 
       <button
-        class="btn-cosmic"
+        class="btn-cosmic desktop-only-launch-btn"
         :class="{ 'btn-gold': math24.selectedMode === 'competition' }"
         style="width: 100%"
         @click="handleStart"
@@ -265,4 +265,35 @@ async function handleResume(): Promise<void> {
       </button>
     </div>
   </section>
+
+  <!-- 移动端底部悬浮快速开始坞（无需滚到底部即可直接出发） -->
+  <div class="mobile-sticky-launch-spacer" aria-hidden="true"></div>
+  <div class="mobile-sticky-launch-bar" role="region" aria-label="快速开始任务">
+    <div class="mobile-launch-summary">
+      <div class="mobile-launch-title">
+        <span class="planet-tier-pill" :style="{ background: currentCfg.badgeGradient }">
+          {{ currentCfg.label }}
+        </span>
+        <span>{{ math24.selectedMode === 'competition' ? '🏆 速算赛' : '🎯 训练营' }}</span>
+      </div>
+      <div class="mobile-launch-sub">
+        {{
+          math24.selectedMode === 'competition'
+            ? math24.competitionVariant === 'blitz'
+              ? '⚡ 3分钟冲刺'
+              : `🏁 ${currentCfg.defaultQuestionCount} 题 · ${Math.round(currentCfg.competitionTimeLimitSec / 60)}分钟`
+            : math24.trainingVariant === 'endless'
+              ? '♾️ 无限自由练'
+              : `🌟 ${currentCfg.defaultQuestionCount} 题闯关`
+        }}
+      </div>
+    </div>
+    <button
+      class="btn-cosmic mobile-launch-cta"
+      :class="{ 'btn-gold': math24.selectedMode === 'competition' }"
+      @click="handleStart"
+    >
+      🚀 立即开始
+    </button>
+  </div>
 </template>
