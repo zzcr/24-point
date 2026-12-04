@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, watchEffect } from 'vue';
+import { useRouter } from 'vue-router';
+import AppHeader from '@/components/layout/AppHeader.vue';
+import AppModals from '@/components/layout/AppModals.vue';
+import AppToast from '@/components/layout/AppToast.vue';
+import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
+import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
+import { useAppStore } from '@/stores/useAppStore';
+import { useMath24Store } from '@/stores/useMath24Store';
+
+const router = useRouter();
+const appStore = useAppStore();
+const math24 = useMath24Store();
+
+let starfield: StarfieldCanvas | null = null;
+let fx: CosmicFxCanvas | null = null;
+
+function handleGlobalKeyDown(e: KeyboardEvent): void {
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (e.key === 'Escape' && math24.modal !== 'none') {
+    math24.openModal('none');
+  }
+}
+
+onMounted(async () => {
+  const starCanvas = document.getElementById('starfield-canvas') as HTMLCanvasElement | null;
+  const fxCanvas = document.getElementById('confetti-canvas') as HTMLCanvasElement | null;
+
+  starfield = starCanvas ? new StarfieldCanvas(starCanvas) : null;
+  fx = fxCanvas ? new CosmicFxCanvas(fxCanvas) : null;
+  appStore.attachCanvases(starfield, fx);
+  starfield?.start();
+
+  window.addEventListener('keydown', handleGlobalKeyDown);
+
+  const { shouldResumeMath24 } = await appStore.bootstrapAll();
+  if (shouldResumeMath24) {
+    void router.replace({ name: 'game' });
+  }
+});
+
+watchEffect(() => {
+  appStore.syncVisualSettings(math24.settings.reducedMotion, math24.settings.eyeCareMode);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleGlobalKeyDown);
+  math24.destroy();
+  starfield?.stop();
+});
+</script>
+
+<template>
+  <div
+    v-if="!appStore.ready"
+    class="app-shell"
+    style="align-items: center; justify-content: center; text-align: center"
+  >
+    <div class="glass-panel" style="padding: 28px 36px">
+      <div style="font-size: 2rem; margin-bottom: 8px">🚀</div>
+      <div style="font-weight: 900; font-size: 1.1rem">正在连接星际档案库 (IndexedDB)...</div>
+    </div>
+  </div>
+
+  <div v-else class="app-shell">
+    <AppHeader />
+    <main class="main-stage">
+      <RouterView />
+    </main>
+    <AppModals />
+    <AppToast />
+  </div>
+</template>

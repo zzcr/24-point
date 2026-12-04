@@ -1,0 +1,655 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import MascotBar from '@/components/common/MascotBar.vue';
+import type { CardNode } from '@/core/game/types';
+import { DIFFICULTY_MAP } from '@/core/math/difficulty';
+import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
+import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
+import { useAppStore } from '@/stores/useAppStore';
+import { useMath24Store } from '@/stores/useMath24Store';
+import { formatClock, formatPokerLabel } from '@/utils/format';
+
+const OPERATOR_META: Record<
+  Operator,
+  { cls: string; tag: string; coreBg: string; coreGlow: string }
+> = {
+  '+': {
+    cls: 'op-add',
+    tag: '聚变',
+    coreBg: 'linear-gradient(135deg, #34d399, #059669)',
+    coreGlow: 'rgba(52, 211, 153, 0.8)',
+  },
+  '-': {
+    cls: 'op-sub',
+    tag: '激光',
+    coreBg: 'linear-gradient(135deg, #38bdf8, #2563eb)',
+    coreGlow: 'rgba(56, 189, 248, 0.85)',
+  },
+  '*': {
+    cls: 'op-mul',
+    tag: '超新星',
+    coreBg: 'linear-gradient(135deg, #f472b6, #9333ea)',
+    coreGlow: 'rgba(244, 114, 182, 0.85)',
+  },
+  '/': {
+    cls: 'op-div',
+    tag: '量子',
+    coreBg: 'linear-gradient(135deg, #fbbf24, #ea580c)',
+    coreGlow: 'rgba(251, 191, 36, 0.85)',
+  },
+};
+
+const OPERATORS: readonly Operator[] = ['+', '-', '*', '/'];
+
+const router = useRouter();
+const appStore = useAppStore();
+const math24 = useMath24Store();
+
+const isAnimatingFusion = ref(false);
+const cardsStageEl = ref<HTMLElement | null>(null);
+const cardElMap = new Map<string, HTMLElement>();
+const opElMap = new Map<Operator, HTMLElement>();
+
+function setCardRef(id: string, el: unknown): void {
+  if (el instanceof HTMLElement) cardElMap.set(id, el);
+  else cardElMap.delete(id);
+}
+
+function setOpRef(op: Operator, el: unknown): void {
+  if (el instanceof HTMLElement) opElMap.set(op, el);
+  else opElMap.delete(op);
+}
+
+function rectCenter(rect: DOMRect): Point {
+  return {
+    x: rect.left + rect.width * 0.5,
+    y: rect.top + rect.height * 0.5,
+  };
+}
+
+const session = computed(() => math24.activeSession);
+const cfg = computed(() => (session.value ? DIFFICULTY_MAP[session.value.difficulty] : null));
+const puzzle = computed(() =>
+  session.value ? session.value.puzzles[session.value.currentIndex] ?? null : null,
+);
+const board = computed(() => session.value?.board ?? null);
+
+const isEndlessOrBlitz = computed(
+  () => session.value?.variant === 'endless' || session.value?.variant === 'blitz',
+);
+const isFinishedQuestion = computed(
+  () => board.value?.questionStatus === 'solved' || board.value?.questionStatus === 'skipped',
+);
+const isLastFixedQuestion = computed(() =>
+  session.value ? !isEndlessOrBlitz.value && session.value.currentIndex >= session.value.puzzles.length - 1 : false,
+);
+
+const progressPct = computed(() => {
+  if (!session.value || !board.value) return 0;
+  if (isEndlessOrBlitz.value) {
+    return Math.min(100, ((session.value.results.length % 10) / 10) * 100 || 10);
+  }
+  return Math.min(
+    100,
+    ((session.value.currentIndex + (isFinishedQuestion.value ? 1 : 0)) /
+      session.value.puzzles.length) *
+      100,
+  );
+});
+
+const remainingMs = computed(() => {
+  if (!session.value) return 0;
+  return session.value.timeLimitMs !== null
+    ? Math.max(0, session.value.timeLimitMs - session.value.totalElapsedMs)
+    : session.value.totalElapsedMs;
+});
+
+const isUrgent = computed(
+  () => Boolean(session.value && session.value.timeLimitMs !== null && remainingMs.value <= 15_000),
+);
+
+const isBookmarked = computed(() =>
+  puzzle.value ? math24.reviewBank.some((r) => r.key === puzzle.value!.key) : false,
+);
+
+const selectedCard = computed(() =>
+  board.value?.selectedCardId
+    ? board.value.cards.find((c) => c.id === board.value!.selectedCardId) ?? null
+    : null,
+);
+
+const selectedValText = computed(() =>
+  selectedCard.value ? Fraction.fromData(selectedCard.value.value).toString() : null,
+);
+
+const opMeta = computed(() => (board.value?.selectedOp ? OPERATOR_META[board.value.selectedOp] : null));
+const isArmed = computed(() => Boolean(selectedCard.value && board.value?.selectedOp));
+
+const lastResult = computed(() =>
+  session.value && session.value.results.length > 0
+    ? session.value.results[session.value.results.length - 1] ?? null
+    : null,
+);
+
+const hintsLeftText = computed(() => {
+  if (!session.value || !cfg.value || !board.value) return '';
+  return session.value.mode === 'competition'
+    ? `(${Math.max(0, cfg.value.competitionHintLimit - session.value.hintsUsedTotal)})`
+    : `(${board.value.hintLevel}/3)`;
+});
+
+function cardClasses(card: CardNode): string[] {
+  const b = board.value;
+  if (!b) return ['num-card'];
+  const isSelected = b.selectedCardId === card.id;
+  const isReadyTarget = Boolean(isArmed.value && !isSelected && !isFinishedQuestion.value);
+  const statusClass =
+    b.cards.length === 1 && b.questionStatus === 'solved'
+      ? 'status-solved'
+      : b.cards.length === 1 && b.questionStatus === 'wrong'
+        ? 'status-wrong'
+        : '';
+
+  return [
+    'num-card',
+    card.isOriginal ? `color-${card.colorIndex % 4}` : 'is-merged',
+    isSelected ? 'selected' : '',
+    isReadyTarget ? 'ready-target' : '',
+    card.justMerged ? 'just-merged' : '',
+    statusClass,
+  ].filter(Boolean);
+}
+
+function getCardFraction(card: CardNode): Fraction {
+  return Fraction.fromData(card.value);
+}
+
+function getPokerLabel(card: CardNode): string | null {
+  return math24.settings.showPokerLabels && card.isOriginal
+    ? formatPokerLabel(card.value.n)
+    : null;
+}
+
+/** 触发卡片融合弧线飞入特效并推进状态 */
+async function triggerCardAction(cardId: string): Promise<void> {
+  if (isAnimatingFusion.value) return;
+
+  const s = session.value;
+  const b = board.value;
+  if (!s || s.status !== 'playing' || !b) return;
+  if (b.questionStatus === 'solved' || b.questionStatus === 'skipped') return;
+
+  const targetCard = b.cards.find((c) => c.id === cardId);
+  if (!targetCard) return;
+
+  const targetEl = cardElMap.get(cardId);
+  const fx = appStore.getFx();
+
+  // 单选或取消选中
+  if (!b.selectedCardId || !b.selectedOp || b.selectedCardId === cardId) {
+    if (targetEl) {
+      fx?.playTapSpark(rectCenter(targetEl.getBoundingClientRect()), '#38bdf8');
+    }
+    await math24.handleCardClick(cardId);
+    return;
+  }
+
+  const firstCard = b.cards.find((c) => c.id === b.selectedCardId);
+  if (!firstCard) {
+    await math24.handleCardClick(cardId);
+    return;
+  }
+
+  const op = b.selectedOp;
+  const leftVal = Fraction.fromData(firstCard.value);
+  const rightVal = Fraction.fromData(targetCard.value);
+  const resultVal = leftVal.apply(op, rightVal);
+
+  if (resultVal === null || math24.settings.reducedMotion || !targetEl) {
+    await math24.handleCardClick(cardId);
+    return;
+  }
+
+  const fromEl = cardElMap.get(firstCard.id);
+  const opEl = opElMap.get(op);
+  if (!fromEl) {
+    await math24.handleCardClick(cardId);
+    return;
+  }
+
+  const fromRect = fromEl.getBoundingClientRect();
+  const toRect = targetEl.getBoundingClientRect();
+  const fromPt = rectCenter(fromRect);
+  const toPt = rectCenter(toRect);
+  const opPt = opEl
+    ? rectCenter(opEl.getBoundingClientRect())
+    : { x: (fromPt.x + toPt.x) * 0.5, y: toPt.y + 110 };
+
+  const pal = getOperatorPalette(op);
+  const isSolved24 = b.cards.length === 2 && resultVal.equalsInt(24);
+  const equationText = `${leftVal.toString()} ${formatOperatorSymbol(op)} ${rightVal.toString()} = ${resultVal.toString()}`;
+
+  isAnimatingFusion.value = true;
+
+  const ghost = document.createElement('div');
+  ghost.className = 'flying-card-ghost';
+  ghost.style.width = `${fromRect.width}px`;
+  ghost.style.height = `${fromRect.height}px`;
+  ghost.style.left = `${fromRect.left}px`;
+  ghost.style.top = `${fromRect.top}px`;
+  ghost.style.background = window.getComputedStyle(fromEl).background;
+  ghost.style.setProperty('--ghost-glow', pal.primary);
+  const textEl = document.createElement('div');
+  textEl.style.fontSize = '2.4rem';
+  textEl.style.textShadow = '0 2px 8px rgba(0,0,0,0.35)';
+  textEl.textContent = leftVal.toString();
+  ghost.appendChild(textEl);
+  document.body.appendChild(ghost);
+
+  fromEl.classList.add('launching');
+  soundEngine.playWhoosh(op);
+  fx?.playFusionBeam(fromPt, toPt, opPt, op);
+
+  const durationMs = 285;
+  const ctrlX = (fromPt.x + toPt.x) * 0.5;
+  const ctrlY = Math.min(fromPt.y, toPt.y) - 68;
+  const startTime = performance.now();
+
+  await new Promise<void>((resolve) => {
+    const step = (now: number) => {
+      const rawT = Math.min(1, (now - startTime) / durationMs);
+      const t = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+      const inv = 1 - t;
+
+      const curX = inv * inv * fromPt.x + 2 * inv * t * ctrlX + t * t * toPt.x;
+      const curY = inv * inv * fromPt.y + 2 * inv * t * ctrlY + t * t * toPt.y;
+      const dx = curX - fromPt.x;
+      const dy = curY - fromPt.y;
+      const scale = 1 - t * 0.34 + Math.sin(t * Math.PI) * 0.14;
+      const rot = Math.sin(t * Math.PI) * (toPt.x >= fromPt.x ? 18 : -18);
+
+      ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale}) rotate(${rot}deg)`;
+      ghost.style.opacity = `${1 - Math.max(0, (rawT - 0.78) / 0.22) * 0.65}`;
+
+      if (rawT >= 0.68 && !targetEl.classList.contains('receiving-impact')) {
+        targetEl.classList.add('receiving-impact');
+      }
+
+      if (rawT < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        resolve();
+      }
+    };
+    window.requestAnimationFrame(step);
+  });
+
+  ghost.remove();
+
+  try {
+    await math24.handleCardClick(cardId);
+    fx?.playFusionImpact({
+      from: fromPt,
+      to: toPt,
+      opOrigin: opPt,
+      op,
+      equationText,
+      isSolved24,
+    });
+  } finally {
+    isAnimatingFusion.value = false;
+  }
+}
+
+function triggerOperatorAction(op: Operator): void {
+  if (isAnimatingFusion.value) return;
+  const opEl = opElMap.get(op);
+  if (opEl) {
+    const pal = getOperatorPalette(op);
+    appStore.getFx()?.playTapSpark(rectCenter(opEl.getBoundingClientRect()), pal.primary);
+  }
+  math24.handleOperatorClick(op);
+}
+
+function triggerUndoAction(): void {
+  if (isAnimatingFusion.value) return;
+  if (cardsStageEl.value && (board.value?.history.length ?? 0) > 0) {
+    appStore.getFx()?.playUndoSwirl(rectCenter(cardsStageEl.value.getBoundingClientRect()));
+  }
+  math24.handleUndo();
+}
+
+function pauseToLobby(): void {
+  math24.pauseActiveSession();
+  void router.push({ name: 'math24' });
+}
+
+function handleKeyDown(e: KeyboardEvent): void {
+  if (math24.modal !== 'none' || !board.value || !session.value) return;
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (isFinishedQuestion.value && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    void math24.goToNextQuestion();
+    return;
+  }
+
+  if (e.key >= '1' && e.key <= '4') {
+    const idx = Number(e.key) - 1;
+    const card = board.value.cards[idx];
+    if (card) void triggerCardAction(card.id);
+    return;
+  }
+
+  if (e.key === '+' || e.key === '=') {
+    triggerOperatorAction('+');
+  } else if (e.key === '-') {
+    triggerOperatorAction('-');
+  } else if (e.key === '*' || e.key.toLowerCase() === 'x') {
+    triggerOperatorAction('*');
+  } else if (e.key === '/') {
+    e.preventDefault();
+    triggerOperatorAction('/');
+  } else if (e.key === 'Backspace' || e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    triggerUndoAction();
+  } else if (e.key.toLowerCase() === 'r') {
+    math24.handleResetBoard();
+  } else if (e.key.toLowerCase() === 'h') {
+    math24.handleRequestHint();
+  }
+}
+
+// 监听对局结算后自动跳转到结算战绩页
+watch(
+  () => math24.state.view,
+  (nextView) => {
+    if (nextView === 'summary' && math24.lastCompletedSession) {
+      void router.replace({ name: 'summary' });
+    }
+  },
+);
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeyDown);
+});
+</script>
+
+<template>
+  <div v-if="session && cfg && board" class="game-layout">
+    <div class="game-hud">
+      <div class="hud-left">
+        <button class="btn-soft hud-back-btn" @click="pauseToLobby">← 暂停</button>
+        <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">
+          {{ session.mode === 'competition' ? '🏆 赛' : '🎯 练' }} · {{ cfg.label }}
+        </span>
+        <span
+          v-if="puzzle?.requiresFraction"
+          class="step-chip"
+          style="background: rgba(167, 139, 250, 0.28); border-color: #a78bfa; color: #ede9fe"
+        >
+          🔮 分数题
+        </span>
+      </div>
+
+      <div class="hud-center">
+        <div style="display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 800">
+          <span>
+            {{
+              isEndlessOrBlitz
+                ? `第 ${session.currentIndex + 1} 题（已对 ${session.results.filter((r) => r.outcome === 'solved').length} 题）`
+                : `第 ${session.currentIndex + 1} / ${session.puzzles.length} 题`
+            }}
+          </span>
+          <span style="color: var(--accent-gold)">得分：{{ session.score }}</span>
+        </div>
+        <div class="hud-progress-track">
+          <div class="hud-progress-fill" :style="{ width: `${progressPct}%` }"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <span v-if="session.combo >= 2" class="combo-pill">🔥 {{ session.combo }}</span>
+        <div
+          class="timer-pill"
+          :class="{ urgent: isUrgent }"
+          :title="session.timeLimitMs !== null ? '比赛倒计时' : '本次训练用时'"
+        >
+          <span>{{ session.timeLimitMs !== null ? '⏳' : '⏱️' }}</span>
+          <span>{{ formatClock(remainingMs) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <MascotBar :mood="math24.mascotMood" :text="board.feedbackText" tag="目标：24" />
+
+    <section class="arena-panel" aria-label="24点能量融合操作区">
+      <!-- 能量融合反应堆 -->
+      <div
+        v-if="!isFinishedQuestion"
+        class="fusion-reactor"
+        :class="{ 'is-armed': isArmed }"
+        :style="opMeta ? { '--reactor-color': opMeta.coreGlow } : undefined"
+        aria-label="能量融合反应堆"
+      >
+        <span class="reactor-slot" :class="selectedValText ? 'filled' : 'waiting'">
+          {{ selectedValText ?? '?' }}
+        </span>
+        <span class="reactor-beam" :class="{ lit: Boolean(selectedValText) }"></span>
+        <span
+          class="reactor-core"
+          :class="{ lit: Boolean(opMeta) }"
+          :style="opMeta ? { '--core-bg': opMeta.coreBg, '--core-glow': opMeta.coreGlow } : undefined"
+        >
+          {{ board.selectedOp ? formatOperatorSymbol(board.selectedOp) : '✦' }}
+        </span>
+        <span class="reactor-beam" :class="{ lit: isArmed }"></span>
+        <span class="reactor-slot" :class="{ waiting: isArmed }">
+          {{ isArmed ? '选卡' : '?' }}
+        </span>
+        <span class="reactor-target">⚡ 目标 24</span>
+      </div>
+
+      <!-- 步骤轨迹 -->
+      <div class="steps-trail">
+        <template v-if="board.stepsLog.length > 0">
+          <span v-for="(stepText, idx) in board.stepsLog" :key="idx" class="step-chip">
+            第{{ idx + 1 }}步：{{ stepText }}
+          </span>
+        </template>
+        <span v-else style="font-size: 0.84rem; color: var(--text-muted)">
+          ✨ 选两张数字卡 + 元素符号，触发星际能量融合（快捷键 1~4 和 +-*/）
+        </span>
+      </div>
+
+      <!-- 数字卡片舞台 -->
+      <div
+        ref="cardsStageEl"
+        class="cards-stage"
+        :class="{ 'has-first-only': Boolean(selectedCard && !board.selectedOp) }"
+        :data-count="board.cards.length"
+      >
+        <button
+          v-for="(card, idx) in board.cards"
+          :key="card.id"
+          :ref="(el) => setCardRef(card.id, el)"
+          :class="cardClasses(card)"
+          :disabled="isFinishedQuestion"
+          :aria-pressed="board.selectedCardId === card.id"
+          :aria-label="`数字卡片 ${getCardFraction(card).toString()}`"
+          @click="triggerCardAction(card.id)"
+        >
+          <span class="num-card-shine" aria-hidden="true"></span>
+          <template v-if="board.selectedCardId === card.id">
+            <span class="num-card-lock-frame" aria-hidden="true"></span>
+            <span class="num-card-selected-badge">⚡ 已选中</span>
+          </template>
+          <span class="num-card-hotkey">{{ idx + 1 }}</span>
+          <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
+
+          <div v-if="getCardFraction(card).isInteger()" class="num-card-value">
+            {{ getCardFraction(card).n }}
+          </div>
+          <div
+            v-else
+            class="fraction-stack"
+            :aria-label="`${getCardFraction(card).n} 分之 ${getCardFraction(card).d}`"
+          >
+            <span class="fraction-num">{{ getCardFraction(card).n }}</span>
+            <span class="fraction-bar"></span>
+            <span class="fraction-den">{{ getCardFraction(card).d }}</span>
+          </div>
+
+          <span v-if="!card.isOriginal" class="num-card-expr" :title="card.expr">
+            {{ card.expr }}
+          </span>
+        </button>
+      </div>
+
+      <!-- 四则运算符球 -->
+      <div class="operators-row" role="group" aria-label="四则运算符号">
+        <button
+          v-for="op in OPERATORS"
+          :key="op"
+          :ref="(el) => setOpRef(op, el)"
+          class="op-orb"
+          :class="[OPERATOR_META[op].cls, { active: board.selectedOp === op }]"
+          :disabled="isFinishedQuestion"
+          :aria-pressed="board.selectedOp === op"
+          :aria-label="`运算符 ${formatOperatorSymbol(op)} ${OPERATOR_META[op].tag}`"
+          @click="triggerOperatorAction(op)"
+        >
+          <span class="op-orb-symbol">{{ formatOperatorSymbol(op) }}</span>
+          <span class="op-orb-tag">{{ OPERATOR_META[op].tag }}</span>
+        </button>
+      </div>
+
+      <!-- 渐进提示横幅 -->
+      <div v-if="math24.activeHintBanner && !isFinishedQuestion" class="hint-banner">
+        <div class="hint-banner-title">✨ {{ math24.activeHintBanner.title }}</div>
+        <div class="hint-banner-msg">{{ math24.activeHintBanner.message }}</div>
+      </div>
+
+      <!-- 本题答对/跳过结算条 -->
+      <div
+        v-if="isFinishedQuestion"
+        class="result-action-bar"
+        :class="{ skipped: board.questionStatus === 'skipped' }"
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+          "
+        >
+          <div>
+            <template v-if="board.questionStatus === 'solved'">
+              <div style="font-size: 1.12rem; font-weight: 900; color: #6ee7b7">
+                🎉 破题成功！+{{ lastResult?.pointsEarned ?? 0 }} 分
+              </div>
+              <div style="font-size: 0.9rem; color: #e2e8f0; margin-top: 3px">
+                你的算式：<strong>{{ board.lastExpression }} = 24</strong>
+              </div>
+            </template>
+            <template v-else>
+              <div style="font-size: 1.08rem; font-weight: 900; color: #fdba74">
+                📘 本题已跳过并收入错题本
+              </div>
+              <div style="font-size: 0.9rem; color: #e2e8f0; margin-top: 3px">
+                参考解法：<strong>{{ puzzle?.bestExpression ?? '' }} = 24</strong>
+              </div>
+            </template>
+          </div>
+          <button class="btn-cosmic btn-emerald" @click="math24.goToNextQuestion()">
+            {{ isLastFixedQuestion ? '🏆 完成并查看战绩' : '下一题 →' }}
+          </button>
+        </div>
+
+        <div v-if="math24.currentSolutions.length > 0">
+          <button
+            class="btn-soft"
+            style="padding: 6px 12px; font-size: 0.82rem"
+            @click="math24.toggleAllSolutions()"
+          >
+            {{
+              math24.showAllSolutions
+                ? '收起更多解法 ▲'
+                : `查看全部参考解法（共 ${math24.currentSolutions.length} 种）▼`
+            }}
+          </button>
+          <div v-if="math24.showAllSolutions" class="alt-solutions-list" style="margin-top: 10px">
+            <span
+              v-for="(sol, sIdx) in math24.currentSolutions.slice(0, 8)"
+              :key="sIdx"
+              class="alt-sol-chip"
+            >
+              {{ sol.expression }} = 24
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部功能按钮行 -->
+      <div class="tools-row">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button
+            class="btn-soft"
+            :disabled="board.history.length === 0 || isFinishedQuestion"
+            @click="triggerUndoAction"
+          >
+            ↩️ 撤回
+          </button>
+          <button
+            class="btn-soft"
+            :disabled="board.history.length === 0 || isFinishedQuestion"
+            @click="math24.handleResetBoard()"
+          >
+            🔄 重置
+          </button>
+          <button
+            class="btn-soft"
+            :disabled="isFinishedQuestion || board.hintLevel >= 3"
+            @click="math24.handleRequestHint()"
+          >
+            💡 提示 {{ hintsLeftText }}
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button
+            class="btn-soft"
+            title="收藏到错题本"
+            @click="math24.toggleBookmarkCurrentPuzzle()"
+          >
+            {{ isBookmarked ? '⭐ 已收藏' : '☆ 收藏' }}
+          </button>
+          <button
+            class="btn-soft"
+            :disabled="isFinishedQuestion"
+            @click="math24.handleSkipQuestion()"
+          >
+            ⏭️ 跳过
+          </button>
+          <button
+            v-if="isEndlessOrBlitz && session.results.length > 0"
+            class="btn-soft"
+            style="border-color: var(--accent-gold); color: #fde047"
+            @click="math24.finishSession(false)"
+          >
+            🏁 结算战绩
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>

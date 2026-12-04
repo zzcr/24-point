@@ -6,16 +6,23 @@
   "description": "星际24点 — 面向小学生的卡通宇宙主题速算24点训练与比赛系统",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.1.1",
     "fake-indexeddb": "^6.2.5",
-    "typescript": "latest",
+    "typescript": "^6.0.3",
     "vite": "latest",
-    "vitest": "latest"
+    "vitest": "latest",
+    "vue-tsc": "^3.3.14"
+  },
+  "dependencies": {
+    "pinia": "^4.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
   }
 }

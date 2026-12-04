@@ -1,0 +1,287 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { WORLD_EXTREMES } from '@/data/world/extremes';
+import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { WorldGlobeController } from '@/infrastructure/canvas/worldGlobeCanvas';
+import { useMath24Store } from '@/stores/useMath24Store';
+import { useWorldStore } from '@/stores/useWorldStore';
+import { formatGps } from '@/utils/format';
+
+const world = useWorldStore();
+const math24 = useMath24Store();
+
+const wrapEl = ref<HTMLElement | null>(null);
+const canvasEl = ref<HTMLCanvasElement | null>(null);
+let ctrl: WorldGlobeController | null = null;
+
+const activeItem = computed(() => world.activeItem);
+const prevNextItems = computed(() => {
+  const idx = WORLD_EXTREMES.findIndex((w) => w.id === activeItem.value.id);
+  const prevItem = WORLD_EXTREMES[(idx - 1 + WORLD_EXTREMES.length) % WORLD_EXTREMES.length]!;
+  const nextItem = WORLD_EXTREMES[(idx + 1) % WORLD_EXTREMES.length]!;
+  return { prevItem, nextItem };
+});
+
+function flyTo(id: string): void {
+  soundEngine.playOperator('+');
+  world.selectLandmark(id);
+  ctrl?.flyToLandmark(id);
+}
+
+function handleFullscreenChange(): void {
+  if (!document.fullscreenElement && world.isFullscreen) {
+    world.setFullscreen(false);
+  }
+}
+
+function handleEscKey(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && world.isFullscreen) {
+    world.setFullscreen(false);
+  }
+}
+
+watch(
+  () => world.autoRotate,
+  (next) => {
+    ctrl?.setAutoRotate(next);
+  },
+);
+
+watch(
+  () => world.selectedCardId,
+  (nextId) => {
+    ctrl?.flyToLandmark(nextId);
+  },
+);
+
+watch(
+  () => [math24.settings.reducedMotion, math24.settings.eyeCareMode] as const,
+  ([reduced, eyeCare]) => {
+    ctrl?.setReducedMotion(reduced);
+    ctrl?.setEyeCareMode(eyeCare);
+  },
+);
+
+watch(
+  () => world.isFullscreen,
+  async (next) => {
+    await nextTick();
+    if (next) {
+      void wrapEl.value?.requestFullscreen?.().catch(() => {});
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+    window.requestAnimationFrame(() => ctrl?.forceResize());
+  },
+);
+
+defineExpose({
+  scrollIntoView: () => {
+    wrapEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
+});
+
+onMounted(() => {
+  if (canvasEl.value) {
+    ctrl = new WorldGlobeController(canvasEl.value, world.selectedCardId, (landmarkId) => {
+      soundEngine.playSelect();
+      world.selectLandmark(landmarkId);
+    });
+    ctrl.setReducedMotion(math24.settings.reducedMotion);
+    ctrl.setEyeCareMode(math24.settings.eyeCareMode);
+    ctrl.setAutoRotate(world.autoRotate);
+  }
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  window.addEventListener('keydown', handleEscKey);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  window.removeEventListener('keydown', handleEscKey);
+  if (world.isFullscreen) {
+    world.setFullscreen(false);
+  }
+  ctrl?.destroy();
+  ctrl = null;
+});
+</script>
+
+<template>
+  <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <div class="world-3d-hero-grid">
+      <!-- 全屏占位提示 -->
+      <div
+        v-if="world.isFullscreen"
+        class="world-globe-box"
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--text-muted);
+          font-weight: 800;
+        "
+      >
+        🌐 3D 世界之最地球仪正在全屏探索中...
+      </div>
+
+      <!-- 3D 地球仪（Teleport 无销毁切换全屏） -->
+      <Teleport to="body" :disabled="!world.isFullscreen">
+        <div
+          ref="wrapEl"
+          :class="world.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'"
+        >
+          <canvas ref="canvasEl" id="world-globe-canvas"></canvas>
+
+          <template v-if="!world.isFullscreen">
+            <div class="world-globe-controls">
+              <button
+                class="globe-mini-btn"
+                :class="{ active: world.autoRotate }"
+                title="自动缓慢自转"
+                @click="world.toggleAutoRotate()"
+              >
+                {{ world.autoRotate ? '⏸️ 停转' : '🔄 自转' }}
+              </button>
+              <button
+                class="globe-mini-btn"
+                title="放大地球"
+                @click="soundEngine.playSelect(), ctrl?.adjustZoom(0.14)"
+              >
+                ➕
+              </button>
+              <button
+                class="globe-mini-btn"
+                title="缩小地球"
+                @click="soundEngine.playSelect(), ctrl?.adjustZoom(-0.14)"
+              >
+                ➖
+              </button>
+            </div>
+            <button
+              class="canvas-fs-btn"
+              title="全屏探索 3D 地球"
+              @click="world.setFullscreen(true)"
+            >
+              ⛶ 全屏3D地球
+            </button>
+          </template>
+
+          <template v-else>
+            <div class="fs-top-hud">
+              <div class="fs-top-left">
+                <span style="font-weight: 900; font-size: 0.88rem; color: #fde047; padding: 0 6px"
+                  >🌐 3D 世界之最</span
+                >
+                <div class="fs-city-strip">
+                  <button
+                    v-for="w in WORLD_EXTREMES"
+                    :key="w.id"
+                    class="city-pill"
+                    :class="{ active: w.id === activeItem.id }"
+                    @click="flyTo(w.id)"
+                  >
+                    {{ w.icon }} {{ w.title.replace(/（.*）/, '') }}
+                  </button>
+                </div>
+              </div>
+              <button
+                class="canvas-fs-btn exit"
+                title="退出全屏 (Esc)"
+                @click="world.setFullscreen(false)"
+              >
+                ✕ 退出全屏
+              </button>
+            </div>
+
+            <div class="world-fs-photo-card">
+              <img :src="activeItem.image" :alt="activeItem.title" class="world-fs-thumb" />
+              <div class="world-fs-card-info">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                  <span class="world-badge" :style="{ background: activeItem.accent }">{{
+                    activeItem.badge
+                  }}</span>
+                  <strong style="font-size: 1rem"
+                    >{{ activeItem.icon }} {{ activeItem.title }}</strong
+                  >
+                  <span style="color: #fde047; font-weight: 900; font-size: 0.88rem">{{
+                    activeItem.metric
+                  }}</span>
+                </div>
+                <div style="font-size: 0.78rem; color: #cbd5f5; margin-top: 4px; line-height: 1.45">
+                  {{ activeItem.kidMetaphor }}
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </Teleport>
+
+      <!-- 右侧实景聚光灯卡片 -->
+      <div class="world-spotlight-card">
+        <div class="world-photo-frame">
+          <img
+            class="world-spotlight-img"
+            :src="activeItem.image"
+            :alt="`${activeItem.title} 实景照片`"
+            loading="eager"
+          />
+          <div class="world-photo-overlay-top">
+            <span class="world-badge" :style="{ background: activeItem.accent }">
+              {{ activeItem.icon }} {{ activeItem.badge }}
+            </span>
+            <span v-if="activeItem.isChinaRelated" class="world-china-tag solid">🇨🇳 中国骄傲</span>
+          </div>
+          <div class="world-photo-caption">{{ activeItem.imageCaption }}</div>
+        </div>
+
+        <div class="world-spotlight-body">
+          <div
+            style="
+              display: flex;
+              align-items: baseline;
+              justify-content: space-between;
+              gap: 8px;
+              flex-wrap: wrap;
+            "
+          >
+            <h3 style="font-size: 1.3rem; font-weight: 900">
+              {{ activeItem.icon }} {{ activeItem.title }}
+            </h3>
+            <span class="world-spotlight-metric">{{ activeItem.metric }}</span>
+          </div>
+
+          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700">
+            📍 {{ activeItem.location }} ｜ 🛰️ {{ formatGps(activeItem.lat, activeItem.lon) }}
+          </div>
+
+          <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.52">
+            {{ activeItem.summary }}
+          </p>
+
+          <div class="world-detail-box metaphor">
+            <strong>🌟 形象比一比：</strong>{{ activeItem.kidMetaphor }}
+          </div>
+          <div class="world-detail-box math">
+            <strong>🔢 趣味数学冷知识：</strong>{{ activeItem.mathFunFact }}
+          </div>
+
+          <div class="world-spotlight-nav">
+            <button class="btn-soft" @click="flyTo(prevNextItems.prevItem.id)">
+              ⬅️ {{ prevNextItems.prevItem.title.replace(/（.*）/, '') }}
+            </button>
+            <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 800">
+              已探索 {{ world.exploredIds.length }}/{{ WORLD_EXTREMES.length }}
+            </span>
+            <button
+              class="btn-cosmic"
+              style="padding: 8px 16px; font-size: 0.86rem"
+              @click="flyTo(prevNextItems.nextItem.id)"
+            >
+              ✈️ 飞往 {{ prevNextItems.nextItem.title.replace(/（.*）/, '') }} →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>

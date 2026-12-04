@@ -1,0 +1,67 @@
+import { defineStore } from 'pinia';
+import { ref } from 'vue';
+import type { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
+import type { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
+import { useCosmosStore } from './useCosmosStore';
+import { useMath24Store } from './useMath24Store';
+import { useScienceStore } from './useScienceStore';
+import { useWorldStore } from './useWorldStore';
+
+/** 全局应用壳状态：管理星空/粒子特效实例与全站初始化 */
+export const useAppStore = defineStore('app', () => {
+  const ready = ref(false);
+  let starfieldCtrl: StarfieldCanvas | null = null;
+  let fxCtrl: CosmicFxCanvas | null = null;
+
+  function attachCanvases(starfield: StarfieldCanvas | null, fx: CosmicFxCanvas | null): void {
+    starfieldCtrl = starfield;
+    fxCtrl = fx;
+  }
+
+  function syncVisualSettings(reducedMotion: boolean, eyeCareMode: boolean): void {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('reduced-motion', reducedMotion);
+      document.body.classList.toggle('eye-care-mode', eyeCareMode);
+    }
+    starfieldCtrl?.setReducedMotion(reducedMotion);
+    starfieldCtrl?.setEyeCareMode(eyeCareMode);
+    fxCtrl?.setReducedMotion(reducedMotion);
+    fxCtrl?.setEyeCareMode(eyeCareMode);
+  }
+
+  function burstCelebrate(intensity: 'small' | 'big'): void {
+    fxCtrl?.burst(intensity);
+  }
+
+  function getFx(): CosmicFxCanvas | null {
+    return fxCtrl;
+  }
+
+  async function bootstrapAll(): Promise<{ shouldResumeMath24: boolean }> {
+    const math24 = useMath24Store();
+    const science = useScienceStore();
+    const world = useWorldStore();
+    const cosmos = useCosmosStore();
+
+    await Promise.all([
+      math24.init(),
+      science.loadStats(),
+      world.loadStats(),
+      cosmos.loadStats(),
+    ]);
+
+    ready.value = true;
+    return {
+      shouldResumeMath24: math24.state.view === 'game' && math24.state.activeSession !== null,
+    };
+  }
+
+  return {
+    ready,
+    attachCanvases,
+    syncVisualSettings,
+    burstCelebrate,
+    getFx,
+    bootstrapAll,
+  };
+});
