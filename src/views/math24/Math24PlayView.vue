@@ -12,29 +12,25 @@ import { formatClock, formatPokerLabel } from '@/utils/format';
 
 const OPERATOR_META: Record<
   Operator,
-  { cls: string; tag: string; coreBg: string; coreGlow: string }
+  { cls: string; coreBg: string; coreGlow: string }
 > = {
   '+': {
     cls: 'op-add',
-    tag: '聚变',
     coreBg: 'linear-gradient(135deg, #34d399, #059669)',
     coreGlow: 'rgba(52, 211, 153, 0.8)',
   },
   '-': {
     cls: 'op-sub',
-    tag: '激光',
     coreBg: 'linear-gradient(135deg, #38bdf8, #2563eb)',
     coreGlow: 'rgba(56, 189, 248, 0.85)',
   },
   '*': {
     cls: 'op-mul',
-    tag: '超新星',
     coreBg: 'linear-gradient(135deg, #f472b6, #9333ea)',
     coreGlow: 'rgba(244, 114, 182, 0.85)',
   },
   '/': {
     cls: 'op-div',
-    tag: '量子',
     coreBg: 'linear-gradient(135deg, #fbbf24, #ea580c)',
     coreGlow: 'rgba(251, 191, 36, 0.85)',
   },
@@ -560,7 +556,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <!-- 四则运算符球 -->
+        <!-- 四则运算符球（大号卡通泡泡风格） -->
         <div class="operators-row" role="group" aria-label="四则运算符号">
           <button
             v-for="op in OPERATORS"
@@ -570,11 +566,43 @@ onBeforeUnmount(() => {
             :class="[OPERATOR_META[op].cls, { active: board.selectedOp === op }]"
             :disabled="isFinishedQuestion"
             :aria-pressed="board.selectedOp === op"
-            :aria-label="`运算符 ${formatOperatorSymbol(op)} ${OPERATOR_META[op].tag}`"
+            :aria-label="`运算符 ${formatOperatorSymbol(op)}`"
             @click="triggerOperatorAction(op)"
           >
-            <span class="op-orb-symbol">{{ formatOperatorSymbol(op) }}</span>
-            <span class="op-orb-tag">{{ OPERATOR_META[op].tag }}</span>
+            <svg
+              v-if="op === '+'"
+              class="op-orb-svg"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path d="M32 13V51M13 32H51" stroke="currentColor" stroke-width="11" stroke-linecap="round" />
+            </svg>
+            <svg
+              v-else-if="op === '-'"
+              class="op-orb-svg"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path d="M13 32H51" stroke="currentColor" stroke-width="11" stroke-linecap="round" />
+            </svg>
+            <svg
+              v-else-if="op === '*'"
+              class="op-orb-svg"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path d="M17 17L47 47M47 17L17 47" stroke="currentColor" stroke-width="11" stroke-linecap="round" />
+            </svg>
+            <svg
+              v-else
+              class="op-orb-svg"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path d="M13 32H51" stroke="currentColor" stroke-width="10.5" stroke-linecap="round" />
+              <circle cx="32" cy="16" r="6.5" fill="currentColor" />
+              <circle cx="32" cy="48" r="6.5" fill="currentColor" />
+            </svg>
           </button>
         </div>
 
