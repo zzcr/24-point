@@ -1,6 +1,7 @@
 <script setup lang="ts">
 export type ControlIconId =
   | 'arrow-left'
+  | 'logout'
   | 'chevron-left'
   | 'chevron-right'
   | 'chevron-up'
@@ -100,6 +101,11 @@ withDefaults(
     aria-hidden="true"
   >
     <path v-if="name === 'arrow-left'" d="M19 12H5m6-6-6 6 6 6" />
+    <g v-else-if="name === 'logout'">
+      <path d="M14.5 4H18A1.5 1.5 0 0 1 19.5 5.5v13A1.5 1.5 0 0 1 18 20h-3.5" />
+      <path d="M4.5 12h10" />
+      <path d="M8.5 8 4.5 12l4 4" />
+    </g>
     <path v-else-if="name === 'arrow-right'" d="M5 12h14m-6-6 6 6-6 6" />
     <path v-else-if="name === 'chevron-left'" d="M15 6l-6 6 6 6" />
     <path v-else-if="name === 'chevron-right'" d="M9 6l6 6-6 6" />

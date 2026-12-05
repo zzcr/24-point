@@ -407,12 +407,12 @@ onBeforeUnmount(() => {
     <header class="focus-topbar">
       <div class="focus-topbar-left">
         <button
-          class="focus-topbar-btn focus-back-btn"
+          class="focus-topbar-btn focus-util-btn"
           title="退出并返回大厅 (Esc)"
+          aria-label="退出并返回大厅"
           @click="exitToLobby"
         >
-          <ControlIconSvg name="arrow-left" />
-          <span>退出</span>
+          <ControlIconSvg name="logout" />
         </button>
         <span class="planet-tier-pill focus-tier-badge" :style="{ background: cfg.badgeGradient }">
           <ControlIconSvg
