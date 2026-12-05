@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import type { WorldQuizMode } from '@/core/world/worldQuizBank';
 import { WORLD_EXTREMES } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { WorldGlobeController } from '@/infrastructure/canvas/worldGlobeCanvas';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { formatGps } from '@/utils/format';
+import WorldMobileExploreSheet from '@/views/world/WorldMobileExploreSheet.vue';
+import type { WorldGuideChapter } from '@/views/world/worldMobileGuide';
 
 const world = useWorldStore();
 const math24 = useMath24Store();
@@ -14,6 +17,12 @@ const math24 = useMath24Store();
 const wrapEl = ref<HTMLElement | null>(null);
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 let ctrl: WorldGlobeController | null = null;
+let mobileMediaQuery: MediaQueryList | null = null;
+
+const isMobileViewport = ref(false);
+const isMobileGuideExpanded = ref(false);
+const mobileGuideChapter = ref<WorldGuideChapter>('spot');
+const mobileGuideStep = ref(0);
 
 const activeItem = computed(() => world.activeItem);
 const prevNextItems = computed(() => {
@@ -27,6 +36,19 @@ function flyTo(id: string): void {
   soundEngine.playOperator('+');
   world.selectLandmark(id);
   ctrl?.flyToLandmark(id);
+  openMobileExplore();
+}
+
+function openMobileExplore(): void {
+  if (!isMobileViewport.value) return;
+  mobileGuideChapter.value = 'spot';
+  mobileGuideStep.value = 0;
+  isMobileGuideExpanded.value = true;
+}
+
+function handleMobileMediaQuery(e: MediaQueryListEvent): void {
+  isMobileViewport.value = e.matches;
+  if (!e.matches) isMobileGuideExpanded.value = false;
 }
 
 function handleFullscreenChange(): void {
@@ -52,6 +74,7 @@ watch(
   () => world.selectedCardId,
   (nextId) => {
     ctrl?.flyToLandmark(nextId);
+    openMobileExplore();
   },
 );
 
@@ -66,6 +89,7 @@ watch(
 watch(
   () => world.isFullscreen,
   async (next) => {
+    if (next) isMobileGuideExpanded.value = false;
     await nextTick();
     if (next) {
       void wrapEl.value?.requestFullscreen?.().catch(() => {});
@@ -82,11 +106,21 @@ defineExpose({
   },
 });
 
+const emit = defineEmits<{
+  'go-arena': [];
+  'start-quiz': [mode: WorldQuizMode];
+}>();
+
 onMounted(() => {
+  mobileMediaQuery = window.matchMedia('(max-width: 640px)');
+  isMobileViewport.value = mobileMediaQuery.matches;
+  mobileMediaQuery.addEventListener('change', handleMobileMediaQuery);
+
   if (canvasEl.value) {
     ctrl = new WorldGlobeController(canvasEl.value, world.selectedCardId, (landmarkId) => {
       soundEngine.playSelect();
       world.selectLandmark(landmarkId);
+      openMobileExplore();
     });
     ctrl.setReducedMotion(math24.settings.reducedMotion);
     ctrl.setEyeCareMode(math24.settings.eyeCareMode);
@@ -97,6 +131,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  mobileMediaQuery?.removeEventListener('change', handleMobileMediaQuery);
+  mobileMediaQuery = null;
   document.removeEventListener('fullscreenchange', handleFullscreenChange);
   window.removeEventListener('keydown', handleEscKey);
   if (world.isFullscreen) {
@@ -108,7 +144,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+  <section class="glass-panel world-stage-shell" style="display: flex; flex-direction: column; gap: 14px">
     <div class="world-3d-hero-grid">
       <!-- 全屏占位提示 -->
       <div
@@ -312,5 +348,23 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+
+    <WorldMobileExploreSheet
+      :open="isMobileViewport && !world.isFullscreen"
+      :item="activeItem"
+      :prev-item="prevNextItems.prevItem"
+      :next-item="prevNextItems.nextItem"
+      :explored-count="world.exploredIds.length"
+      :total-count="WORLD_EXTREMES.length"
+      :step="mobileGuideStep"
+      :chapter="mobileGuideChapter"
+      :expanded="isMobileGuideExpanded"
+      @select="flyTo"
+      @update:step="mobileGuideStep = $event"
+      @update:chapter="mobileGuideChapter = $event"
+      @update:expanded="isMobileGuideExpanded = $event"
+      @go-arena="emit('go-arena')"
+      @start-quiz="emit('start-quiz', $event)"
+    />
   </section>
 </template>

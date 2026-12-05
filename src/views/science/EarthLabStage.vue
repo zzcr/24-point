@@ -7,6 +7,7 @@ import { CHINA_CITIES } from '@/data/science/cities';
 import { deriveEarthInfo, EarthLabController } from '@/infrastructure/canvas/earthLabCanvas';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
+import EarthMobileGuidePanel from '@/views/science/EarthMobileGuidePanel.vue';
 
 const science = useScienceStore();
 const math24 = useMath24Store();
@@ -15,6 +16,10 @@ const wrapEl = ref<HTMLElement | null>(null);
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 let ctrl: EarthLabController | null = null;
 let updatingFromCtrl = false;
+let mobileMediaQuery: MediaQueryList | null = null;
+
+const isMobileViewport = ref(false);
+const isGuideExpanded = ref(false);
 
 const lab = computed(() => science.labState);
 const info = computed(() => deriveEarthInfo(lab.value));
@@ -80,6 +85,10 @@ function onTiltInput(e: Event): void {
   if (Number.isFinite(val)) science.setTilt(val, false);
 }
 
+function handleMobileMediaQuery(e: MediaQueryListEvent): void {
+  isMobileViewport.value = e.matches;
+}
+
 function handleFullscreenChange(): void {
   if (!document.fullscreenElement && science.isFullscreen) {
     science.setFullscreen(false);
@@ -122,6 +131,10 @@ watch(
 );
 
 onMounted(() => {
+  mobileMediaQuery = window.matchMedia('(max-width: 640px)');
+  isMobileViewport.value = mobileMediaQuery.matches;
+  mobileMediaQuery.addEventListener('change', handleMobileMediaQuery);
+
   if (canvasEl.value) {
     ctrl = new EarthLabController(canvasEl.value, science.labState, (next) => {
       updatingFromCtrl = true;
@@ -135,6 +148,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  mobileMediaQuery?.removeEventListener('change', handleMobileMediaQuery);
+  mobileMediaQuery = null;
   document.removeEventListener('fullscreenchange', handleFullscreenChange);
   window.removeEventListener('keydown', handleEscKey);
   if (science.isFullscreen) {
@@ -148,6 +163,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="glass-panel science-stage-panel">
     <div
+      class="science-stage-header"
       style="
         display: flex;
         align-items: center;
@@ -613,6 +629,22 @@ onBeforeUnmount(() => {
     </div>
   </section>
 
+  <EarthMobileGuidePanel
+    v-if="isMobileViewport && !science.isFullscreen"
+    :mode="lab.mode"
+    :lab="lab"
+    :info="info"
+    :expanded="isGuideExpanded"
+    @update:expanded="isGuideExpanded = $event"
+    @set-mode="science.setLabMode"
+    @set-city="science.setCity"
+    @set-hour="(hour: number) => science.setHour(hour, false)"
+    @set-orbit="(orbitDeg: number) => science.setOrbit(orbitDeg, false)"
+    @set-tilt="(tiltDeg: number) => science.setTilt(tiltDeg, false)"
+    @toggle-play="science.togglePlay"
+    @go-arena="science.setSubTab('arena')"
+  />
+
   <MascotBar
     :mood="lab.tiltDeg < 2 && lab.mode === 'seasons' ? 'celebrate' : 'happy'"
     :text="lab.mode === 'daynight' ? info.dayNightTip : info.seasonTip"
@@ -639,3 +671,23 @@ onBeforeUnmount(() => {
     </div>
   </section>
 </template>
+
+<style scoped>
+@media (max-width: 640px) {
+  .science-stage-header,
+  .city-picker-bar,
+  .science-toolbar,
+  .science-dashboard {
+    display: none !important;
+  }
+
+  .earth-canvas-wrap {
+    height: min(52dvh, 420px);
+    min-height: 270px;
+  }
+
+  .earth-canvas-wrap.is-fullscreen {
+    height: 100dvh;
+  }
+}
+</style>

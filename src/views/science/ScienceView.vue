@@ -38,8 +38,11 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 </script>
 
 <template>
-  <section class="glass-panel world-subtab-bar">
-    <div>
+  <section
+    class="glass-panel world-subtab-bar science-subtab-bar"
+    :class="{ 'lab-mobile-hidden': science.subTab === 'lab' }"
+  >
+    <div class="science-subtab-copy">
       <h2 class="section-title" style="font-size: 1.18rem">
         <ControlIconSvg name="globe" :size="18" /> 地球课堂 · 3D 实验室与天文赛题集
       </h2>
@@ -47,7 +50,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         先动手转 3D 地球做昼夜/四季实验，再到天文赛题集开启独立全屏答题冲 S 级！
       </p>
     </div>
-    <div class="tab-bar" role="tablist">
+    <div class="tab-bar science-subtab-tabs" role="tablist">
       <button
         class="nav-pill"
         :class="{ active: science.subTab === 'lab' }"
@@ -91,3 +94,34 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     @inspect="handleInspect"
   />
 </template>
+
+<style scoped>
+@media (max-width: 640px) {
+  .science-subtab-bar.lab-mobile-hidden {
+    display: none;
+  }
+
+  .science-subtab-bar {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .science-subtab-copy {
+    display: none;
+  }
+
+  .science-subtab-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .science-subtab-tabs :deep(.nav-pill) {
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 0.72rem;
+  }
+}
+</style>

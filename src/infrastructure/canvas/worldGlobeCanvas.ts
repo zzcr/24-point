@@ -403,7 +403,7 @@ export class WorldGlobeController {
         ctx.stroke();
       }
 
-      // Glowing 3D marker circle with emoji icon
+      // Glowing 3D marker. Keep the marker text-free; the callout below is Chinese-only.
       ctx.fillStyle = isSelected ? '#f59e0b' : item.accent;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = isSelected ? 2.6 : 1.8;
@@ -411,11 +411,6 @@ export class WorldGlobeController {
       ctx.arc(proj.x, proj.y, pinR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-
-      ctx.font = `${isSelected ? 13 : 10}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(item.icon, proj.x, proj.y + 0.5);
 
       // Floating callout pill for selected or hovered landmark
       if (isSelected || isHovered) {
@@ -432,7 +427,7 @@ export class WorldGlobeController {
         ctx.lineTo(tipX, tipY + 10);
         ctx.stroke();
 
-        const label = `${item.icon} ${item.title}`;
+        const label = item.title;
         ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
         const tw = ctx.measureText(label).width;
         const pw = tw + 18;

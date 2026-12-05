@@ -3046,9 +3046,12 @@ body.eye-care-mode .portal-feat-item {
   }
 }
 
-@media (max-width: 600px) {
-  .world-globe-box {
-    min-height: 300px;
+@media (max-width: 640px) {
+  .world-stage-shell .world-globe-box {
+    min-height: clamp(240px, 42dvh, 340px);
+  }
+  .world-stage-shell .world-spotlight-card {
+    display: none;
   }
   .world-cards-grid {
     grid-template-columns: 1fr;
@@ -3066,6 +3069,21 @@ body.eye-care-mode .portal-feat-item {
   .world-fs-thumb-frame {
     width: 92px;
     height: 64px;
+  }
+}
+
+@media (max-width: 640px) {
+  .world-desktop-section {
+    display: none !important;
+  }
+
+  .world-stage-shell {
+    padding: 10px;
+  }
+
+  .world-stage-shell .world-globe-box {
+    height: clamp(240px, 42dvh, 340px);
+    min-height: 0;
   }
 }
 

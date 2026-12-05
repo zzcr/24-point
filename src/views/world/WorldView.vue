@@ -40,6 +40,11 @@ function handleStart(): void {
   void router.push({ name: 'world-quiz' });
 }
 
+function handleMobileQuizStart(mode: 'training' | 'competition'): void {
+  world.selectQuizMode(mode);
+  handleStart();
+}
+
 function handleStartReview(): void {
   world.startReviewQuiz();
   void router.push({ name: 'world-quiz' });
@@ -56,16 +61,19 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 </script>
 
 <template>
-  <div class="glass-panel world-subtab-bar">
+  <div
+    class="glass-panel world-subtab-bar"
+    :class="{ 'explore-mobile-hidden': world.subTab === 'explore' }"
+  >
     <div>
       <h2 class="section-title" style="font-size: 1.18rem">
         <ControlIconSvg name="globe" :size="18" /> 世界之最 · 3D 地理探险与赛题集
       </h2>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
+      <p class="world-header-copy" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
         先在 3D 地球仪看实景学知识，再到地理赛题集训练比赛冲 S 级！
       </p>
     </div>
-    <div class="tab-bar" role="tablist">
+    <div class="tab-bar world-subtab-tabs" role="tablist">
       <button
         class="nav-pill"
         :class="{ active: world.subTab === 'explore' }"
@@ -87,16 +95,24 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 
   <template v-if="world.subTab === 'explore'">
     <MascotBar
+      class="world-desktop-section"
       mood="happy"
       text="快用手任意转动这颗 3D 地球仪！点一点地球上的发光图标，飞往全球 12 大「世界之最」欣赏真实风光照片，学完还能去「地理赛题集」训练和比赛！"
       :tag="`已探索 ${exploredSet.size}/${WORLD_EXTREMES.length}`"
     />
 
     <!-- Section 1: 3D 交互地球仪 + 实景聚光灯 -->
-    <WorldGlobeStage ref="globeStageRef" />
+    <WorldGlobeStage
+      ref="globeStageRef"
+      @go-arena="world.setSubTab('arena')"
+      @start-quiz="handleMobileQuizStart"
+    />
 
     <!-- Section 2: 12 大世界之最实景图鉴 -->
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <section
+      class="glass-panel world-desktop-section"
+      style="display: flex; flex-direction: column; gap: 14px"
+    >
       <div
         style="
           display: flex;
@@ -197,7 +213,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     </section>
 
     <!-- Section 3: 地球垂直探险尺 -->
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <section
+      class="glass-panel world-desktop-section"
+      style="display: flex; flex-direction: column; gap: 14px"
+    >
       <div>
         <h2 class="section-title" style="font-size: 1.15rem">
           <ControlIconSvg name="ruler" :size="16" /> 地球垂直探险尺：从最高点到最深点
@@ -275,7 +294,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     </section>
 
     <!-- Section 4: 趣味尺度大 PK -->
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <section
+      class="glass-panel world-desktop-section"
+      style="display: flex; flex-direction: column; gap: 14px"
+    >
       <div
         style="
           display: flex;
@@ -325,7 +347,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     </section>
 
     <!-- Section 5: 地理赛题引导横幅 -->
-    <section class="resume-banner">
+    <section class="resume-banner world-desktop-section">
       <div>
         <div class="resume-badge">
           <ControlIconSvg name="trophy" :size="14" /> 地理知识赛题集 ·
@@ -368,3 +390,32 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     @inspect="handleInspect"
   />
 </template>
+
+<style scoped>
+@media (max-width: 640px) {
+  .world-subtab-bar.explore-mobile-hidden,
+  .world-desktop-section,
+  .world-header-copy {
+    display: none !important;
+  }
+
+  .world-subtab-bar {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .world-subtab-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .world-subtab-tabs :deep(.nav-pill) {
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 0.72rem;
+  }
+}
+</style>
