@@ -56,9 +56,14 @@
   - 避免两行参差不齐的工具按钮，优先使用单行等宽 Grid + 矢量 SVG 图标（比系统 Emoji 更干净统一）。
 - **桌面端体验**：利用横向空间展示快捷键提示、居中弹窗与舒适留白，同时保留顶部导航折叠能力。
 
-### 2.6 儿童友好、护眼与无障碍
-- 视觉采用大号圆润卡通矢量图形（如 24 点糖果泡泡运算符 SVG），反馈明确（答对脉冲、答错轻抖动、音效区分）。
-- 完整支持 **豆沙绿护眼模式**（`body.eye-care-mode`）与 **减弱动画模式**（`body.reduced-motion`）。
+### 2.6 儿童友好、去「AI 味」视觉与护眼无障碍
+- **拒绝廉价系统 Emoji 堆砌**：导航栏、模块入口、底部工具栏等核心视觉位置禁止直接使用粗糙的原生系统 Emoji（在 Windows 上锯齿严重且 AI 味重），统一使用自定义几何风格矢量 SVG（如 `ModuleIconSvg.vue`、大号卡通泡泡运算符 SVG），保证全平台精致一致。
+- 反馈明确（答对脉冲、答错轻抖动、音效区分），并完整支持 **豆沙绿护眼模式**（`body.eye-care-mode`）与 **减弱动画模式**（`body.reduced-motion`）。
+
+### 2.7 即时响应与零卡顿感知（Perceived Performance）
+- **空闲预加载 + 悬停预取**（[src/router/prefetch.ts](src/router/prefetch.ts)）：首屏渲染完毕后，利用 `requestIdleCallback` 在空闲时静默预热全部核心路由分包；用户鼠标悬停模块卡片或导航项时立即触发 `prefetchRoute()`，实现点击秒开。
+- **顶部全局路由 Loading 细线**（[src/App.vue](src/App.vue)）：由 `isRouteLoading` 驱动 3px 顶部渐变进度条，即使在弱网首次加载分包时，用户也能立刻看到系统正在响应，彻底消除「点不动/卡死了」的焦虑。
+- **乐观更新（Optimistic UI）**：保存档案、修改设置等高频操作必须先即时更新内存状态、关闭弹窗并给出 Toast 提示，再后台异步写入 IndexedDB 并兜底异常处理，绝不因异步存储阻塞导致按钮看似无反应。
 
 ---
 
@@ -90,7 +95,8 @@ src/
    - `Star24Database.open()` 内置了缺失表检测与自动升版自愈，严禁绕过 `Star24Database` 直接裸开 `indexedDB`。
 2. **Focus Mode 路由与计时器联动（[src/router/index.ts](src/router/index.ts)）**
    - 独立答题页必须配置 `meta: { focusMode: true }`，并在 `router.beforeEach` / `router.afterEach` 中处理未开局重定向与计时器启停（`syncQuizTimer` / `pauseActiveSession`）。
-3. **样式与护眼模式同步**
+3. **样式可靠性与护眼模式同步**
+   - 与单一页面强绑定的布局样式优先写在对应 `.vue` 的 `<style scoped>` 中（护眼模式用 `:global(body.eye-care-mode)`），随页面分包原子更新，避免全局大 CSS 缓存不同步导致样式错乱。
    - 新增任何卡片、弹窗、按钮或舞台样式时，**必须同步补充 `body.eye-care-mode` 覆盖样式**与 `@media (max-width: 780px)` / `(max-width: 640px)` 移动端响应式规则。
    - 不要把大段内联样式写死在模板里，优先复用 `.glass-panel`、`.launch-modal-sheet`、`.focus-arena-shell` 等既有设计系统类名。
 4. **纯逻辑与测试先行**

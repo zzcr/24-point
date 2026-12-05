@@ -6,6 +6,8 @@ import AppModals from '@/components/layout/AppModals.vue';
 import AppToast from '@/components/layout/AppToast.vue';
 import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
+import { isRouteLoading } from '@/router';
+import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 
@@ -40,6 +42,7 @@ onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeyDown);
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
+  scheduleIdlePrefetch();
   if (shouldResumeMath24) {
     void router.replace({ name: 'game' });
   }
@@ -69,6 +72,7 @@ onBeforeUnmount(() => {
   </div>
 
   <div v-else class="app-shell" :class="{ 'focus-shell': isFocusMode }">
+    <div class="route-progress-bar" :class="{ active: isRouteLoading }" aria-hidden="true"></div>
     <AppHeader v-if="!isFocusMode" />
     <main class="main-stage" :class="{ 'focus-stage': isFocusMode }">
       <RouterView />

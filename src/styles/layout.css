@@ -991,3 +991,34 @@ body.eye-care-mode .menu-toggle-btn.open {
     white-space: nowrap;
   }
 }
+
+/* ==========================================================================
+   Global Top Route Loading Bar (顶部路由跳转加载进度条，缓解等待焦虑)
+   ========================================================================== */
+.route-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa, #fde047);
+  background-size: 200% 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: opacity 180ms ease, transform 240ms ease;
+}
+
+.route-progress-bar.active {
+  opacity: 1;
+  transform: scaleX(0.86);
+  animation: routeBarPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes routeBarPulse {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}

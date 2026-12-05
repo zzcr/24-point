@@ -1,9 +1,14 @@
+import { ref } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { routeLoaders } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+
+/** 全局路由加载状态（驱动顶部细线进度条，消除懒加载等待焦虑） */
+export const isRouteLoading = ref(false);
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -14,76 +19,76 @@ export const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: () => import('@/views/portal/PortalHomeView.vue'),
+      component: routeLoaders.home,
     },
     {
       path: '/math24',
       name: 'math24',
-      component: () => import('@/views/math24/Math24LobbyView.vue'),
+      component: routeLoaders.math24,
     },
     {
       path: '/math24/play',
       name: 'game',
       meta: { focusMode: true },
-      component: () => import('@/views/math24/Math24PlayView.vue'),
+      component: routeLoaders.game,
     },
     {
       path: '/math24/summary',
       name: 'summary',
-      component: () => import('@/views/math24/Math24SummaryView.vue'),
+      component: routeLoaders.summary,
     },
     {
       path: '/science',
       name: 'science',
-      component: () => import('@/views/science/ScienceView.vue'),
+      component: routeLoaders.science,
     },
     {
       path: '/science/quiz',
       name: 'science-quiz',
       meta: { focusMode: true },
       props: { module: 'science' },
-      component: () => import('@/views/quiz/QuizFocusView.vue'),
+      component: routeLoaders.quiz,
     },
     {
       path: '/world',
       name: 'world',
-      component: () => import('@/views/world/WorldView.vue'),
+      component: routeLoaders.world,
     },
     {
       path: '/world/quiz',
       name: 'world-quiz',
       meta: { focusMode: true },
       props: { module: 'world' },
-      component: () => import('@/views/quiz/QuizFocusView.vue'),
+      component: routeLoaders.quiz,
     },
     {
       path: '/cosmos',
       name: 'cosmos',
-      component: () => import('@/views/cosmos/CosmosView.vue'),
+      component: routeLoaders.cosmos,
     },
     {
       path: '/cosmos/quiz',
       name: 'cosmos-quiz',
       meta: { focusMode: true },
       props: { module: 'cosmos' },
-      component: () => import('@/views/quiz/QuizFocusView.vue'),
+      component: routeLoaders.quiz,
     },
     {
       path: '/puzzles',
       name: 'puzzles',
-      component: () => import('@/views/puzzles/PuzzleLabView.vue'),
+      component: routeLoaders.puzzles,
     },
     {
       path: '/puzzles/:id',
       name: 'puzzle-play',
       meta: { focusMode: true },
       props: true,
-      component: () => import('@/views/puzzles/PuzzleFocusView.vue'),
+      component: routeLoaders['puzzle-play'],
     },
     {
       path: '/archive',
       name: 'archive',
-      component: () => import('@/views/archive/ArchiveView.vue'),
+      component: routeLoaders.archive,
     },
     {
       path: '/:pathMatch(.*)*',
@@ -93,6 +98,9 @@ export const router = createRouter({
 });
 
 router.beforeEach((to, from) => {
+  if (to.fullPath !== from.fullPath) {
+    isRouteLoading.value = true;
+  }
   const app = useAppStore();
   const math24 = useMath24Store();
   const science = useScienceStore();
@@ -133,6 +141,7 @@ router.beforeEach((to, from) => {
 });
 
 router.afterEach((to) => {
+  isRouteLoading.value = false;
   const science = useScienceStore();
   const world = useWorldStore();
   const cosmos = useCosmosStore();
@@ -140,4 +149,8 @@ router.afterEach((to) => {
   science.syncQuizTimer(to.name === 'science-quiz');
   world.syncQuizTimer(to.name === 'world-quiz');
   cosmos.syncQuizTimer(to.name === 'cosmos-quiz');
+});
+
+router.onError(() => {
+  isRouteLoading.value = false;
 });

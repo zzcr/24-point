@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
+import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { prefetchRoute } from '@/router/prefetch';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const route = useRoute();
@@ -148,46 +150,64 @@ function toggleSound(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'home' }"
+          @pointerenter="prefetchRoute('home')"
           @click="go('home', false)"
         >
-          <span>🏠</span><span class="nav-label-full">首页</span
+          <ModuleIconSvg name="home" :size="16" /><span class="nav-label-full">首页</span
           ><span class="nav-label-short">首页</span>
         </button>
-        <button class="nav-pill" :class="{ active: isMathActive }" @click="go('math24')">
-          <span>🧮</span><span class="nav-label-full">速算24点</span
+        <button
+          class="nav-pill"
+          :class="{ active: isMathActive }"
+          @pointerenter="prefetchRoute('math24')"
+          @click="go('math24')"
+        >
+          <ModuleIconSvg name="math24" :size="16" /><span class="nav-label-full">速算24点</span
           ><span class="nav-label-short">24点</span>
         </button>
-        <button class="nav-pill" :class="{ active: route.name === 'puzzles' }" @click="go('puzzles')">
-          <span>🎬</span><span class="nav-label-full">思维动画</span
+        <button
+          class="nav-pill"
+          :class="{ active: route.name === 'puzzles' }"
+          @pointerenter="prefetchRoute('puzzles')"
+          @click="go('puzzles')"
+        >
+          <ModuleIconSvg name="puzzles" :size="16" /><span class="nav-label-full">思维动画</span
           ><span class="nav-label-short">思维</span>
         </button>
         <button
           class="nav-pill"
           :class="{ active: route.name === 'science' }"
+          @pointerenter="prefetchRoute('science')"
           @click="go('science')"
         >
-          <span>🌍</span><span class="nav-label-full">地球课堂</span
+          <ModuleIconSvg name="science" :size="16" /><span class="nav-label-full">地球课堂</span
           ><span class="nav-label-short">地球</span>
         </button>
-        <button class="nav-pill" :class="{ active: route.name === 'world' }" @click="go('world')">
-          <span>🏔️</span><span class="nav-label-full">世界之最</span
+        <button
+          class="nav-pill"
+          :class="{ active: route.name === 'world' }"
+          @pointerenter="prefetchRoute('world')"
+          @click="go('world')"
+        >
+          <ModuleIconSvg name="world" :size="16" /><span class="nav-label-full">世界之最</span
           ><span class="nav-label-short">世界</span>
         </button>
         <button
           class="nav-pill"
           :class="{ active: route.name === 'cosmos' }"
+          @pointerenter="prefetchRoute('cosmos')"
           @click="go('cosmos')"
         >
-          <span>🌌</span><span class="nav-label-full">宇宙科普</span
+          <ModuleIconSvg name="cosmos" :size="16" /><span class="nav-label-full">宇宙科普</span
           ><span class="nav-label-short">宇宙</span>
         </button>
         <button
           class="nav-pill"
           :class="{ active: route.name === 'archive' }"
+          @pointerenter="prefetchRoute('archive')"
           @click="go('archive', false)"
         >
-          <span>📓</span
-          ><span class="nav-label-full"
+          <ModuleIconSvg name="archive" :size="16" /><span class="nav-label-full"
             >成长档案{{
               math24.unmasteredReviewCount > 0 ? ` (${math24.unmasteredReviewCount})` : ''
             }}</span

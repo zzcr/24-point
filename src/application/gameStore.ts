@@ -971,9 +971,15 @@ export class GameStore {
       avatarId,
       updatedAt: Date.now(),
     };
-    await this.repo.saveProfile(updated);
+    // 乐观更新：立即刷新界面并关闭弹窗，避免 IndexedDB 写入慢或异常导致按钮看似无响应
     this.patch({ profile: updated, modal: 'none' });
-    this.showToast('宇航员档案已更新 ✨', 'success');
+    this.showToast('宇航员档案已更新', 'success');
+    try {
+      await this.repo.saveProfile(updated);
+    } catch (err) {
+      console.error('Failed to persist profile:', err);
+      this.showToast('档案已生效，但本地持久化失败，请检查浏览器存储权限', 'warning');
+    }
   }
 
   async updateSettings(partial: Partial<Omit<UserSettings, 'id'>>): Promise<void> {

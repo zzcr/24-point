@@ -132,7 +132,7 @@ async function handleResetAll(): Promise<void> {
               class="text-input"
               type="text"
               maxlength="12"
-              required
+              placeholder="输入昵称（默认：星际小船长）"
             />
           </label>
 
@@ -160,7 +160,7 @@ async function handleResetAll(): Promise<void> {
 
           <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px">
             <button type="button" class="btn-soft" @click="closeModal">取消</button>
-            <button type="submit" class="btn-cosmic">保存档案 ✨</button>
+            <button type="submit" class="btn-cosmic">保存档案</button>
           </div>
         </form>
       </div>

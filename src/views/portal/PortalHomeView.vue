@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { COSMOS_QUESTION_BANK, COSMOS_QUIZ_TIER_MAP } from '@/core/cosmos/cosmosQuizBank';
 import { ACHIEVEMENT_DEFS } from '@/core/game/achievements';
 import { DIFFICULTY_MAP } from '@/core/math/difficulty';
@@ -8,6 +9,7 @@ import { EARTH_QUESTION_BANK, EARTH_QUIZ_TIER_MAP } from '@/core/science/earthQu
 import { WORLD_QUESTION_BANK, WORLD_QUIZ_TIER_MAP } from '@/core/world/worldQuizBank';
 import { PUZZLE_BANK } from '@/data/puzzles/bank';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { prefetchRoute, type PrefetchRouteKey } from '@/router/prefetch';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
@@ -35,6 +37,7 @@ const activeCosmosQuiz = computed(() =>
 const resumeItems = computed(() => {
   const list: {
     id: string;
+    icon: ModuleIconId;
     badge: string;
     title: string;
     meta: string;
@@ -48,7 +51,8 @@ const resumeItems = computed(() => {
     const cfg = DIFFICULTY_MAP[s.difficulty];
     list.push({
       id: 'math24',
-      badge: '🧮 24点待续玩',
+      icon: 'math24',
+      badge: '24点待续玩',
       title: `${s.mode === 'competition' ? '速算赛' : '训练营'} · ${cfg.label}`,
       meta: `第 ${s.currentIndex + 1} 题 · ${s.score} 分`,
       btnClass: 'btn-gold',
@@ -64,7 +68,8 @@ const resumeItems = computed(() => {
     const s = activeEarthQuiz.value;
     list.push({
       id: 'science',
-      badge: '🌍 天文赛题待续答',
+      icon: 'science',
+      badge: '天文赛题待续答',
       title: `${s.mode === 'competition' ? '天文速答赛' : '天文训练营'} · ${EARTH_QUIZ_TIER_MAP[s.tier].label}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: 'btn-emerald',
@@ -76,7 +81,8 @@ const resumeItems = computed(() => {
     const s = activeWorldQuiz.value;
     list.push({
       id: 'world',
-      badge: '🏔️ 地理赛题待续答',
+      icon: 'world',
+      badge: '地理赛题待续答',
       title: `${s.mode === 'competition' ? '地理速答赛' : '地理训练营'} · ${WORLD_QUIZ_TIER_MAP[s.tier].label}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: '',
@@ -88,7 +94,8 @@ const resumeItems = computed(() => {
     const s = activeCosmosQuiz.value;
     list.push({
       id: 'cosmos',
-      badge: '🌌 宇宙赛题待续答',
+      icon: 'cosmos',
+      badge: '宇宙赛题待续答',
       title: `${s.mode === 'competition' ? '宇宙速答赛' : '宇宙训练营'} · ${COSMOS_QUIZ_TIER_MAP[s.tier].label}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: '',
@@ -100,8 +107,8 @@ const resumeItems = computed(() => {
 });
 
 interface ModuleTile {
-  id: string;
-  icon: string;
+  id: ModuleIconId;
+  prefetchKey: PrefetchRouteKey;
   title: string;
   subtitle: string;
   statText: string;
@@ -113,7 +120,7 @@ interface ModuleTile {
 const modules = computed<ModuleTile[]>(() => [
   {
     id: 'math24',
-    icon: '🧮',
+    prefetchKey: 'math24',
     title: '速算 24 点',
     subtitle: '5 档难度星球 · 能量合成 24',
     statText: `已破 ${math24.profile.totalSolved} 题`,
@@ -126,7 +133,7 @@ const modules = computed<ModuleTile[]>(() => [
   },
   {
     id: 'puzzles',
-    icon: '🎬',
+    prefetchKey: 'puzzles',
     title: '思维动画馆',
     subtitle: '1~6 年级《举一反三》互动讲解',
     statText: `共 ${PUZZLE_BANK.length} 题`,
@@ -139,7 +146,7 @@ const modules = computed<ModuleTile[]>(() => [
   },
   {
     id: 'science',
-    icon: '🌍',
+    prefetchKey: 'science',
     title: '地球课堂',
     subtitle: '3D 昼夜四季实验 · 天文赛题',
     statText: `${EARTH_QUESTION_BANK.length} 道赛题`,
@@ -153,7 +160,7 @@ const modules = computed<ModuleTile[]>(() => [
   },
   {
     id: 'world',
-    icon: '🏔️',
+    prefetchKey: 'world',
     title: '世界之最',
     subtitle: '3D 地球仪 · 12 大奇观与赛题',
     statText: `${WORLD_QUESTION_BANK.length} 道赛题`,
@@ -167,7 +174,7 @@ const modules = computed<ModuleTile[]>(() => [
   },
   {
     id: 'cosmos',
-    icon: '🌌',
+    prefetchKey: 'cosmos',
     title: '宇宙科普',
     subtitle: '3D 太阳系 · 银河黑洞与赛题',
     statText: `${COSMOS_QUESTION_BANK.length} 道赛题`,
@@ -188,81 +195,434 @@ function openArchive(): void {
 </script>
 
 <template>
-  <!-- 1. 简洁欢迎与核心进度条 -->
-  <section class="glass-panel portal-welcome-strip">
-    <div class="portal-welcome-copy">
-      <h1>嗨，{{ math24.profile.nickname }}！</h1>
-      <p>选一个星球模块开始探索，详细玩法与分级赛题都在二级页面里哦</p>
-    </div>
-
-    <div class="portal-welcome-stats">
-      <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
-        <span>⭐</span>
-        <strong>{{ math24.profile.totalStars }}</strong>
-        <small>星星</small>
-      </button>
-      <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
-        <span>🧮</span>
-        <strong>{{ math24.profile.totalSolved }}</strong>
-        <small>24点</small>
-      </button>
-      <button class="portal-mini-stat" title="查看勋章墙" @click="openArchive">
-        <span>🏅</span>
-        <strong>{{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}</strong>
-        <small>勋章</small>
-      </button>
-    </div>
-  </section>
-
-  <!-- 2. 未完成进度快捷续玩（仅有存档时出现，紧凑单条） -->
-  <section v-if="resumeItems.length > 0" class="portal-resume-list" aria-label="继续未完成进度">
-    <div v-for="item in resumeItems" :key="item.id" class="portal-resume-row">
-      <div class="portal-resume-info">
-        <span class="portal-resume-badge">{{ item.badge }}</span>
-        <strong>{{ item.title }}</strong>
-        <span class="portal-resume-meta">{{ item.meta }}</span>
+  <div class="portal-home">
+    <!-- 1. 简洁欢迎与核心进度条 -->
+    <section class="glass-panel portal-welcome-strip">
+      <div class="portal-welcome-copy">
+        <h1>嗨，{{ math24.profile.nickname }}</h1>
+        <p>选择一个探索模块开始，详细玩法与分级挑战都在二级页面中</p>
       </div>
-      <div class="portal-resume-btns">
-        <button
-          class="btn-cosmic portal-resume-cta"
-          :class="item.btnClass"
-          @click="item.onResume()"
-        >
-          ▶️ 继续
+
+      <div class="portal-welcome-stats">
+        <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
+          <svg class="mini-stat-svg gold" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <strong>{{ math24.profile.totalStars }}</strong>
+          <small>星星</small>
         </button>
-        <button
-          v-if="item.onDiscard"
-          class="btn-soft danger portal-resume-discard"
-          @click="item.onDiscard()"
-        >
-          放弃
+        <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
+          <ModuleIconSvg name="math24" :size="16" class="mini-stat-svg cyan" />
+          <strong>{{ math24.profile.totalSolved }}</strong>
+          <small>24点</small>
+        </button>
+        <button class="portal-mini-stat" title="查看勋章墙" @click="openArchive">
+          <svg class="mini-stat-svg emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="9" r="6" />
+            <path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5" />
+          </svg>
+          <strong>{{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}</strong>
+          <small>勋章</small>
         </button>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 3. 极简五大模块启动器（手机一屏全览，PC 优雅宽屏卡片） -->
-  <section class="portal-launcher-section" aria-label="选择探索模块">
-    <div class="portal-launcher-grid">
-      <button
-        v-for="mod in modules"
-        :key="mod.id"
-        class="portal-tile"
-        :style="{ '--tile-accent': mod.accent }"
-        @click="mod.onOpen()"
-      >
-        <div class="portal-tile-icon" :style="{ background: mod.gradient }">
-          <span>{{ mod.icon }}</span>
+    <!-- 2. 未完成进度快捷续玩（仅有存档时出现，紧凑单条） -->
+    <section v-if="resumeItems.length > 0" class="portal-resume-list" aria-label="继续未完成进度">
+      <div v-for="item in resumeItems" :key="item.id" class="portal-resume-row">
+        <div class="portal-resume-info">
+          <span class="portal-resume-badge">
+            <ModuleIconSvg :name="item.icon" :size="14" />
+            {{ item.badge }}
+          </span>
+          <strong>{{ item.title }}</strong>
+          <span class="portal-resume-meta">{{ item.meta }}</span>
         </div>
-        <div class="portal-tile-body">
-          <div class="portal-tile-head">
-            <h2>{{ mod.title }}</h2>
-            <span class="portal-tile-stat">{{ mod.statText }}</span>
+        <div class="portal-resume-btns">
+          <button
+            class="btn-cosmic portal-resume-cta"
+            :class="item.btnClass"
+            @click="item.onResume()"
+          >
+            继续
+          </button>
+          <button
+            v-if="item.onDiscard"
+            class="btn-soft danger portal-resume-discard"
+            @click="item.onDiscard()"
+          >
+            放弃
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 极简五大模块启动器（手机一屏全览，PC 精致卡片） -->
+    <section class="portal-launcher-section" aria-label="选择探索模块">
+      <div class="portal-launcher-grid">
+        <button
+          v-for="mod in modules"
+          :key="mod.id"
+          class="portal-tile"
+          :style="{ '--tile-accent': mod.accent }"
+          @pointerenter="prefetchRoute(mod.prefetchKey)"
+          @click="mod.onOpen()"
+        >
+          <div class="portal-tile-icon" :style="{ background: mod.gradient }">
+            <ModuleIconSvg :name="mod.id" :size="28" />
           </div>
-          <p class="portal-tile-sub">{{ mod.subtitle }}</p>
-        </div>
-        <span class="portal-tile-arrow" aria-hidden="true">→</span>
-      </button>
-    </div>
-  </section>
+          <div class="portal-tile-body">
+            <div class="portal-tile-head">
+              <h2>{{ mod.title }}</h2>
+              <span class="portal-tile-stat">{{ mod.statText }}</span>
+            </div>
+            <p class="portal-tile-sub">{{ mod.subtitle }}</p>
+          </div>
+          <svg class="portal-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+  </div>
 </template>
+
+<style scoped>
+.portal-home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.portal-welcome-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+
+.portal-welcome-copy h1 {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 900;
+}
+
+.portal-welcome-copy p {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.portal-welcome-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.portal-mini-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(165, 195, 255, 0.2);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  transition: transform 140ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.portal-mini-stat:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.mini-stat-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.mini-stat-svg.gold { color: #fde047; }
+.mini-stat-svg.cyan { color: #38bdf8; }
+.mini-stat-svg.emerald { color: #34d399; }
+
+.portal-mini-stat strong {
+  font-family: var(--font-number);
+  font-weight: 900;
+}
+
+.portal-mini-stat small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.portal-resume-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.portal-resume-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: 18px;
+  background: linear-gradient(125deg, rgba(251, 191, 36, 0.16), rgba(56, 189, 248, 0.14));
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+}
+
+.portal-resume-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.portal-resume-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde047;
+  font-size: 0.74rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.portal-resume-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.portal-resume-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.portal-resume-cta {
+  padding: 7px 16px;
+  font-size: 0.84rem;
+}
+
+.portal-resume-discard {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+.portal-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.portal-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 18px 18px;
+  border-radius: 22px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  border: 1.5px solid var(--border-soft);
+  box-shadow: var(--shadow-glass);
+  color: var(--text-primary);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.portal-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--tile-accent, var(--accent-cyan));
+  box-shadow: 0 12px 28px rgba(4, 10, 32, 0.35);
+}
+
+.portal-tile:active {
+  transform: translateY(1px);
+}
+
+.portal-tile-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24);
+}
+
+.portal-tile-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.portal-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.portal-tile-head h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.portal-tile-stat {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--tile-accent, var(--accent-cyan));
+  white-space: nowrap;
+}
+
+.portal-tile-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.38;
+}
+
+.portal-tile-arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.portal-tile:hover .portal-tile-arrow {
+  transform: translateX(3px);
+  color: var(--tile-accent, var(--accent-cyan));
+}
+
+:global(body.eye-care-mode) .portal-mini-stat {
+  background: rgba(235, 244, 230, 0.92);
+  border-color: rgba(94, 132, 102, 0.26);
+}
+
+:global(body.eye-care-mode) .portal-resume-row {
+  background: rgba(246, 236, 198, 0.72);
+  border-color: rgba(180, 128, 30, 0.45);
+}
+
+:global(body.eye-care-mode) .portal-resume-badge {
+  background: rgba(180, 128, 30, 0.16);
+  color: #7c4d04;
+}
+
+@media (max-width: 960px) {
+  .portal-launcher-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-home {
+    gap: 12px;
+  }
+
+  .portal-welcome-strip {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .portal-welcome-copy h1 {
+    font-size: 1.12rem;
+  }
+
+  .portal-welcome-copy p {
+    display: none;
+  }
+
+  .portal-welcome-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .portal-mini-stat {
+    justify-content: center;
+    padding: 6px 6px;
+    font-size: 0.78rem;
+  }
+
+  .portal-resume-row {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .portal-launcher-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .portal-tile {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 13px 12px;
+    gap: 10px;
+    border-radius: 18px;
+  }
+
+  .portal-tile:nth-child(5) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    padding: 13px 14px;
+  }
+
+  .portal-tile-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .portal-tile-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .portal-tile:nth-child(5) .portal-tile-head {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .portal-tile-head h2 {
+    font-size: 0.96rem;
+  }
+
+  .portal-tile-sub {
+    font-size: 0.74rem;
+  }
+
+  .portal-tile-arrow {
+    display: none;
+  }
+
+  .portal-tile:nth-child(5) .portal-tile-arrow {
+    display: block;
+  }
+}
+</style>

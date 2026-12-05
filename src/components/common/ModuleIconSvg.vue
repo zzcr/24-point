@@ -1,0 +1,122 @@
+<script setup lang="ts">
+export type ModuleIconId = 'math24' | 'puzzles' | 'science' | 'world' | 'cosmos' | 'home' | 'archive';
+
+withDefaults(
+  defineProps<{
+    name: ModuleIconId;
+    size?: number;
+  }>(),
+  {
+    size: 28,
+  },
+);
+</script>
+
+<template>
+  <!-- 速算 24 点：圆润几何 24 数字方块 -->
+  <svg
+    v-if="name === 'math24'"
+    :width="size"
+    :height="size"
+    viewBox="0 0 40 40"
+    fill="none"
+    aria-hidden="true"
+  >
+    <rect x="4" y="4" width="14" height="14" rx="4.5" fill="currentColor" fill-opacity="0.95" />
+    <rect x="22" y="4" width="14" height="14" rx="4.5" fill="currentColor" fill-opacity="0.45" />
+    <rect x="4" y="22" width="14" height="14" rx="4.5" fill="currentColor" fill-opacity="0.45" />
+    <rect x="22" y="22" width="14" height="14" rx="4.5" fill="currentColor" fill-opacity="0.95" />
+    <path d="M11 8.5V13.5M8.5 11H13.5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M26.8 26.8L31.2 31.2M31.2 26.8L26.8 31.2" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" />
+  </svg>
+
+  <!-- 思维动画馆：积木三角与播放按钮 -->
+  <svg
+    v-else-if="name === 'puzzles'"
+    :width="size"
+    :height="size"
+    viewBox="0 0 40 40"
+    fill="none"
+    aria-hidden="true"
+  >
+    <rect x="5" y="7" width="30" height="26" rx="7" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2.6" />
+    <path d="M17 14.5L26.5 20L17 25.5V14.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+  </svg>
+
+  <!-- 地球课堂：倾斜地轴与光环地球 -->
+  <svg
+    v-else-if="name === 'science'"
+    :width="size"
+    :height="size"
+    viewBox="0 0 40 40"
+    fill="none"
+    aria-hidden="true"
+  >
+    <circle cx="20" cy="20" r="12.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.6" />
+    <ellipse cx="20" cy="20" rx="6" ry="12.5" stroke="currentColor" stroke-width="2.2" />
+    <path d="M8.5 20H31.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M27.5 6.5L12.5 33.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3" opacity="0.85" />
+  </svg>
+
+  <!-- 世界之最：层叠雪峰与坐标点 -->
+  <svg
+    v-else-if="name === 'world'"
+    :width="size"
+    :height="size"
+    viewBox="0 0 40 40"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path d="M5 31L16.5 12L23.5 23L27.5 17.5L35 31H5Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+    <path d="M13 17.8L16.5 12L20 17.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="29" cy="10.5" r="3" fill="currentColor" />
+  </svg>
+
+  <!-- 宇宙科普：土星光环与星芒 -->
+  <svg
+    v-else-if="name === 'cosmos'"
+    :width="size"
+    :height="size"
+    viewBox="0 0 40 40"
+    fill="none"
+    aria-hidden="true"
+  >
+    <circle cx="20" cy="20" r="8.5" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2.5" />
+    <ellipse cx="20" cy="20" rx="16" ry="5.5" transform="rotate(-22 20 20)" stroke="currentColor" stroke-width="2.5" />
+    <circle cx="31.5" cy="9.5" r="2.2" fill="currentColor" />
+  </svg>
+
+  <!-- 首页 -->
+  <svg
+    v-else-if="name === 'home'"
+    :width="size"
+    :height="size"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3 10.5L12 3l9 7.5" />
+    <path d="M5.5 9.5V20h13V9.5" />
+  </svg>
+
+  <!-- 成长档案 -->
+  <svg
+    v-else
+    :width="size"
+    :height="size"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+  </svg>
+</template>
