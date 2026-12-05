@@ -923,3 +923,71 @@ body.eye-care-mode .menu-toggle-btn.open {
     height: 31px;
   }
 }
+
+/* Focus Topbar Responsive Helpers (防止窄屏按钮重叠) */
+.focus-label-short {
+  display: none;
+}
+
+.focus-topbar .step-chip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.focus-progress-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.focus-seen-inline {
+  font-style: normal;
+  color: #34d399;
+  font-weight: 900;
+  margin-left: 3px;
+}
+
+@media (max-width: 780px) {
+  .focus-mobile-hide,
+  .focus-label-full {
+    display: none !important;
+  }
+
+  .focus-label-short {
+    display: inline;
+  }
+
+  .focus-topbar-left {
+    overflow: hidden;
+  }
+
+  .focus-nav-step-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 9px;
+    font-size: 0.76rem;
+  }
+
+  .focus-think-dock {
+    gap: 8px;
+  }
+
+  .focus-think-dock .focus-feedback-title {
+    font-size: 0.88rem;
+  }
+
+  .focus-think-dock .focus-feedback-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.45fr;
+    gap: 8px;
+  }
+
+  .focus-think-dock .focus-step-btn,
+  .focus-think-dock .focus-play-btn {
+    padding: 9px 10px;
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+}

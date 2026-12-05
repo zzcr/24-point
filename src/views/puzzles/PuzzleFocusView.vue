@@ -332,14 +332,17 @@ onBeforeUnmount(() => {
     <header class="focus-topbar">
       <div class="focus-topbar-left">
         <button class="btn-soft focus-back-btn" title="返回思维题库 (Esc)" @click="backToList">
-          ← 返回题库
+          ← <span class="focus-label-full">返回题库</span><span class="focus-label-short">返回</span>
         </button>
-        <span class="world-badge focus-tier-badge" style="background: linear-gradient(135deg, #0ea5e9, #7c3aed)">
+        <span
+          class="world-badge focus-tier-badge focus-mobile-hide"
+          style="background: linear-gradient(135deg, #0ea5e9, #7c3aed)"
+        >
           {{ problem.grade }} 年级 · {{ problem.topic }}
         </span>
         <span
           v-if="seen.includes(problem.id)"
-          class="step-chip"
+          class="step-chip focus-mobile-hide"
           style="border-color: var(--accent-emerald); color: #6ee7b7"
         >
           ✓ 已听完
@@ -348,9 +351,12 @@ onBeforeUnmount(() => {
 
       <div class="focus-topbar-center">
         <div class="focus-progress-meta">
-          <span>{{ problem.title }}（第 {{ currentGradeIndex + 1 }} / {{ gradeProblems.length }} 题）</span>
+          <span class="focus-progress-title">
+            {{ problem.title }}（{{ currentGradeIndex + 1 }}/{{ gradeProblems.length }}）
+            <em v-if="seen.includes(problem.id)" class="focus-seen-inline">✓</em>
+          </span>
           <span class="focus-score-text">
-            {{ guided ? `步骤 ${player.stepIndex.value + 1}/${steps.length}` : '🤔 独立思考中' }}
+            {{ guided ? `步骤 ${player.stepIndex.value + 1}/${steps.length}` : '🤔 思考中' }}
           </span>
         </div>
         <div class="hud-progress-track focus-progress-track">
@@ -365,7 +371,7 @@ onBeforeUnmount(() => {
           title="上一题"
           @click="prevProblem && goProblem(prevProblem.id)"
         >
-          ‹ 上一题
+          ‹ <span class="focus-label-full">上一题</span><span class="focus-label-short">上题</span>
         </button>
         <button
           class="btn-soft focus-nav-step-btn"
@@ -373,7 +379,7 @@ onBeforeUnmount(() => {
           title="下一题"
           @click="nextProblem && goProblem(nextProblem.id)"
         >
-          下一题 ›
+          <span class="focus-label-full">下一题</span><span class="focus-label-short">下题</span> ›
         </button>
         <button
           class="icon-btn focus-util-btn"
@@ -506,19 +512,19 @@ onBeforeUnmount(() => {
     <!-- 底部固定讲解与控制坞 -->
     <footer class="focus-bottom-dock focus-puzzle-dock">
       <!-- 未开始引导前：先让小朋友独立思考 & 动手试一试 -->
-      <div v-if="!guided" class="focus-dock-inner focus-dock-feedback">
+      <div v-if="!guided" class="focus-dock-inner focus-dock-feedback focus-think-dock">
         <div class="focus-feedback-copy">
           <div class="focus-feedback-title" style="color: var(--accent-gold)">
             <span>🤔</span>
-            <span>先自己动脑想一想，也可以在上方动手试一试！</span>
+            <span>先自己想一想，也可以在上方动手试一试！</span>
           </div>
-          <p class="focus-feedback-explain">
+          <p class="focus-feedback-explain focus-mobile-hide">
             想好了答案，或者遇到困难时，点击右侧按钮开始一步步动画引导~
           </p>
         </div>
         <div class="focus-feedback-actions">
-          <button class="btn-soft" @click="startGuided(false)">
-            👣 手动一步步看
+          <button class="btn-soft focus-step-btn" @click="startGuided(false)">
+            👣 一步步看
           </button>
           <button class="btn-cosmic btn-gold focus-play-btn" @click="startGuided(true)">
             ✨ 开始分步引导
