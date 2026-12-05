@@ -37,6 +37,7 @@ const math24 = useMath24Store();
 
 const seen = ref<string[]>(loadSeen());
 const guided = ref(false);
+const moreMenuOpen = ref(false);
 const anchor = ref<GridCell | null>(null);
 const hover = ref<GridCell | null>(null);
 const foundKeys = ref<string[]>([]);
@@ -129,6 +130,7 @@ watch(
   () => problem.value.id,
   () => {
     guided.value = false;
+    moreMenuOpen.value = false;
     anchor.value = null;
     hover.value = null;
     foundKeys.value = [];
@@ -160,8 +162,14 @@ function startGuided(autoPlay: boolean): void {
 function resetToThink(): void {
   if (player.playing.value) player.toggle();
   player.go(0);
+  moreMenuOpen.value = false;
   guided.value = false;
   soundEngine.playUndo();
+}
+
+function jumpToStep(index: number): void {
+  moreMenuOpen.value = false;
+  player.go(index);
 }
 
 function refreshVoices(): void {
@@ -533,59 +541,119 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- 已进入分步引导模式 -->
-      <div v-else class="focus-dock-inner focus-puzzle-dock-inner">
-        <p class="dock-caption">{{ current?.say }}</p>
+      <!-- 已进入分步引导模式（极简单行视频播放器风格控制栏，把空间留给题目与动画） -->
+      <div v-else class="focus-dock-inner puzzle-mini-dock">
+        <!-- 可点击的细条步骤进度点 -->
+        <div class="mini-step-dots" role="tablist" aria-label="讲解步骤进度">
+          <button
+            v-for="(step, index) in steps"
+            :key="step.id"
+            class="mini-step-dot"
+            :class="{
+              active: index === player.stepIndex.value,
+              passed: index < player.stepIndex.value,
+            }"
+            :title="`${index + 1}. ${step.title}`"
+            @click="jumpToStep(index)"
+          ></button>
+        </div>
+
+        <p class="dock-caption mini-dock-caption">
+          <span class="mini-step-tag">{{ player.stepIndex.value + 1 }}/{{ steps.length }} {{ current?.title }}</span>
+          {{ current?.say }}
+        </p>
         <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
-        <div class="focus-puzzle-controls">
-          <div class="dock-actions">
+
+        <!-- 单行精简控制条 -->
+        <div class="mini-player-bar">
+          <button
+            class="mini-ctrl-btn"
+            :disabled="player.stepIndex.value === 0"
+            title="上一步 (←)"
+            aria-label="上一步"
+            @click="player.prev()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <button class="btn-cosmic mini-play-btn" @click="player.toggle()">
+            {{ player.playing.value ? '⏸ 暂停' : '▶ 播放讲解' }}
+          </button>
+
+          <button
+            class="mini-ctrl-btn"
+            :disabled="player.stepIndex.value >= steps.length - 1"
+            title="下一步 (→)"
+            aria-label="下一步"
+            @click="player.next()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+
+          <button
+            class="mini-ctrl-btn"
+            title="重播本动画"
+            aria-label="重播"
+            @click="player.replay()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+
+          <div class="mini-more-wrap">
             <button
-              class="btn-soft"
-              :disabled="player.stepIndex.value === 0"
-              @click="player.prev()"
+              class="mini-ctrl-btn"
+              :class="{ active: moreMenuOpen }"
+              title="步骤目录与语音设置"
+              aria-label="更多设置"
+              @click="moreMenuOpen = !moreMenuOpen"
             >
-              ← 上一步
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="1.5" />
+                <circle cx="19" cy="12" r="1.5" />
+                <circle cx="5" cy="12" r="1.5" />
+              </svg>
             </button>
-            <button class="btn-cosmic focus-play-btn" @click="player.toggle()">
-              {{ player.playing.value ? '⏸ 暂停讲解' : '▶ 继续播放' }}
-              <kbd class="kbd-hint kbd-on-primary">Space</kbd>
-            </button>
-            <button
-              class="btn-soft"
-              :disabled="player.stepIndex.value >= steps.length - 1"
-              @click="player.next()"
-            >
-              下一步 →
-            </button>
-            <button class="btn-soft" @click="player.replay()">🔄 重播</button>
-            <button
-              class="btn-soft"
-              :class="{ 'active-chip': player.voiceOn.value }"
-              @click="toggleVoice"
-            >
-              {{ player.voiceOn.value ? '🔊 语音开' : '🔇 语音关' }}
-            </button>
-            <button
-              class="btn-soft"
-              :class="{ 'active-chip': player.slow.value }"
-              @click="toggleSlow"
-            >
-              {{ player.slow.value ? '🐢 慢速' : '⚡ 正常' }}
-            </button>
-            <button class="btn-soft" title="隐藏引导，回到独立思考状态" @click="resetToThink">
-              🙈 隐藏引导
-            </button>
-          </div>
-          <div class="step-row" aria-label="讲解步骤">
-            <button
-              v-for="(step, index) in steps"
-              :key="step.id"
-              class="step-chip"
-              :class="{ active: index === player.stepIndex.value }"
-              @click="player.go(index)"
-            >
-              {{ index + 1 }}. {{ step.title }}
-            </button>
+
+            <!-- 折叠气泡菜单：放低频选项与步骤跳转 -->
+            <div v-if="moreMenuOpen" class="mini-more-popover">
+              <div class="mini-popover-row">
+                <button
+                  class="btn-soft mini-pop-chip"
+                  :class="{ 'active-chip': player.voiceOn.value }"
+                  @click="toggleVoice"
+                >
+                  {{ player.voiceOn.value ? '🔊 语音开' : '🔇 语音关' }}
+                </button>
+                <button
+                  class="btn-soft mini-pop-chip"
+                  :class="{ 'active-chip': player.slow.value }"
+                  @click="toggleSlow"
+                >
+                  {{ player.slow.value ? '🐢 慢速' : '⚡ 正常' }}
+                </button>
+                <button class="btn-soft mini-pop-chip" @click="resetToThink">
+                  🙈 重新思考
+                </button>
+              </div>
+              <div class="mini-popover-steps">
+                <button
+                  v-for="(step, index) in steps"
+                  :key="step.id"
+                  class="step-chip"
+                  :class="{ active: index === player.stepIndex.value }"
+                  @click="jumpToStep(index)"
+                >
+                  {{ index + 1 }}. {{ step.title }}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { GRADE_META, PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -18,6 +18,7 @@ function parseGradeQuery(): GradeId {
 
 const grade = ref<GradeId>(parseGradeQuery());
 const activeTopic = ref<string>('全部');
+const modalOpen = ref(false);
 const seen = ref<string[]>(loadSeen());
 
 watch(
@@ -39,9 +40,10 @@ const filteredProblems = computed(() =>
     ? gradeProblems.value
     : gradeProblems.value.filter((p) => p.topic === activeTopic.value),
 );
-const heardCount = computed(
-  () => gradeProblems.value.filter((item) => seen.value.includes(item.id)).length,
-);
+
+function heardCountFor(g: GradeId): number {
+  return problemsByGrade(g).filter((item) => seen.value.includes(item.id)).length;
+}
 
 function loadSeen(): string[] {
   try {
@@ -54,7 +56,20 @@ function loadSeen(): string[] {
   }
 }
 
-function selectGrade(id: GradeId): void {
+function openGradeModal(id: GradeId): void {
+  grade.value = id;
+  activeTopic.value = '全部';
+  modalOpen.value = true;
+  soundEngine.playSelect();
+}
+
+function closeGradeModal(): void {
+  if (!modalOpen.value) return;
+  modalOpen.value = false;
+  soundEngine.playUndo();
+}
+
+function switchGrade(id: GradeId): void {
   grade.value = id;
   activeTopic.value = '全部';
   soundEngine.playSelect();
@@ -66,9 +81,25 @@ function selectTopic(topic: string): void {
 }
 
 function openProblem(id: string): void {
+  modalOpen.value = false;
   soundEngine.playMerge('+');
   void router.push({ name: 'puzzle-play', params: { id } });
 }
+
+function handleKeyDown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && modalOpen.value) {
+    e.preventDefault();
+    closeGradeModal();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeyDown);
+});
 </script>
 
 <template>
@@ -78,7 +109,7 @@ function openProblem(id: string): void {
         <p class="puzzle-kicker">参考《举一反三》体系 · 小学 1~6 年级 · 48 道互动动画题</p>
         <h1>思维动画馆</h1>
         <p>
-          系统涵盖排队问题、移多补少、数图形、植树间隔、和差/和倍/差倍/年龄线段图、鸡兔假设法、相遇追及与工程水池。每道题都支持亲手交互操作 + 动态图解 + 中文语音讲解！
+          点击下方对应年级，在弹窗中按专题选好题目即刻进入全屏互动舞台——先自己思考动手试，再看分步动画与中文语音引导！
         </p>
       </div>
       <div class="puzzle-progress">
@@ -87,71 +118,120 @@ function openProblem(id: string): void {
       </div>
     </header>
 
-    <div class="puzzle-grades" role="tablist" aria-label="年级">
-      <button
-        v-for="item in GRADE_META"
-        :key="item.id"
-        class="grade-tab"
-        :class="{ active: grade === item.id }"
-        @click="selectGrade(item.id)"
-      >
-        <strong>{{ item.label }}</strong>
-        <small>{{ item.hint }}</small>
-      </button>
-    </div>
-
+    <!-- 6 年级卡片网格（一屏全览，点击弹专题与题目选择抽屉） -->
     <section class="glass-panel puzzle-lobby-section">
       <div class="puzzle-lobby-head">
         <div>
-          <h2>{{ grade }} 年级《举一反三》专题题库</h2>
-          <p class="list-meta">
-            本年级已听完 {{ heardCount }} / {{ gradeProblems.length }} 题 · 按专题循序渐进，点击卡片进入独立全屏互动舞台
-          </p>
+          <h2>🎓 第一步：选择年级 · 弹窗挑专题开练</h2>
+          <p class="list-meta">与 24 点统一交互：先点年级卡片，再在弹窗里按专题选题，告别长列表上下滚动</p>
         </div>
-        <button
-          v-if="filteredProblems[0]"
-          class="btn-cosmic btn-gold"
-          style="padding: 9px 18px; font-size: 0.9rem"
-          @click="openProblem(filteredProblems[0].id)"
-        >
-          🎬 开始本专题第 1 题
-        </button>
       </div>
 
-      <!-- 专题筛选标签 -->
-      <div class="puzzle-topic-pills" role="tablist" aria-label="专题筛选">
+      <div class="grade-cards-grid">
         <button
-          v-for="topic in topics"
-          :key="topic"
-          class="nav-pill"
-          :class="{ active: activeTopic === topic }"
-          style="padding: 5px 12px; font-size: 0.8rem"
-          @click="selectTopic(topic)"
-        >
-          {{ topic }}
-        </button>
-      </div>
-
-      <div class="puzzle-lobby-grid">
-        <button
-          v-for="(item, idx) in filteredProblems"
+          v-for="item in GRADE_META"
           :key="item.id"
-          class="puzzle-lobby-card"
-          :class="{ seen: seen.includes(item.id) }"
-          @click="openProblem(item.id)"
+          class="grade-planet-card"
+          :class="{ active: grade === item.id }"
+          @click="openGradeModal(item.id)"
         >
-          <div class="puzzle-lobby-card-top">
-            <span class="item-topic">{{ item.topic }}</span>
-            <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">✓ 已听完</span>
-            <span v-else class="puzzle-idx-pill">#{{ idx + 1 }}</span>
+          <div class="grade-planet-top">
+            <span class="grade-planet-badge">{{ item.label }}</span>
+            <span class="grade-planet-count">
+              已听 {{ heardCountFor(item.id) }}/{{ problemsByGrade(item.id).length }}
+            </span>
           </div>
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.question }}</p>
-          <div class="puzzle-lobby-card-foot">
-            <span>进入互动动画与动手演练 →</span>
-          </div>
+          <div class="grade-planet-hint">{{ item.hint }}</div>
+          <span class="planet-tap-cue" style="margin-top: auto">选择专题与题目 →</span>
         </button>
       </div>
     </section>
+
+    <!-- 年级 → 专题 → 题目 分步弹窗（桌面居中 / 手机底部抽屉） -->
+    <Teleport to="body">
+      <Transition name="launch-modal-fade">
+        <div
+          v-if="modalOpen"
+          class="launch-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          @click.self="closeGradeModal"
+        >
+          <div class="launch-modal-sheet">
+            <div class="launch-sheet-handle" aria-hidden="true"></div>
+
+            <div class="launch-modal-head">
+              <div>
+                <div class="launch-title-row">
+                  <span class="grade-planet-badge">{{ grade }} 年级</span>
+                  <h3 class="launch-planet-name">《举一反三》互动专题</h3>
+                </div>
+                <div class="launch-planet-sub">
+                  本年级已听完 {{ heardCountFor(grade) }} / {{ gradeProblems.length }} 题 · 点题目直接开始
+                </div>
+              </div>
+              <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeGradeModal">
+                ✕
+              </button>
+            </div>
+
+            <!-- 1~6 年级快捷切换 -->
+            <div class="launch-diff-switcher" style="grid-template-columns: repeat(6, minmax(0, 1fr))">
+              <button
+                v-for="item in GRADE_META"
+                :key="item.id"
+                class="launch-diff-chip"
+                :class="{ active: grade === item.id }"
+                @click="switchGrade(item.id)"
+              >
+                {{ item.id }}年
+              </button>
+            </div>
+
+            <!-- 专题筛选 -->
+            <div class="puzzle-topic-pills" role="tablist" aria-label="专题筛选">
+              <button
+                v-for="topic in topics"
+                :key="topic"
+                class="nav-pill"
+                :class="{ active: activeTopic === topic }"
+                style="padding: 4px 10px; font-size: 0.76rem"
+                @click="selectTopic(topic)"
+              >
+                {{ topic }}
+              </button>
+            </div>
+
+            <!-- 精简题目列表 -->
+            <div class="grade-modal-list">
+              <button
+                v-for="(item, idx) in filteredProblems"
+                :key="item.id"
+                class="grade-modal-item"
+                @click="openProblem(item.id)"
+              >
+                <div style="min-width: 0">
+                  <div style="display: flex; align-items: center; gap: 6px">
+                    <span class="item-topic">{{ item.topic }}</span>
+                    <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">✓ 已听完</span>
+                  </div>
+                  <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
+                </div>
+                <span class="grade-modal-item-go">进入 →</span>
+              </button>
+            </div>
+
+            <div v-if="filteredProblems[0]" class="launch-modal-footer">
+              <button
+                class="btn-cosmic btn-gold launch-start-btn"
+                @click="openProblem(filteredProblems[0].id)"
+              >
+                🎬 开始「{{ grade }}年级 · {{ activeTopic }}」第 1 题
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
