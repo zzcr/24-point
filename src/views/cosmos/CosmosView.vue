@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
+import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
 import {
   COSMOS_QUESTION_BANK,
   COSMOS_QUIZ_COPY,
@@ -28,6 +29,11 @@ const maxPlanetKm = computed(() => Math.max(...sortedPlanets.value.map((p) => p.
 function handleStart(): void {
   cosmos.startQuiz();
   void router.push({ name: 'cosmos-quiz' });
+}
+
+function handleMobileQuizStart(mode: CosmosQuizMode): void {
+  cosmos.selectQuizMode(mode);
+  handleStart();
 }
 
 function handleStartReview(): void {
@@ -66,7 +72,10 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
 </script>
 
 <template>
-  <section class="glass-panel world-subtab-bar">
+  <section
+    class="glass-panel world-subtab-bar cosmos-subtab-bar"
+    :class="{ 'explore-mobile-hidden': cosmos.subTab === 'explore' }"
+  >
     <div>
       <h2 class="section-title" style="font-size: 1.18rem">
         <ControlIconSvg name="galaxy" :size="18" /> 宇宙科普馆 · 八大行星、银河系与黑洞
@@ -75,7 +84,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
         观察实时运行的 3D 太阳系八大行星，探索银河系与黑洞奥秘，再去「宇宙之最赛题集」赢取 S 级！
       </p>
     </div>
-    <div class="tab-bar" role="tablist">
+    <div class="tab-bar cosmos-subtab-tabs" role="tablist">
       <button
         class="nav-pill"
         :class="{ active: cosmos.subTab === 'explore' }"
@@ -97,16 +106,23 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
 
   <template v-if="cosmos.subTab === 'explore'">
     <MascotBar
+      class="cosmos-desktop-section"
       mood="happy"
       text="快记口诀「水金地火，木土天海」！点击太阳系动画里的任意行星，看看谁最热、谁最大、谁能浮在水面上吧！"
       :tag="`共 ${COSMOS_QUESTION_BANK.length} 道宇宙之最赛题`"
     />
 
     <!-- Section 1: 实时 3D 透视太阳系 + 行星聚光灯 -->
-    <SolarSystemStage />
+    <SolarSystemStage
+      @go-arena="cosmos.setSubTab('arena')"
+      @start-quiz="handleMobileQuizStart"
+    />
 
     <!-- Section 2: 深空百科 -->
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <section
+      class="glass-panel cosmos-desktop-section"
+      style="display: flex; flex-direction: column; gap: 14px"
+    >
       <div>
         <h2 style="font-size: 1.18rem; font-weight: 900">
           <span class="section-title">
@@ -182,7 +198,10 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     </section>
 
     <!-- Section 3: 八大行星个头大 PK -->
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <section
+      class="glass-panel cosmos-desktop-section"
+      style="display: flex; flex-direction: column; gap: 14px"
+    >
       <div>
         <h2 class="section-title" style="font-size: 1.15rem">
           <ControlIconSvg name="chart" :size="16" /> 八大行星个头大 PK（真实直径比例）
@@ -216,7 +235,10 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     </section>
 
     <!-- Section 4: 引导进入宇宙之最赛题 -->
-    <section class="resume-banner" style="border-color: rgba(167, 139, 250, 0.6)">
+    <section
+      class="resume-banner cosmos-desktop-section"
+      style="border-color: rgba(167, 139, 250, 0.6)"
+    >
       <div>
         <div class="resume-badge" style="background: rgba(167, 139, 250, 0.25); color: #ddd6fe">
           <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集 ·
@@ -259,3 +281,31 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     @inspect="handleInspect"
   />
 </template>
+
+<style scoped>
+@media (max-width: 640px) {
+  .cosmos-subtab-bar.explore-mobile-hidden,
+  .cosmos-desktop-section {
+    display: none !important;
+  }
+
+  .cosmos-subtab-bar {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .cosmos-subtab-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cosmos-subtab-tabs :deep(.nav-pill) {
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 0.72rem;
+  }
+}
+</style>

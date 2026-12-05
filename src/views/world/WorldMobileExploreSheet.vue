@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
 import {
@@ -117,24 +117,26 @@ function setCategory(category: WorldCategory): void {
 }
 
 function syncBodySpace(): void {
-  document.body.style.setProperty(
-    '--world-guide-space',
-    props.expanded ? 'min(48dvh, 350px)' : '112px',
-  );
+  if (props.open) {
+    document.body.style.setProperty(
+      '--world-guide-space',
+      props.expanded ? 'min(48dvh, 350px)' : '112px',
+    );
+    document.body.classList.add('has-world-mobile-guide');
+    return;
+  }
+
+  document.body.classList.remove('has-world-mobile-guide');
+  document.body.style.removeProperty('--world-guide-space');
 }
 
 watch(
-  () => props.expanded,
+  () => [props.open, props.expanded],
   () => {
     syncBodySpace();
   },
   { immediate: true },
 );
-
-onMounted(() => {
-  document.body.classList.add('has-world-mobile-guide');
-  syncBodySpace();
-});
 
 onBeforeUnmount(() => {
   document.body.classList.remove('has-world-mobile-guide');

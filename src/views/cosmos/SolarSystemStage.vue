@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
 import { SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { SolarSystemController } from '@/infrastructure/canvas/solarSystemCanvas';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
+import CosmosMobileExploreSheet from '@/views/cosmos/CosmosMobileExploreSheet.vue';
+import type { CosmosGuideChapter } from '@/views/cosmos/cosmosMobileGuide';
 
 const cosmos = useCosmosStore();
 const math24 = useMath24Store();
@@ -13,6 +16,12 @@ const uid = useId();
 const wrapEl = ref<HTMLElement | null>(null);
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 let ctrl: SolarSystemController | null = null;
+let mobileMediaQuery: MediaQueryList | null = null;
+
+const isMobileViewport = ref(false);
+const isMobileGuideExpanded = ref(false);
+const mobileGuideChapter = ref<CosmosGuideChapter>('body');
+const mobileGuideStep = ref(0);
 
 const activeBody = computed(() => cosmos.activeBody);
 
@@ -33,6 +42,23 @@ const typeLabel = computed(() => {
 
 const gradientId = computed(() => `cos-${activeBody.value.id}-${uid}`);
 
+const emit = defineEmits<{
+  'go-arena': [];
+  'start-quiz': [mode: CosmosQuizMode];
+}>();
+
+function openMobileBodyGuide(): void {
+  if (!isMobileViewport.value) return;
+  mobileGuideChapter.value = 'body';
+  mobileGuideStep.value = 0;
+  isMobileGuideExpanded.value = true;
+}
+
+function handleMobileMediaQuery(e: MediaQueryListEvent): void {
+  isMobileViewport.value = e.matches;
+  if (!e.matches) isMobileGuideExpanded.value = false;
+}
+
 function handleFullscreenChange(): void {
   if (!document.fullscreenElement && cosmos.isFullscreen) {
     cosmos.setFullscreen(false);
@@ -49,6 +75,7 @@ watch(
   () => cosmos.selectedBodyId,
   (id) => {
     ctrl?.setSelectedId(id);
+    openMobileBodyGuide();
   },
 );
 
@@ -84,6 +111,7 @@ watch(
 watch(
   () => cosmos.isFullscreen,
   async (next) => {
+    if (next) isMobileGuideExpanded.value = false;
     await nextTick();
     if (next) {
       void wrapEl.value?.requestFullscreen?.().catch(() => {});
@@ -95,10 +123,15 @@ watch(
 );
 
 onMounted(() => {
+  mobileMediaQuery = window.matchMedia('(max-width: 640px)');
+  isMobileViewport.value = mobileMediaQuery.matches;
+  mobileMediaQuery.addEventListener('change', handleMobileMediaQuery);
+
   if (canvasEl.value) {
     ctrl = new SolarSystemController(canvasEl.value, cosmos.selectedBodyId, (bodyId) => {
       soundEngine.playSelect();
       cosmos.selectBody(bodyId, false);
+      openMobileBodyGuide();
     });
     ctrl.setPlaying(cosmos.playing);
     ctrl.setSpeed(cosmos.speed);
@@ -111,6 +144,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  mobileMediaQuery?.removeEventListener('change', handleMobileMediaQuery);
+  mobileMediaQuery = null;
   document.removeEventListener('fullscreenchange', handleFullscreenChange);
   window.removeEventListener('keydown', handleEscKey);
   if (cosmos.isFullscreen) {
@@ -122,7 +157,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+  <section
+    class="glass-panel cosmos-stage-shell"
+    style="display: flex; flex-direction: column; gap: 14px"
+  >
     <div class="city-picker-bar" style="border-color: rgba(167, 139, 250, 0.38)">
       <div class="city-picker-label">
         <span class="section-title">
@@ -401,10 +439,46 @@ onBeforeUnmount(() => {
       <button
         class="btn-soft"
         style="border-color: var(--accent-gold); color: #fde047"
-        @click="cosmos.setSubTab('arena')"
+        @click="emit('go-arena')"
       >
         <ControlIconSvg name="trophy" :size="14" /> 挑战「宇宙之最」赛题
       </button>
     </div>
+
+    <CosmosMobileExploreSheet
+      :open="isMobileViewport && !cosmos.isFullscreen"
+      :body="activeBody"
+      :prev-body="prevNextBodies.prev"
+      :next-body="prevNextBodies.next"
+      :step="mobileGuideStep"
+      :chapter="mobileGuideChapter"
+      :expanded="isMobileGuideExpanded"
+      @select="cosmos.selectBody"
+      @update:step="mobileGuideStep = $event"
+      @update:chapter="mobileGuideChapter = $event"
+      @update:expanded="isMobileGuideExpanded = $event"
+      @go-arena="emit('go-arena')"
+      @start-quiz="emit('start-quiz', $event)"
+    />
   </section>
 </template>
+
+<style scoped>
+@media (max-width: 640px) {
+  .cosmos-stage-shell {
+    gap: 0;
+    padding: 10px;
+  }
+
+  .city-picker-bar,
+  .cosmos-spotlight-card,
+  .science-toolbar {
+    display: none !important;
+  }
+
+  .world-globe-box {
+    height: clamp(240px, 42dvh, 340px);
+    min-height: 0;
+  }
+}
+</style>
