@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { CHINA_CITIES } from '../data/science/cities';
+import {
+  EARTH_MASTER_QUESTIONS,
+  EARTH_MEDIUM_QUESTIONS,
+  EARTH_QUESTION_BANK,
+  EARTH_STARTER_QUESTIONS,
+} from '../data/science/questions';
+import { EARTH_QUIZ_TIERS } from '../data/science/quizTiers';
+import { WORLD_EXTREMES } from '../data/world/extremes';
+import {
+  WORLD_MASTER_QUESTIONS,
+  WORLD_MEDIUM_QUESTIONS,
+  WORLD_QUESTION_BANK,
+  WORLD_STARTER_QUESTIONS,
+} from '../data/world/questions';
+import { WORLD_QUIZ_TIERS } from '../data/world/quizTiers';
+import { generateEarthQuizSession } from '../core/science/earthQuizBank';
+import { generateWorldQuizSession } from '../core/world/worldQuizBank';
+
+describe('earth and world quiz banks', () => {
+  it('keeps enough questions in every tier for randomized sessions', () => {
+    expect(EARTH_STARTER_QUESTIONS).toHaveLength(16);
+    expect(EARTH_MEDIUM_QUESTIONS).toHaveLength(16);
+    expect(EARTH_MASTER_QUESTIONS).toHaveLength(16);
+    expect(EARTH_QUESTION_BANK).toHaveLength(48);
+
+    expect(WORLD_STARTER_QUESTIONS).toHaveLength(18);
+    expect(WORLD_MEDIUM_QUESTIONS).toHaveLength(18);
+    expect(WORLD_MASTER_QUESTIONS).toHaveLength(16);
+    expect(WORLD_QUESTION_BANK).toHaveLength(52);
+  });
+
+  it('keeps question ids, options, and correct answers valid', () => {
+    for (const bank of [EARTH_QUESTION_BANK, WORLD_QUESTION_BANK]) {
+      const ids = bank.map((question) => question.id);
+      expect(new Set(ids).size).toBe(ids.length);
+
+      for (const question of bank) {
+        expect(question.options).toHaveLength(4);
+        expect(question.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(question.correctIndex).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('references demo cities and world landmarks that exist in the atlas', () => {
+    const cityIds = new Set(CHINA_CITIES.map((city) => city.id));
+    const landmarkIds = new Set(WORLD_EXTREMES.map((item) => item.id));
+
+    for (const question of EARTH_QUESTION_BANK) {
+      if (question.demoPreset.cityId) {
+        expect(cityIds.has(question.demoPreset.cityId)).toBe(true);
+      }
+    }
+
+    for (const question of WORLD_QUESTION_BANK) {
+      expect(landmarkIds.has(question.landmarkId)).toBe(true);
+    }
+  });
+
+  it('generates configured session sizes without crossing tiers', () => {
+    for (const tier of EARTH_QUIZ_TIERS) {
+      for (const mode of ['training', 'competition'] as const) {
+        const session = generateEarthQuizSession({ mode, tier: tier.id });
+        const expected = mode === 'training' ? tier.trainingCount : tier.competitionCount;
+
+        expect(session.questions).toHaveLength(expected);
+        expect(session.questions.every((question) => question.tier === tier.id)).toBe(true);
+      }
+    }
+
+    for (const tier of WORLD_QUIZ_TIERS) {
+      for (const mode of ['training', 'competition'] as const) {
+        const session = generateWorldQuizSession({ mode, tier: tier.id });
+        const expected = mode === 'training' ? tier.trainingCount : tier.competitionCount;
+
+        expect(session.questions).toHaveLength(expected);
+        expect(session.questions.every((question) => question.tier === tier.id)).toBe(true);
+      }
+    }
+  });
+});
