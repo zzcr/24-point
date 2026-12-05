@@ -660,6 +660,11 @@
   padding: 0;
 }
 
+.focus-exit-btn {
+  --focus-control-size: 42px;
+  border-radius: 14px;
+}
+
 .focus-tier-badge {
   display: inline-flex;
   align-items: center;
@@ -915,6 +920,10 @@ body.eye-care-mode .focus-math-status-strip {
     --focus-control-size: 32px;
     gap: 4px;
     font-size: 0.72rem;
+  }
+
+  .focus-exit-btn {
+    --focus-control-size: 38px;
   }
 
   .focus-tier-badge {
