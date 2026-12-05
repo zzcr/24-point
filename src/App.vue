@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
   >
     <div class="glass-panel" style="padding: 28px 36px">
       <div style="font-size: 2rem; margin-bottom: 8px">🚀</div>
-      <div style="font-weight: 900; font-size: 1.1rem">正在连接星际档案库 (IndexedDB)...</div>
+      <div style="font-weight: 900; font-size: 1.1rem">正在整理星际档案库...</div>
     </div>
   </div>
 

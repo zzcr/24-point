@@ -75,7 +75,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         📓 {{ math24.profile.nickname }} 的星芽探知成长档案
       </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
-        汇总 24 点速算与地球/地理/宇宙赛题的全部战绩、错题与勋章（IndexedDB 持久化）
+        汇总 24 点速算与地球/地理/宇宙赛题的全部战绩、错题与勋章，自动保存在这台设备上
       </p>
     </div>
     <div class="tab-bar" role="tablist">

@@ -41,7 +41,7 @@ function toggleSetting(key: keyof Omit<UserSettings, 'id'>): void {
 async function handleResetAll(): Promise<void> {
   if (!confirmResetArmed.value) {
     confirmResetArmed.value = true;
-    math24.showToast('请再次点击按钮以确认清空全部 IndexedDB 存档', 'warning');
+    math24.showToast('请再次点击按钮以确认清空全部本地存档', 'warning');
     return;
   }
   confirmResetArmed.value = false;
@@ -101,8 +101,8 @@ async function handleResetAll(): Promise<void> {
             <strong style="color: #34d399">⌨️ 键盘快捷键 & 自动存档</strong>
             <div>
               按 <code>1~4</code> 选卡片，按 <code>+ - * /</code> 选符号，<code>Z/Backspace</code>
-              撤回，<code>R</code> 重置，<code>H</code> 提示。所有操作自动存入
-              IndexedDB，刷新页面也不会丢失进度！
+              撤回，<code>R</code> 重置，<code>H</code> 提示。所有操作都会自动保存，
+              刷新页面也不会丢失进度！
             </div>
           </div>
         </div>
@@ -264,7 +264,7 @@ async function handleResetAll(): Promise<void> {
             gap: 10px;
           "
         >
-          <span style="font-size: 0.8rem; color: var(--text-muted)">存储引擎：浏览器 IndexedDB</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted)">本地存档会保存在这台设备上</span>
           <button class="btn-soft danger" @click="handleResetAll">
             {{ confirmResetArmed ? '⚠️ 再点一次确认清空全部存档' : '🗑️ 清空所有存档数据' }}
           </button>

@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
 <template>
   <section v-if="resumeBanner" class="resume-banner" aria-label="继续未完成任务">
     <div>
-      <div class="resume-badge">💾 IndexedDB 本地存档已就绪</div>
+      <div class="resume-badge">💾 本地存档已就绪</div>
       <div style="font-size: 1.08rem; font-weight: 900">
         {{ resumeBanner.modeLabel }} · {{ resumeBanner.cfg.label }}（{{
           resumeBanner.cfg.planetName

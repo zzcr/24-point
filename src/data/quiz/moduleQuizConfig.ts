@@ -59,7 +59,7 @@ export const WORLD_QUIZ_KIND_LABELS: Record<string, string> = {
 };
 
 export const WORLD_QUIZ_COPY: QuizArenaCopy = {
-  mascotIntro: `欢迎来到「世界之最」地理赛题集！共收录 ${WORLD_QUESTION_BANK.length} 道精选实景识图、尺度对比与趣味原理题，训练拿稳、比赛冲 S 级！所有成绩自动存入 IndexedDB~`,
+  mascotIntro: `欢迎来到「世界之最」地理赛题集！共收录 ${WORLD_QUESTION_BANK.length} 道精选实景识图、尺度对比与趣味原理题，训练拿稳、比赛冲 S 级！所有成绩会自动保存~`,
   totalLabel: '地理赛题总数',
   totalColor: '#38bdf8',
   trainingTitle: '地理训练营',

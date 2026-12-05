@@ -568,7 +568,7 @@ onBeforeUnmount(() => {
         看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！
       </div>
       <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">
-        答完任意题目都能一键回到 3D 实验室亲眼验证，成绩与错题本自动存入 IndexedDB！
+        答完任意题目都能一键回到 3D 实验室亲眼验证，成绩与错题本会自动保存！
       </div>
     </div>
     <div class="resume-actions">

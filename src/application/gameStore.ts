@@ -1027,7 +1027,7 @@ export class GameStore {
       newlyUnlockedAchievementIds: [],
       activeHintBanner: null,
     });
-    this.showToast('所有本地 IndexedDB 数据已清空重置', 'info');
+    this.showToast('所有本地存档已清空重置', 'info');
   }
 
   private clearAutoAdvance(): void {
