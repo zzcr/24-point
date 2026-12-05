@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { COSMOS_QUESTION_BANK, COSMOS_QUIZ_TIER_MAP } from '@/core/cosmos/cosmosQuizBank';
 import { ACHIEVEMENT_DEFS } from '@/core/game/achievements';
@@ -205,24 +206,25 @@ function openArchive(): void {
 
       <div class="portal-welcome-stats">
         <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
-          <svg class="mini-stat-svg gold" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-          <strong>{{ math24.profile.totalStars }}</strong>
-          <small>星星</small>
+          <ControlIconSvg name="star" :size="16" class="mini-stat-svg gold" />
+          <span class="mini-stat-text">
+            <strong>{{ math24.profile.totalStars }}</strong>
+            <small>星星</small>
+          </span>
         </button>
         <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
           <ModuleIconSvg name="math24" :size="16" class="mini-stat-svg cyan" />
-          <strong>{{ math24.profile.totalSolved }}</strong>
-          <small>24点</small>
+          <span class="mini-stat-text">
+            <strong>{{ math24.profile.totalSolved }}</strong>
+            <small>24点</small>
+          </span>
         </button>
         <button class="portal-mini-stat" title="查看勋章墙" @click="openArchive">
-          <svg class="mini-stat-svg emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="9" r="6" />
-            <path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5" />
-          </svg>
-          <strong>{{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}</strong>
-          <small>勋章</small>
+          <ControlIconSvg name="medal" :size="16" class="mini-stat-svg emerald" />
+          <span class="mini-stat-text">
+            <strong>{{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}</strong>
+            <small>勋章</small>
+          </span>
         </button>
       </div>
     </section>
@@ -325,6 +327,7 @@ function openArchive(): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  line-height: 1;
   padding: 7px 12px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.08);
@@ -341,6 +344,7 @@ function openArchive(): void {
 }
 
 .mini-stat-svg {
+  display: block;
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -350,14 +354,24 @@ function openArchive(): void {
 .mini-stat-svg.emerald { color: #34d399; }
 
 .portal-mini-stat strong {
+  display: block;
   font-family: var(--font-number);
   font-weight: 900;
+  line-height: 1;
 }
 
 .portal-mini-stat small {
+  display: block;
   font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 700;
+  line-height: 1;
+}
+
+.mini-stat-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
 }
 
 .portal-resume-list {
