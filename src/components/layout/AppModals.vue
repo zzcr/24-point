@@ -1,37 +1,26 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
-import type { AvatarId, UserSettings } from '@/core/game/types';
-import { AVATAR_OPTIONS } from '@/data/site/avatars';
+import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
+import type { UserSettings } from '@/core/game/types';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
 const math24 = useMath24Store();
 
-const draftNickname = ref(math24.profile.nickname);
-const draftAvatarId = ref<AvatarId>(math24.profile.avatarId);
 const confirmResetArmed = ref(false);
 
 watch(
   () => math24.modal,
-  (nextModal) => {
+  () => {
     confirmResetArmed.value = false;
-    if (nextModal === 'profile') {
-      draftNickname.value = math24.profile.nickname;
-      draftAvatarId.value = math24.profile.avatarId;
-    }
   },
 );
 
 function closeModal(): void {
   confirmResetArmed.value = false;
   math24.openModal('none');
-}
-
-function submitProfile(): void {
-  void math24.updateProfile(draftNickname.value, draftAvatarId.value);
 }
 
 function toggleSetting(key: keyof Omit<UserSettings, 'id'>): void {
@@ -123,65 +112,7 @@ async function handleResetAll(): Promise<void> {
       </div>
     </div>
 
-    <div v-else-if="math24.modal === 'profile'" class="modal-backdrop" @click="closeModal">
-      <div
-        class="modal-card"
-        role="dialog"
-        aria-modal="true"
-        aria-label="编辑宇航员资料"
-        @click.stop
-      >
-        <div style="display: flex; justify-content: space-between; align-items: center">
-          <h2 class="modal-title">
-            <ControlIconSvg name="user" :size="18" />
-            自定义宇航员档案
-          </h2>
-          <button class="icon-btn" aria-label="关闭" @click="closeModal">
-            <ControlIconSvg name="close" :size="18" />
-          </button>
-        </div>
-
-        <form style="display: flex; flex-direction: column; gap: 14px" @submit.prevent="submitProfile">
-          <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 0.9rem">
-            <span>宇航员昵称</span>
-            <input
-              v-model="draftNickname"
-              class="text-input"
-              type="text"
-              maxlength="12"
-              placeholder="输入昵称（默认：星际小船长）"
-            />
-          </label>
-
-          <div>
-            <div style="font-weight: 800; font-size: 0.9rem; margin-bottom: 8px">选择太空形象</div>
-            <div class="avatar-picker">
-              <label
-                v-for="opt in AVATAR_OPTIONS"
-                :key="opt.id"
-                class="avatar-option"
-                :class="{ selected: draftAvatarId === opt.id }"
-              >
-                <input
-                  v-model="draftAvatarId"
-                  type="radio"
-                  name="avatarId"
-                  :value="opt.id"
-                  style="display: none"
-                />
-                <AvatarSvg :avatar-id="opt.id" :size="46" />
-                <span>{{ opt.label }}</span>
-              </label>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px">
-            <button type="button" class="btn-soft" @click="closeModal">取消</button>
-            <button type="submit" class="btn-cosmic">保存档案</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <ProfileCenterModal v-else-if="math24.modal === 'profile'" @close="closeModal" />
 
     <div v-else-if="math24.modal === 'settings'" class="modal-backdrop" @click="closeModal">
       <div class="modal-card" role="dialog" aria-modal="true" aria-label="系统设置" @click.stop>

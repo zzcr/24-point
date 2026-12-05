@@ -108,7 +108,8 @@ function toggleSound(): void {
         </button>
         <button
           class="profile-chip mobile-only-profile"
-          title="编辑小探险家资料 · 已收藏 24 点题目"
+          title="打开个人中心 · 查看收藏、资料与成长档案"
+          aria-label="打开个人中心"
           @click="math24.openModal('profile')"
         >
           <span class="profile-chip-avatar">
@@ -255,7 +256,8 @@ function toggleSound(): void {
         </button>
         <button
           class="profile-chip desktop-only-profile"
-          title="编辑小探险家资料 · 已收藏 24 点题目"
+          title="打开个人中心 · 查看收藏、资料与成长档案"
+          aria-label="打开个人中心"
           @click="math24.openModal('profile')"
         >
           <span class="profile-chip-avatar">

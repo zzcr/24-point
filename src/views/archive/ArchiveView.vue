@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { COSMOS_QUIZ_TIERS } from '@/core/cosmos/cosmosQuizBank';
@@ -18,6 +18,7 @@ import { formatClock } from '@/utils/format';
 type ArchiveTab = 'overview' | 'review' | 'history' | 'badges';
 type ReviewFilter = 'all' | 'favorites' | 'pending';
 
+const route = useRoute();
 const router = useRouter();
 const math24 = useMath24Store();
 const science = useScienceStore();
@@ -26,6 +27,32 @@ const cosmos = useCosmosStore();
 
 const activeTab = ref<ArchiveTab>('overview');
 const activeReviewFilter = ref<ReviewFilter>('all');
+
+const archiveTabs: readonly ArchiveTab[] = ['overview', 'review', 'history', 'badges'];
+const reviewFilters: readonly ReviewFilter[] = ['all', 'favorites', 'pending'];
+
+function queryText(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.find((item): item is string => typeof item === 'string');
+  }
+  return undefined;
+}
+
+watch(
+  () => route.query,
+  (query) => {
+    const tab = queryText(query.tab);
+    const filter = queryText(query.filter);
+    if (archiveTabs.includes(tab as ArchiveTab)) {
+      activeTab.value = tab as ArchiveTab;
+    }
+    if (reviewFilters.includes(filter as ReviewFilter)) {
+      activeReviewFilter.value = filter as ReviewFilter;
+    }
+  },
+  { immediate: true },
+);
 const unlockedSet = computed(() => new Set(math24.achievements.map((a) => a.id)));
 const favoriteReviewCount = computed(
   () => math24.reviewBank.filter((item) => item.reason === 'bookmark').length,
