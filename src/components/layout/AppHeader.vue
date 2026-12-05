@@ -31,6 +31,10 @@ const currentNavLabel = computed(() => {
   return '菜单';
 });
 
+const favoriteCount = computed(
+  () => math24.reviewBank.filter((item) => item.reason === 'bookmark').length,
+);
+
 watch(
   () => route.fullPath,
   () => {
@@ -104,7 +108,7 @@ function toggleSound(): void {
         </button>
         <button
           class="profile-chip mobile-only-profile"
-          title="编辑小探险家资料"
+          title="编辑小探险家资料 · 已收藏 24 点题目"
           @click="math24.openModal('profile')"
         >
           <span class="profile-chip-avatar">
@@ -112,7 +116,7 @@ function toggleSound(): void {
           </span>
           <span class="profile-chip-stars">
             <ControlIconSvg name="star" :size="14" />
-            {{ math24.profile.totalStars }}
+            {{ favoriteCount }}
           </span>
         </button>
         <button
@@ -251,7 +255,7 @@ function toggleSound(): void {
         </button>
         <button
           class="profile-chip desktop-only-profile"
-          title="编辑小探险家资料"
+          title="编辑小探险家资料 · 已收藏 24 点题目"
           @click="math24.openModal('profile')"
         >
           <span class="profile-chip-avatar">
@@ -260,7 +264,7 @@ function toggleSound(): void {
           <span class="profile-chip-name">{{ math24.profile.nickname }}</span>
           <span class="profile-chip-stars">
             <ControlIconSvg name="star" :size="14" />
-            {{ math24.profile.totalStars }}
+            {{ favoriteCount }}
           </span>
         </button>
       </div>

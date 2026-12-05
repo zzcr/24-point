@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { reactive } from 'vue';
 import { GameStore } from '../application/gameStore';
 import { createInitialBoard, selectCard, selectOperator, undoMove } from '../core/game/reducer';
 import { createSinglePuzzleFromNumbers } from '../core/math/puzzleGenerator';
-import { Star24Database } from '../infrastructure/storage/db';
+import type { ReviewPuzzleRecord } from '../core/game/types';
+import { Star24Database, STORES } from '../infrastructure/storage/db';
 import { GameRepository } from '../infrastructure/storage/repository';
 
 describe('Gameplay reducer & exact fraction merging', () => {
@@ -154,6 +156,112 @@ describe('IndexedDB full persistence & refresh resume', () => {
     expect(worldStats.id).toBe('default');
     expect(cosmosStats.id).toBe('cosmos_extremes');
 
+    await db.close();
+  });
+
+  it('keeps a bookmarked puzzle in the review bank after reload and after solving it', async () => {
+    const dbName = `star24_bookmark_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const puzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
+
+    const db1 = new Star24Database(dbName);
+    const store1 = new GameStore(new GameRepository(db1));
+    await store1.init();
+    await store1.startNewSession({
+      mode: 'training',
+      difficulty: 'starter',
+      variant: 'mission',
+      customPuzzles: [puzzle],
+    });
+    await store1.toggleBookmarkCurrentPuzzle();
+
+    expect(store1.getState().reviewBank).toHaveLength(1);
+    expect(store1.getState().reviewBank[0]!.key).toBe(puzzle.key);
+    expect(store1.getState().reviewBank[0]!.reason).toBe('bookmark');
+    expect(store1.getState().reviewBank[0]!.mastered).toBe(false);
+
+    store1.destroy();
+    await db1.close();
+
+    const db2 = new Star24Database(dbName);
+    const store2 = new GameStore(new GameRepository(db2));
+    await store2.init();
+
+    expect(store2.getState().reviewBank).toHaveLength(1);
+    expect(store2.getState().reviewBank[0]!.key).toBe(puzzle.key);
+    expect(store2.getState().reviewBank[0]!.reason).toBe('bookmark');
+
+    const cards = store2.getState().activeSession!.board.cards;
+    await store2.handleCardClick(cards.find((x) => x.value.n === 3)!.id);
+    store2.handleOperatorClick('*');
+    await store2.handleCardClick(cards.find((x) => x.value.n === 6)!.id);
+    store2.handleOperatorClick('+');
+    await store2.handleCardClick(cards.find((x) => x.value.n === 4)!.id);
+    store2.handleOperatorClick('+');
+    await store2.handleCardClick(cards.find((x) => x.value.n === 2)!.id);
+    await store2.goToNextQuestion();
+
+    const restoredFavorite = store2.getState().reviewBank[0]!;
+    expect(restoredFavorite.key).toBe(puzzle.key);
+    expect(restoredFavorite.reason).toBe('bookmark');
+    expect(restoredFavorite.mastered).toBe(true);
+
+    store2.destroy();
+    await db2.close();
+  });
+
+  it('unwraps reactive records before writing them to IndexedDB', async () => {
+    const dbName = `star24_reactive_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const record = reactive<ReviewPuzzleRecord>({
+      key: '2-3-4-6',
+      numbers: [2, 3, 4, 6],
+      difficulty: 'starter',
+      bestExpression: '(3 × 6) + 4 + 2',
+      requiresFraction: false,
+      reason: 'bookmark',
+      attempts: 1,
+      mastered: false,
+      addedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    await db.put(STORES.REVIEW_BANK, record);
+    const saved = await db.get<ReviewPuzzleRecord>(STORES.REVIEW_BANK, record.key);
+
+    expect(saved).toEqual(record);
+
+    await db.close();
+  });
+
+  it('turns a skipped question into a bookmark instead of deleting the review record', async () => {
+    const dbName = `star24_skip_bookmark_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const puzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
+    const db = new Star24Database(dbName);
+    const store = new GameStore(new GameRepository(db));
+
+    await store.init();
+    await store.startNewSession({
+      mode: 'training',
+      difficulty: 'starter',
+      variant: 'mission',
+      customPuzzles: [puzzle],
+    });
+    await store.handleSkipQuestion();
+
+    expect(store.getState().reviewBank).toHaveLength(1);
+    expect(store.getState().reviewBank[0]!.reason).toBe('skipped');
+
+    await store.toggleBookmarkCurrentPuzzle();
+
+    expect(store.getState().reviewBank).toHaveLength(1);
+    expect(store.getState().reviewBank[0]!.key).toBe(puzzle.key);
+    expect(store.getState().reviewBank[0]!.reason).toBe('bookmark');
+
+    await store.toggleBookmarkCurrentPuzzle();
+
+    expect(store.getState().reviewBank).toHaveLength(0);
+
+    store.destroy();
     await db.close();
   });
 });

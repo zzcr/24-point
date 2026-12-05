@@ -16,6 +16,7 @@ import { useWorldStore } from '@/stores/useWorldStore';
 import { formatClock } from '@/utils/format';
 
 type ArchiveTab = 'overview' | 'review' | 'history' | 'badges';
+type ReviewFilter = 'all' | 'favorites' | 'pending';
 
 const router = useRouter();
 const math24 = useMath24Store();
@@ -24,7 +25,32 @@ const world = useWorldStore();
 const cosmos = useCosmosStore();
 
 const activeTab = ref<ArchiveTab>('overview');
+const activeReviewFilter = ref<ReviewFilter>('all');
 const unlockedSet = computed(() => new Set(math24.achievements.map((a) => a.id)));
+const favoriteReviewCount = computed(
+  () => math24.reviewBank.filter((item) => item.reason === 'bookmark').length,
+);
+const pendingReviewCount = computed(
+  () => math24.reviewBank.filter((item) => !item.mastered).length,
+);
+const filteredReviewBank = computed(() => {
+  if (activeReviewFilter.value === 'favorites') {
+    return math24.reviewBank.filter((item) => item.reason === 'bookmark');
+  }
+  if (activeReviewFilter.value === 'pending') {
+    return math24.reviewBank.filter((item) => !item.mastered);
+  }
+  return math24.reviewBank;
+});
+const reviewEmptyText = computed(() => {
+  if (activeReviewFilter.value === 'favorites') {
+    return '还没有收藏题。答题时点亮五角星，题目会一直保留在这里。';
+  }
+  if (activeReviewFilter.value === 'pending') {
+    return '暂时没有待巩固的题目，继续保持！';
+  }
+  return '收藏和错题都会出现在这里。遇到有趣的题目可以点击「收藏」，跳过或超时的题会自动收录。';
+});
 
 const achievementIcons: Record<string, 'rocket' | 'sparkle' | 'bolt' | 'medal' | 'infinity' | 'trophy' | 'globe' | 'star'> = {
   rocket: 'rocket',
@@ -106,7 +132,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         @click="activeTab = 'review'"
       >
         <ControlIconSvg name="book" :size="14" />
-        错题本 ({{ math24.reviewBank.length }})
+        收藏/错题 ({{ math24.reviewBank.length }})
       </button>
       <button
         class="nav-pill"
@@ -328,25 +354,48 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     </div>
   </template>
 
-  <!-- 2. 错题与收藏本 -->
+  <!-- 2. 收藏与错题 -->
   <div
     v-else-if="activeTab === 'review'"
-    class="glass-panel"
-    style="display: flex; flex-direction: column; gap: 10px"
+    class="glass-panel review-panel"
   >
-    <h3 style="font-size: 1.05rem; font-weight: 900">
-      <ControlIconSvg name="book" :size="18" />
-      星际错题与收藏本（共 {{ math24.reviewBank.length }} 题）
-    </h3>
-    <div
-      v-if="math24.reviewBank.length === 0"
-      class="glass-panel"
-      style="text-align: center; color: var(--text-muted); padding: 32px"
-    >
-      错题收藏本还是空的哦！遇到有趣的难题可以点击「收藏」，或者跳过的题会自动收录到这里。
+    <div class="review-header">
+      <h3 class="review-title">
+        <ControlIconSvg name="book" :size="18" />
+        24 点收藏与错题（共 {{ math24.reviewBank.length }} 题）
+      </h3>
+      <div class="review-filter" role="group" aria-label="收藏与错题筛选">
+        <button
+          class="review-filter-btn"
+          :class="{ active: activeReviewFilter === 'all' }"
+          :aria-pressed="activeReviewFilter === 'all'"
+          @click="activeReviewFilter = 'all'"
+        >
+          全部 {{ math24.reviewBank.length }}
+        </button>
+        <button
+          class="review-filter-btn"
+          :class="{ active: activeReviewFilter === 'favorites' }"
+          :aria-pressed="activeReviewFilter === 'favorites'"
+          @click="activeReviewFilter = 'favorites'"
+        >
+          <ControlIconSvg name="star" :size="13" />
+          我的收藏 {{ favoriteReviewCount }}
+        </button>
+        <button
+          class="review-filter-btn"
+          :class="{ active: activeReviewFilter === 'pending' }"
+          :aria-pressed="activeReviewFilter === 'pending'"
+          @click="activeReviewFilter = 'pending'"
+        >
+          待巩固 {{ pendingReviewCount }}
+        </button>
+      </div>
     </div>
-    <div v-for="item in math24.reviewBank" :key="item.key" class="list-row">
-      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+    <p class="review-helper">收藏题会一直保留；攻克后只是标记为已攻克，不会从收藏里消失。</p>
+    <div v-if="filteredReviewBank.length === 0" class="review-empty">{{ reviewEmptyText }}</div>
+    <div v-for="item in filteredReviewBank" :key="item.key" class="list-row">
+      <div class="review-item-main">
         <span
           class="planet-tier-pill"
           :style="{ background: DIFFICULTY_MAP[item.difficulty].badgeGradient }"
@@ -356,21 +405,28 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         <div class="mini-cards-row">
           <span v-for="(n, idx) in item.numbers" :key="idx" class="mini-num-pill">{{ n }}</span>
         </div>
-        <div>
-          <div style="font-size: 0.86rem; font-weight: 800">
-            <span v-if="item.mastered" style="color: #34d399">
+        <div class="review-meta">
+          <div class="review-status">
+            <span
+              class="review-tag"
+              :class="item.reason === 'bookmark' ? 'is-favorite' : 'is-wrong'"
+            >
+              <ControlIconSvg :name="item.reason === 'bookmark' ? 'star' : 'warning'" :size="13" />
+              {{ item.reason === 'bookmark' ? '收藏' : '错题' }}
+            </span>
+            <span v-if="item.mastered" class="review-tag is-mastered">
               <ControlIconSvg name="check" :size="13" />
               已攻克
             </span>
-            <span v-else style="color: #fbbf24">待攻克</span>
-            {{ item.requiresFraction ? ' · 分数题' : '' }}
+            <span v-else class="review-tag is-pending">待攻克</span>
+            <span v-if="item.requiresFraction" class="review-tag is-fraction">分数题</span>
           </div>
-          <div style="font-size: 0.8rem; color: var(--text-muted)">
+          <div class="review-solution">
             参考解法：{{ item.bestExpression }} = 24
           </div>
         </div>
       </div>
-      <div style="display: flex; gap: 8px">
+      <div class="review-actions">
         <button
           class="btn-soft"
           style="border-color: var(--accent-cyan)"
@@ -379,7 +435,10 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           <ControlIconSvg name="rocket" :size="15" />
           重新挑战
         </button>
-        <button class="btn-soft danger" @click="math24.removeReviewPuzzle(item.key)">移除</button>
+        <button class="btn-soft danger" @click="math24.removeReviewPuzzle(item.key)">
+          <ControlIconSvg name="trash" :size="15" />
+          移除
+        </button>
       </div>
     </div>
   </div>
@@ -464,3 +523,226 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     </div>
   </div>
 </template>
+
+<style scoped>
+.review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.review-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.review-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  background: rgba(15, 23, 62, 0.42);
+}
+
+.review-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.review-filter-btn:hover {
+  color: var(--text-primary);
+}
+
+.review-filter-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+}
+
+.review-helper {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.review-empty {
+  padding: 32px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-soft);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.86rem;
+}
+
+.review-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 340px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.review-meta {
+  min-width: 180px;
+  flex: 1 1 180px;
+}
+
+.review-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.review-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.review-tag.is-favorite {
+  background: rgba(251, 191, 36, 0.16);
+  color: var(--accent-gold);
+}
+
+.review-tag.is-wrong {
+  background: rgba(251, 113, 133, 0.16);
+  color: var(--accent-danger);
+}
+
+.review-tag.is-mastered {
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--accent-emerald);
+}
+
+.review-tag.is-pending {
+  background: rgba(251, 146, 60, 0.16);
+  color: var(--accent-orange);
+}
+
+.review-tag.is-fraction {
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
+}
+
+.review-solution {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+:global(body.eye-care-mode) .review-filter,
+:global(body.eye-care-mode) .review-empty,
+:global(body.eye-care-mode) .review-tag {
+  background: rgba(235, 243, 229, 0.86);
+  border-color: rgba(94, 132, 102, 0.24);
+}
+
+:global(body.eye-care-mode) .review-filter-btn.active {
+  background: rgba(56, 128, 86, 0.16);
+  color: #2f855a;
+}
+
+:global(body.eye-care-mode) .review-tag.is-favorite {
+  color: #b7791f;
+}
+
+:global(body.eye-care-mode) .review-tag.is-wrong {
+  color: #b85c7e;
+}
+
+:global(body.eye-care-mode) .review-tag.is-mastered {
+  color: #2f855a;
+}
+
+:global(body.eye-care-mode) .review-tag.is-pending {
+  color: #c06c30;
+}
+
+:global(body.eye-care-mode) .review-tag.is-fraction {
+  color: #6b5b95;
+}
+
+@media (max-width: 640px) {
+  .review-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .review-filter {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .review-filter-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 0.72rem;
+  }
+
+  .review-item-main {
+    align-items: flex-start;
+  }
+
+  .review-meta {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .review-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .review-actions > button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+</style>

@@ -70,9 +70,17 @@
   font-weight: 800;
 }
 .profile-chip-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.78rem;
   color: var(--accent-gold);
   font-weight: 800;
+  line-height: 1;
+}
+.profile-chip-stars svg {
+  display: block;
+  flex: none;
 }
 
 /* Primary 3D Toy Buttons */

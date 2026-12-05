@@ -107,7 +107,9 @@ const isUrgent = computed(
 );
 
 const isBookmarked = computed(() =>
-  puzzle.value ? math24.reviewBank.some((r) => r.key === puzzle.value!.key) : false,
+  puzzle.value
+    ? math24.reviewBank.some((r) => r.key === puzzle.value!.key && r.reason === 'bookmark')
+    : false,
 );
 
 const selectedCard = computed(() =>
@@ -719,7 +721,7 @@ onBeforeUnmount(() => {
         <button
           class="dock-action-btn"
           :class="{ 'is-bookmarked': isBookmarked }"
-          title="收藏到错题本"
+          :title="isBookmarked ? '从我的收藏移除' : '收藏本题'"
           @click="math24.toggleBookmarkCurrentPuzzle()"
         >
           <span class="dock-action-icon">

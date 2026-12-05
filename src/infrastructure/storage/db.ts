@@ -1,3 +1,5 @@
+import { toRaw } from 'vue';
+
 const DB_NAME = 'star24_cosmos_db';
 const DB_VERSION = 3;
 
@@ -15,6 +17,25 @@ export const STORES = {
 export type StoreName = (typeof STORES)[keyof typeof STORES];
 
 const ALL_STORE_NAMES: readonly StoreName[] = Object.values(STORES);
+
+// IndexedDB cannot clone Vue reactive proxies. Persisted records are JSON-like
+// data, so unwrap them recursively before crossing the storage boundary.
+function toCloneable<T>(value: T): T {
+  const rawValue = toRaw(value) as unknown;
+  if (Array.isArray(rawValue)) {
+    return rawValue.map((item) => toCloneable(item)) as T;
+  }
+  if (rawValue && typeof rawValue === 'object') {
+    if (rawValue instanceof Date) return new Date(rawValue.getTime()) as T;
+
+    const plainRecord: Record<string, unknown> = {};
+    for (const [key, nestedValue] of Object.entries(rawValue)) {
+      plainRecord[key] = toCloneable(nestedValue);
+    }
+    return plainRecord as T;
+  }
+  return rawValue as T;
+}
 
 function ensureStores(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains(STORES.PROFILE)) {
@@ -143,9 +164,10 @@ export class Star24Database {
 
   async put<T>(storeName: StoreName, value: T): Promise<void> {
     const db = await this.open();
+    const cloneableValue = toCloneable(value);
     return new Promise<void>((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
-      tx.objectStore(storeName).put(value);
+      tx.objectStore(storeName).put(cloneableValue);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });

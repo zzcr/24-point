@@ -625,16 +625,18 @@ export class GameStore {
     const puzzle = session.puzzles[session.currentIndex];
     if (!puzzle) return;
 
-    const existing = this.state.reviewBank.find((r) => r.key === puzzle.key);
-    if (existing) {
+    const existingBookmark = this.state.reviewBank.find(
+      (r) => r.key === puzzle.key && r.reason === 'bookmark',
+    );
+    if (existingBookmark) {
       await this.repo.deleteReviewPuzzle(puzzle.key);
       this.patch({
         reviewBank: this.state.reviewBank.filter((r) => r.key !== puzzle.key),
       });
-      this.showToast('已从错题/收藏本移除', 'info');
+      this.showToast('已从我的收藏移除', 'info');
     } else {
       await this.upsertReviewPuzzle(puzzle, 'bookmark');
-      this.showToast('已收藏到星际错题本', 'success');
+      this.showToast('已加入我的收藏', 'success');
     }
   }
 
