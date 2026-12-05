@@ -20,7 +20,10 @@ const manualScrub = ref(false);
 
 const solved = computed(() => solveJourney(props.problem));
 const totalHours = computed(() => solved.value?.hours ?? 1);
-const phase = computed(() => (props.step?.cue.type === 'journey' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'journey' ? props.step.cue.phase : 'think'));
+const showAnswer = computed(
+  () => phase.value === 'move' || phase.value === 'answer' || (manualScrub.value && metrics.value.remain === 0),
+);
 
 watch(
   () => props.problem.id,
@@ -38,7 +41,7 @@ watch(
     if (manualScrub.value) return;
     const current = phase.value;
     const duration = (props.step?.motionMs ?? 1200) * props.pace;
-    if (current === 'intro') {
+    if (current === 'think' || current === 'intro') {
       clock.stop();
       headProgress.value = 0;
       currentHour.value = 0;
@@ -194,8 +197,8 @@ function onScrub(val: number): void {
           </text>
         </g>
 
-        <!-- 相遇/追及旗帜 -->
-        <g :transform="`translate(${metrics.meetX}, 94)`">
+        <!-- 相遇/追及旗帜（仅引导推进或到达后展示） -->
+        <g v-if="showAnswer" :transform="`translate(${metrics.meetX}, 94)`">
           <line x1="0" y1="0" x2="0" y2="-26" stroke="#dc2626" stroke-width="2.5" />
           <polygon points="0,-26 16,-20 0,-14" fill="#ef4444" />
         </g>
@@ -218,8 +221,8 @@ function onScrub(val: number): void {
           </text>
         </g>
 
-        <!-- 底部时间刻度尺 -->
-        <g transform="translate(0, 148)">
+        <!-- 底部时间刻度尺（仅引导后显示总小时刻度，不提前剧透答案） -->
+        <g v-if="showAnswer" transform="translate(0, 148)">
           <line x1="30" y1="0" x2="330" y2="0" stroke="#94a3b8" stroke-width="2" />
           <text x="30" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">0h</text>
           <g v-for="h in hourTicks" :key="h">
@@ -249,7 +252,8 @@ function onScrub(val: number): void {
     <!-- 交互式时间拖动条 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        ⏱️ 拖动时间滑块观察每一刻：当前第 <b>{{ currentHour.toFixed(1) }}</b> / {{ totalHours }} 小时
+        ⏱️ 拖动时间滑块自己试一试：当前第 <b>{{ currentHour.toFixed(1) }}</b> 小时
+        <template v-if="showAnswer">（共 {{ totalHours }} 小时）</template>
       </div>
       <input
         :value="currentHour"
@@ -263,7 +267,7 @@ function onScrub(val: number): void {
       />
     </div>
 
-    <div class="iq-formula-box" :class="{ highlight: metrics.remain === 0 }">
+    <div v-if="showAnswer" class="iq-formula-box" :class="{ highlight: metrics.remain === 0 }">
       <span class="iq-formula-tag">📐 {{ problem.mode === 'meet' ? '速度和' : '速度差' }}</span>
       <strong v-if="problem.mode === 'meet'">
         {{ problem.gapKm }} ÷ ({{ problem.speedA }} + {{ problem.speedB }}) = {{ solved.hours }} 小时

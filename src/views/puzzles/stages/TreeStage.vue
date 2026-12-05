@@ -16,11 +16,13 @@ const explore = ref<TreeMode>(props.problem.mode);
 const customPlanted = ref<number[] | null>(null);
 
 const segments = computed(() => treeSegments(props.problem.lengthMeters, props.problem.gapMeters) ?? 0);
-const phase = computed(() => (props.step?.cue.type === 'trees' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'trees' ? props.step.cue.phase : 'think'));
+const isGuided = computed(() => props.step !== null);
 const shownMode = computed(() => (props.playing ? props.problem.mode : explore.value));
 const targetTrees = computed(() => treeCount(segments.value, shownMode.value));
 const showTrees = computed(() => phase.value === 'plant' || phase.value === 'answer' || customPlanted.value !== null);
-const showSegments = computed(() => phase.value !== 'intro' || customPlanted.value !== null);
+const showSegments = computed(() => (isGuided.value && phase.value !== 'intro') || customPlanted.value !== null);
+const showAnswer = computed(() => phase.value === 'plant' || phase.value === 'answer');
 
 // 展示段数上限（如 100m/5m=20段 时紧凑绘制，保留清晰可视化）
 const displaySegments = computed(() => Math.min(segments.value, 10));
@@ -102,10 +104,18 @@ const formulaText = computed(() => {
 <template>
   <div class="iq-stage">
     <div class="iq-legend-row">
-      <span class="iq-pill blue">总长 {{ problem.lengthMeters }}m ÷ 间隔 {{ problem.gapMeters }}m = {{ segments }} 段</span>
-      <span class="iq-pill emerald">{{ treeModeLabel(shownMode) }}：{{ targetTrees }} 棵</span>
-      <span v-if="customPlanted !== null" class="iq-pill gold">
-        你种了 {{ customPlanted.length }} 棵{{ customPlanted.length === targetTrees ? ' ✓' : '' }}
+      <span class="iq-pill blue">
+        总长 {{ problem.lengthMeters }}m · 间隔 {{ problem.gapMeters }}m{{ showSegments ? ` = ${segments} 段` : '' }}
+      </span>
+      <span v-if="showAnswer" class="iq-pill emerald">{{ treeModeLabel(shownMode) }}：{{ targetTrees }} 棵</span>
+      <span v-else class="iq-pill gold">
+        {{
+          customPlanted !== null
+            ? `你种了 ${customPlanted.length} 棵`
+            : canClickPits
+              ? '👆 点击路上的圆点，亲手种种看！'
+              : `模式：${treeModeLabel(shownMode)}（想想种几棵？）`
+        }}
       </span>
     </div>
 
@@ -218,8 +228,8 @@ const formulaText = computed(() => {
       </svg>
     </div>
 
-    <!-- 4 种模式一键对比 -->
-    <div class="mode-row">
+    <!-- 4 种模式一键对比（引导揭晓后展示，避免提前剧透） -->
+    <div v-if="showAnswer" class="mode-row">
       <button
         v-for="mode in modes"
         :key="mode"
@@ -232,7 +242,7 @@ const formulaText = computed(() => {
       </button>
     </div>
 
-    <div class="iq-formula-box highlight">
+    <div v-if="showAnswer" class="iq-formula-box highlight">
       <span class="iq-formula-tag">📐 口诀</span>
       <strong>{{ formulaText }}</strong>
     </div>

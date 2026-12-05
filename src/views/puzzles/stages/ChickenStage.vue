@@ -29,7 +29,10 @@ const solved = computed(() =>
   ),
 );
 
-const phase = computed(() => (props.step?.cue.type === 'chicken' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'chicken' ? props.step.cue.phase : 'think'));
+const showFormula = computed(
+  () => matched.value || phase.value === 'swap' || phase.value === 'answer',
+);
 const indexes = computed(() => Array.from({ length: props.problem.heads }, (_, index) => index));
 
 const shownBCount = computed(() =>
@@ -179,8 +182,8 @@ const isCompact = computed(() => props.problem.heads > 14);
       />
     </div>
 
-    <!-- 实时算式黑板 -->
-    <div v-if="solved" class="iq-formula-box" :class="{ highlight: matched || phase === 'answer' }">
+    <!-- 实时算式黑板（引导到替换/揭晓步骤或自己配平后展示，不提前剧透） -->
+    <div v-if="solved && showFormula" class="iq-formula-box highlight">
       <span class="iq-formula-tag">📐 假设法</span>
       <strong>
         ({{ problem.legs }} − {{ problem.heads }}×{{ problem.animalA.legs }}) ÷ ({{
@@ -191,6 +194,14 @@ const isCompact = computed(() => props.problem.heads > 14);
         }}
         = {{ solved.countA }}
       </strong>
+    </div>
+    <div v-else-if="solved && phase === 'assume'" class="iq-formula-box">
+      <span class="iq-formula-tag">💡 第 1 步</span>
+      <strong>假设全是{{ problem.animalA.name }}：{{ problem.heads }} × {{ problem.animalA.legs }} = {{ solved.assumedLegs }}</strong>
+    </div>
+    <div v-else-if="solved && phase === 'extra'" class="iq-formula-box">
+      <span class="iq-formula-tag">💡 第 2 步</span>
+      <strong>比题目少了：{{ problem.legs }} − {{ solved.assumedLegs }} = {{ solved.extraLegs }}（想想该换几只{{ problem.animalB.name }}？）</strong>
     </div>
   </div>
 </template>

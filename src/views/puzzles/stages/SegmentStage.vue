@@ -11,7 +11,8 @@ const props = defineProps<{
 }>();
 
 const solved = computed(() => solveSegment(props.problem));
-const phase = computed(() => (props.step?.cue.type === 'segment' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'segment' ? props.step.cue.phase : 'think'));
+const isGuided = computed(() => props.step !== null);
 
 // sum-diff 支持切换「截长法」和「补短法」
 const sumDiffMethod = ref<'cut' | 'pad'>('cut');
@@ -39,7 +40,7 @@ watch(
   { immediate: true },
 );
 
-const showAligned = computed(() => phase.value !== 'intro');
+const showAligned = computed(() => isGuided.value && phase.value !== 'intro');
 const showNumbers = computed(() => phase.value === 'solve' || phase.value === 'answer');
 
 // age-diff 实时年龄
@@ -120,7 +121,7 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
       </div>
 
-      <div class="iq-formula-box" :class="{ highlight: showNumbers }">
+      <div v-if="showNumbers" class="iq-formula-box highlight">
         <span class="iq-formula-tag">📐 {{ sumDiffMethod === 'cut' ? '截长法' : '补短法' }}</span>
         <strong v-if="sumDiffMethod === 'cut'">
           ({{ solved.sum }} − {{ solved.diff }}) ÷ 2 = {{ solved.small }}（{{ problem.labelSmall }}），
@@ -174,7 +175,7 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
       </div>
 
-      <div class="iq-formula-box" :class="{ highlight: showNumbers }">
+      <div v-if="showNumbers" class="iq-formula-box highlight">
         <span class="iq-formula-tag">📐 {{ problem.mode === 'sum-mult' ? '和倍' : '差倍' }}</span>
         <strong v-if="problem.mode === 'sum-mult'">
           1 份 = {{ solved.sum }} ÷ ({{ solved.mult }} + 1) = {{ solved.small }} {{ problem.unitLabel }}；
@@ -243,7 +244,7 @@ function setMethod(m: 'cut' | 'pad'): void {
         />
       </div>
 
-      <div class="iq-formula-box" :class="{ highlight: ageMatched || showNumbers }">
+      <div v-if="ageMatched || showNumbers" class="iq-formula-box highlight">
         <span class="iq-formula-tag">📐 差不变</span>
         <strong>
           差 {{ ageDiff }} ÷ ({{ solved.mult }} − 1) = {{ solved.small }} 岁 → {{ solved.small }} − {{ problem.valA }} = {{ solved.yearsLater }} 年后

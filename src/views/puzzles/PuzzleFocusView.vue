@@ -36,6 +36,7 @@ const router = useRouter();
 const math24 = useMath24Store();
 
 const seen = ref<string[]>(loadSeen());
+const guided = ref(false);
 const anchor = ref<GridCell | null>(null);
 const hover = ref<GridCell | null>(null);
 const foundKeys = ref<string[]>([]);
@@ -76,9 +77,9 @@ const player = usePuzzlePlayer(steps, reduced, voiceAllowed, () => {
   soundEngine.playSolved();
 });
 
-const current = computed(() => player.current.value);
+const current = computed(() => (guided.value ? player.current.value : null));
 const stepProgressPct = computed(() =>
-  steps.value.length > 0
+  guided.value && steps.value.length > 0
     ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100)
     : 0,
 );
@@ -127,6 +128,7 @@ const sweepText = computed(() => {
 watch(
   () => problem.value.id,
   () => {
+    guided.value = false;
     anchor.value = null;
     hover.value = null;
     foundKeys.value = [];
@@ -137,13 +139,30 @@ watch(
 );
 
 watch(
-  () => player.stepIndex.value,
-  (index) => {
-    if (index >= steps.value.length - 1 && steps.value.length > 0) {
+  () => [guided.value, player.stepIndex.value] as const,
+  ([isGuided, index]) => {
+    if (isGuided && index >= steps.value.length - 1 && steps.value.length > 0) {
       markSeen(problem.value.id);
     }
   },
 );
+
+function startGuided(autoPlay: boolean): void {
+  guided.value = true;
+  soundEngine.playMerge('+');
+  if (autoPlay) {
+    player.replay();
+  } else {
+    player.go(0);
+  }
+}
+
+function resetToThink(): void {
+  if (player.playing.value) player.toggle();
+  player.go(0);
+  guided.value = false;
+  soundEngine.playUndo();
+}
 
 function refreshVoices(): void {
   const ready = chineseVoiceReady();
@@ -283,11 +302,12 @@ function handleKeyDown(e: KeyboardEvent): void {
     backToList();
   } else if (e.key === ' ') {
     e.preventDefault();
-    player.toggle();
-  } else if (e.key === 'ArrowLeft') {
+    if (!guided.value) startGuided(true);
+    else player.toggle();
+  } else if (e.key === 'ArrowLeft' && guided.value) {
     e.preventDefault();
     if (player.stepIndex.value > 0) player.prev();
-  } else if (e.key === 'ArrowRight') {
+  } else if (e.key === 'ArrowRight' && guided.value) {
     e.preventDefault();
     if (player.stepIndex.value < steps.value.length - 1) player.next();
   }
@@ -329,7 +349,9 @@ onBeforeUnmount(() => {
       <div class="focus-topbar-center">
         <div class="focus-progress-meta">
           <span>{{ problem.title }}（第 {{ currentGradeIndex + 1 }} / {{ gradeProblems.length }} 题）</span>
-          <span class="focus-score-text">步骤 {{ player.stepIndex.value + 1 }}/{{ steps.length }}</span>
+          <span class="focus-score-text">
+            {{ guided ? `步骤 ${player.stepIndex.value + 1}/${steps.length}` : '🤔 独立思考中' }}
+          </span>
         </div>
         <div class="hud-progress-track focus-progress-track">
           <div class="hud-progress-fill" :style="{ width: `${stepProgressPct}%` }"></div>
@@ -451,7 +473,7 @@ onBeforeUnmount(() => {
         />
 
         <div
-          v-if="problem.formula && player.stepIndex.value >= steps.length - 1"
+          v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"
           class="puzzle-takeaway-card"
         >
           <span>💡 举一反三核心口诀</span>
@@ -460,7 +482,13 @@ onBeforeUnmount(() => {
 
         <p v-if="flash" class="puzzle-flash">{{ flash }}</p>
         <div v-if="problem.kind === 'shape'" class="practice-row">
-          <span>自己圈：{{ foundKeys.length }} / {{ targets.length }}</span>
+          <span>
+            {{
+              guided
+                ? `自己圈：${foundKeys.length} / ${targets.length}`
+                : `已自己圈出：${foundKeys.length} 个图形`
+            }}
+          </span>
           <button class="btn-soft" @click="showHint">💡 帮我找下一个</button>
           <button
             class="btn-soft"
@@ -477,7 +505,30 @@ onBeforeUnmount(() => {
 
     <!-- 底部固定讲解与控制坞 -->
     <footer class="focus-bottom-dock focus-puzzle-dock">
-      <div class="focus-dock-inner focus-puzzle-dock-inner">
+      <!-- 未开始引导前：先让小朋友独立思考 & 动手试一试 -->
+      <div v-if="!guided" class="focus-dock-inner focus-dock-feedback">
+        <div class="focus-feedback-copy">
+          <div class="focus-feedback-title" style="color: var(--accent-gold)">
+            <span>🤔</span>
+            <span>先自己动脑想一想，也可以在上方动手试一试！</span>
+          </div>
+          <p class="focus-feedback-explain">
+            想好了答案，或者遇到困难时，点击右侧按钮开始一步步动画引导~
+          </p>
+        </div>
+        <div class="focus-feedback-actions">
+          <button class="btn-soft" @click="startGuided(false)">
+            👣 手动一步步看
+          </button>
+          <button class="btn-cosmic btn-gold focus-play-btn" @click="startGuided(true)">
+            ✨ 开始分步引导
+            <kbd class="kbd-hint kbd-on-primary">Space</kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- 已进入分步引导模式 -->
+      <div v-else class="focus-dock-inner focus-puzzle-dock-inner">
         <p class="dock-caption">{{ current?.say }}</p>
         <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
         <div class="focus-puzzle-controls">
@@ -490,7 +541,7 @@ onBeforeUnmount(() => {
               ← 上一步
             </button>
             <button class="btn-cosmic focus-play-btn" @click="player.toggle()">
-              {{ player.playing.value ? '⏸ 暂停讲解' : '▶ 播放讲解' }}
+              {{ player.playing.value ? '⏸ 暂停讲解' : '▶ 继续播放' }}
               <kbd class="kbd-hint kbd-on-primary">Space</kbd>
             </button>
             <button
@@ -513,7 +564,10 @@ onBeforeUnmount(() => {
               :class="{ 'active-chip': player.slow.value }"
               @click="toggleSlow"
             >
-              {{ player.slow.value ? '🐢 慢速' : '⚡ 正常语速' }}
+              {{ player.slow.value ? '🐢 慢速' : '⚡ 正常' }}
+            </button>
+            <button class="btn-soft" title="隐藏引导，回到独立思考状态" @click="resetToThink">
+              🙈 隐藏引导
             </button>
           </div>
           <div class="step-row" aria-label="讲解步骤">

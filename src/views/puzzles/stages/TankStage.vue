@@ -18,9 +18,12 @@ const scrubHour = ref(0);
 const manualScrub = ref(false);
 
 const solved = computed(() => solveTank(props.problem.mode, props.problem.hoursA, props.problem.hoursB));
-const phase = computed(() => (props.step?.cue.type === 'tank' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'tank' ? props.step.cue.phase : 'think'));
 const totalHours = computed(() => solved.value?.hours ?? 1);
 const gridSlices = computed(() => solved.value?.ticks ?? 6);
+const showAnswer = computed(
+  () => phase.value === 'together' || phase.value === 'answer' || (manualScrub.value && level.value >= 0.99),
+);
 
 const slices = computed(() =>
   Array.from({ length: gridSlices.value }, (_, i) => ({
@@ -34,6 +37,7 @@ function targetLevel(): number {
   const hoursA = props.problem.hoursA;
   const hoursB = props.problem.hoursB;
   switch (phase.value) {
+    case 'think':
     case 'intro':
       return 0;
     case 'a':
@@ -66,7 +70,7 @@ watch(
         : phase.value === 'together'
           ? 0
           : level.value;
-    if (!props.playing || props.reduced || phase.value === 'intro' || phase.value === 'answer') {
+    if (!props.playing || props.reduced || phase.value === 'think' || phase.value === 'intro' || phase.value === 'answer') {
       clock.stop();
       level.value = goal;
       scrubHour.value = phase.value === 'answer' ? totalHours.value : 0;
@@ -199,7 +203,7 @@ function onScrub(h: number): void {
     <!-- 交互式小时拖动条 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        💧 拖动滑块体验合开进水：第 <b>{{ scrubHour.toFixed(1) }}</b> / {{ totalHours }} 小时（水位 {{ pctText }}）
+        💧 拖动滑块自己试试水位变化：第 <b>{{ scrubHour.toFixed(1) }}</b> 小时（水位 {{ pctText }}）
       </div>
       <input
         :value="scrubHour"
@@ -213,7 +217,7 @@ function onScrub(h: number): void {
       />
     </div>
 
-    <div class="iq-formula-box" :class="{ highlight: level >= 0.99 }">
+    <div v-if="showAnswer" class="iq-formula-box" :class="{ highlight: level >= 0.99 }">
       <span class="iq-formula-tag">📐 工程效率</span>
       <strong>
         合开每小时 {{ fracText(solved.net[0], solved.net[1]) }} 池 → 1 ÷ {{ fracText(solved.net[0], solved.net[1]) }} = {{ solved.hours }} 小时灌满

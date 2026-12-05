@@ -11,7 +11,8 @@ const props = defineProps<{
 }>();
 
 const solved = computed(() => solveQueue(props.problem.mode, props.problem.numA, props.problem.numB));
-const phase = computed(() => (props.step?.cue.type === 'queue' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'queue' ? props.step.cue.phase : 'think'));
+const isGuided = computed(() => props.step !== null);
 
 // 允许孩子点击队伍里的任意位置，自己体验位置变化
 const customHeroIdx = ref<number | null>(null);
@@ -38,10 +39,8 @@ const rightCount = computed(() => totalPeople.value - 1 - activeHeroIdx.value);
 const leftRank = computed(() => activeHeroIdx.value + 1);
 const rightRank = computed(() => totalPeople.value - activeHeroIdx.value);
 
-const showMarks = computed(() => phase.value !== 'intro' || customHeroIdx.value !== null);
-const showAdjust = computed(
-  () => phase.value === 'adjust' || phase.value === 'answer' || customHeroIdx.value !== null,
-);
+const showMarks = computed(() => (isGuided.value && phase.value !== 'intro') || customHeroIdx.value !== null);
+const showFormula = computed(() => phase.value === 'adjust' || phase.value === 'answer');
 
 function pickPerson(idx: number): void {
   if (props.playing || props.problem.mode === 'between') return;
@@ -128,8 +127,8 @@ const liveFormula = computed(() => {
       </button>
     </div>
 
-    <!-- 实时算式黑板 -->
-    <div class="iq-formula-box" :class="{ highlight: showAdjust }">
+    <!-- 实时算式黑板（仅引导到算式步骤才揭晓，不提前剧透） -->
+    <div v-if="showFormula" class="iq-formula-box highlight">
       <span class="iq-formula-tag">📐 算式</span>
       <strong>{{ liveFormula }}</strong>
     </div>

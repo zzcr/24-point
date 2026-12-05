@@ -11,7 +11,10 @@ const props = defineProps<{
 }>();
 
 const solved = computed(() => solveBalance(props.problem.countA, props.problem.countB));
-const phase = computed(() => (props.step?.cue.type === 'balance' ? props.step.cue.phase : 'intro'));
+const phase = computed(() => (props.step?.cue.type === 'balance' ? props.step.cue.phase : 'think'));
+const showFormula = computed(
+  () => isBalanced.value || phase.value === 'move' || phase.value === 'answer',
+);
 
 // 孩子手动搬动的数量（非自动播放时可自由交互）
 const manualMoved = ref<number | null>(null);
@@ -42,7 +45,7 @@ const currentA = computed(() => props.problem.countA - movedCount.value);
 const currentB = computed(() => props.problem.countB + movedCount.value);
 const currentDiff = computed(() => Math.abs(currentA.value - currentB.value));
 const isBalanced = computed(() => currentA.value === currentB.value);
-const showDiffGuide = computed(() => phase.value !== 'intro' || manualMoved.value !== null);
+const showDiffGuide = computed(() => (props.step !== null && phase.value !== 'intro') || manualMoved.value !== null);
 
 const maxCols = computed(() => Math.max(props.problem.countA, currentB.value));
 
@@ -120,8 +123,8 @@ function moveOneUp(): void {
       </div>
     </div>
 
-    <!-- 实时算式黑板 -->
-    <div class="iq-formula-box" :class="{ highlight: isBalanced }">
+    <!-- 实时算式黑板（仅自己配平或引导到移动步骤才显示） -->
+    <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: isBalanced }">
       <span class="iq-formula-tag">📐 口诀</span>
       <strong v-if="solved">
         多出 {{ problem.countA }} − {{ problem.countB }} = {{ solved.diff }} 个 → 平分一半：{{ solved.diff }} ÷ 2 = {{ solved.moveCount }} 个

@@ -50,16 +50,21 @@ const found = computed(() => new Set(props.foundIds));
       />
     </svg>
     <div class="tri-picks">
-      <button
-        v-for="tri in figure.triangles"
-        :key="tri.id"
-        class="btn-soft"
-        :class="{ 'active-chip': found.has(tri.id) || tri.id === activeId }"
-        @click="emit('pick', tri.id)"
-      >
-        {{ tri.name }}
-      </button>
-      <p class="tri-progress">已点出 {{ foundIds.length }} / {{ figure.triangles.length }} 个</p>
+      <template v-if="step !== null">
+        <button
+          v-for="tri in figure.triangles"
+          :key="tri.id"
+          class="btn-soft"
+          :class="{ 'active-chip': found.has(tri.id) || tri.id === activeId }"
+          @click="emit('pick', tri.id)"
+        >
+          {{ tri.name }}
+        </button>
+        <p class="tri-progress">已点出 {{ foundIds.length }} / {{ figure.triangles.length }} 个</p>
+      </template>
+      <p v-else class="tri-progress">
+        👆 先直接在左图里点出你找到的三角形（已点出 {{ foundIds.length }} 个）
+      </p>
     </div>
   </div>
 </template>
