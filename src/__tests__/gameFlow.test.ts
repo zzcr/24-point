@@ -96,17 +96,23 @@ describe('IndexedDB full persistence & refresh resume', () => {
     const r4 = store2.getState().activeSession!.board.cards;
     await store2.handleCardClick(r4.find((x) => x.value.n === 3)!.id);
     store2.handleOperatorClick('*');
-    await store2.handleCardClick(r4.find((x) => x.value.n === 6)!.id); // 18
+    await store2.handleCardClick(r4.find((x) => x.value.n === 6)!.id); // 18 (auto-selected!)
 
-    const r3 = store2.getState().activeSession!.board.cards;
-    await store2.handleCardClick(r3.find((x) => x.value.n === 18)!.id);
-    store2.handleOperatorClick('+');
-    await store2.handleCardClick(r3.find((x) => x.value.n === 4)!.id); // 22
+    const r3Board = store2.getState().activeSession!.board;
+    const card18 = r3Board.cards.find((x) => x.value.n === 18)!;
+    expect(r3Board.selectedCardId).toBe(card18.id);
 
-    const r2 = store2.getState().activeSession!.board.cards;
-    await store2.handleCardClick(r2.find((x) => x.value.n === 22)!.id);
+    // Chain directly with '+' without needing to re-click 18
     store2.handleOperatorClick('+');
-    await store2.handleCardClick(r2.find((x) => x.value.n === 2)!.id); // 24!
+    await store2.handleCardClick(r3Board.cards.find((x) => x.value.n === 4)!.id); // 22 (auto-selected!)
+
+    const r2Board = store2.getState().activeSession!.board;
+    const card22 = r2Board.cards.find((x) => x.value.n === 22)!;
+    expect(r2Board.selectedCardId).toBe(card22.id);
+
+    // Chain directly with '+' again to reach 24!
+    store2.handleOperatorClick('+');
+    await store2.handleCardClick(r2Board.cards.find((x) => x.value.n === 2)!.id); // 24!
 
     expect(store2.getState().activeSession!.board.questionStatus).toBe('solved');
     expect(store2.getState().profile.totalSolved).toBe(1);
