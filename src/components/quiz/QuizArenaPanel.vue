@@ -1,5 +1,7 @@
 <script setup lang="ts" generic="TQuestion extends BaseQuizQuestion">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import {
   gradeQuiz,
@@ -37,6 +39,7 @@ export interface QuizArenaCopy {
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
+const router = useRouter();
 
 const props = withDefaults(
   defineProps<{
@@ -94,6 +97,10 @@ function handleModalStart(): void {
 function handleModalReview(): void {
   launchModalOpen.value = false;
   emit('start-review');
+}
+
+function goHome(): void {
+  void router.push({ name: 'home' });
 }
 
 const session = computed(() => props.stats.activeSession);
@@ -249,8 +256,8 @@ onBeforeUnmount(() => {
     <!-- 顶部精简状态栏 -->
     <header class="focus-topbar">
       <div class="focus-topbar-left">
-        <button class="btn-soft focus-back-btn" title="暂停并返回大厅 (Esc)" @click="emit('pause')">
-          ← 暂停
+        <button class="btn-soft focus-back-btn" title="退出并返回大厅 (Esc)" @click="emit('pause')">
+          ← 退出
         </button>
         <span class="world-badge focus-tier-badge" :style="{ background: activeTierCfg.color }">
           {{
@@ -277,6 +284,14 @@ onBeforeUnmount(() => {
           <span>{{ session.timeLimitMs !== null ? '⏳' : '⏱️' }}</span>
           <span>{{ formatClock(clockMs) }}</span>
         </div>
+        <button
+          class="icon-btn focus-util-btn"
+          title="返回首页"
+          aria-label="返回首页"
+          @click="goHome"
+        >
+          <ModuleIconSvg name="home" :size="16" />
+        </button>
         <button
           class="icon-btn focus-util-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
@@ -426,13 +441,25 @@ onBeforeUnmount(() => {
       <div class="focus-topbar-right">
         <button
           class="icon-btn focus-util-btn"
+          title="返回首页"
+          aria-label="返回首页"
+          @click="goHome"
+        >
+          <ModuleIconSvg name="home" :size="16" />
+        </button>
+        <button
+          class="icon-btn focus-util-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
           title="切换护眼模式"
           @click="toggleEyeCare"
         >
           🌿
         </button>
-        <button class="icon-btn focus-util-btn" title="切换音效" @click="toggleSound">
+        <button
+          class="icon-btn focus-util-btn"
+          title="切换音效"
+          @click="toggleSound"
+        >
           {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
         </button>
       </div>

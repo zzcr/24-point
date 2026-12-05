@@ -23,6 +23,7 @@ import { PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
 import { getTriFigure } from '@/data/puzzles/figures';
 import { chineseVoiceReady } from '@/infrastructure/audio/narrator';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
 
@@ -207,6 +208,10 @@ function backToList(): void {
   void router.push({ name: 'puzzles', query: { grade: String(problem.value.grade) } });
 }
 
+function goHome(): void {
+  void router.push({ name: 'home' });
+}
+
 function goProblem(id: string): void {
   soundEngine.playSelect();
   void router.replace({ name: 'puzzle-play', params: { id } });
@@ -388,6 +393,14 @@ onBeforeUnmount(() => {
           @click="nextProblem && goProblem(nextProblem.id)"
         >
           <span class="focus-label-full">下一题</span><span class="focus-label-short">下题</span> ›
+        </button>
+        <button
+          class="icon-btn focus-util-btn"
+          title="返回首页"
+          aria-label="返回首页"
+          @click="goHome"
+        >
+          <ModuleIconSvg name="home" :size="16" />
         </button>
         <button
           class="icon-btn focus-util-btn"

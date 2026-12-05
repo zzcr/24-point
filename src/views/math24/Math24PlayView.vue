@@ -6,6 +6,7 @@ import { DIFFICULTY_MAP } from '@/core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
+import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock, formatPokerLabel } from '@/utils/format';
@@ -316,9 +317,13 @@ function triggerUndoAction(): void {
   math24.handleUndo();
 }
 
-function pauseToLobby(): void {
+function exitToLobby(): void {
   math24.pauseActiveSession();
   void router.push({ name: 'math24' });
+}
+
+function goHome(): void {
+  void router.push({ name: 'home' });
 }
 
 function toggleEyeCare(): void {
@@ -341,7 +346,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 
   if (e.key === 'Escape') {
     e.preventDefault();
-    pauseToLobby();
+    exitToLobby();
     return;
   }
 
@@ -401,8 +406,8 @@ onBeforeUnmount(() => {
     <!-- 顶部精简状态栏 -->
     <header class="focus-topbar">
       <div class="focus-topbar-left">
-        <button class="btn-soft focus-back-btn" title="暂停并返回大厅 (Esc)" @click="pauseToLobby">
-          ← 暂停
+        <button class="btn-soft focus-back-btn" title="退出并返回大厅 (Esc)" @click="exitToLobby">
+          ← 退出
         </button>
         <span class="planet-tier-pill focus-tier-badge" :style="{ background: cfg.badgeGradient }">
           {{ session.mode === 'competition' ? '🏆 赛' : '🎯 练' }} · {{ cfg.label }}
@@ -442,6 +447,14 @@ onBeforeUnmount(() => {
           <span>{{ session.timeLimitMs !== null ? '⏳' : '⏱️' }}</span>
           <span>{{ formatClock(remainingMs) }}</span>
         </div>
+        <button
+          class="icon-btn focus-util-btn"
+          title="返回首页"
+          aria-label="返回首页"
+          @click="goHome"
+        >
+          <ModuleIconSvg name="home" :size="16" />
+        </button>
         <button
           class="icon-btn focus-util-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
