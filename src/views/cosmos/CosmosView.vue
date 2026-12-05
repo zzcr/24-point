@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import MascotBar from '@/components/common/MascotBar.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
@@ -12,11 +12,13 @@ import {
   resolveCosmosInspectTarget,
 } from '@/data/quiz/moduleQuizConfig';
 import { DEEP_SPACE_TOPICS, SOLAR_BODIES } from '@/data/cosmos/solarBodies';
+import type { DeepSpaceTopic } from '@/data/cosmos/solarBodies';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import SolarSystemStage from '@/views/cosmos/SolarSystemStage.vue';
 
 const router = useRouter();
 const cosmos = useCosmosStore();
+const expandedTopics = ref(new Set<string>());
 
 const sortedPlanets = computed(() =>
   SOLAR_BODIES.filter((b) => b.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
@@ -40,6 +42,26 @@ function handleResume(): void {
 function handleInspect(payload: { questionId: string; targetId: string }): void {
   cosmos.focusSolarBody(payload.targetId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleTopic(id: string): void {
+  const next = new Set(expandedTopics.value);
+  if (next.has(id)) {
+    next.delete(id);
+  } else {
+    next.add(id);
+  }
+  expandedTopics.value = next;
+}
+
+function hiddenHighlightCount(topic: DeepSpaceTopic): number {
+  return Math.max(0, topic.highlights.length - 1);
+}
+
+function disclosureLabel(topic: DeepSpaceTopic): string {
+  if (expandedTopics.value.has(topic.id)) return '收起冷知识';
+  const hiddenCount = hiddenHighlightCount(topic);
+  return hiddenCount > 0 ? `展开 ${hiddenCount} 条冷知识` : '展开星宝秘籍';
 }
 </script>
 
@@ -117,9 +139,46 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
             {{ topic.summary }}
           </p>
           <ul class="deep-space-list">
-            <li v-for="(item, idx) in topic.highlights" :key="idx">{{ item }}</li>
+            <li v-for="(item, idx) in topic.highlights.slice(0, 1)" :key="idx">{{ item }}</li>
           </ul>
-          <div class="science-math-link">✨ <strong>星宝秘籍：</strong>{{ topic.funFact }}</div>
+          <div class="deep-space-disclosure">
+            <button
+              class="deep-space-toggle"
+              type="button"
+              :aria-expanded="expandedTopics.has(topic.id)"
+              :aria-controls="`deep-space-more-${topic.id}`"
+              @click="toggleTopic(topic.id)"
+            >
+              {{ disclosureLabel(topic) }}
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <Transition name="deep-space">
+              <div
+                v-if="expandedTopics.has(topic.id)"
+                :id="`deep-space-more-${topic.id}`"
+                class="deep-space-more"
+              >
+                <ul class="deep-space-list">
+                  <li v-for="(item, idx) in topic.highlights.slice(1)" :key="idx">
+                    {{ item }}
+                  </li>
+                </ul>
+                <div class="science-math-link">
+                  ✨ <strong>星宝秘籍：</strong>{{ topic.funFact }}
+                </div>
+              </div>
+            </Transition>
+          </div>
         </article>
       </div>
     </section>

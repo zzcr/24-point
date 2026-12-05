@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import BackToTop from '@/components/common/BackToTop.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AppModals from '@/components/layout/AppModals.vue';
 import AppToast from '@/components/layout/AppToast.vue';
@@ -77,6 +78,7 @@ onBeforeUnmount(() => {
     <main class="main-stage" :class="{ 'focus-stage': isFocusMode }">
       <RouterView />
     </main>
+    <BackToTop v-if="!isFocusMode" />
     <AppModals />
     <AppToast />
   </div>

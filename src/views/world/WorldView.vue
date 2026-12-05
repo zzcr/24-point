@@ -160,7 +160,14 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         >
           <button class="world-card-trigger" @click="selectGalleryCard(item.id)">
             <div class="world-card-thumb-wrap">
-              <img class="world-card-thumb" :src="item.image" :alt="item.title" loading="lazy" />
+              <img
+                v-img-fade
+                class="world-card-thumb"
+                :src="item.image"
+                :alt="item.title"
+                loading="lazy"
+                decoding="async"
+              />
               <span class="world-badge thumb-badge" :style="{ background: item.accent }">
                 {{ item.icon }} {{ item.badge }}
               </span>
@@ -172,7 +179,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
                 <span class="world-card-metric">{{ item.metric }}</span>
               </div>
               <div class="world-card-loc">📍 {{ item.location }}</div>
-              <p class="world-card-summary">{{ item.summary }}</p>
+              <p class="world-card-summary" :title="item.summary">{{ item.summary }}</p>
             </div>
           </button>
         </article>

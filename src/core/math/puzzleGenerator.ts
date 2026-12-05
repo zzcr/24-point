@@ -1,4 +1,4 @@
-import { CURATED_SEEDS } from '../../data/math24/classicPuzzles';
+import { FRACTION_PUZZLES } from '../../data/math24/fractionPuzzles';
 import {
   classifySolveResult,
   puzzleKey,
@@ -6,10 +6,12 @@ import {
 } from './difficulty';
 import { solve24, type SolveResult } from './solver';
 
+type PuzzleTuple = [number, number, number, number];
+
 export interface PuzzleItem {
   id: string;
   key: string;
-  numbers: [number, number, number, number];
+  numbers: PuzzleTuple;
   difficulty: DifficultyId;
   requiresFraction: boolean;
   solutionCount: number;
@@ -17,10 +19,11 @@ export interface PuzzleItem {
 }
 
 interface CachedCatalog {
-  byDifficulty: Record<DifficultyId, [number, number, number, number][]>;
+  byDifficulty: Record<DifficultyId, PuzzleTuple[]>;
 }
 
 let catalogCache: CachedCatalog | null = null;
+let fractionPoolCache: PuzzleTuple[] | null = null;
 
 /**
  * Lazily classifies the complete 1..13 4-card universe (1820 unordered combinations,
@@ -29,7 +32,7 @@ let catalogCache: CachedCatalog | null = null;
 export function getPuzzleCatalog(): CachedCatalog {
   if (catalogCache) return catalogCache;
 
-  const byDifficulty: Record<DifficultyId, [number, number, number, number][]> = {
+  const byDifficulty: Record<DifficultyId, PuzzleTuple[]> = {
     starter: [],
     easy: [],
     medium: [],
@@ -41,7 +44,7 @@ export function getPuzzleCatalog(): CachedCatalog {
     for (let b = a; b <= 13; b++) {
       for (let c = b; c <= 13; c++) {
         for (let d = c; d <= 13; d++) {
-          const tuple: [number, number, number, number] = [a, b, c, d];
+          const tuple: PuzzleTuple = [a, b, c, d];
           const res = solve24(tuple, 8);
           const tier = classifySolveResult(res);
           if (tier) {
@@ -67,46 +70,78 @@ function shuffleInPlace<T>(arr: T[]): T[] {
 }
 
 /**
+ * Verified fraction-only puzzles used by the pro tier.
+ * The list mixes the 16 classic 1..13 puzzles with 26 extended 14..16 puzzles,
+ * so a 25-question pro session can rotate instead of repeating the same classics.
+ */
+function getFractionPool(): PuzzleTuple[] {
+  if (fractionPoolCache) return fractionPoolCache;
+  fractionPoolCache = FRACTION_PUZZLES.filter((tuple) => solve24(tuple, 2).requiresFraction);
+  return fractionPoolCache;
+}
+
+/**
  * Generates a fresh deck of verified 24-point puzzles for a given difficulty,
- * prioritizing puzzles not recently solved by the student and shuffling card display order.
+ * preferring puzzles that were not solved or served recently.
+ *
+ * `avoidKeys` is ordered from oldest to newest. When the fresh pool is too small,
+ * the least recently used puzzles are used as a fallback so the batch still
+ * reaches the requested size without duplicates.
  */
 export function generatePuzzleBatch(
   difficulty: DifficultyId,
   count: number,
-  excludeKeys: ReadonlySet<string> = new Set(),
+  avoidKeys: readonly string[] = [],
 ): PuzzleItem[] {
   const catalog = getPuzzleCatalog();
   const fullPool = catalog.byDifficulty[difficulty];
+  const avoidSet = new Set(avoidKeys);
+  const avoidRank = new Map<string, number>();
+  avoidKeys.forEach((key, index) => {
+    avoidRank.set(key, index);
+  });
 
-  // For 'pro', ensure ~50% of questions are genuine fraction-required classics if available
-  let candidates = fullPool.filter((nums) => !excludeKeys.has(puzzleKey(nums)));
-  if (candidates.length < count) {
-    candidates = [...fullPool];
+  function pick(pool: readonly PuzzleTuple[], amount: number): PuzzleTuple[] {
+    if (amount <= 0) return [];
+
+    const fresh: PuzzleTuple[] = [];
+    const avoided: PuzzleTuple[] = [];
+    for (const tuple of pool) {
+      if (avoidSet.has(puzzleKey(tuple))) {
+        avoided.push(tuple);
+      } else {
+        fresh.push(tuple);
+      }
+    }
+
+    shuffleInPlace(fresh);
+    avoided.sort(
+      (a, b) => (avoidRank.get(puzzleKey(a)) ?? 0) - (avoidRank.get(puzzleKey(b)) ?? 0),
+    );
+
+    return [...fresh, ...avoided].slice(0, amount);
   }
 
-  let selectedTuples: [number, number, number, number][];
+  let selectedTuples: PuzzleTuple[];
 
   if (difficulty === 'pro') {
-    const fractionSeeds = CURATED_SEEDS.pro.filter((t) => {
-      const res = solve24(t, 4);
-      return res.solvable && res.requiresFraction && !excludeKeys.has(puzzleKey(t));
-    });
-    const shuffledSeeds = shuffleInPlace([...fractionSeeds]);
-    const shuffledRest = shuffleInPlace([...candidates]);
-    const targetFractionCount = Math.min(Math.ceil(count * 0.45), shuffledSeeds.length);
-    const chosen = new Map<string, [number, number, number, number]>();
-
-    for (let i = 0; i < targetFractionCount; i++) {
-      const t = shuffledSeeds[i]!;
-      chosen.set(puzzleKey(t), t);
-    }
-    for (const t of shuffledRest) {
-      if (chosen.size >= count) break;
-      chosen.set(puzzleKey(t), t);
-    }
-    selectedTuples = shuffleInPlace(Array.from(chosen.values()));
+    const fractionPool = getFractionPool();
+    const freshFractionCount = fractionPool.filter(
+      (tuple) => !avoidSet.has(puzzleKey(tuple)),
+    ).length;
+    // Keep fraction magic in every pro session, but adapt the quota when the
+    // verified fraction pool is running low so recent classics can rotate.
+    const targetFractionCount = Math.min(
+      Math.ceil(count * 0.4),
+      Math.max(4, freshFractionCount),
+    );
+    const fractionPicked = pick(fractionPool, targetFractionCount);
+    const fractionKeys = new Set(fractionPicked.map((tuple) => puzzleKey(tuple)));
+    const restPool = fullPool.filter((tuple) => !fractionKeys.has(puzzleKey(tuple)));
+    const restPicked = pick(restPool, count - fractionPicked.length);
+    selectedTuples = shuffleInPlace([...fractionPicked, ...restPicked]);
   } else {
-    selectedTuples = shuffleInPlace([...candidates]).slice(0, count);
+    selectedTuples = pick(fullPool, count);
   }
 
   return selectedTuples.map((tuple, idx) => {

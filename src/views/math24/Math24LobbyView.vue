@@ -288,6 +288,9 @@ onBeforeUnmount(() => {
 
           <!-- 底部立即开战主按钮 -->
           <div class="launch-modal-footer">
+            <div class="launch-random-note">
+              🎲 每局从题库随机抽取 {{ currentCfg.defaultQuestionCount }} 题 · 自动避开最近做过的题
+            </div>
             <button
               class="btn-cosmic launch-start-btn"
               :class="{ 'btn-gold': math24.selectedMode === 'competition' }"

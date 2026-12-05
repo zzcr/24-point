@@ -39,6 +39,11 @@ import {
   createDefaultSettings,
   GameRepository,
 } from '../infrastructure/storage/repository';
+import {
+  clearRecentPuzzleKeys,
+  loadRecentPuzzleKeys,
+  rememberServedPuzzles,
+} from '../infrastructure/storage/puzzleHistory';
 
 export type AppView = 'home' | 'math24' | 'game' | 'summary' | 'archive' | 'science' | 'world' | 'cosmos';
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'encourage' | 'celebrate';
@@ -320,6 +325,7 @@ export class GameStore {
 
     const cfg = DIFFICULTY_MAP[difficulty];
     const solvedSet = new Set(this.state.solvedPuzzles.map((p) => p.key));
+    const recentKeys = loadRecentPuzzleKeys();
 
     let puzzles: PuzzleItem[];
     if (params?.customPuzzles && params.customPuzzles.length > 0) {
@@ -330,7 +336,11 @@ export class GameStore {
         (mode === 'competition' && variant === 'blitz')
           ? 20
           : cfg.defaultQuestionCount;
-      puzzles = generatePuzzleBatch(difficulty, batchSize, solvedSet);
+      puzzles = generatePuzzleBatch(difficulty, batchSize, [
+        ...solvedSet,
+        ...recentKeys[difficulty],
+      ]);
+      rememberServedPuzzles(difficulty, puzzles.map((p) => p.key));
     }
 
     const session = createActiveSession({ mode, variant, difficulty, puzzles });
@@ -804,11 +814,16 @@ export class GameStore {
     if (nextIndex >= session.puzzles.length) {
       if (isEndlessOrBlitz) {
         // Append another batch seamlessly!
+        const recentKeys = loadRecentPuzzleKeys();
         const exclude = new Set([
           ...this.state.solvedPuzzles.map((s) => s.key),
           ...session.puzzles.map((p) => p.key),
         ]);
-        const more = generatePuzzleBatch(session.difficulty, 15, exclude);
+        const more = generatePuzzleBatch(session.difficulty, 15, [
+          ...exclude,
+          ...recentKeys[session.difficulty],
+        ]);
+        rememberServedPuzzles(session.difficulty, more.map((p) => p.key));
         session.puzzles = [...session.puzzles, ...more];
       } else {
         await this.finishSession();
@@ -995,6 +1010,7 @@ export class GameStore {
   async resetAllProgress(): Promise<void> {
     this.stopTimerLoop();
     this.clearAutoAdvance();
+    clearRecentPuzzleKeys();
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
     this.patch({

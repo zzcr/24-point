@@ -194,7 +194,15 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="world-fs-photo-card">
-              <img :src="activeItem.image" :alt="activeItem.title" class="world-fs-thumb" />
+              <span class="world-fs-thumb-frame">
+                <img
+                  v-img-fade
+                  :src="activeItem.image"
+                  :alt="activeItem.title"
+                  class="world-fs-thumb"
+                  decoding="async"
+                />
+              </span>
               <div class="world-fs-card-info">
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                   <span class="world-badge" :style="{ background: activeItem.accent }">{{
@@ -220,10 +228,12 @@ onBeforeUnmount(() => {
       <div class="world-spotlight-card">
         <div class="world-photo-frame">
           <img
+            v-img-fade
             class="world-spotlight-img"
             :src="activeItem.image"
             :alt="`${activeItem.title} 实景照片`"
             loading="eager"
+            decoding="async"
           />
           <div class="world-photo-overlay-top">
             <span class="world-badge" :style="{ background: activeItem.accent }">

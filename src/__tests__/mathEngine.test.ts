@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DIFFICULTY_LIST, classifyPuzzle } from '../core/math/difficulty';
+import { FRACTION_PUZZLES } from '../data/math24/fractionPuzzles';
+import { DIFFICULTY_LIST, classifyPuzzle, puzzleKey } from '../core/math/difficulty';
 import { Fraction } from '../core/math/fraction';
 import { generatePuzzleBatch, getPuzzleCatalog } from '../core/math/puzzleGenerator';
 import { buildProgressiveHint, solve24 } from '../core/math/solver';
@@ -79,5 +80,55 @@ describe('24-point solver & 5-tier difficulty classifier', () => {
         expect(check.solvable).toBe(true);
       }
     }
+  });
+
+  it('configures 25 questions for every standard session', () => {
+    for (const cfg of DIFFICULTY_LIST) {
+      expect(cfg.defaultQuestionCount).toBe(25);
+    }
+  });
+
+  it('keeps the 42-puzzle pro fraction bank verified and unique', () => {
+    expect(FRACTION_PUZZLES).toHaveLength(42);
+    const keys = new Set<string>();
+    for (const nums of FRACTION_PUZZLES) {
+      const solved = solve24(nums, 2);
+      expect(solved.solvable).toBe(true);
+      expect(solved.requiresFraction).toBe(true);
+      const key = puzzleKey(nums);
+      expect(keys.has(key)).toBe(false);
+      keys.add(key);
+    }
+  });
+
+  it('draws unique questions and avoids recently served ones', () => {
+    const pool = getPuzzleCatalog().byDifficulty.starter;
+    const recent = pool.slice(0, 100).map((nums) => puzzleKey(nums));
+    const batch = generatePuzzleBatch('starter', 25, recent);
+
+    expect(batch).toHaveLength(25);
+    expect(new Set(batch.map((p) => p.key)).size).toBe(25);
+    for (const puzzle of batch) {
+      expect(recent).not.toContain(puzzle.key);
+    }
+  });
+
+  it('falls back without duplicates when the whole pool was recently served', () => {
+    const pool = getPuzzleCatalog().byDifficulty.hard;
+    const recent = pool.map((nums) => puzzleKey(nums));
+    const batch = generatePuzzleBatch('hard', 25, recent);
+
+    expect(batch).toHaveLength(25);
+    expect(new Set(batch.map((p) => p.key)).size).toBe(25);
+  });
+
+  it('rotates pro fraction classics across consecutive sessions', () => {
+    const first = generatePuzzleBatch('pro', 25);
+    const firstFractionKeys = first.filter((p) => p.requiresFraction).map((p) => p.key);
+    expect(firstFractionKeys.length).toBeGreaterThanOrEqual(4);
+
+    const second = generatePuzzleBatch('pro', 25, first.map((p) => p.key));
+    const secondFractionKeys = second.filter((p) => p.requiresFraction).map((p) => p.key);
+    expect(secondFractionKeys.some((key) => !firstFractionKeys.includes(key))).toBe(true);
   });
 });
