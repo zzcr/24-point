@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import MascotBar from '@/components/common/MascotBar.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '@/core/math/difficulty';
+import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock } from '@/utils/format';
 
 const router = useRouter();
 const math24 = useMath24Store();
+
+const launchModalOpen = ref(false);
 
 const currentCfg = computed(() => DIFFICULTY_MAP[math24.selectedDifficulty]);
 const currentStats = computed(() =>
@@ -35,7 +38,19 @@ function getStatFor(id: DifficultyId) {
   return math24.difficultyStats.find((s) => s.difficulty === id);
 }
 
+function selectPlanetAndOpenModal(id: DifficultyId): void {
+  math24.setDifficulty(id);
+  launchModalOpen.value = true;
+}
+
+function closeLaunchModal(): void {
+  if (!launchModalOpen.value) return;
+  soundEngine.playUndo();
+  launchModalOpen.value = false;
+}
+
 async function handleStart(): Promise<void> {
+  launchModalOpen.value = false;
   await math24.startNewSession();
   void router.push({ name: 'game' });
 }
@@ -44,6 +59,21 @@ async function handleResume(): Promise<void> {
   await math24.resumeActiveSession();
   void router.push({ name: 'game' });
 }
+
+function handleKeyDown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && launchModalOpen.value) {
+    e.preventDefault();
+    closeLaunchModal();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeyDown);
+});
 </script>
 
 <template>
@@ -68,7 +98,7 @@ async function handleResume(): Promise<void> {
 
   <MascotBar
     mood="idle"
-    :text="`你好呀 ${math24.profile.nickname}！选好模式和难度星球，我们一起把 4 个数字能量合成「24」吧！所有进度都会自动保存哦~`"
+    :text="`你好呀 ${math24.profile.nickname}！点击下方任意一颗难度星球，即可弹出选择「训练营」或「速算赛」立即开战！`"
     :tag="`已解 ${math24.profile.totalSolved} 题`"
   />
 
@@ -84,13 +114,13 @@ async function handleResume(): Promise<void> {
       "
     >
       <div>
-        <h2 style="font-size: 1.15rem; font-weight: 900">🪐 第一步：选择 5 维度难度星球</h2>
+        <h2 style="font-size: 1.15rem; font-weight: 900">🪐 选择难度星球 · 点击即刻出征</h2>
         <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px">
-          赛题与训练均严格按「上手 · 容易 · 中等 · 困难 · 专业」科学分级出题
+          从「上手」到「专业」科学分级，点击星球后在弹窗中选择训练或比赛模式，无需上下滚动
         </p>
       </div>
       <span style="font-size: 0.82rem; color: var(--accent-gold); font-weight: 800">
-        当前已选：{{ currentCfg.label }} · {{ currentCfg.planetName }}
+        上次选择：{{ currentCfg.label }} · {{ currentCfg.planetName }}
       </span>
     </div>
 
@@ -101,8 +131,7 @@ async function handleResume(): Promise<void> {
         class="planet-card"
         :class="{ selected: cfg.id === math24.selectedDifficulty }"
         :style="{ '--planet-accent': cfg.accentColor, '--planet-glow': cfg.accentGlow }"
-        :aria-pressed="cfg.id === math24.selectedDifficulty"
-        @click="math24.setDifficulty(cfg.id)"
+        @click="selectPlanetAndOpenModal(cfg.id)"
       >
         <div class="planet-svg-wrap">
           <PlanetSvg :difficulty="cfg.id" />
@@ -117,6 +146,7 @@ async function handleResume(): Promise<void> {
           <div class="planet-stars" :aria-label="`难度${cfg.stars}星`">
             {{ '★'.repeat(cfg.stars) + '☆'.repeat(5 - cfg.stars) }}
           </div>
+          <div class="planet-grade-chip">{{ cfg.gradeHint }}</div>
           <div class="planet-meta">
             已破 {{ getStatFor(cfg.id)?.uniqueSolved ?? 0 }} 题{{
               getStatFor(cfg.id)?.bestCompetitionRank
@@ -124,176 +154,155 @@ async function handleResume(): Promise<void> {
                 : ''
             }}
           </div>
+          <div class="planet-tap-cue">选择模式 →</div>
         </div>
       </button>
     </div>
   </section>
 
-  <section class="hero-grid">
-    <div
-      class="glass-panel"
-      style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px"
-    >
-      <div>
-        <h2 style="font-size: 1.12rem; font-weight: 900; margin-bottom: 12px">
-          🎮 第二步：选择训练或比赛模式
-        </h2>
-        <div class="mode-tabs">
-          <button
-            class="mode-card"
-            :class="{ selected: math24.selectedMode === 'training' }"
-            @click="math24.setMode('training')"
-          >
-            <div class="mode-card-title"><span>🎯</span><span>星际训练营</span></div>
-            <div class="mode-card-desc">
-              轻松无倒计时压力，支持 3 级分步提示、多解学习与错题积累，稳步提升数感。
-            </div>
-          </button>
-          <button
-            class="mode-card comp"
-            :class="{ selected: math24.selectedMode === 'competition' }"
-            @click="math24.setMode('competition')"
-          >
-            <div class="mode-card-title"><span>🏆</span><span>银河速算赛</span></div>
-            <div class="mode-card-desc">
-              倒计时竞速 + 连击加成 + 速度加分，冲击 S 级勋章与各难度最高分纪录！
-            </div>
-          </button>
-        </div>
-
-        <div
-          v-if="math24.selectedMode === 'training'"
-          class="variant-pills"
-          role="group"
-          aria-label="训练类型"
-        >
-          <button
-            class="variant-pill"
-            :class="{ active: math24.trainingVariant === 'mission' }"
-            @click="math24.setTrainingVariant('mission')"
-          >
-            🌟 闯关任务（{{ currentCfg.defaultQuestionCount }} 题拿星）
-          </button>
-          <button
-            class="variant-pill"
-            :class="{ active: math24.trainingVariant === 'endless' }"
-            @click="math24.setTrainingVariant('endless')"
-          >
-            ♾️ 无限自由练（随时结算）
-          </button>
-        </div>
-
-        <div v-else class="variant-pills" role="group" aria-label="赛制选择">
-          <button
-            class="variant-pill"
-            :class="{ active: math24.competitionVariant === 'standard' }"
-            @click="math24.setCompetitionVariant('standard')"
-          >
-            🏁 标准赛（{{ currentCfg.defaultQuestionCount }} 题 · 限时
-            {{ Math.round(currentCfg.competitionTimeLimitSec / 60) }} 分钟）
-          </button>
-          <button
-            class="variant-pill"
-            :class="{ active: math24.competitionVariant === 'blitz' }"
-            @click="math24.setCompetitionVariant('blitz')"
-          >
-            ⚡ 3分钟极限冲刺赛
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div
-      class="glass-panel"
-      style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px"
-      :style="{ borderColor: currentCfg.accentColor }"
-    >
-      <div style="display: flex; align-items: center; gap: 14px">
-        <div style="flex-shrink: 0">
-          <PlanetSvg :difficulty="currentCfg.id" />
-        </div>
-        <div>
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-            <span class="planet-tier-pill" :style="{ background: currentCfg.badgeGradient }">{{
-              currentCfg.label
-            }}</span>
-            <span style="font-size: 1.1rem; font-weight: 900">{{ currentCfg.planetName }}</span>
-          </div>
-          <div style="font-size: 0.82rem; color: var(--accent-cyan); font-weight: 700; margin-top: 4px">
-            {{ currentCfg.gradeHint }}
-          </div>
-        </div>
-      </div>
-
-      <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55">
-        {{ currentCfg.description }}
-      </p>
-
-      <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-muted)">
-        <span>
-          🏅 本星已破：<strong style="color: #fff">{{ currentStats?.uniqueSolved ?? 0 }}</strong> 题
-        </span>
-        <span>
-          🏆 赛场最高：<strong style="color: #fde047">{{
-            currentStats?.bestCompetitionScore ?? 0
-          }}</strong>
-          分
-        </span>
-        <span v-if="math24.selectedMode === 'competition'">
-          💡 赛场提示上限：<strong style="color: #fff">{{
-            currentCfg.competitionHintLimit
-          }}</strong>
-          次
-        </span>
-        <span v-else>
-          💡 提示支持：<strong style="color: #34d399">3级分步引导</strong>
-        </span>
-      </div>
-
-      <button
-        class="btn-cosmic desktop-only-launch-btn"
-        :class="{ 'btn-gold': math24.selectedMode === 'competition' }"
-        style="width: 100%"
-        @click="handleStart"
+  <!-- 难度选定后的模式选择弹窗（桌面居中 / 手机底部抽屉） -->
+  <Teleport to="body">
+    <Transition name="launch-modal-fade">
+      <div
+        v-if="launchModalOpen"
+        class="launch-modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="launch-modal-title"
+        @click.self="closeLaunchModal"
       >
-        🚀
-        {{
-          math24.selectedMode === 'competition'
-            ? `开启「${currentCfg.label}」银河速算赛`
-            : `进入「${currentCfg.label}」星际训练营`
-        }}
-      </button>
-    </div>
-  </section>
+        <div class="launch-modal-sheet" :style="{ '--sheet-accent': currentCfg.accentColor }">
+          <!-- 顶部拖拽条（移动端视觉提示） -->
+          <div class="launch-sheet-handle" aria-hidden="true"></div>
 
-  <!-- 移动端底部悬浮快速开始坞（无需滚到底部即可直接出发） -->
-  <div class="mobile-sticky-launch-spacer" aria-hidden="true"></div>
-  <div class="mobile-sticky-launch-bar" role="region" aria-label="快速开始任务">
-    <div class="mobile-launch-summary">
-      <div class="mobile-launch-title">
-        <span class="planet-tier-pill" :style="{ background: currentCfg.badgeGradient }">
-          {{ currentCfg.label }}
-        </span>
-        <span>{{ math24.selectedMode === 'competition' ? '🏆 速算赛' : '🎯 训练营' }}</span>
+          <!-- 弹窗头部：已选星球信息 + 快捷切换 -->
+          <div class="launch-modal-head">
+            <div class="launch-planet-info">
+              <div class="launch-planet-icon">
+                <PlanetSvg :difficulty="currentCfg.id" />
+              </div>
+              <div>
+                <div class="launch-title-row">
+                  <span class="planet-tier-pill" :style="{ background: currentCfg.badgeGradient }">
+                    {{ currentCfg.label }}
+                  </span>
+                  <h3 id="launch-modal-title" class="launch-planet-name">
+                    {{ currentCfg.planetName }}
+                  </h3>
+                </div>
+                <div class="launch-planet-sub">
+                  {{ currentCfg.gradeHint }} · 已破 {{ currentStats?.uniqueSolved ?? 0 }} 题
+                  <template v-if="(currentStats?.bestCompetitionScore ?? 0) > 0">
+                    · 最高 {{ currentStats?.bestCompetitionScore }} 分
+                  </template>
+                </div>
+              </div>
+            </div>
+            <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeLaunchModal">
+              ✕
+            </button>
+          </div>
+
+          <!-- 快捷切换其他难度（不关弹窗也能切） -->
+          <div class="launch-diff-switcher" role="tablist" aria-label="切换难度">
+            <button
+              v-for="cfg in DIFFICULTY_LIST"
+              :key="cfg.id"
+              class="launch-diff-chip"
+              :class="{ active: cfg.id === math24.selectedDifficulty }"
+              :style="cfg.id === math24.selectedDifficulty ? { borderColor: cfg.accentColor } : undefined"
+              @click="math24.setDifficulty(cfg.id)"
+            >
+              {{ cfg.label }}
+            </button>
+          </div>
+
+          <!-- 模式二选一：训练营 vs 速算赛 -->
+          <div class="launch-section">
+            <div class="launch-section-label">选择玩法模式</div>
+            <div class="launch-mode-grid">
+              <button
+                class="mode-card launch-mode-card"
+                :class="{ selected: math24.selectedMode === 'training' }"
+                @click="math24.setMode('training')"
+              >
+                <div class="mode-card-title"><span>🎯</span><span>星际训练营</span></div>
+                <div class="mode-card-desc">无倒计时 · 3级分步提示 · 稳步练数感</div>
+              </button>
+              <button
+                class="mode-card comp launch-mode-card"
+                :class="{ selected: math24.selectedMode === 'competition' }"
+                @click="math24.setMode('competition')"
+              >
+                <div class="mode-card-title"><span>🏆</span><span>银河速算赛</span></div>
+                <div class="mode-card-desc">限时竞速 · 连击加分 · 冲击 S 级勋章</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 子赛制选择 -->
+          <div class="launch-section">
+            <div class="launch-section-label">
+              {{ math24.selectedMode === 'training' ? '选择训练方式' : '选择赛制' }}
+            </div>
+            <div
+              v-if="math24.selectedMode === 'training'"
+              class="launch-variant-grid"
+              role="group"
+              aria-label="训练类型"
+            >
+              <button
+                class="variant-pill launch-variant-pill"
+                :class="{ active: math24.trainingVariant === 'mission' }"
+                @click="math24.setTrainingVariant('mission')"
+              >
+                🌟 闯关任务（{{ currentCfg.defaultQuestionCount }} 题）
+              </button>
+              <button
+                class="variant-pill launch-variant-pill"
+                :class="{ active: math24.trainingVariant === 'endless' }"
+                @click="math24.setTrainingVariant('endless')"
+              >
+                ♾️ 无限自由练
+              </button>
+            </div>
+
+            <div v-else class="launch-variant-grid" role="group" aria-label="赛制选择">
+              <button
+                class="variant-pill launch-variant-pill"
+                :class="{ active: math24.competitionVariant === 'standard' }"
+                @click="math24.setCompetitionVariant('standard')"
+              >
+                🏁 标准赛（{{ currentCfg.defaultQuestionCount }} 题 ·
+                {{ Math.round(currentCfg.competitionTimeLimitSec / 60) }} 分钟）
+              </button>
+              <button
+                class="variant-pill launch-variant-pill"
+                :class="{ active: math24.competitionVariant === 'blitz' }"
+                @click="math24.setCompetitionVariant('blitz')"
+              >
+                ⚡ 3 分钟极限冲刺
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部立即开战主按钮 -->
+          <div class="launch-modal-footer">
+            <button
+              class="btn-cosmic launch-start-btn"
+              :class="{ 'btn-gold': math24.selectedMode === 'competition' }"
+              @click="handleStart"
+            >
+              🚀
+              {{
+                math24.selectedMode === 'competition'
+                  ? `开启「${currentCfg.label}」银河速算赛`
+                  : `进入「${currentCfg.label}」星际训练营`
+              }}
+            </button>
+          </div>
+        </div>
       </div>
-      <div class="mobile-launch-sub">
-        {{
-          math24.selectedMode === 'competition'
-            ? math24.competitionVariant === 'blitz'
-              ? '⚡ 3分钟冲刺'
-              : `🏁 ${currentCfg.defaultQuestionCount} 题 · ${Math.round(currentCfg.competitionTimeLimitSec / 60)}分钟`
-            : math24.trainingVariant === 'endless'
-              ? '♾️ 无限自由练'
-              : `🌟 ${currentCfg.defaultQuestionCount} 题闯关`
-        }}
-      </div>
-    </div>
-    <button
-      class="btn-cosmic mobile-launch-cta"
-      :class="{ 'btn-gold': math24.selectedMode === 'competition' }"
-      @click="handleStart"
-    >
-      🚀 立即开始
-    </button>
-  </div>
+    </Transition>
+  </Teleport>
 </template>

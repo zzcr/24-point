@@ -17,17 +17,28 @@ function parseGradeQuery(): GradeId {
 }
 
 const grade = ref<GradeId>(parseGradeQuery());
+const activeTopic = ref<string>('全部');
 const seen = ref<string[]>(loadSeen());
 
 watch(
   () => route.query.grade,
   () => {
     grade.value = parseGradeQuery();
+    activeTopic.value = '全部';
     seen.value = loadSeen();
   },
 );
 
 const gradeProblems = computed(() => problemsByGrade(grade.value));
+const topics = computed(() => {
+  const unique = Array.from(new Set(gradeProblems.value.map((p) => p.topic)));
+  return ['全部', ...unique];
+});
+const filteredProblems = computed(() =>
+  activeTopic.value === '全部'
+    ? gradeProblems.value
+    : gradeProblems.value.filter((p) => p.topic === activeTopic.value),
+);
 const heardCount = computed(
   () => gradeProblems.value.filter((item) => seen.value.includes(item.id)).length,
 );
@@ -45,6 +56,12 @@ function loadSeen(): string[] {
 
 function selectGrade(id: GradeId): void {
   grade.value = id;
+  activeTopic.value = '全部';
+  soundEngine.playSelect();
+}
+
+function selectTopic(topic: string): void {
+  activeTopic.value = topic;
   soundEngine.playSelect();
 }
 
@@ -58,10 +75,10 @@ function openProblem(id: string): void {
   <section class="puzzle-lab">
     <header class="puzzle-intro">
       <div>
-        <p class="puzzle-kicker">小学六年 · 原创思维题 · 独立沉浸动画舞台</p>
+        <p class="puzzle-kicker">参考《举一反三》体系 · 小学 1~6 年级 · 48 道互动动画题</p>
         <h1>思维动画馆</h1>
         <p>
-          按一到六年级精选数图形、鸡兔同笼、植树、行程与工程题。点击任意题目即刻进入全屏聚焦讲解与动手练习页，无需上下滚动！
+          系统涵盖排队问题、移多补少、数图形、植树间隔、和差/和倍/差倍/年龄线段图、鸡兔假设法、相遇追及与工程水池。每道题都支持亲手交互操作 + 动态图解 + 中文语音讲解！
         </p>
       </div>
       <div class="puzzle-progress">
@@ -86,22 +103,38 @@ function openProblem(id: string): void {
     <section class="glass-panel puzzle-lobby-section">
       <div class="puzzle-lobby-head">
         <div>
-          <h2>{{ grade }} 年级思维题库</h2>
-          <p class="list-meta">本年级已听完 {{ heardCount }} / {{ gradeProblems.length }} 题 · 点击卡片进入独立答题与动画讲解页</p>
+          <h2>{{ grade }} 年级《举一反三》专题题库</h2>
+          <p class="list-meta">
+            本年级已听完 {{ heardCount }} / {{ gradeProblems.length }} 题 · 按专题循序渐进，点击卡片进入独立全屏互动舞台
+          </p>
         </div>
         <button
-          v-if="gradeProblems[0]"
+          v-if="filteredProblems[0]"
           class="btn-cosmic btn-gold"
           style="padding: 9px 18px; font-size: 0.9rem"
-          @click="openProblem(gradeProblems[0].id)"
+          @click="openProblem(filteredProblems[0].id)"
         >
-          🎬 开始本年级第 1 题
+          🎬 开始本专题第 1 题
+        </button>
+      </div>
+
+      <!-- 专题筛选标签 -->
+      <div class="puzzle-topic-pills" role="tablist" aria-label="专题筛选">
+        <button
+          v-for="topic in topics"
+          :key="topic"
+          class="nav-pill"
+          :class="{ active: activeTopic === topic }"
+          style="padding: 5px 12px; font-size: 0.8rem"
+          @click="selectTopic(topic)"
+        >
+          {{ topic }}
         </button>
       </div>
 
       <div class="puzzle-lobby-grid">
         <button
-          v-for="(item, idx) in gradeProblems"
+          v-for="(item, idx) in filteredProblems"
           :key="item.id"
           class="puzzle-lobby-card"
           :class="{ seen: seen.includes(item.id) }"
@@ -115,7 +148,7 @@ function openProblem(id: string): void {
           <h3>{{ item.title }}</h3>
           <p>{{ item.question }}</p>
           <div class="puzzle-lobby-card-foot">
-            <span>进入沉浸学习与动手练习 →</span>
+            <span>进入互动动画与动手演练 →</span>
           </div>
         </button>
       </div>

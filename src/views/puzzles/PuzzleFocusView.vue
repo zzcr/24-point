@@ -7,6 +7,9 @@ import TreeStage from '@/views/puzzles/stages/TreeStage.vue';
 import TriangleStage from '@/views/puzzles/stages/TriangleStage.vue';
 import JourneyStage from '@/views/puzzles/stages/JourneyStage.vue';
 import TankStage from '@/views/puzzles/stages/TankStage.vue';
+import QueueStage from '@/views/puzzles/stages/QueueStage.vue';
+import BalanceStage from '@/views/puzzles/stages/BalanceStage.vue';
+import SegmentStage from '@/views/puzzles/stages/SegmentStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
 import {
   isSolidRect,
@@ -421,13 +424,39 @@ onBeforeUnmount(() => {
           :pace="player.slow.value ? 1.3 : 1"
         />
         <TankStage
-          v-else
+          v-else-if="problem.kind === 'tank'"
           :problem="problem"
           :step="current"
           :playing="player.playing.value"
           :reduced="reduced"
           :pace="player.slow.value ? 1.3 : 1"
         />
+        <QueueStage
+          v-else-if="problem.kind === 'queue'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+        />
+        <BalanceStage
+          v-else-if="problem.kind === 'balance'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+        />
+        <SegmentStage
+          v-else
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+        />
+
+        <div
+          v-if="problem.formula && player.stepIndex.value >= steps.length - 1"
+          class="puzzle-takeaway-card"
+        >
+          <span>💡 举一反三核心口诀</span>
+          <strong>{{ problem.formula }}</strong>
+        </div>
 
         <p v-if="flash" class="puzzle-flash">{{ flash }}</p>
         <div v-if="problem.kind === 'shape'" class="practice-row">

@@ -13,77 +13,264 @@ const props = defineProps<{
 }>();
 
 const clock = useClock();
-const head = ref(0);
-const chase = ref(0);
+// 当前展示的经过时间（小时），既可随动画推进，也可由小朋友拖动时间轴！
+const currentHour = ref(0);
+const headProgress = ref(0);
+const manualScrub = ref(false);
 
 const solved = computed(() => solveJourney(props.problem));
+const totalHours = computed(() => solved.value?.hours ?? 1);
 const phase = computed(() => (props.step?.cue.type === 'journey' ? props.step.cue.phase : 'intro'));
 
-const spots = computed(() => {
-  const speedA = props.problem.speedA;
-  const speedB = props.problem.speedB;
-  if (props.problem.mode === 'meet') {
-    const meet = 8 + 84 * (speedA / (speedA + speedB));
-    const p = phase.value === 'intro' ? 0 : phase.value === 'move' ? chase.value : 1;
-    return {
-      a: 8 + (meet - 8) * p,
-      b: 92 - (92 - meet) * p,
-      flag: meet,
-    };
-  }
-  const gap = 28;
-  const startB = props.problem.headStartHours > 0 ? 10 + gap * head.value : 10 + gap;
-  const gain = Math.max(0.1, speedA - speedB);
-  const distanceA = gap * (speedA / gain);
-  const p = phase.value === 'move' || phase.value === 'answer' ? (phase.value === 'answer' ? 1 : chase.value) : 0;
-  const a = 10 + distanceA * p;
-  const b = startB + distanceA * (speedB / speedA) * p;
-  return { a, b, flag: phase.value === 'answer' || phase.value === 'move' ? b : startB };
-});
+watch(
+  () => props.problem.id,
+  () => {
+    manualScrub.value = false;
+    currentHour.value = 0;
+    headProgress.value = 0;
+  },
+);
 
 watch(
   () => [props.step?.id, props.playing, props.pace] as const,
   () => {
+    if (props.playing) manualScrub.value = false;
+    if (manualScrub.value) return;
     const current = phase.value;
-    const duration = (props.step?.motionMs ?? 800) * props.pace;
-    if (current === 'headstart') {
-      chase.value = 0;
-      if (props.playing) clock.tween(duration, (progress) => { head.value = progress; }, props.reduced);
-      else head.value = 1;
-      return;
-    }
+    const duration = (props.step?.motionMs ?? 1200) * props.pace;
     if (current === 'intro') {
       clock.stop();
-      head.value = 0;
-      chase.value = 0;
+      headProgress.value = 0;
+      currentHour.value = 0;
       return;
     }
-    head.value = 1;
+    if (current === 'headstart') {
+      currentHour.value = 0;
+      if (props.playing) {
+        clock.tween(duration, (p) => { headProgress.value = p; }, props.reduced);
+      } else {
+        headProgress.value = 1;
+      }
+      return;
+    }
+    headProgress.value = 1;
     if (current === 'move' && props.playing) {
-      clock.tween(duration, (progress) => { chase.value = progress; }, props.reduced);
+      clock.tween(
+        duration,
+        (p) => {
+          currentHour.value = p * totalHours.value;
+        },
+        props.reduced,
+      );
       return;
     }
     clock.stop();
-    chase.value = 1;
+    currentHour.value = totalHours.value;
   },
   { immediate: true },
 );
+
+// 实时位置与距离计算（SVG 坐标系 x: 30 ~ 330，总宽 300）
+const metrics = computed(() => {
+  const t = currentHour.value;
+  const sA = props.problem.speedA;
+  const sB = props.problem.speedB;
+  const gap = props.problem.gapKm;
+
+  if (props.problem.mode === 'meet') {
+    const distA = sA * t;
+    const distB = sB * t;
+    const remain = Math.max(0, Math.round(gap - distA - distB));
+    const xA = 30 + (distA / gap) * 300;
+    const xB = 330 - (distB / gap) * 300;
+    const meetX = 30 + ((sA * totalHours.value) / gap) * 300;
+    return { distA: Math.round(distA), distB: Math.round(distB), remain, xA, xB, meetX };
+  }
+
+  // chase: 总展示路程 = walkedA
+  const maxDist = Math.max(gap, sA * totalHours.value);
+  const startGap = props.problem.headStartHours > 0 ? gap * headProgress.value : gap;
+  const distA = sA * t;
+  const posB = startGap + sB * t;
+  const remain = Math.max(0, Math.round(posB - distA));
+  const xA = 30 + (distA / maxDist) * 300;
+  const xB = 30 + (posB / maxDist) * 300;
+  return { distA: Math.round(distA), distB: Math.round(posB), remain, xA, xB, meetX: 330 };
+});
+
+const hourTicks = computed(() => {
+  const count = Math.max(1, Math.round(totalHours.value));
+  return Array.from({ length: count }, (_, i) => i + 1);
+});
+
+function onScrub(val: number): void {
+  if (props.playing) return;
+  manualScrub.value = true;
+  headProgress.value = 1;
+  currentHour.value = val;
+}
 </script>
 
 <template>
-  <div class="road-wrap">
-    <div class="road-canvas">
-      <svg viewBox="0 0 100 70" class="road-svg" preserveAspectRatio="none">
-        <rect x="4" y="40" width="92" height="8" rx="4" class="road" />
-        <line :x1="spots.flag" y1="34" :x2="spots.flag" y2="52" class="meet-flag" />
-      </svg>
-      <span class="runner a" :style="{ left: `${spots.a}%` }">🧒<small>{{ problem.nameA }}</small></span>
-      <span class="runner b" :style="{ left: `${spots.b}%` }">👧<small>{{ problem.nameB }}</small></span>
+  <div v-if="solved" class="iq-stage">
+    <div class="iq-legend-row">
+      <span class="iq-pill blue">{{ problem.nameA }}：{{ problem.speedA }} km/时（已走 {{ metrics.distA }} km）</span>
+      <span class="iq-pill coral">{{ problem.nameB }}：{{ problem.speedB }} km/时（已走 {{ metrics.distB }} km）</span>
+      <span class="iq-pill" :class="metrics.remain === 0 ? 'emerald' : 'gold'">
+        {{ metrics.remain === 0 ? (problem.mode === 'meet' ? '🎉 相遇啦！' : '🎉 追上啦！') : `相距 ${metrics.remain} km` }}
+      </span>
     </div>
-    <p v-if="solved" class="road-caption">
-      {{ problem.mode === 'meet' ? '相向而行' : '同向追及' }} ·
-      {{ solved.hours }} 小时后{{ problem.mode === 'meet' ? '相遇' : '追上' }}
-      · {{ problem.nameA }}走 {{ solved.walkedA }} 千米
-    </p>
+
+    <!-- 精致 SVG 行程线段图与公路 -->
+    <div class="scenic-svg-box">
+      <svg viewBox="0 0 360 175" class="scenic-svg" role="img" aria-label="行程相遇追及动态图">
+        <defs>
+          <linearGradient id="roadSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e0f2fe" />
+            <stop offset="100%" stop-color="#f0fdf4" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="175" rx="16" fill="url(#roadSky)" />
+
+        <!-- 公路底条 -->
+        <rect x="24" y="96" width="312" height="22" rx="11" fill="#64748b" />
+        <line x1="34" y1="107" x2="326" y2="107" stroke="#f8fafc" stroke-width="2" stroke-dasharray="10 8" opacity="0.85" />
+
+        <!-- A 走过的蓝色轨迹带 -->
+        <rect x="30" y="100" :width="Math.max(0, metrics.xA - 30)" height="14" rx="7" fill="#38bdf8" opacity="0.9" />
+
+        <!-- B 走过的粉色轨迹带 -->
+        <rect
+          v-if="problem.mode === 'meet'"
+          :x="metrics.xB"
+          y="100"
+          :width="Math.max(0, 330 - metrics.xB)"
+          height="14"
+          rx="7"
+          fill="#f472b6"
+          opacity="0.9"
+        />
+        <rect
+          v-else
+          x="30"
+          y="112"
+          :width="Math.max(0, metrics.xB - 30)"
+          height="6"
+          rx="3"
+          fill="#f472b6"
+          opacity="0.85"
+        />
+
+        <!-- 实时距离标注线 -->
+        <g v-if="metrics.remain > 0 && Math.abs(metrics.xB - metrics.xA) > 14">
+          <line
+            :x1="Math.min(metrics.xA, metrics.xB)"
+            y1="38"
+            :x2="Math.max(metrics.xA, metrics.xB)"
+            y2="38"
+            stroke="#f59e0b"
+            stroke-width="2.5"
+            stroke-dasharray="5 4"
+          />
+          <rect
+            :x="(metrics.xA + metrics.xB) / 2 - 42"
+            y="24"
+            width="84"
+            height="22"
+            rx="11"
+            fill="#fef3c7"
+            stroke="#f59e0b"
+            stroke-width="1.5"
+          />
+          <text
+            :x="(metrics.xA + metrics.xB) / 2"
+            y="39"
+            text-anchor="middle"
+            font-size="11"
+            font-weight="900"
+            fill="#b45309"
+          >
+            距 {{ metrics.remain }} km
+          </text>
+        </g>
+
+        <!-- 相遇/追及旗帜 -->
+        <g :transform="`translate(${metrics.meetX}, 94)`">
+          <line x1="0" y1="0" x2="0" y2="-26" stroke="#dc2626" stroke-width="2.5" />
+          <polygon points="0,-26 16,-20 0,-14" fill="#ef4444" />
+        </g>
+
+        <!-- 人物 A -->
+        <g :transform="`translate(${metrics.xA}, 88)`">
+          <circle cx="0" cy="-12" r="15" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
+          <text x="0" y="-7" text-anchor="middle" font-size="15">🧒</text>
+          <text x="0" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0369a1">
+            {{ problem.nameA }}
+          </text>
+        </g>
+
+        <!-- 人物 B -->
+        <g :transform="`translate(${metrics.xB}, 88)`">
+          <circle cx="0" cy="-12" r="15" fill="#db2777" stroke="#ffffff" stroke-width="2.5" />
+          <text x="0" y="-7" text-anchor="middle" font-size="15">👧</text>
+          <text x="0" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#be185d">
+            {{ problem.nameB }}
+          </text>
+        </g>
+
+        <!-- 底部时间刻度尺 -->
+        <g transform="translate(0, 148)">
+          <line x1="30" y1="0" x2="330" y2="0" stroke="#94a3b8" stroke-width="2" />
+          <text x="30" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">0h</text>
+          <g v-for="h in hourTicks" :key="h">
+            <line
+              :x1="30 + (h / totalHours) * 300"
+              y1="-4"
+              :x2="30 + (h / totalHours) * 300"
+              y2="4"
+              stroke="#64748b"
+              stroke-width="2"
+            />
+            <text
+              :x="30 + (h / totalHours) * 300"
+              y="16"
+              text-anchor="middle"
+              font-size="10"
+              font-weight="800"
+              fill="#475569"
+            >
+              {{ h }}h
+            </text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 交互式时间拖动条 -->
+    <div class="try-panel iq-slider-panel">
+      <div class="try-title">
+        ⏱️ 拖动时间滑块观察每一刻：当前第 <b>{{ currentHour.toFixed(1) }}</b> / {{ totalHours }} 小时
+      </div>
+      <input
+        :value="currentHour"
+        class="try-range"
+        type="range"
+        min="0"
+        :max="totalHours"
+        step="0.25"
+        :disabled="playing"
+        @input="onScrub(Number(($event.target as HTMLInputElement).value))"
+      />
+    </div>
+
+    <div class="iq-formula-box" :class="{ highlight: metrics.remain === 0 }">
+      <span class="iq-formula-tag">📐 {{ problem.mode === 'meet' ? '速度和' : '速度差' }}</span>
+      <strong v-if="problem.mode === 'meet'">
+        {{ problem.gapKm }} ÷ ({{ problem.speedA }} + {{ problem.speedB }}) = {{ solved.hours }} 小时
+      </strong>
+      <strong v-else>
+        {{ problem.gapKm }} ÷ ({{ problem.speedA }} − {{ problem.speedB }}) = {{ solved.hours }} 小时
+      </strong>
+    </div>
   </div>
 </template>

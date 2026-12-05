@@ -11,8 +11,11 @@ import {
 import { GRADE_META, PUZZLE_BANK } from '../data/puzzles/bank';
 import { getTriFigure } from '../data/puzzles/figures';
 import {
+  solveBalance,
   solveByAssumption,
   solveJourney,
+  solveQueue,
+  solveSegment,
   solveTank,
   treeCount,
   treeSegments,
@@ -85,6 +88,18 @@ describe('应用题演算', () => {
     });
     expect(solveTank('two-fill', 6, 3)?.hours).toBe(2);
     expect(solveTank('fill-drain', 4, 6)?.hours).toBe(12);
+    expect(solveQueue('front-back', 3, 4)?.answer).toBe(8);
+    expect(solveQueue('rank-both', 4, 5)?.answer).toBe(8);
+    expect(solveQueue('between', 3, 9)?.answer).toBe(5);
+    expect(solveBalance(10, 4)).toMatchObject({ diff: 6, moveCount: 3, finalCount: 7 });
+    expect(solveSegment({ mode: 'sum-diff', valA: 20, valB: 4 })).toMatchObject({ small: 8, large: 12 });
+    expect(solveSegment({ mode: 'sum-mult', valA: 24, valB: 3 })).toMatchObject({ small: 6, large: 18 });
+    expect(solveSegment({ mode: 'diff-mult', valA: 18, valB: 3 })).toMatchObject({ small: 9, large: 27 });
+    expect(solveSegment({ mode: 'age-diff', valA: 6, valB: 30, targetMult: 3 })).toMatchObject({
+      small: 12,
+      large: 36,
+      yearsLater: 6,
+    });
   });
 });
 
@@ -126,6 +141,22 @@ describe('六年题库都能生成讲解', () => {
       }
       if (problem.kind === 'tank') {
         expect(spoken).toContain(`${solveTank(problem.mode, problem.hoursA, problem.hoursB)?.hours} 小时`);
+      }
+      if (problem.kind === 'queue') {
+        expect(spoken).toContain(`${solveQueue(problem.mode, problem.numA, problem.numB)?.answer} 人`);
+      }
+      if (problem.kind === 'balance') {
+        expect(spoken).toContain(`${solveBalance(problem.countA, problem.countB)?.moveCount} 个`);
+      }
+      if (problem.kind === 'segment') {
+        const solved = solveSegment(problem);
+        expect(solved).not.toBeNull();
+        if (problem.mode === 'age-diff') {
+          expect(spoken).toContain(`${solved?.yearsLater} 年`);
+        } else {
+          expect(spoken).toContain(`${solved?.small}`);
+          expect(spoken).toContain(`${solved?.large}`);
+        }
       }
     }
   });

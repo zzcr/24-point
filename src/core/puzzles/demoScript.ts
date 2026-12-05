@@ -8,8 +8,11 @@ import {
 import type { DemoStep, PuzzleProblem, ShapeAsk } from './types';
 import {
   fracSpeech,
+  solveBalance,
   solveByAssumption,
   solveJourney,
+  solveQueue,
+  solveSegment,
   solveTank,
   treeCount,
   treeModeLabel,
@@ -335,6 +338,285 @@ function buildTank(problem: Extract<PuzzleProblem, { kind: 'tank' }>): DemoStep[
   ];
 }
 
+function buildQueue(problem: Extract<PuzzleProblem, { kind: 'queue' }>): DemoStep[] {
+  const solved = solveQueue(problem.mode, problem.numA, problem.numB);
+  if (!solved) throw new Error(`排队题无解：${problem.id}`);
+
+  if (problem.mode === 'front-back') {
+    return [
+      step({
+        id: 'intro',
+        title: '画出队伍',
+        say: `我们先画一排小朋友。${problem.heroName}戴着金色皇冠站在队伍里，先找到${problem.heroName}的位置。`,
+        motionMs: 600,
+        cue: { type: 'queue', phase: 'intro' },
+      }),
+      step({
+        id: 'mark',
+        title: '标出前后人数',
+        say: `${problem.heroName}前面有 ${problem.numA} 人，后面有 ${problem.numB} 人。注意看，这两个数都没有把${problem.heroName}自己算进去！`,
+        motionMs: 900,
+        cue: { type: 'queue', phase: 'mark' },
+      }),
+      step({
+        id: 'adjust',
+        title: '加上自己',
+        say: `前面 ${problem.numA} 人，加后面 ${problem.numB} 人，再加上${problem.heroName}自己这 1 人：${problem.numA} + ${problem.numB} + 1 = ${solved.answer} 人。`,
+        motionMs: 900,
+        cue: { type: 'queue', phase: 'adjust' },
+      }),
+      step({
+        id: 'answer',
+        title: '记住口诀',
+        say: `所以这排一共有 ${solved.answer} 人。记住口诀：有前有后，别忘加自己！${problem.insight ?? ''}`,
+        motionMs: 600,
+        cue: { type: 'queue', phase: 'answer' },
+      }),
+    ];
+  }
+
+  if (problem.mode === 'rank-both') {
+    return [
+      step({
+        id: 'intro',
+        title: '画出队伍',
+        say: `从左数${problem.heroName}排第 ${problem.numA} 个，从右数排第 ${problem.numB} 个。我们用两种颜色把两次数的范围圈出来。`,
+        motionMs: 600,
+        cue: { type: 'queue', phase: 'intro' },
+      }),
+      step({
+        id: 'mark',
+        title: '看谁被数了两次',
+        say: `蓝色从左数到${problem.heroName}有 ${problem.numA} 人，橙色从右数到${problem.heroName}有 ${problem.numB} 人。你发现了吗？${problem.heroName}头上同时有两种颜色，被重复数了 2 次！`,
+        motionMs: 1000,
+        cue: { type: 'queue', phase: 'mark' },
+      }),
+      step({
+        id: 'adjust',
+        title: '减去重复的 1',
+        say: `把两次加起来 ${problem.numA} + ${problem.numB} = ${problem.numA + problem.numB}，再减去多算的那 1 次：${problem.numA + problem.numB} - 1 = ${solved.answer} 人。`,
+        motionMs: 900,
+        cue: { type: 'queue', phase: 'adjust' },
+      }),
+      step({
+        id: 'answer',
+        title: '记住口诀',
+        say: `所以一共有 ${solved.answer} 人。口诀：两头都数到自己，记得减 1 去重复！${problem.insight ?? ''}`,
+        motionMs: 600,
+        cue: { type: 'queue', phase: 'answer' },
+      }),
+    ];
+  }
+
+  // between
+  const p2 = problem.partnerName ?? '小红';
+  return [
+    step({
+      id: 'intro',
+      title: '标出两人位置',
+      say: `从左往右数，${problem.heroName}排第 ${problem.numA} 个，${p2}排第 ${problem.numB} 个。我们要数的是他们「中间」隔着几个人。`,
+      motionMs: 600,
+      cue: { type: 'queue', phase: 'intro' },
+    }),
+    step({
+      id: 'mark',
+      title: '圈出中间的人',
+      say: `从第 1 个到第 ${problem.numB} 个有 ${problem.numB} 人，去掉前面包括${problem.heroName}在内的 ${problem.numA} 人，还剩 ${problem.numB - problem.numA} 人。`,
+      motionMs: 950,
+      cue: { type: 'queue', phase: 'mark' },
+    }),
+    step({
+      id: 'adjust',
+      title: '再减去终点本人',
+      say: `剩下的 ${problem.numB - problem.numA} 人里还包含${p2}自己，因为求「之间」不算两头，所以还要再减 1：${problem.numB} - ${problem.numA} - 1 = ${solved.answer} 人。`,
+      motionMs: 950,
+      cue: { type: 'queue', phase: 'adjust' },
+    }),
+    step({
+      id: 'answer',
+      title: '记住口诀',
+      say: `所以两人之间有 ${solved.answer} 人。口诀：求之间，大数减小数，再减 1！${problem.insight ?? ''}`,
+      motionMs: 600,
+      cue: { type: 'queue', phase: 'answer' },
+    }),
+  ];
+}
+
+function buildBalance(problem: Extract<PuzzleProblem, { kind: 'balance' }>): DemoStep[] {
+  const solved = solveBalance(problem.countA, problem.countB);
+  if (!solved) throw new Error(`移多补少题无解：${problem.id}`);
+  return [
+    step({
+      id: 'intro',
+      title: '一一对齐排两排',
+      say: `${problem.rowALabel}有 ${problem.countA} 个${problem.itemName}，${problem.rowBLabel}有 ${problem.countB} 个${problem.itemName}。先把它们上下一一对齐排好。`,
+      motionMs: 600,
+      cue: { type: 'balance', phase: 'intro' },
+    }),
+    step({
+      id: 'diff',
+      title: '切出多出来的部分',
+      say: `看虚线右边！${problem.rowALabel}比${problem.rowBLabel}多出 ${problem.countA} - ${problem.countB} = ${solved.diff} 个。如果把这 ${solved.diff} 个全给下面，下面反而会变多哦！`,
+      motionMs: 900,
+      cue: { type: 'balance', phase: 'diff' },
+    }),
+    step({
+      id: 'move',
+      title: '多的部分平分一半',
+      say: `把多出来的 ${solved.diff} 个平均分成两份，每份 ${solved.moveCount} 个。飞一半（${solved.moveCount} 个）到下面去！`,
+      motionMs: 1300,
+      cue: { type: 'balance', phase: 'move' },
+    }),
+    step({
+      id: 'answer',
+      title: '两排一样多啦',
+      say: `现在上下两排都是 ${solved.finalCount} 个，完全一样多！所以要移 ${solved.moveCount} 个。你也可以点击上面的${problem.itemName}自己搬搬看！${problem.insight ?? ''}`,
+      motionMs: 600,
+      cue: { type: 'balance', phase: 'answer' },
+    }),
+  ];
+}
+
+function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): DemoStep[] {
+  const solved = solveSegment(problem);
+  if (!solved) throw new Error(`线段图题无解：${problem.id}`);
+  const u = problem.unitLabel;
+
+  if (problem.mode === 'sum-diff') {
+    return [
+      step({
+        id: 'intro',
+        title: '画出两条线段',
+        say: `${problem.labelLarge}和${problem.labelSmall}一共 ${solved.sum} ${u}，${problem.labelLarge}比${problem.labelSmall}多 ${solved.diff} ${u}。我们用一长一短两条线段表示它们。`,
+        motionMs: 600,
+        cue: { type: 'segment', phase: 'intro' },
+      }),
+      step({
+        id: 'align',
+        title: '剪掉多出来的差',
+        say: `把${problem.labelLarge}多出来的 ${solved.diff} ${u} 先剪掉！总和也跟着少 ${solved.diff}，变成 ${solved.sum} - ${solved.diff} = ${solved.sum - solved.diff} ${u}，现在两条线段一样长啦！`,
+        motionMs: 1000,
+        cue: { type: 'segment', phase: 'align' },
+      }),
+      step({
+        id: 'solve',
+        title: '除以 2 算小数',
+        say: `两条同样长的线段一共 ${solved.sum - solved.diff} ${u}，除以 2 得到${problem.labelSmall}是 ${solved.small} ${u}；再把剪掉的 ${solved.diff} 加回来，${problem.labelLarge}是 ${solved.large} ${u}！`,
+        motionMs: 1000,
+        cue: { type: 'segment', phase: 'solve' },
+      }),
+      step({
+        id: 'answer',
+        title: '口诀总结',
+        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。和差口诀：（和减差）除以 2 得小数，（和加差）除以 2 得大数！${problem.insight ?? ''}`,
+        motionMs: 600,
+        cue: { type: 'segment', phase: 'answer' },
+      }),
+    ];
+  }
+
+  if (problem.mode === 'sum-mult') {
+    const totalParts = solved.mult + 1;
+    return [
+      step({
+        id: 'intro',
+        title: '把小数看成 1 份',
+        say: `${problem.labelLarge}是${problem.labelSmall}的 ${solved.mult} 倍，一共 ${solved.sum} ${u}。我们把${problem.labelSmall}画成 1 格，${problem.labelLarge}就是同样长的 ${solved.mult} 格。`,
+        motionMs: 600,
+        cue: { type: 'segment', phase: 'intro' },
+      }),
+      step({
+        id: 'align',
+        title: '数一数一共几份',
+        say: `${problem.labelSmall}占 1 份，${problem.labelLarge}占 ${solved.mult} 份，合起来一共是 1 + ${solved.mult} = ${totalParts} 等份，正好对应总和 ${solved.sum} ${u}！`,
+        motionMs: 1000,
+        cue: { type: 'segment', phase: 'align' },
+      }),
+      step({
+        id: 'solve',
+        title: '算出每 1 份',
+        say: `用总和除以总份数：${solved.sum} 除以 ${totalParts} 等于 ${solved.small} ${u}，这就是 1 份（${problem.labelSmall}）。${problem.labelLarge}有 ${solved.mult} 份，就是 ${solved.small} 乘 ${solved.mult} 等于 ${solved.large} ${u}。`,
+        motionMs: 1000,
+        cue: { type: 'segment', phase: 'solve' },
+      }),
+      step({
+        id: 'answer',
+        title: '口诀总结',
+        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。和倍口诀：和除以（倍数加 1）得 1 份！${problem.insight ?? ''}`,
+        motionMs: 600,
+        cue: { type: 'segment', phase: 'answer' },
+      }),
+    ];
+  }
+
+  if (problem.mode === 'diff-mult') {
+    const diffParts = solved.mult - 1;
+    return [
+      step({
+        id: 'intro',
+        title: '按倍数画线段',
+        say: `${problem.labelLarge}是${problem.labelSmall}的 ${solved.mult} 倍，且比${problem.labelSmall}多 ${solved.diff} ${u}。把${problem.labelSmall}画成 1 份，${problem.labelLarge}画成 ${solved.mult} 份。`,
+        motionMs: 600,
+        cue: { type: 'segment', phase: 'intro' },
+      }),
+      step({
+        id: 'align',
+        title: '看多出来的几份',
+        say: `上下对齐看！${problem.labelLarge}比${problem.labelSmall}多出了 ${solved.mult} - 1 = ${diffParts} 份，这多出来的 ${diffParts} 份正好就是 ${solved.diff} ${u}！`,
+        motionMs: 1000,
+        cue: { type: 'segment', phase: 'align' },
+      }),
+      step({
+        id: 'solve',
+        title: '算出每 1 份',
+        say: `${solved.diff} 除以 ${diffParts} 等于 ${solved.small} ${u}，所以${problem.labelSmall}是 ${solved.small} ${u}；${problem.labelLarge}是 ${solved.small} 乘 ${solved.mult} 等于 ${solved.large} ${u}！`,
+        motionMs: 1000,
+        cue: { type: 'segment', phase: 'solve' },
+      }),
+      step({
+        id: 'answer',
+        title: '口诀总结',
+        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。差倍口诀：差除以（倍数减 1）得 1 份！${problem.insight ?? ''}`,
+        motionMs: 600,
+        cue: { type: 'segment', phase: 'answer' },
+      }),
+    ];
+  }
+
+  // age-diff
+  const years = solved.yearsLater ?? 0;
+  return [
+    step({
+      id: 'intro',
+      title: '先算年龄差',
+      say: `今年${problem.labelSmall} ${problem.valA} 岁，${problem.labelLarge} ${problem.valB} 岁，两人相差 ${problem.valB} - ${problem.valA} = ${solved.diff} 岁。`,
+      motionMs: 600,
+      cue: { type: 'segment', phase: 'intro' },
+    }),
+    step({
+      id: 'align',
+      title: '年龄差永远不变',
+      say: `不管过多少年，两人都同时长大 1 岁，所以两人的年龄差永远是 ${solved.diff} 岁不变！你可以拖动下面的年份滑块亲眼验证。`,
+      motionMs: 1000,
+      cue: { type: 'segment', phase: 'align' },
+    }),
+    step({
+      id: 'solve',
+      title: '变成差倍问题',
+      say: `当${problem.labelLarge}是${problem.labelSmall}的 ${solved.mult} 倍时，多出来的 ${solved.mult - 1} 份正好等于年龄差 ${solved.diff} 岁。所以那时${problem.labelSmall}是 ${solved.diff} 除以 ${solved.mult - 1} 等于 ${solved.small} 岁！`,
+      motionMs: 1100,
+      cue: { type: 'segment', phase: 'solve' },
+    }),
+    step({
+      id: 'answer',
+      title: '算出过了几年',
+      say: `从 ${problem.valA} 岁长到 ${solved.small} 岁，需要经过 ${solved.small} - ${problem.valA} = ${years} 年！那时${problem.labelLarge} ${solved.large} 岁，正好是 ${solved.mult} 倍。${problem.insight ?? ''}`,
+      motionMs: 600,
+      cue: { type: 'segment', phase: 'answer' },
+    }),
+  ];
+}
+
 export function buildDemo(problem: PuzzleProblem): DemoStep[] {
   switch (problem.kind) {
     case 'shape':
@@ -349,5 +631,11 @@ export function buildDemo(problem: PuzzleProblem): DemoStep[] {
       return buildJourney(problem);
     case 'tank':
       return buildTank(problem);
+    case 'queue':
+      return buildQueue(problem);
+    case 'balance':
+      return buildBalance(problem);
+    case 'segment':
+      return buildSegment(problem);
   }
 }

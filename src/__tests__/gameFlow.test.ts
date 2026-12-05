@@ -121,4 +121,33 @@ describe('IndexedDB full persistence & refresh resume', () => {
     store2.destroy();
     await db2.close();
   });
+
+  it('self-heals missing object stores when opening an existing DB without world_quiz', async () => {
+    const dbName = `star24_legacy_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+    // Simulate a legacy DB already at version 3 (or higher) missing the world_quiz store
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open(dbName, 3);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore('profile', { keyPath: 'id' });
+      };
+      req.onsuccess = () => {
+        req.result.close();
+        resolve();
+      };
+      req.onerror = () => reject(req.error);
+    });
+
+    const db = new Star24Database(dbName);
+    const repo = new GameRepository(db);
+    const earthStats = await repo.loadEarthQuizStats();
+    const worldStats = await repo.loadWorldQuizStats();
+    const cosmosStats = await repo.loadCosmosQuizStats();
+
+    expect(earthStats.id).toBe('earth_science');
+    expect(worldStats.id).toBe('default');
+    expect(cosmosStats.id).toBe('cosmos_extremes');
+
+    await db.close();
+  });
 });

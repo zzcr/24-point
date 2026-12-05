@@ -1,5 +1,5 @@
 const DB_NAME = 'star24_cosmos_db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 export const STORES = {
   PROFILE: 'profile',
@@ -14,6 +14,50 @@ export const STORES = {
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
 
+const ALL_STORE_NAMES: readonly StoreName[] = Object.values(STORES);
+
+function ensureStores(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(STORES.PROFILE)) {
+    db.createObjectStore(STORES.PROFILE, { keyPath: 'id' });
+  }
+  if (!db.objectStoreNames.contains(STORES.SETTINGS)) {
+    db.createObjectStore(STORES.SETTINGS, { keyPath: 'id' });
+  }
+  if (!db.objectStoreNames.contains(STORES.ACTIVE_SESSION)) {
+    db.createObjectStore(STORES.ACTIVE_SESSION, { keyPath: 'id' });
+  }
+  if (!db.objectStoreNames.contains(STORES.SESSION_HISTORY)) {
+    const store = db.createObjectStore(STORES.SESSION_HISTORY, {
+      keyPath: 'sessionId',
+    });
+    store.createIndex('completedAt', 'completedAt', { unique: false });
+    store.createIndex('mode', 'mode', { unique: false });
+    store.createIndex('difficulty', 'difficulty', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.SOLVED_PUZZLES)) {
+    const store = db.createObjectStore(STORES.SOLVED_PUZZLES, {
+      keyPath: 'key',
+    });
+    store.createIndex('difficulty', 'difficulty', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.REVIEW_BANK)) {
+    const store = db.createObjectStore(STORES.REVIEW_BANK, {
+      keyPath: 'key',
+    });
+    store.createIndex('difficulty', 'difficulty', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORES.ACHIEVEMENTS)) {
+    db.createObjectStore(STORES.ACHIEVEMENTS, { keyPath: 'id' });
+  }
+  if (!db.objectStoreNames.contains(STORES.WORLD_QUIZ)) {
+    db.createObjectStore(STORES.WORLD_QUIZ, { keyPath: 'id' });
+  }
+}
+
+function hasMissingStores(db: IDBDatabase): boolean {
+  return ALL_STORE_NAMES.some((name) => !db.objectStoreNames.contains(name));
+}
+
 export class Star24Database {
   private dbPromise: Promise<IDBDatabase> | null = null;
   private readonly dbName: string;
@@ -22,54 +66,54 @@ export class Star24Database {
     this.dbName = dbName;
   }
 
-  open(): Promise<IDBDatabase> {
-    if (this.dbPromise) return this.dbPromise;
-
-    this.dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(this.dbName, DB_VERSION);
+  private openRaw(version?: number): Promise<IDBDatabase> {
+    return new Promise<IDBDatabase>((resolve, reject) => {
+      const request =
+        version !== undefined
+          ? indexedDB.open(this.dbName, version)
+          : indexedDB.open(this.dbName);
 
       request.onupgradeneeded = () => {
-        const db = request.result;
-
-        if (!db.objectStoreNames.contains(STORES.PROFILE)) {
-          db.createObjectStore(STORES.PROFILE, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORES.SETTINGS)) {
-          db.createObjectStore(STORES.SETTINGS, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORES.ACTIVE_SESSION)) {
-          db.createObjectStore(STORES.ACTIVE_SESSION, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORES.SESSION_HISTORY)) {
-          const store = db.createObjectStore(STORES.SESSION_HISTORY, {
-            keyPath: 'sessionId',
-          });
-          store.createIndex('completedAt', 'completedAt', { unique: false });
-          store.createIndex('mode', 'mode', { unique: false });
-          store.createIndex('difficulty', 'difficulty', { unique: false });
-        }
-        if (!db.objectStoreNames.contains(STORES.SOLVED_PUZZLES)) {
-          const store = db.createObjectStore(STORES.SOLVED_PUZZLES, {
-            keyPath: 'key',
-          });
-          store.createIndex('difficulty', 'difficulty', { unique: false });
-        }
-        if (!db.objectStoreNames.contains(STORES.REVIEW_BANK)) {
-          const store = db.createObjectStore(STORES.REVIEW_BANK, {
-            keyPath: 'key',
-          });
-          store.createIndex('difficulty', 'difficulty', { unique: false });
-        }
-        if (!db.objectStoreNames.contains(STORES.ACHIEVEMENTS)) {
-          db.createObjectStore(STORES.ACHIEVEMENTS, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORES.WORLD_QUIZ)) {
-          db.createObjectStore(STORES.WORLD_QUIZ, { keyPath: 'id' });
-        }
+        ensureStores(request.result);
       };
 
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB'));
+    });
+  }
+
+  open(): Promise<IDBDatabase> {
+    if (this.dbPromise) return this.dbPromise;
+
+    this.dbPromise = (async () => {
+      let db: IDBDatabase;
+      try {
+        db = await this.openRaw(DB_VERSION);
+      } catch (err) {
+        // 如果浏览器里已有更高版本的库，降级为按当前版本打开，再检查并自愈缺失表
+        if (err instanceof DOMException && err.name === 'VersionError') {
+          db = await this.openRaw();
+        } else {
+          this.dbPromise = null;
+          throw err;
+        }
+      }
+
+      if (hasMissingStores(db)) {
+        const nextVersion = db.version + 1;
+        db.close();
+        db = await this.openRaw(nextVersion);
+      }
+
+      db.onversionchange = () => {
+        db.close();
+        this.dbPromise = null;
+      };
+
+      return db;
+    })().catch((err) => {
+      this.dbPromise = null;
+      throw err;
     });
 
     return this.dbPromise;

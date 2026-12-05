@@ -7,12 +7,18 @@ export type ShapeAsk = 'both' | 'squares' | 'longs';
 
 export type TreeMode = 'both' | 'one' | 'none' | 'loop';
 
+export type QueueMode = 'front-back' | 'rank-both' | 'between';
+
+export type SegmentMode = 'sum-diff' | 'sum-mult' | 'diff-mult' | 'age-diff';
+
 export interface ProblemBase {
   id: string;
   grade: GradeId;
   topic: string;
   title: string;
   question: string;
+  /** 核心算式或口诀，用于解题思路卡片展示 */
+  formula?: string;
   /** 讲完后补在口诀里的一句提醒 */
   insight?: string;
 }
@@ -63,13 +69,54 @@ export interface TankProblem extends ProblemBase {
   hoursB: number;
 }
 
+/** 排队问题（一年级、二年级举一反三经典） */
+export interface QueueProblem extends ProblemBase {
+  kind: 'queue';
+  mode: QueueMode;
+  /** front-back: 前面人数；rank-both: 从左数第几位；between: 第一人的位次 */
+  numA: number;
+  /** front-back: 后面人数；rank-both: 从右数第几位；between: 第二人的位次 */
+  numB: number;
+  heroName: string;
+  partnerName?: string;
+}
+
+/** 移多补少（一年级、二年级举一反三经典） */
+export interface BalanceProblem extends ProblemBase {
+  kind: 'balance';
+  rowALabel: string;
+  rowBLabel: string;
+  countA: number;
+  countB: number;
+  itemName: string;
+  itemEmoji: string;
+}
+
+/** 动态线段图：和差 / 和倍 / 差倍 / 年龄问题（三至六年级举一反三核心） */
+export interface SegmentProblem extends ProblemBase {
+  kind: 'segment';
+  mode: SegmentMode;
+  labelSmall: string;
+  labelLarge: string;
+  unitLabel: string;
+  /** sum-diff / sum-mult: 总和；diff-mult: 差值；age-diff: 当前小方年龄 */
+  valA: number;
+  /** sum-diff: 差值；sum-mult / diff-mult: 倍数；age-diff: 当前大方年龄 */
+  valB: number;
+  /** age-diff 专用：目标倍数 */
+  targetMult?: number;
+}
+
 export type PuzzleProblem =
   | ShapeProblem
   | ChickenProblem
   | TreeProblem
   | TriangleProblem
   | JourneyProblem
-  | TankProblem;
+  | TankProblem
+  | QueueProblem
+  | BalanceProblem
+  | SegmentProblem;
 
 export type DemoCue =
   | { type: 'shape'; phase: 'intro' | 'sweep' | 'summary'; rects: FoundRect[] }
@@ -77,7 +124,10 @@ export type DemoCue =
   | { type: 'trees'; phase: 'intro' | 'segments' | 'plant' | 'answer' }
   | { type: 'triangles'; phase: 'intro' | 'sweep' | 'summary'; ids: string[] }
   | { type: 'journey'; phase: 'intro' | 'headstart' | 'move' | 'answer' }
-  | { type: 'tank'; phase: 'intro' | 'a' | 'b' | 'together' | 'answer' };
+  | { type: 'tank'; phase: 'intro' | 'a' | 'b' | 'together' | 'answer' }
+  | { type: 'queue'; phase: 'intro' | 'mark' | 'adjust' | 'answer' }
+  | { type: 'balance'; phase: 'intro' | 'diff' | 'move' | 'answer' }
+  | { type: 'segment'; phase: 'intro' | 'align' | 'solve' | 'answer' };
 
 export interface DemoStep {
   id: string;

@@ -14,13 +14,21 @@ const props = defineProps<{
 
 const clock = useClock();
 const level = ref(0);
+const scrubHour = ref(0);
+const manualScrub = ref(false);
+
 const solved = computed(() => solveTank(props.problem.mode, props.problem.hoursA, props.problem.hoursB));
 const phase = computed(() => (props.step?.cue.type === 'tank' ? props.step.cue.phase : 'intro'));
+const totalHours = computed(() => solved.value?.hours ?? 1);
+const gridSlices = computed(() => solved.value?.ticks ?? 6);
 
-const ticks = computed(() => {
-  const count = solved.value?.ticks ?? 0;
-  return Array.from({ length: count - 1 }, (_, index) => ((index + 1) / count) * 180);
-});
+const slices = computed(() =>
+  Array.from({ length: gridSlices.value }, (_, i) => ({
+    index: i,
+    y: 26 + ((gridSlices.value - 1 - i) / gridSlices.value) * 168,
+    h: 168 / gridSlices.value,
+  })),
+);
 
 function targetLevel(): number {
   const hoursA = props.problem.hoursA;
@@ -38,42 +46,178 @@ function targetLevel(): number {
 }
 
 watch(
+  () => props.problem.id,
+  () => {
+    manualScrub.value = false;
+    scrubHour.value = 0;
+    level.value = 0;
+  },
+);
+
+watch(
   () => [props.step?.id, props.playing, props.pace] as const,
   () => {
+    if (props.playing) manualScrub.value = false;
+    if (manualScrub.value) return;
     const goal = targetLevel();
-    const from = phase.value === 'b' && props.problem.mode === 'fill-drain' ? 1 : phase.value === 'together' ? 0 : level.value;
+    const from =
+      phase.value === 'b' && props.problem.mode === 'fill-drain'
+        ? 1
+        : phase.value === 'together'
+          ? 0
+          : level.value;
     if (!props.playing || props.reduced || phase.value === 'intro' || phase.value === 'answer') {
       clock.stop();
       level.value = goal;
+      scrubHour.value = phase.value === 'answer' ? totalHours.value : 0;
       return;
     }
     level.value = from;
-    clock.tween((props.step?.motionMs ?? 800) * props.pace, (progress) => {
-      level.value = from + (goal - from) * progress;
-    }, false);
+    clock.tween(
+      (props.step?.motionMs ?? 900) * props.pace,
+      (progress) => {
+        level.value = from + (goal - from) * progress;
+        if (phase.value === 'together') {
+          scrubHour.value = progress * totalHours.value;
+        }
+      },
+      false,
+    );
   },
   { immediate: true },
 );
 
-const waterY = computed(() => 28 + (1 - level.value) * 180);
-const waterH = computed(() => level.value * 180);
-const pipeAOn = computed(() => phase.value === 'a' || phase.value === 'together' || phase.value === 'answer');
-const pipeBOn = computed(() => phase.value === 'b' || phase.value === 'together' || phase.value === 'answer');
+const waterH = computed(() => Math.max(0, Math.min(1, level.value)) * 168);
+const waterY = computed(() => 194 - waterH.value);
+const pipeAOn = computed(
+  () => manualScrub.value || phase.value === 'a' || phase.value === 'together' || phase.value === 'answer',
+);
+const pipeBOn = computed(
+  () => manualScrub.value || phase.value === 'b' || phase.value === 'together' || phase.value === 'answer',
+);
+const pctText = computed(() => `${Math.round(Math.min(1, Math.max(0, level.value)) * 100)}%`);
+
+function onScrub(h: number): void {
+  if (props.playing) return;
+  manualScrub.value = true;
+  scrubHour.value = h;
+  level.value = Math.min(1, h / Math.max(1, totalHours.value));
+}
 </script>
 
 <template>
-  <div class="tank-wrap">
-    <svg viewBox="0 0 360 250" class="tank-svg" role="img" aria-label="水池进水动画">
-      <rect x="20" y="78" width="70" height="16" rx="8" class="pipe" :class="{ on: pipeAOn }" />
-      <rect x="270" y="78" width="70" height="16" rx="8" class="pipe" :class="{ on: pipeBOn, drain: problem.mode === 'fill-drain' }" />
-      <text x="28" y="70" class="pipe-label">甲 {{ problem.mode === 'two-fill' ? '进水' : '进水' }}</text>
-      <text x="286" y="70" class="pipe-label">乙 {{ problem.mode === 'two-fill' ? '进水' : '排水' }}</text>
-      <rect x="108" y="28" width="144" height="180" rx="16" class="basin" />
-      <line v-for="(y, index) in ticks" :key="index" x1="112" :y1="208 - y" x2="248" :y2="208 - y" class="tick-line" />
-      <rect x="112" :y="waterY" width="136" :height="Math.max(0, waterH)" class="water" />
-      <text x="180" y="228" text-anchor="middle" class="tank-read">
-        {{ solved ? `合开每小时 ${fracText(solved.net[0], solved.net[1])} 池，${solved.hours} 小时灌满` : '' }}
-      </text>
-    </svg>
+  <div v-if="solved" class="iq-stage">
+    <div class="iq-legend-row">
+      <span class="iq-pill blue">甲进水：每小时 1/{{ problem.hoursA }}（{{ gridSlices / problem.hoursA }} 格）</span>
+      <span class="iq-pill" :class="problem.mode === 'two-fill' ? 'emerald' : 'coral'">
+        乙{{ problem.mode === 'two-fill' ? '进水' : '排水' }}：每小时
+        {{ problem.mode === 'two-fill' ? '+' : '−' }}1/{{ problem.hoursB }}（{{
+          gridSlices / problem.hoursB
+        }}
+        格）
+      </span>
+      <span class="iq-pill gold">当前水位：{{ pctText }}</span>
+    </div>
+
+    <div class="scenic-svg-box">
+      <svg viewBox="0 0 360 220" class="scenic-svg" role="img" aria-label="工程水池分数网格动画">
+        <defs>
+          <linearGradient id="tankWater" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#0284c7" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="220" rx="16" fill="#f0f9ff" />
+
+        <!-- 左进水管 甲 -->
+        <rect x="16" y="42" width="84" height="16" rx="8" :fill="pipeAOn ? '#0ea5e9' : '#94a3b8'" />
+        <rect v-if="pipeAOn" x="96" y="54" width="12" :height="Math.max(10, waterY - 54)" fill="#38bdf8" opacity="0.7" />
+        <text x="20" y="34" font-size="11.5" font-weight="900" fill="#0369a1">甲管 (+1/{{ problem.hoursA }})</text>
+
+        <!-- 右管 乙（进水或排水） -->
+        <rect
+          x="260"
+          :y="problem.mode === 'two-fill' ? 42 : 172"
+          width="84"
+          height="16"
+          rx="8"
+          :fill="pipeBOn ? (problem.mode === 'two-fill' ? '#10b981' : '#f43f5e') : '#94a3b8'"
+        />
+        <rect
+          v-if="pipeBOn && problem.mode === 'two-fill'"
+          x="252"
+          y="54"
+          width="12"
+          :height="Math.max(10, waterY - 54)"
+          fill="#34d399"
+          opacity="0.7"
+        />
+        <text
+          x="260"
+          :y="problem.mode === 'two-fill' ? 34 : 164"
+          font-size="11.5"
+          font-weight="900"
+          :fill="problem.mode === 'two-fill' ? '#047857' : '#be123c'"
+        >
+          乙管 ({{ problem.mode === 'two-fill' ? `+1/${problem.hoursB}` : `−1/${problem.hoursB}` }})
+        </text>
+
+        <!-- 玻璃水池本体 -->
+        <rect x="104" y="26" width="152" height="168" rx="14" fill="#ffffff" stroke="#0369a1" stroke-width="4" />
+
+        <!-- 水体 -->
+        <rect
+          x="108"
+          :y="waterY"
+          width="144"
+          :height="waterH"
+          rx="8"
+          fill="url(#tankWater)"
+        />
+
+        <!-- 分数等分网格线（让孩子直观看到“整池分成 N 格”） -->
+        <g v-for="s in slices" :key="s.index">
+          <line
+            x1="108"
+            :y1="s.y"
+            x2="252"
+            :y2="s.y"
+            stroke="#0f172a"
+            stroke-width="1"
+            stroke-dasharray="4 3"
+            opacity="0.35"
+          />
+        </g>
+
+        <!-- 整池 = 1 标注 -->
+        <text x="180" y="212" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">
+          把整池水看作「1」（平均分成 {{ gridSlices }} 等份）
+        </text>
+      </svg>
+    </div>
+
+    <!-- 交互式小时拖动条 -->
+    <div class="try-panel iq-slider-panel">
+      <div class="try-title">
+        💧 拖动滑块体验合开进水：第 <b>{{ scrubHour.toFixed(1) }}</b> / {{ totalHours }} 小时（水位 {{ pctText }}）
+      </div>
+      <input
+        :value="scrubHour"
+        class="try-range"
+        type="range"
+        min="0"
+        :max="totalHours"
+        step="0.5"
+        :disabled="playing"
+        @input="onScrub(Number(($event.target as HTMLInputElement).value))"
+      />
+    </div>
+
+    <div class="iq-formula-box" :class="{ highlight: level >= 0.99 }">
+      <span class="iq-formula-tag">📐 工程效率</span>
+      <strong>
+        合开每小时 {{ fracText(solved.net[0], solved.net[1]) }} 池 → 1 ÷ {{ fracText(solved.net[0], solved.net[1]) }} = {{ solved.hours }} 小时灌满
+      </strong>
+    </div>
   </div>
 </template>
