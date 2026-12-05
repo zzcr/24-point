@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { getTriFigure, pointsAttr } from '@/data/puzzles/figures';
 import type { DemoStep, TriangleProblem } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 
 const props = defineProps<{
   problem: TriangleProblem;
@@ -63,7 +64,7 @@ const found = computed(() => new Set(props.foundIds));
         <p class="tri-progress">已点出 {{ foundIds.length }} / {{ figure.triangles.length }} 个</p>
       </template>
       <p v-else class="tri-progress">
-        👆 先直接在左图里点出你找到的三角形（已点出 {{ foundIds.length }} 个）
+        <ControlIconSvg name="footprints" :size="12" /> 先直接在左图里点出你找到的三角形（已点出 {{ foundIds.length }} 个）
       </p>
     </div>
   </div>

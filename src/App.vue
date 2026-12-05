@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BackToTop from '@/components/common/BackToTop.vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AppModals from '@/components/layout/AppModals.vue';
 import AppToast from '@/components/layout/AppToast.vue';
@@ -67,7 +68,7 @@ onBeforeUnmount(() => {
     style="align-items: center; justify-content: center; text-align: center"
   >
     <div class="glass-panel" style="padding: 28px 36px">
-      <div style="font-size: 2rem; margin-bottom: 8px">🚀</div>
+      <ControlIconSvg name="rocket" :size="32" style="margin-bottom: 8px" />
       <div style="font-weight: 900; font-size: 1.1rem">正在整理星际档案库...</div>
     </div>
   </div>

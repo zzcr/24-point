@@ -278,7 +278,7 @@ export const useScienceStore = defineStore('science', () => {
       playing: false,
     };
     subTab.value = 'lab';
-    useMath24Store().showToast('🔬 已为你定位到对应的 3D 天文实验时刻！', 'success');
+    useMath24Store().showToast('已为你定位到对应的 3D 天文实验时刻！', 'success');
     return true;
   }
 

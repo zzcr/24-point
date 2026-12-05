@@ -231,6 +231,10 @@
   flex-wrap: wrap;
 }
 .variant-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   padding: 7px 14px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.08);
@@ -803,6 +807,9 @@
   min-height: 30px;
 }
 .step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: rgba(56, 189, 248, 0.18);
@@ -910,6 +917,39 @@
   color: #ffffff;
 }
 
+.modal-title,
+.modal-setting-title,
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.modal-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.modal-setting-title {
+  font-weight: 800;
+}
+
+.section-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.stars-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.star-inactive {
+  opacity: 0.28;
+}
+
 /* Summary & Archive Cards */
 .stat-box {
   padding: 16px;
@@ -969,7 +1009,9 @@
   filter: grayscale(0.7);
 }
 .badge-icon {
-  font-size: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .list-row {
@@ -1140,6 +1182,10 @@
   flex-wrap: wrap;
 }
 .city-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.08);
@@ -1196,6 +1242,10 @@
 
 /* Fullscreen Theater Mode for 3D Earth Lab */
 .canvas-fs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   position: absolute;
   top: 12px;
   right: 12px;
@@ -1294,6 +1344,11 @@
   margin: 0 auto;
 }
 .fs-telemetry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
   text-align: center;
   font-size: 0.88rem;
   font-weight: 900;
@@ -1458,11 +1513,18 @@
   background: rgba(56, 189, 248, 0.1);
 }
 .season-hemi-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.78rem;
   color: var(--text-secondary);
   font-weight: 800;
 }
 .season-hemi-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   font-size: 1.25rem;
   font-weight: 900;
   margin: 4px 0;
@@ -1810,6 +1872,24 @@ body.eye-care-mode .profile-chip {
 body.eye-care-mode .profile-chip-stars {
   color: #b7791f;
 }
+body.eye-care-mode .focus-topbar-btn,
+body.eye-care-mode .focus-tier-badge,
+body.eye-care-mode .focus-topbar .timer-pill,
+body.eye-care-mode .focus-topbar .combo-pill {
+  background: rgba(235, 243, 229, 0.92);
+  border-color: rgba(94, 132, 102, 0.34);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+body.eye-care-mode .focus-topbar-btn.eye-care-on {
+  background: rgba(47, 133, 90, 0.24);
+  border-color: rgba(47, 133, 90, 0.55);
+  color: #17452e;
+}
+body.eye-care-mode .focus-topbar-btn:hover:not(:disabled),
+body.eye-care-mode .focus-tier-badge {
+  color: #17452e;
+}
 body.eye-care-mode .mascot-bar,
 body.eye-care-mode .fusion-reactor,
 body.eye-care-mode .science-controls-card,
@@ -1970,6 +2050,10 @@ body.eye-care-mode .btn-soft.danger {
 }
 
 .globe-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   padding: 6px 11px;
   border-radius: var(--radius-pill);
   background: rgba(15, 23, 62, 0.8);
@@ -2301,6 +2385,9 @@ body.eye-care-mode .img-fade-frame.img-fade-error::after {
   flex-shrink: 0;
 }
 .world-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
   font-size: 0.72rem;
@@ -2344,6 +2431,10 @@ body.eye-care-mode .img-fade-frame.img-fade-error::after {
   color: var(--text-muted);
 }
 .world-card-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   font-size: 0.76rem;
   color: var(--text-muted);
   font-weight: 700;
@@ -2379,6 +2470,11 @@ body.eye-care-mode .img-fade-frame.img-fade-error::after {
   border-radius: 12px;
   font-size: 0.82rem;
   line-height: 1.5;
+}
+.world-detail-box strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .world-detail-box.metaphor {
   background: rgba(56, 189, 248, 0.14);
@@ -3035,7 +3131,6 @@ body.eye-care-mode .portal-feat-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.8rem;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
@@ -3728,6 +3823,10 @@ body.eye-care-mode .dock-action-btn.is-accent-skip {
 }
 
 .launch-variant-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   text-align: center;
   padding: 9px 10px;
   font-size: 0.82rem;
@@ -3738,6 +3837,10 @@ body.eye-care-mode .dock-action-btn.is-accent-skip {
 }
 
 .launch-random-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   margin-bottom: 8px;
   text-align: center;
   font-size: 0.74rem;

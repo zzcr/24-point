@@ -112,7 +112,7 @@ const activeY = computed(() => metersToSvgY(activeMilestone.value.meters));
         :font-weight="m.id === activeMilestone.id ? 900 : 700"
         :fill="m.id === activeMilestone.id ? '#fde047' : '#e2e8f0'"
       >
-        {{ m.icon }} {{ m.meters > 0 ? `+${m.meters}m` : `${m.meters}m` }}
+        {{ m.meters > 0 ? `+${m.meters}m` : `${m.meters}m` }}
       </text>
     </g>
   </svg>

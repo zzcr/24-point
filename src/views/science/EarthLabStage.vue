@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import { EARTH_QUESTION_BANK } from '@/core/science/earthQuizBank';
 import { CHINA_CITIES } from '@/data/science/cities';
@@ -19,7 +20,12 @@ const lab = computed(() => science.labState);
 const info = computed(() => deriveEarthInfo(lab.value));
 const city = computed(() => info.value.city);
 
-const skyStyle = computed(() => {
+const skyStyle = computed((): {
+  bg: string;
+  celestialIcon: ControlIconId;
+  leftPct: number;
+  bottomPct: number;
+} => {
   const h = ((info.value.localSolarHour % 24) + 24) % 24;
   if (h >= 6 && h <= 18) {
     const p = (h - 6) / 12;
@@ -30,7 +36,7 @@ const skyStyle = computed(() => {
         : 'linear-gradient(180deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%)';
     return {
       bg,
-      celestialIcon: '☀️',
+      celestialIcon: 'sun' satisfies ControlIconId,
       leftPct: 12 + p * 76,
       bottomPct: 14 + arc * 64,
     };
@@ -39,16 +45,24 @@ const skyStyle = computed(() => {
   const arc = Math.sin(nightP * Math.PI);
   return {
     bg: 'linear-gradient(180deg, #070b24 0%, #172554 70%, #1e1b4b 100%)',
-    celestialIcon: '🌙',
+    celestialIcon: 'moon' satisfies ControlIconId,
     leftPct: 12 + nightP * 76,
     bottomPct: 14 + arc * 62,
   };
 });
 
+function seasonIcon(season: string): ControlIconId {
+  if (season.includes('春')) return 'flower';
+  if (season.includes('夏')) return 'sun';
+  if (season.includes('秋')) return 'leaf';
+  if (season.includes('冬')) return 'snowflake';
+  return 'compass';
+}
+
 const fsTelemetryText = computed(() =>
   lab.value.mode === 'daynight'
-    ? `📍 中国·${city.value.name} ｜ ${info.value.timeIcon} ${info.value.timePhase} ｜ 北京时间 ${info.value.beijingTimeText} ｜ 当地太阳时 ${info.value.localSolarText}`
-    : `📍 中国·${city.value.name} ｜ ${info.value.northIcon} ${info.value.northSeason}（约${info.value.cityTempC}°C · 白昼${info.value.cityDaylightHours}h）｜ ${info.value.monthLabel} · ${info.value.sunDirectLabel} ｜ 倾角 ${lab.value.tiltDeg.toFixed(1)}°`,
+    ? `中国·${city.value.name} ｜ ${info.value.timePhase} ｜ 北京时间 ${info.value.beijingTimeText} ｜ 当地太阳时 ${info.value.localSolarText}`
+    : `中国·${city.value.name} ｜ ${info.value.northSeason}（约${info.value.cityTempC}°C · 白昼${info.value.cityDaylightHours}h）｜ ${info.value.monthLabel} · ${info.value.sunDirectLabel} ｜ 倾角 ${lab.value.tiltDeg.toFixed(1)}°`,
 );
 
 function onHourInput(e: Event): void {
@@ -148,14 +162,14 @@ onBeforeUnmount(() => {
           :class="{ active: lab.mode === 'daynight' }"
           @click="science.setLabMode('daynight')"
         >
-          ☀️ 白天与黑夜（自转）
+          <ControlIconSvg name="sun" :size="14" /> 白天与黑夜（自转）
         </button>
         <button
           class="nav-pill"
           :class="{ active: lab.mode === 'seasons' }"
           @click="science.setLabMode('seasons')"
         >
-          🌸 春夏秋冬（公转）
+          <ControlIconSvg name="flower" :size="14" /> 春夏秋冬（公转）
         </button>
       </div>
       <button
@@ -163,14 +177,14 @@ onBeforeUnmount(() => {
         style="border-color: var(--accent-gold); color: #fde047; padding: 6px 12px; font-size: 0.82rem"
         @click="science.setSubTab('arena')"
       >
-        🏆 去做天文赛题 ({{ EARTH_QUESTION_BANK.length }}题)
+        <ControlIconSvg name="trophy" :size="14" /> 去做天文赛题 ({{ EARTH_QUESTION_BANK.length }}题)
       </button>
     </div>
 
     <!-- 城市定位选择栏 -->
     <div class="city-picker-bar" aria-label="选择中国城市定位">
       <div class="city-picker-label">
-        <span>📍 小朋友定位（中国）：</span>
+        <span><ControlIconSvg name="map-pin" :size="13" /> 小朋友定位（中国）：</span>
         <strong style="color: #fde047">{{ city.name }}</strong>
         <span class="city-coord-tag"
           >北纬 {{ city.lat.toFixed(1) }}° · 东经 {{ city.lon.toFixed(1) }}° · {{ city.tag }}</span
@@ -185,7 +199,7 @@ onBeforeUnmount(() => {
           :aria-pressed="c.id === city.id"
           @click="science.setCity(c.id)"
         >
-          {{ c.id === city.id ? '📍 ' : '' }}{{ c.name }}
+          {{ c.name }}
         </button>
       </div>
     </div>
@@ -202,7 +216,7 @@ onBeforeUnmount(() => {
         font-weight: 800;
       "
     >
-      🌌 3D 地球实验室正在全屏影院模式播放中...
+      <ControlIconSvg name="globe" :size="18" /> 3D 地球实验室正在全屏影院模式播放中...
     </div>
 
     <!-- 3D 地球实验室画布容器（通过 Teleport 无损切换全屏） -->
@@ -218,9 +232,10 @@ onBeforeUnmount(() => {
           v-if="!science.isFullscreen"
           class="canvas-fs-btn"
           title="全屏沉浸观看"
+          aria-label="全屏沉浸观看"
           @click="science.setFullscreen(true)"
         >
-          ⛶ 全屏观看
+          <ControlIconSvg name="expand" :size="14" /> 全屏观看
         </button>
 
         <template v-else>
@@ -231,14 +246,14 @@ onBeforeUnmount(() => {
                 :class="{ active: lab.mode === 'daynight' }"
                 @click="science.setLabMode('daynight')"
               >
-                ☀️ 昼夜自转
+                <ControlIconSvg name="sun" :size="13" /> 昼夜自转
               </button>
               <button
                 class="nav-pill"
                 :class="{ active: lab.mode === 'seasons' }"
                 @click="science.setLabMode('seasons')"
               >
-                🌸 四季公转
+                <ControlIconSvg name="flower" :size="13" /> 四季公转
               </button>
               <div class="fs-city-strip">
                 <button
@@ -255,9 +270,10 @@ onBeforeUnmount(() => {
             <button
               class="canvas-fs-btn exit"
               title="退出全屏 (Esc)"
+                aria-label="退出全屏"
               @click="science.setFullscreen(false)"
             >
-              ✕ 退出全屏
+              <ControlIconSvg name="close" :size="14" /> 退出全屏
             </button>
           </div>
 
@@ -270,7 +286,8 @@ onBeforeUnmount(() => {
                 style="padding: 7px 14px; font-size: 0.84rem"
                 @click="science.togglePlay()"
               >
-                {{ lab.playing ? '⏸️ 暂停' : '▶️ 播放' }}
+                <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
+                {{ lab.playing ? '暂停' : '播放' }}
               </button>
 
               <template v-if="lab.mode === 'daynight'">
@@ -285,10 +302,18 @@ onBeforeUnmount(() => {
                   @input="onHourInput"
                 />
                 <div class="fs-quick-group">
-                  <button class="btn-soft" @click="science.setHour(6)">🌅 清晨</button>
-                  <button class="btn-soft" @click="science.setHour(12)">☀️ 正午</button>
-                  <button class="btn-soft" @click="science.setHour(18)">🌇 傍晚</button>
-                  <button class="btn-soft" @click="science.setHour(0)">🌙 午夜</button>
+                  <button class="btn-soft" @click="science.setHour(6)">
+                    <ControlIconSvg name="sun" :size="13" /> 清晨
+                  </button>
+                  <button class="btn-soft" @click="science.setHour(12)">
+                    <ControlIconSvg name="sun" :size="13" /> 正午
+                  </button>
+                  <button class="btn-soft" @click="science.setHour(18)">
+                    <ControlIconSvg name="sun" :size="13" /> 傍晚
+                  </button>
+                  <button class="btn-soft" @click="science.setHour(0)">
+                    <ControlIconSvg name="moon" :size="13" /> 午夜
+                  </button>
                 </div>
               </template>
 
@@ -304,16 +329,25 @@ onBeforeUnmount(() => {
                   @input="onOrbitInput"
                 />
                 <div class="fs-quick-group">
-                  <button class="btn-soft" @click="science.setOrbit(0)">🌸 春分</button>
-                  <button class="btn-soft" @click="science.setOrbit(90)">☀️ 夏至</button>
-                  <button class="btn-soft" @click="science.setOrbit(180)">🍂 秋分</button>
-                  <button class="btn-soft" @click="science.setOrbit(270)">❄️ 冬至</button>
+                  <button class="btn-soft" @click="science.setOrbit(0)">
+                    <ControlIconSvg name="flower" :size="13" /> 春分
+                  </button>
+                  <button class="btn-soft" @click="science.setOrbit(90)">
+                    <ControlIconSvg name="sun" :size="13" /> 夏至
+                  </button>
+                  <button class="btn-soft" @click="science.setOrbit(180)">
+                    <ControlIconSvg name="leaf" :size="13" /> 秋分
+                  </button>
+                  <button class="btn-soft" @click="science.setOrbit(270)">
+                    <ControlIconSvg name="snowflake" :size="13" /> 冬至
+                  </button>
                   <button
                     class="btn-soft"
                     style="border-color: #a78bfa"
                     @click="science.setTilt(lab.tiltDeg < 2 ? 23.5 : 0)"
                   >
-                    {{ lab.tiltDeg < 2 ? '🌍 恢复23.5°' : '🧪 摆正0°' }}
+                    <ControlIconSvg :name="lab.tiltDeg < 2 ? 'globe' : 'flask'" :size="13" />
+                    {{ lab.tiltDeg < 2 ? '恢复23.5°' : '摆正0°' }}
                   </button>
                 </div>
               </template>
@@ -332,28 +366,29 @@ onBeforeUnmount(() => {
           style="padding: 8px 18px; font-size: 0.9rem"
           @click="science.togglePlay()"
         >
-          {{ lab.playing ? '⏸️ 暂停动画' : '▶️ 播放动画' }}
+          <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
+          {{ lab.playing ? '暂停动画' : '播放动画' }}
         </button>
         <button
           class="btn-soft"
           :class="{ 'active-chip': lab.speed === 0.5 }"
           @click="science.setSpeed(0.5)"
         >
-          🐢 慢速
+          <ControlIconSvg name="slow" :size="13" /> 慢速
         </button>
         <button
           class="btn-soft"
           :class="{ 'active-chip': lab.speed === 1 }"
           @click="science.setSpeed(1)"
         >
-          🚀 正常
+          <ControlIconSvg name="rocket" :size="13" /> 正常
         </button>
         <button
           class="btn-soft"
           :class="{ 'active-chip': lab.speed === 2 }"
           @click="science.setSpeed(2)"
         >
-          ⚡ 加速
+          <ControlIconSvg name="bolt" :size="13" /> 加速
         </button>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -362,21 +397,21 @@ onBeforeUnmount(() => {
           :class="{ 'active-chip': lab.showRays }"
           @click="science.toggleRays()"
         >
-          ☀️ 太阳光线
+          <ControlIconSvg name="sun" :size="13" /> 太阳光线
         </button>
         <button
           class="btn-soft"
           :class="{ 'active-chip': lab.showGuides }"
           @click="science.toggleGuides()"
         >
-          📐 地轴标注
+          <ControlIconSvg name="ruler" :size="13" /> 地轴标注
         </button>
         <button
           class="btn-soft"
           style="border-color: var(--accent-gold); color: #fde047"
           @click="science.setFullscreen(true)"
         >
-          ⛶ 全屏观看
+          <ControlIconSvg name="expand" :size="13" /> 全屏观看
         </button>
       </div>
     </div>
@@ -385,17 +420,17 @@ onBeforeUnmount(() => {
     <div v-if="lab.mode === 'daynight'" class="science-dashboard">
       <div class="sky-window" :style="{ background: skyStyle.bg }">
         <div class="sky-badge">
-          {{ info.timeIcon }} {{ city.name }}·{{ info.timePhase }} · 当地太阳时
+          <ControlIconSvg name="clock" :size="13" /> {{ city.name }}·{{ info.timePhase }} · 当地太阳时
           {{ info.localSolarText }}
         </div>
         <div
           class="sky-celestial"
           :style="{ left: `${skyStyle.leftPct}%`, bottom: `${skyStyle.bottomPct}%` }"
         >
-          {{ skyStyle.celestialIcon }}
+          <ControlIconSvg :name="skyStyle.celestialIcon" :size="24" />
         </div>
         <div class="sky-ground">
-          🏡 中国·{{ city.name }}（北京时间 <span>{{ info.beijingTimeText }}</span
+          <ControlIconSvg name="house" :size="13" /> 中国·{{ city.name }}（北京时间 <span>{{ info.beijingTimeText }}</span
           >）
         </div>
       </div>
@@ -412,7 +447,7 @@ onBeforeUnmount(() => {
               gap: 8px;
             "
           >
-            <span>🕐 拨动北京时间（自转 1 圈 = 24 小时）</span>
+            <span><ControlIconSvg name="clock" :size="13" /> 拨动北京时间（自转 1 圈 = 24 小时）</span>
             <span style="color: #fde047; font-family: var(--font-number)">{{
               info.beijingTimeText
             }}</span>
@@ -430,14 +465,23 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="science-quick-pills">
-          <button class="btn-soft" @click="science.setHour(6)">🌅 清晨 6:00</button>
-          <button class="btn-soft" @click="science.setHour(12)">☀️ 正午 12:00</button>
-          <button class="btn-soft" @click="science.setHour(18)">🌇 傍晚 18:00</button>
-          <button class="btn-soft" @click="science.setHour(0)">🌙 午夜 0:00</button>
+          <button class="btn-soft" @click="science.setHour(6)">
+            <ControlIconSvg name="sun" :size="13" /> 清晨 6:00
+          </button>
+          <button class="btn-soft" @click="science.setHour(12)">
+            <ControlIconSvg name="sun" :size="13" /> 正午 12:00
+          </button>
+          <button class="btn-soft" @click="science.setHour(18)">
+            <ControlIconSvg name="sun" :size="13" /> 傍晚 18:00
+          </button>
+          <button class="btn-soft" @click="science.setHour(0)">
+            <ControlIconSvg name="moon" :size="13" /> 午夜 0:00
+          </button>
         </div>
 
         <div class="science-math-link">
-          🎯 <strong>{{ city.name }}天文小贴士：</strong>{{ city.funFact }}
+          <ControlIconSvg name="target" :size="13" />
+          <strong>{{ city.name }}天文小贴士：</strong>{{ city.funFact }}
         </div>
       </div>
     </div>
@@ -447,8 +491,13 @@ onBeforeUnmount(() => {
       <div class="season-stats-panel">
         <div class="season-stat-row">
           <div class="season-hemi-card north">
-            <div class="season-hemi-title">🇨🇳 中国·{{ city.name }}</div>
-            <div class="season-hemi-main">{{ info.northIcon }} {{ info.northSeason }}</div>
+            <div class="season-hemi-title">
+              <ControlIconSvg name="flag" :size="13" /> 中国·{{ city.name }}
+            </div>
+            <div class="season-hemi-main">
+              <ControlIconSvg :name="seasonIcon(info.northSeason)" :size="15" />
+              {{ info.northSeason }}
+            </div>
             <div class="season-hemi-sub">
               约 {{ info.cityTempC }}°C · 白昼 {{ info.cityDaylightHours }}h
             </div>
@@ -457,8 +506,11 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="season-hemi-card south">
-            <div class="season-hemi-title">🦘 南半球（澳洲）</div>
-            <div class="season-hemi-main">{{ info.southIcon }} {{ info.southSeason }}</div>
+            <div class="season-hemi-title">南半球（澳洲）</div>
+            <div class="season-hemi-main">
+              <ControlIconSvg :name="seasonIcon(info.southSeason)" :size="15" />
+              {{ info.southSeason }}
+            </div>
             <div class="season-hemi-sub">与北半球季节完全相反</div>
             <div class="season-hemi-sub" style="margin-top: 2px; color: #bae6fd">
               {{ city.name }}正午太阳高度 {{ info.noonElevationDeg }}°
@@ -466,9 +518,9 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="season-direct-pill">
-          📅 <strong>{{ info.monthLabel }}</strong
-          >（<span>{{ info.solarTerm }}</span
-          >） · ☀️ <span>{{ info.sunDirectLabel }}</span>
+          <ControlIconSvg name="clock" :size="13" />
+          <strong>{{ info.monthLabel }}</strong>（<span>{{ info.solarTerm }}</span>） ·
+          <ControlIconSvg name="sun" :size="13" /> <span>{{ info.sunDirectLabel }}</span>
         </div>
       </div>
 
@@ -483,7 +535,7 @@ onBeforeUnmount(() => {
               font-weight: 800;
             "
           >
-            <span>🌍 拖动 3D 公转轨道（公转 1 圈 = 1 年）</span>
+            <span><ControlIconSvg name="globe" :size="13" /> 拖动 3D 公转轨道（公转 1 圈 = 1 年）</span>
             <span style="color: #38bdf8">{{ info.monthLabel }}</span>
           </div>
           <input
@@ -499,10 +551,18 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="science-quick-pills">
-          <button class="btn-soft" @click="science.setOrbit(0)">🌸 春分</button>
-          <button class="btn-soft" @click="science.setOrbit(90)">☀️ 夏至</button>
-          <button class="btn-soft" @click="science.setOrbit(180)">🍂 秋分</button>
-          <button class="btn-soft" @click="science.setOrbit(270)">❄️ 冬至</button>
+          <button class="btn-soft" @click="science.setOrbit(0)">
+            <ControlIconSvg name="flower" :size="13" /> 春分
+          </button>
+          <button class="btn-soft" @click="science.setOrbit(90)">
+            <ControlIconSvg name="sun" :size="13" /> 夏至
+          </button>
+          <button class="btn-soft" @click="science.setOrbit(180)">
+            <ControlIconSvg name="leaf" :size="13" /> 秋分
+          </button>
+          <button class="btn-soft" @click="science.setOrbit(270)">
+            <ControlIconSvg name="snowflake" :size="13" /> 冬至
+          </button>
         </div>
 
         <div class="science-tilt-box">
@@ -518,7 +578,7 @@ onBeforeUnmount(() => {
             "
           >
             <span>
-              🧪 趣味实验：地轴倾角
+              <ControlIconSvg name="flask" :size="13" /> 趣味实验：地轴倾角
               <strong style="color: #fde047">{{ lab.tiltDeg.toFixed(1) }}°</strong>
             </span>
             <div style="display: flex; gap: 6px">
@@ -556,13 +616,14 @@ onBeforeUnmount(() => {
   <MascotBar
     :mood="lab.tiltDeg < 2 && lab.mode === 'seasons' ? 'celebrate' : 'happy'"
     :text="lab.mode === 'daynight' ? info.dayNightTip : info.seasonTip"
-    :tag="`📍 中国·${city.name}`"
+    :tag="`中国·${city.name}`"
   />
 
   <section class="resume-banner" style="border-color: rgba(52, 211, 153, 0.55)">
     <div>
       <div class="resume-badge" style="background: rgba(52, 211, 153, 0.22); color: #6ee7b7">
-        🏆 天文赛题集 · {{ EARTH_QUESTION_BANK.length }} 道分级赛题
+        <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 ·
+        {{ EARTH_QUESTION_BANK.length }} 道分级赛题
       </div>
       <div style="font-size: 1.1rem; font-weight: 900">
         看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！
@@ -573,7 +634,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="resume-actions">
       <button class="btn-cosmic btn-emerald" @click="science.setSubTab('arena')">
-        🏆 进入天文赛题集
+        <ControlIconSvg name="trophy" :size="14" /> 进入天文赛题集
       </button>
     </div>
   </section>

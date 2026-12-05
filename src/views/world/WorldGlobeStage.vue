@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { WORLD_EXTREMES } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { WorldGlobeController } from '@/infrastructure/canvas/worldGlobeCanvas';
@@ -121,7 +122,7 @@ onBeforeUnmount(() => {
           font-weight: 800;
         "
       >
-        🌐 3D 世界之最地球仪正在全屏探索中...
+        <ControlIconSvg name="globe" :size="18" /> 3D 世界之最地球仪正在全屏探索中...
       </div>
 
       <!-- 3D 地球仪（Teleport 无销毁切换全屏） -->
@@ -140,29 +141,33 @@ onBeforeUnmount(() => {
                 title="自动缓慢自转"
                 @click="world.toggleAutoRotate()"
               >
-                {{ world.autoRotate ? '⏸️ 停转' : '🔄 自转' }}
+                <ControlIconSvg :name="world.autoRotate ? 'pause' : 'refresh'" :size="14" />
+                {{ world.autoRotate ? '停转' : '自转' }}
               </button>
               <button
                 class="globe-mini-btn"
                 title="放大地球"
+                aria-label="放大地球"
                 @click="soundEngine.playSelect(), ctrl?.adjustZoom(0.14)"
               >
-                ➕
+                <ControlIconSvg name="plus" :size="14" />
               </button>
               <button
                 class="globe-mini-btn"
                 title="缩小地球"
+                aria-label="缩小地球"
                 @click="soundEngine.playSelect(), ctrl?.adjustZoom(-0.14)"
               >
-                ➖
+                <ControlIconSvg name="minus" :size="14" />
               </button>
             </div>
             <button
               class="canvas-fs-btn"
               title="全屏探索 3D 地球"
+              aria-label="全屏探索 3D 地球"
               @click="world.setFullscreen(true)"
             >
-              ⛶ 全屏3D地球
+              <ControlIconSvg name="expand" :size="14" /> 全屏3D地球
             </button>
           </template>
 
@@ -170,7 +175,7 @@ onBeforeUnmount(() => {
             <div class="fs-top-hud">
               <div class="fs-top-left">
                 <span style="font-weight: 900; font-size: 0.88rem; color: #fde047; padding: 0 6px"
-                  >🌐 3D 世界之最</span
+                  ><ControlIconSvg name="globe" :size="14" /> 3D 世界之最</span
                 >
                 <div class="fs-city-strip">
                   <button
@@ -180,16 +185,18 @@ onBeforeUnmount(() => {
                     :class="{ active: w.id === activeItem.id }"
                     @click="flyTo(w.id)"
                   >
-                    {{ w.icon }} {{ w.title.replace(/（.*）/, '') }}
+                    <ControlIconSvg :name="w.icon" :size="12" />
+                    {{ w.title.replace(/（.*）/, '') }}
                   </button>
                 </div>
               </div>
               <button
                 class="canvas-fs-btn exit"
                 title="退出全屏 (Esc)"
+                aria-label="退出全屏"
                 @click="world.setFullscreen(false)"
               >
-                ✕ 退出全屏
+                <ControlIconSvg name="close" :size="14" /> 退出全屏
               </button>
             </div>
 
@@ -205,11 +212,13 @@ onBeforeUnmount(() => {
               </span>
               <div class="world-fs-card-info">
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                  <span class="world-badge" :style="{ background: activeItem.accent }">{{
-                    activeItem.badge
-                  }}</span>
+                  <span class="world-badge" :style="{ background: activeItem.accent }">
+                    <ControlIconSvg :name="activeItem.icon" :size="12" />
+                    {{ activeItem.badge }}
+                  </span>
                   <strong style="font-size: 1rem"
-                    >{{ activeItem.icon }} {{ activeItem.title }}</strong
+                    ><ControlIconSvg :name="activeItem.icon" :size="14" />
+                    {{ activeItem.title }}</strong
                   >
                   <span style="color: #fde047; font-weight: 900; font-size: 0.88rem">{{
                     activeItem.metric
@@ -237,9 +246,12 @@ onBeforeUnmount(() => {
           />
           <div class="world-photo-overlay-top">
             <span class="world-badge" :style="{ background: activeItem.accent }">
-              {{ activeItem.icon }} {{ activeItem.badge }}
+              <ControlIconSvg :name="activeItem.icon" :size="12" />
+              {{ activeItem.badge }}
             </span>
-            <span v-if="activeItem.isChinaRelated" class="world-china-tag solid">🇨🇳 中国骄傲</span>
+            <span v-if="activeItem.isChinaRelated" class="world-china-tag solid">
+              <ControlIconSvg name="flag" :size="12" /> 中国骄傲
+            </span>
           </div>
           <div class="world-photo-caption">{{ activeItem.imageCaption }}</div>
         </div>
@@ -255,13 +267,16 @@ onBeforeUnmount(() => {
             "
           >
             <h3 style="font-size: 1.3rem; font-weight: 900">
-              {{ activeItem.icon }} {{ activeItem.title }}
+              <ControlIconSvg :name="activeItem.icon" :size="15" />
+              {{ activeItem.title }}
             </h3>
             <span class="world-spotlight-metric">{{ activeItem.metric }}</span>
           </div>
 
           <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700">
-            📍 {{ activeItem.location }} ｜ 🛰️ {{ formatGps(activeItem.lat, activeItem.lon) }}
+            <ControlIconSvg name="map-pin" :size="12" /> {{ activeItem.location }} ｜
+            <ControlIconSvg name="satellite" :size="12" />
+            {{ formatGps(activeItem.lat, activeItem.lon) }}
           </div>
 
           <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.52">
@@ -269,15 +284,18 @@ onBeforeUnmount(() => {
           </p>
 
           <div class="world-detail-box metaphor">
-            <strong>🌟 形象比一比：</strong>{{ activeItem.kidMetaphor }}
+            <strong><ControlIconSvg name="sparkle" :size="13" /> 形象比一比：</strong>
+            {{ activeItem.kidMetaphor }}
           </div>
           <div class="world-detail-box math">
-            <strong>🔢 趣味数学冷知识：</strong>{{ activeItem.mathFunFact }}
+            <strong><ControlIconSvg name="chart" :size="13" /> 趣味数学冷知识：</strong>
+            {{ activeItem.mathFunFact }}
           </div>
 
           <div class="world-spotlight-nav">
             <button class="btn-soft" @click="flyTo(prevNextItems.prevItem.id)">
-              ⬅️ {{ prevNextItems.prevItem.title.replace(/（.*）/, '') }}
+              <ControlIconSvg name="chevron-left" :size="14" />
+              {{ prevNextItems.prevItem.title.replace(/（.*）/, '') }}
             </button>
             <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 800">
               已探索 {{ world.exploredIds.length }}/{{ WORLD_EXTREMES.length }}
@@ -287,7 +305,8 @@ onBeforeUnmount(() => {
               style="padding: 8px 16px; font-size: 0.86rem"
               @click="flyTo(prevNextItems.nextItem.id)"
             >
-              ✈️ 飞往 {{ prevNextItems.nextItem.title.replace(/（.*）/, '') }} →
+              <ControlIconSvg name="plane" :size="14" /> 飞往
+              {{ prevNextItems.nextItem.title.replace(/（.*）/, '') }}
             </button>
           </div>
         </div>

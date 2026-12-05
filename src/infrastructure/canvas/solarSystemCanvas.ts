@@ -413,6 +413,6 @@ export class SolarSystemController {
     ctx.fillStyle = 'rgba(203, 213, 245, 0.78)';
     ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('👆 点击太阳或任意一颗八大行星，立刻查看它的宇宙之最档案！', w * 0.5, h - 12);
+    ctx.fillText('点击太阳或任意一颗八大行星，立刻查看它的宇宙之最档案！', w * 0.5, h - 12);
   }
 }

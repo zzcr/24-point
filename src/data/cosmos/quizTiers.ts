@@ -31,7 +31,7 @@ export const COSMOS_QUIZ_TIERS: readonly CosmosQuizTierConfig[] = [
   {
     id: 'starter',
     label: '星际启蒙',
-    badge: '🌱 上手',
+    badge: '上手',
     subtitle: '八大行星顺序与特征、最大/最小/最美光环行星、银河与黑洞入门',
     color: '#34d399',
     trainingCount: 6,
@@ -42,7 +42,7 @@ export const COSMOS_QUIZ_TIERS: readonly CosmosQuizTierConfig[] = [
   {
     id: 'medium',
     label: '银河探险',
-    badge: '🚀 中等',
+    badge: '中等',
     subtitle: '宇宙之最反常识知识：最热金星、火星最高山、躺着的天王星与光年',
     color: '#38bdf8',
     trainingCount: 8,
@@ -53,7 +53,7 @@ export const COSMOS_QUIZ_TIERS: readonly CosmosQuizTierConfig[] = [
   {
     id: 'master',
     label: '黑洞大师',
-    badge: '👑 专业',
+    badge: '专业',
     subtitle: '光速时间计算、人马座A*与M87*、木星极速自转与土星浮水原理',
     color: '#a78bfa',
     trainingCount: 8,

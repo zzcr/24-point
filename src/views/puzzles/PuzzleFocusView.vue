@@ -23,7 +23,7 @@ import { PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
 import { getTriFigure } from '@/data/puzzles/figures';
 import { chineseVoiceReady } from '@/infrastructure/audio/narrator';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
-import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
 
@@ -221,7 +221,7 @@ function toggleEyeCare(): void {
   const next = !math24.settings.eyeCareMode;
   void math24.updateSettings({ eyeCareMode: next });
   math24.showToast(
-    next ? '🌿 已开启护眼模式（豆沙绿低蓝光）' : '🌌 已切换回深空宇宙模式',
+    next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式',
     'success',
   );
 }
@@ -344,8 +344,13 @@ onBeforeUnmount(() => {
     <!-- 顶部精简状态栏 -->
     <header class="focus-topbar">
       <div class="focus-topbar-left">
-        <button class="btn-soft focus-back-btn" title="返回思维题库 (Esc)" @click="backToList">
-          ← <span class="focus-label-full">返回题库</span><span class="focus-label-short">返回</span>
+        <button
+          class="focus-topbar-btn focus-back-btn"
+          title="返回思维题库 (Esc)"
+          @click="backToList"
+        >
+          <ControlIconSvg name="arrow-left" />
+          <span class="focus-label-full">返回题库</span><span class="focus-label-short">返回</span>
         </button>
         <span
           class="world-badge focus-tier-badge focus-mobile-hide"
@@ -358,7 +363,8 @@ onBeforeUnmount(() => {
           class="step-chip focus-mobile-hide"
           style="border-color: var(--accent-emerald); color: #6ee7b7"
         >
-          ✓ 已听完
+          <ControlIconSvg name="check" :size="13" />
+          已听完
         </span>
       </div>
 
@@ -366,10 +372,13 @@ onBeforeUnmount(() => {
         <div class="focus-progress-meta">
           <span class="focus-progress-title">
             {{ problem.title }}（{{ currentGradeIndex + 1 }}/{{ gradeProblems.length }}）
-            <em v-if="seen.includes(problem.id)" class="focus-seen-inline">✓</em>
+            <em v-if="seen.includes(problem.id)" class="focus-seen-inline">
+              <ControlIconSvg name="check" :size="12" />
+            </em>
           </span>
           <span class="focus-score-text">
-            {{ guided ? `步骤 ${player.stepIndex.value + 1}/${steps.length}` : '🤔 思考中' }}
+            <ControlIconSvg v-if="!guided" name="help" :size="13" />
+            {{ guided ? `步骤 ${player.stepIndex.value + 1}/${steps.length}` : '思考中' }}
           </span>
         </div>
         <div class="hud-progress-track focus-progress-track">
@@ -379,39 +388,47 @@ onBeforeUnmount(() => {
 
       <div class="focus-topbar-right">
         <button
-          class="btn-soft focus-nav-step-btn"
+          class="focus-topbar-btn focus-nav-step-btn"
           :disabled="!prevProblem"
           title="上一题"
+          aria-label="上一题"
           @click="prevProblem && goProblem(prevProblem.id)"
         >
-          ‹ <span class="focus-label-full">上一题</span><span class="focus-label-short">上题</span>
+          <ControlIconSvg name="chevron-left" />
         </button>
         <button
-          class="btn-soft focus-nav-step-btn"
+          class="focus-topbar-btn focus-nav-step-btn"
           :disabled="!nextProblem"
           title="下一题"
+          aria-label="下一题"
           @click="nextProblem && goProblem(nextProblem.id)"
         >
-          <span class="focus-label-full">下一题</span><span class="focus-label-short">下题</span> ›
+          <ControlIconSvg name="chevron-right" />
         </button>
         <button
-          class="icon-btn focus-util-btn"
+          class="focus-topbar-btn focus-util-btn"
           title="返回首页"
           aria-label="返回首页"
           @click="goHome"
         >
-          <ModuleIconSvg name="home" :size="16" />
+          <ControlIconSvg name="home" />
         </button>
         <button
-          class="icon-btn focus-util-btn"
+          class="focus-topbar-btn focus-util-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
           title="切换护眼模式"
+          aria-label="切换护眼模式"
           @click="toggleEyeCare"
         >
-          🌿
+          <ControlIconSvg name="leaf" />
         </button>
-        <button class="icon-btn focus-util-btn" title="切换音效" @click="toggleSound">
-          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+        <button
+          class="focus-topbar-btn focus-util-btn"
+          title="切换音效"
+          aria-label="切换音效"
+          @click="toggleSound"
+        >
+          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>
     </header>
@@ -503,7 +520,10 @@ onBeforeUnmount(() => {
           v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"
           class="puzzle-takeaway-card"
         >
-          <span>💡 举一反三核心口诀</span>
+          <span class="focus-inline-icon-title">
+            <ControlIconSvg name="lightbulb" :size="15" />
+            举一反三核心口诀
+          </span>
           <strong>{{ problem.formula }}</strong>
         </div>
 
@@ -516,7 +536,10 @@ onBeforeUnmount(() => {
                 : `已自己圈出：${foundKeys.length} 个图形`
             }}
           </span>
-          <button class="btn-soft" @click="showHint">💡 帮我找下一个</button>
+          <button class="btn-soft" @click="showHint">
+            <ControlIconSvg name="lightbulb" :size="15" />
+            帮我找下一个
+          </button>
           <button
             class="btn-soft"
             @click="
@@ -536,7 +559,9 @@ onBeforeUnmount(() => {
       <div v-if="!guided" class="focus-dock-inner focus-dock-feedback focus-think-dock">
         <div class="focus-feedback-copy">
           <div class="focus-feedback-title" style="color: var(--accent-gold)">
-            <span>🤔</span>
+            <span class="focus-feedback-icon">
+              <ControlIconSvg name="help" :size="20" />
+            </span>
             <span>先自己想一想，也可以在上方动手试一试！</span>
           </div>
           <p class="focus-feedback-explain focus-mobile-hide">
@@ -545,10 +570,12 @@ onBeforeUnmount(() => {
         </div>
         <div class="focus-feedback-actions">
           <button class="btn-soft focus-step-btn" @click="startGuided(false)">
-            👣 一步步看
+            <ControlIconSvg name="footprints" :size="15" />
+            一步步看
           </button>
           <button class="btn-cosmic btn-gold focus-play-btn" @click="startGuided(true)">
-            ✨ 开始分步引导
+            <ControlIconSvg name="sparkle" :size="15" />
+            开始分步引导
             <kbd class="kbd-hint kbd-on-primary">Space</kbd>
           </button>
         </div>
@@ -567,6 +594,7 @@ onBeforeUnmount(() => {
               passed: index < player.stepIndex.value,
             }"
             :title="`${index + 1}. ${step.title}`"
+            :aria-label="`跳到第 ${index + 1} 步：${step.title}`"
             @click="jumpToStep(index)"
           ></button>
         </div>
@@ -592,7 +620,8 @@ onBeforeUnmount(() => {
           </button>
 
           <button class="btn-cosmic mini-play-btn" @click="player.toggle()">
-            {{ player.playing.value ? '⏸ 暂停' : '▶ 播放讲解' }}
+            <ControlIconSvg :name="player.playing.value ? 'pause' : 'play'" :size="14" />
+            {{ player.playing.value ? '暂停' : '播放讲解' }}
           </button>
 
           <button
@@ -642,17 +671,23 @@ onBeforeUnmount(() => {
                   :class="{ 'active-chip': player.voiceOn.value }"
                   @click="toggleVoice"
                 >
-                  {{ player.voiceOn.value ? '🔊 语音开' : '🔇 语音关' }}
+                  <ControlIconSvg
+                    :name="player.voiceOn.value ? 'volume-on' : 'volume-off'"
+                    :size="14"
+                  />
+                  {{ player.voiceOn.value ? '语音开' : '语音关' }}
                 </button>
                 <button
                   class="btn-soft mini-pop-chip"
                   :class="{ 'active-chip': player.slow.value }"
                   @click="toggleSlow"
                 >
-                  {{ player.slow.value ? '🐢 慢速' : '⚡ 正常' }}
+                  <ControlIconSvg :name="player.slow.value ? 'slow' : 'bolt'" :size="14" />
+                  {{ player.slow.value ? '慢速' : '正常' }}
                 </button>
                 <button class="btn-soft mini-pop-chip" @click="resetToThink">
-                  🙈 重新思考
+                  <ControlIconSvg name="eye-off" :size="14" />
+                  重新思考
                 </button>
               </div>
               <div class="mini-popover-steps">

@@ -1,9 +1,11 @@
+import type { ControlIconId } from '@/components/common/ControlIconSvg.vue';
+
 export interface SolarBody {
   id: string;
   order: number;
   name: string;
   enName: string;
-  icon: string;
+  icon: ControlIconId;
   superlative: string;
   type: 'star' | 'terrestrial' | 'gas' | 'ice';
   color: string;
@@ -29,7 +31,7 @@ export interface SolarBody {
 
 export interface DeepSpaceTopic {
   id: string;
-  icon: string;
+  icon: ControlIconId;
   badge: string;
   title: string;
   scaleText: string;
@@ -46,7 +48,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 0,
     name: '太阳',
     enName: 'Sun',
-    icon: '☀️',
+    icon: 'sun',
     superlative: '太阳系绝对王者（质量占 99.86%）',
     type: 'star',
     color: '#fbbf24',
@@ -69,7 +71,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 1,
     name: '水星',
     enName: 'Mercury',
-    icon: '🌑',
+    icon: 'planet',
     superlative: '最小 · 离太阳最近 · 公转最快',
     type: 'terrestrial',
     color: '#a8a29e',
@@ -92,7 +94,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 2,
     name: '金星',
     enName: 'Venus',
-    icon: '🌕',
+    icon: 'planet',
     superlative: '最热 · 夜空最亮 · 倒着自转',
     type: 'terrestrial',
     color: '#f59e0b',
@@ -115,7 +117,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 3,
     name: '地球',
     enName: 'Earth',
-    icon: '🌍',
+    icon: 'globe',
     superlative: '唯一已知孕育生命的蓝色星球',
     type: 'terrestrial',
     color: '#38bdf8',
@@ -138,7 +140,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 4,
     name: '火星',
     enName: 'Mars',
-    icon: '🔴',
+    icon: 'planet',
     superlative: '拥有太阳系最高火山（奥林帕斯山）',
     type: 'terrestrial',
     color: '#ef4444',
@@ -161,7 +163,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 5,
     name: '木星',
     enName: 'Jupiter',
-    icon: '🟠',
+    icon: 'planet',
     superlative: '最大 · 最重 · 自转最快（约 10 小时）',
     type: 'gas',
     color: '#d97706',
@@ -185,7 +187,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 6,
     name: '土星',
     enName: 'Saturn',
-    icon: '🪐',
+    icon: 'planet',
     superlative: '最华丽光环 · 密度最低（能浮在水上！）',
     type: 'gas',
     color: '#eab308',
@@ -210,7 +212,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 7,
     name: '天王星',
     enName: 'Uranus',
-    icon: '💎',
+    icon: 'planet',
     superlative: '最调皮：几乎“躺着”绕太阳滚动！',
     type: 'ice',
     color: '#22d3ee',
@@ -235,7 +237,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
     order: 8,
     name: '海王星',
     enName: 'Neptune',
-    icon: '🔵',
+    icon: 'planet',
     superlative: '离太阳最远 · 狂风最猛（超音速风暴！）',
     type: 'ice',
     color: '#3b82f6',
@@ -259,7 +261,7 @@ export const SOLAR_BODIES: readonly SolarBody[] = [
 export const DEEP_SPACE_TOPICS: readonly DeepSpaceTopic[] = [
   {
     id: 'solar_system',
-    icon: '☀️',
+    icon: 'sun',
     badge: '我们的恒星家园',
     title: '太阳系（Solar System）',
     scaleText: '八大行星 · 小行星带 · 柯伊伯带',
@@ -274,7 +276,7 @@ export const DEEP_SPACE_TOPICS: readonly DeepSpaceTopic[] = [
   },
   {
     id: 'milky_way',
-    icon: '🌌',
+    icon: 'galaxy',
     badge: '千亿星辰旋涡',
     title: '银河系（Milky Way）',
     scaleText: '直径约 10 万光年 · 1000亿~4000亿颗恒星',
@@ -289,7 +291,7 @@ export const DEEP_SPACE_TOPICS: readonly DeepSpaceTopic[] = [
   },
   {
     id: 'black_hole',
-    icon: '🕳️',
+    icon: 'black-hole',
     badge: '宇宙终极引力怪兽',
     title: '神秘黑洞（Black Hole）',
     scaleText: '逃逸速度 > 光速（30万 km/s）',
@@ -304,7 +306,7 @@ export const DEEP_SPACE_TOPICS: readonly DeepSpaceTopic[] = [
   },
   {
     id: 'observable_universe',
-    icon: '✨',
+    icon: 'sparkle',
     badge: '浩瀚星海尺度',
     title: '宇宙的超级尺度（星系团与大爆炸）',
     scaleText: '年龄约 138 亿年 · 可观测直径约 930 亿光年',

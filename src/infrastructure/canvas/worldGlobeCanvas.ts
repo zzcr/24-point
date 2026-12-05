@@ -461,6 +461,6 @@ export class WorldGlobeController {
     ctx.fillStyle = 'rgba(203, 213, 245, 0.78)';
     ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('👆 任意方向拖动 3D 地球 · 点击发光地标飞往实地并欣赏实景大图！', w * 0.5, h - 12);
+    ctx.fillText('任意方向拖动 3D 地球 · 点击发光地标飞往实地并欣赏实景大图！', w * 0.5, h - 12);
   }
 }

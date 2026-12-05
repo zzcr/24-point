@@ -48,7 +48,7 @@ export const COSMOS_STARTER_QUESTIONS: readonly CosmosQuestion[] = [
     prompt: '太阳系中戴着最宽大、最华丽冰晶光环的“草帽星球”是？',
     options: ['木星', '土星', '火星', '金星'],
     correctIndex: 1,
-    hint: 'Emoji 里的 🪐 画的就是它！',
+    hint: '它戴着一顶宽大的冰晶“草帽”，很容易被认出来！',
     explanation: '土星拥有太阳系最壮观的星环系统，由亿万块冰块和岩石构成。',
   },
   {

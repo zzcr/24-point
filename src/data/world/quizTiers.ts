@@ -32,7 +32,7 @@ export const WORLD_QUIZ_TIERS: readonly WorldQuizTierConfig[] = [
   {
     id: 'starter',
     label: '入门启蒙',
-    badge: '🌱 上手',
+    badge: '上手',
     subtitle: '实景识图 + 最经典世界之最（珠峰/太平洋/长江/撒哈拉）',
     color: '#34d399',
     trainingCount: 6,
@@ -43,7 +43,7 @@ export const WORLD_QUIZ_TIERS: readonly WorldQuizTierConfig[] = [
   {
     id: 'medium',
     label: '进阶探险',
-    badge: '🚀 中等',
+    badge: '中等',
     subtitle: '江河湖海对比 + 高低极点 + 原理理解',
     color: '#38bdf8',
     trainingCount: 8,
@@ -54,7 +54,7 @@ export const WORLD_QUIZ_TIERS: readonly WorldQuizTierConfig[] = [
   {
     id: 'master',
     label: '地理大师',
-    badge: '👑 专业',
+    badge: '专业',
     subtitle: '精准数据换算 + 大洲经纬 + 全图鉴高难综合赛题',
     color: '#a78bfa',
     trainingCount: 10,

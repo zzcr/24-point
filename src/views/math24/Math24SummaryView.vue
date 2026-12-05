@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { ACHIEVEMENT_DEFS } from '@/core/game/achievements';
 import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '@/core/math/difficulty';
@@ -57,7 +58,7 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap"
       >
         <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">
-          {{ record.mode === 'competition' ? '🏆 银河速算赛' : '🎯 星际训练营' }} · {{ cfg.label }}
+          {{ record.mode === 'competition' ? '银河速算赛' : '星际训练营' }} · {{ cfg.label }}
         </span>
         <span style="font-weight: 800; color: var(--text-secondary)">{{ cfg.planetName }}</span>
       </div>
@@ -74,8 +75,14 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         <div><PlanetSvg :difficulty="cfg.id" /></div>
         <div class="rank-medallion" :class="`rank-${record.rank}`">{{ record.rank }}</div>
         <div>
-          <div style="font-size: 2rem; letter-spacing: 4px">
-            {{ '⭐'.repeat(record.starsEarned) + '☆'.repeat(3 - record.starsEarned) }}
+          <div class="stars-row" :aria-label="`获得${record.starsEarned}星`">
+            <ControlIconSvg
+              v-for="n in 3"
+              :key="n"
+              name="star"
+              :size="28"
+              :class="{ 'star-inactive': n > record.starsEarned }"
+            />
           </div>
           <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
             任务完成评级
@@ -115,18 +122,26 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           margin-top: 6px;
         "
       >
-        <button class="btn-cosmic" @click="replaySame">🔄 再来一局</button>
+        <button class="btn-cosmic" @click="replaySame">
+          <ControlIconSvg name="refresh" :size="16" />
+          再来一局
+        </button>
         <button
           v-if="nextDiff"
           class="btn-cosmic btn-gold"
           @click="playNextTier(nextDiff.id)"
         >
-          🚀 挑战下一星：{{ nextDiff.label }}
+          <ControlIconSvg name="rocket" :size="16" />
+          挑战下一星：{{ nextDiff.label }}
         </button>
         <button class="btn-soft" @click="router.push({ name: 'math24' })">
-          🧮 返回 24 点大厅
+          <ControlIconSvg name="target" :size="16" />
+          返回 24 点大厅
         </button>
-        <button class="btn-soft" @click="router.push({ name: 'home' })">🏠 返回探索首页</button>
+        <button class="btn-soft" @click="router.push({ name: 'home' })">
+          <ControlIconSvg name="home" :size="16" />
+          返回探索首页
+        </button>
       </div>
     </section>
 
@@ -136,7 +151,8 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
       style="border-color: var(--accent-gold); background: rgba(251, 191, 36, 0.12)"
     >
       <h3 style="font-size: 1rem; font-weight: 900; color: #fde047; margin-bottom: 10px">
-        🏅 本局新解锁宇宙勋章！
+        <ControlIconSvg name="medal" :size="16" />
+        本局新解锁宇宙勋章！
       </h3>
       <div style="display: flex; gap: 10px; flex-wrap: wrap">
         <span
@@ -145,13 +161,16 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           class="step-chip"
           style="background: rgba(251, 191, 36, 0.2); border-color: #fde047; color: #fff"
         >
-          {{ badge.icon }} {{ badge.title }}
+          {{ badge.title }}
         </span>
       </div>
     </div>
 
     <section class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
-      <h3 style="font-size: 1.05rem; font-weight: 900">📋 本局题目复盘</h3>
+      <h3 class="section-title">
+        <ControlIconSvg name="clipboard" :size="18" />
+        本局题目复盘
+      </h3>
       <p v-if="record.results.length === 0" style="color: var(--text-muted)">暂无作答记录</p>
       <div v-for="(r, idx) in record.results" :key="idx" class="list-row">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
@@ -168,13 +187,24 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         </div>
         <div style="display: flex; align-items: center; gap: 12px; font-size: 0.84rem">
           <span style="color: var(--text-muted)">{{ formatShortSec(r.elapsedMs) }}</span>
-          <span v-if="r.outcome === 'solved'" style="color: #34d399; font-weight: 900">
-            ✓ +{{ r.pointsEarned }}分
+          <span
+            v-if="r.outcome === 'solved'"
+            style="display: inline-flex; align-items: center; gap: 4px; color: #34d399; font-weight: 900"
+          >
+            <ControlIconSvg name="check" :size="14" />
+            +{{ r.pointsEarned }}分
           </span>
           <span v-else-if="r.outcome === 'timeout'" style="color: #fb7185; font-weight: 900">
-            ⏳ 超时
+            <ControlIconSvg name="hourglass" :size="14" />
+            超时
           </span>
-          <span v-else style="color: #fb923c; font-weight: 900">⏭️ 跳过</span>
+          <span
+            v-else
+            style="display: inline-flex; align-items: center; gap: 4px; color: #fb923c; font-weight: 900"
+          >
+            <ControlIconSvg name="chevron-right" :size="14" />
+            跳过
+          </span>
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { DemoStep, JourneyProblem } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveJourney } from '@/core/puzzles/wordProblems';
 import { useClock } from '@/views/puzzles/useClock';
 
@@ -120,7 +121,10 @@ function onScrub(val: number): void {
       <span class="iq-pill blue">{{ problem.nameA }}：{{ problem.speedA }} km/时（已走 {{ metrics.distA }} km）</span>
       <span class="iq-pill coral">{{ problem.nameB }}：{{ problem.speedB }} km/时（已走 {{ metrics.distB }} km）</span>
       <span class="iq-pill" :class="metrics.remain === 0 ? 'emerald' : 'gold'">
-        {{ metrics.remain === 0 ? (problem.mode === 'meet' ? '🎉 相遇啦！' : '🎉 追上啦！') : `相距 ${metrics.remain} km` }}
+        <template v-if="metrics.remain === 0">
+          <ControlIconSvg name="check" :size="12" /> {{ problem.mode === 'meet' ? '相遇啦！' : '追上啦！' }}
+        </template>
+        <template v-else>相距 {{ metrics.remain }} km</template>
       </span>
     </div>
 
@@ -252,7 +256,7 @@ function onScrub(val: number): void {
     <!-- 交互式时间拖动条 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        ⏱️ 拖动时间滑块自己试一试：当前第 <b>{{ currentHour.toFixed(1) }}</b> 小时
+        <ControlIconSvg name="timer" :size="13" /> 拖动时间滑块自己试一试：当前第 <b>{{ currentHour.toFixed(1) }}</b> 小时
         <template v-if="showAnswer">（共 {{ totalHours }} 小时）</template>
       </div>
       <input
@@ -268,7 +272,9 @@ function onScrub(val: number): void {
     </div>
 
     <div v-if="showAnswer" class="iq-formula-box" :class="{ highlight: metrics.remain === 0 }">
-      <span class="iq-formula-tag">📐 {{ problem.mode === 'meet' ? '速度和' : '速度差' }}</span>
+      <span class="iq-formula-tag">
+        <ControlIconSvg name="ruler" :size="13" /> {{ problem.mode === 'meet' ? '速度和' : '速度差' }}
+      </span>
       <strong v-if="problem.mode === 'meet'">
         {{ problem.gapKm }} ÷ ({{ problem.speedA }} + {{ problem.speedB }}) = {{ solved.hours }} 小时
       </strong>

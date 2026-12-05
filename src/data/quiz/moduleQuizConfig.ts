@@ -21,10 +21,10 @@ import type { QuizArenaCopy } from '@/components/quiz/QuizArenaPanel.vue';
 export type QuizModuleKey = 'science' | 'world' | 'cosmos';
 
 export const SCIENCE_QUIZ_KIND_LABELS: Record<string, string> = {
-  daynight: '☀️ 昼夜自转题',
-  seasons: '🌸 四季公转题',
-  experiment: '🧪 地轴实验题',
-  city: '📍 中国城市天文题',
+  daynight: '昼夜自转题',
+  seasons: '四季公转题',
+  experiment: '地轴实验题',
+  city: '中国城市天文题',
 };
 
 export const SCIENCE_QUIZ_COPY: QuizArenaCopy = {
@@ -36,26 +36,26 @@ export const SCIENCE_QUIZ_COPY: QuizArenaCopy = {
     '轻松无倒计时压力，支持提示、详细科学解析，还能一键进入 3D 地球实验室亲眼验证答案！',
   compTitle: '天文速答赛',
   compDesc: '倒计时竞速闯关 + 连击加分 + 速度加成，冲击 S 级小小天文学家奖章与最高分纪录！',
-  tierStepTitle: '🌍 第二步：选择天文赛题等级',
+  tierStepTitle: '第二步：选择天文赛题等级',
   startCompText: (label) => `开启「${label}」天文速答赛`,
   startTrainText: (label) => `进入「${label}」天文训练营`,
   startTrainBtnClass: 'btn-emerald',
-  defaultKindLabel: '🌍 天文问答',
-  hintBannerTitle: '💡 星宝天文线索',
-  inspectAnswerLabel: '🔬 去 3D 实验室验证',
-  inspectSummaryLabel: '🔬 3D 验证',
-  summaryCompBadge: '🏆 天文速答赛',
-  summaryTrainBadge: '🎯 天文训练营',
+  defaultKindLabel: '天文问答',
+  hintBannerTitle: '星宝天文线索',
+  inspectAnswerLabel: '去 3D 实验室验证',
+  inspectSummaryLabel: '3D 验证',
+  summaryCompBadge: '天文速答赛',
+  summaryTrainBadge: '天文训练营',
   summarySubtitle: '地球课堂天文评级',
-  summaryReviewTitle: '📋 本局天文题目复盘',
-  backExploreLabel: '🌍 回 3D 实验室',
+  summaryReviewTitle: '本局天文题目复盘',
+  backExploreLabel: '回 3D 实验室',
 };
 
 export const WORLD_QUIZ_KIND_LABELS: Record<string, string> = {
-  photo: '📸 实景识图题',
-  fact: '🎯 核心知识题',
-  compare: '⚖️ 尺度对比题',
-  reason: '🧠 科学原理题',
+  photo: '实景识图题',
+  fact: '核心知识题',
+  compare: '尺度对比题',
+  reason: '科学原理题',
 };
 
 export const WORLD_QUIZ_COPY: QuizArenaCopy = {
@@ -66,25 +66,25 @@ export const WORLD_QUIZ_COPY: QuizArenaCopy = {
   trainingDesc: '无倒计时压力，支持提示与详细科普解析，错题自动进入巩固本，轻松记住每个世界之最！',
   compTitle: '地理速答赛',
   compDesc: '限时竞速闯关 + 连击加成 + 速度加分，冲击 S 级地理小博士奖章与各档最高纪录！',
-  tierStepTitle: '🏔️ 第二步：选择赛题难度等级',
+  tierStepTitle: '第二步：选择赛题难度等级',
   startCompText: (label) => `开启「${label}」地理速答赛`,
   startTrainText: (label) => `进入「${label}」地理训练营`,
-  defaultKindLabel: '🌍 地理问答',
-  hintBannerTitle: '💡 星宝地理线索',
-  inspectAnswerLabel: '🌐 去 3D 地球看这里',
-  inspectSummaryLabel: '🌐 3D 定位',
-  summaryCompBadge: '🏆 地理速答赛',
-  summaryTrainBadge: '🎯 地理训练营',
+  defaultKindLabel: '地理问答',
+  hintBannerTitle: '星宝地理线索',
+  inspectAnswerLabel: '去 3D 地球看这里',
+  inspectSummaryLabel: '3D 定位',
+  summaryCompBadge: '地理速答赛',
+  summaryTrainBadge: '地理训练营',
   summarySubtitle: '世界之最地理评级',
-  summaryReviewTitle: '📋 本局地理题目复盘',
-  backExploreLabel: '🌐 回 3D 地球图鉴',
+  summaryReviewTitle: '本局地理题目复盘',
+  backExploreLabel: '回 3D 地球图鉴',
 };
 
 export const COSMOS_QUIZ_KIND_LABELS: Record<string, string> = {
-  planets: '🪐 八大行星题',
-  extremes: '🏆 宇宙之最题',
-  galaxy: '🌌 银河与光年题',
-  blackhole: '🕳️ 神秘黑洞题',
+  planets: '八大行星题',
+  extremes: '宇宙之最题',
+  galaxy: '银河与光年题',
+  blackhole: '神秘黑洞题',
 };
 
 export const COSMOS_QUIZ_COPY: QuizArenaCopy = {
@@ -95,18 +95,18 @@ export const COSMOS_QUIZ_COPY: QuizArenaCopy = {
   trainingDesc: '轻松无倒计时压力，支持线索提示与趣味科学解析，错题自动收入巩固本！',
   compTitle: '宇宙之最速答赛',
   compDesc: '限时竞速 + 连击加成 + 速度加分，冲击 S 级银河小船长勋章与最高分纪录！',
-  tierStepTitle: '🌌 第二步：选择宇宙赛题等级',
+  tierStepTitle: '第二步：选择宇宙赛题等级',
   startCompText: (label) => `开启「${label}」宇宙速答赛`,
   startTrainText: (label) => `进入「${label}」宇宙训练营`,
-  defaultKindLabel: '🌌 宇宙问答',
-  hintBannerTitle: '💡 星宝宇宙线索',
-  inspectAnswerLabel: '🪐 去太阳系看它',
-  inspectSummaryLabel: '🪐 去太阳系看',
-  summaryCompBadge: '🏆 宇宙之最速答赛',
-  summaryTrainBadge: '🎯 宇宙训练营',
+  defaultKindLabel: '宇宙问答',
+  hintBannerTitle: '星宝宇宙线索',
+  inspectAnswerLabel: '去太阳系看它',
+  inspectSummaryLabel: '去太阳系看',
+  summaryCompBadge: '宇宙之最速答赛',
+  summaryTrainBadge: '宇宙训练营',
   summarySubtitle: '宇宙之最评级',
-  summaryReviewTitle: '📋 本局宇宙赛题复盘',
-  backExploreLabel: '🪐 回太阳系图鉴',
+  summaryReviewTitle: '本局宇宙赛题复盘',
+  backExploreLabel: '回太阳系图鉴',
 };
 
 export function resolveScienceInspectTarget(q: EarthQuestion): string | undefined {

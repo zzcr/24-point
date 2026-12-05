@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute } from '@/router/prefetch';
@@ -57,7 +58,7 @@ function toggleEyeCare(): void {
   const next = !math24.settings.eyeCareMode;
   void math24.updateSettings({ eyeCareMode: next });
   math24.showToast(
-    next ? '🌿 已开启护眼模式（豆沙绿低蓝光 · 柔光防闪烁）' : '🌌 已切换回深空宇宙模式',
+    next ? '已开启护眼模式（豆沙绿低蓝光 · 柔光防闪烁）' : '已切换回深空宇宙模式',
     'success',
   );
 }
@@ -93,10 +94,13 @@ function toggleSound(): void {
           aria-label="切换护眼模式"
           @click="toggleEyeCare"
         >
-          🌿
+          <ControlIconSvg name="leaf" :size="18" />
         </button>
         <button class="icon-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+          <ControlIconSvg
+            :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'"
+            :size="18"
+          />
         </button>
         <button
           class="profile-chip mobile-only-profile"
@@ -106,7 +110,10 @@ function toggleSound(): void {
           <span class="profile-chip-avatar">
             <AvatarSvg :avatar-id="math24.profile.avatarId" :size="24" />
           </span>
-          <span class="profile-chip-stars">⭐{{ math24.profile.totalStars }}</span>
+          <span class="profile-chip-stars">
+            <ControlIconSvg name="star" :size="14" />
+            {{ math24.profile.totalStars }}
+          </span>
         </button>
         <button
           class="menu-toggle-btn mobile-menu-toggle"
@@ -115,31 +122,7 @@ function toggleSound(): void {
           aria-label="展开或折叠导航菜单"
           @click="toggleMobileMenu"
         >
-          <svg
-            v-if="!mobileMenuOpen"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <line x1="4" y1="7" x2="20" y2="7" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="17" x2="20" y2="17" />
-          </svg>
-          <svg
-            v-else
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <line x1="6" y1="6" x2="18" y2="18" />
-            <line x1="18" y1="6" x2="6" y2="18" />
-          </svg>
+          <ControlIconSvg :name="mobileMenuOpen ? 'close' : 'menu'" :size="18" />
           <span>{{ mobileMenuOpen ? '收起' : currentNavLabel }}</span>
         </button>
       </div>
@@ -223,7 +206,8 @@ function toggleSound(): void {
           :aria-expanded="!desktopMenuCollapsed"
           @click="toggleDesktopMenu"
         >
-          <span>{{ desktopMenuCollapsed ? `☰ ${currentNavLabel}` : '▴ 收起' }}</span>
+          <ControlIconSvg :name="desktopMenuCollapsed ? 'menu' : 'chevron-up'" :size="16" />
+          <span>{{ desktopMenuCollapsed ? currentNavLabel : '收起' }}</span>
         </button>
         <button
           class="icon-btn"
@@ -236,7 +220,7 @@ function toggleSound(): void {
           aria-label="切换护眼模式"
           @click="toggleEyeCare"
         >
-          🌿
+          <ControlIconSvg name="leaf" :size="18" />
         </button>
         <button
           class="icon-btn"
@@ -244,7 +228,7 @@ function toggleSound(): void {
           aria-label="玩法说明"
           @click="math24.openModal('tutorial')"
         >
-          ❓
+          <ControlIconSvg name="help" :size="18" />
         </button>
         <button
           class="icon-btn"
@@ -252,7 +236,10 @@ function toggleSound(): void {
           aria-label="切换音效"
           @click="toggleSound"
         >
-          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+          <ControlIconSvg
+            :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'"
+            :size="18"
+          />
         </button>
         <button
           class="icon-btn"
@@ -260,7 +247,7 @@ function toggleSound(): void {
           aria-label="系统设置"
           @click="math24.openModal('settings')"
         >
-          ⚙️
+          <ControlIconSvg name="settings" :size="18" />
         </button>
         <button
           class="profile-chip desktop-only-profile"
@@ -271,7 +258,10 @@ function toggleSound(): void {
             <AvatarSvg :avatar-id="math24.profile.avatarId" :size="32" />
           </span>
           <span class="profile-chip-name">{{ math24.profile.nickname }}</span>
-          <span class="profile-chip-stars">⭐ {{ math24.profile.totalStars }}</span>
+          <span class="profile-chip-stars">
+            <ControlIconSvg name="star" :size="14" />
+            {{ math24.profile.totalStars }}
+          </span>
         </button>
       </div>
     </nav>

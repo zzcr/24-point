@@ -210,7 +210,7 @@ export class GameStore {
 
     if (initialView === 'game') {
       this.startTimerLoop();
-      this.showToast('欢迎回来！已为你恢复上次的星际进度 ✨', 'success');
+      this.showToast('欢迎回来！已为你恢复上次的星际进度', 'success');
     }
 
     if (typeof window !== 'undefined') {
@@ -418,7 +418,7 @@ export class GameStore {
       variant: 'mission',
       customPuzzles: [puzzle],
     });
-    this.showToast('正在专攻收藏难题，加油拿下它！💪', 'info');
+      this.showToast('正在专攻收藏难题，加油拿下它！', 'info');
   }
 
   async handleCardClick(cardId: string): Promise<void> {
@@ -634,7 +634,7 @@ export class GameStore {
       this.showToast('已从错题/收藏本移除', 'info');
     } else {
       await this.upsertReviewPuzzle(puzzle, 'bookmark');
-      this.showToast('已收藏到星际错题本 ⭐', 'success');
+      this.showToast('已收藏到星际错题本', 'success');
     }
   }
 
@@ -975,7 +975,7 @@ export class GameStore {
       achievements: [...this.state.achievements, ...added],
       newlyUnlockedAchievementIds: [...this.state.newlyUnlockedAchievementIds, ...newly],
     });
-    this.showToast(`解锁新宇宙勋章！快去成长档案看看吧 🏅`, 'success');
+      this.showToast('解锁新宇宙勋章！快去成长档案看看吧', 'success');
   }
 
   async updateProfile(nickname: string, avatarId: AvatarId): Promise<void> {

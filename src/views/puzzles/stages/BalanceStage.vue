@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { BalanceProblem, DemoStep } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveBalance } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 
@@ -76,7 +77,9 @@ function moveOneUp(): void {
     <div class="iq-legend-row">
       <span class="iq-pill blue">{{ problem.rowALabel }}：{{ currentA }} 个</span>
       <span class="iq-pill emerald">{{ problem.rowBLabel }}：{{ currentB }} 个</span>
-      <span v-if="isBalanced" class="iq-pill gold">🎉 两排一样多啦！（移了 {{ movedCount }} 个）</span>
+      <span v-if="isBalanced" class="iq-pill gold">
+        <ControlIconSvg name="check" :size="12" /> 两排一样多啦！（移了 {{ movedCount }} 个）
+      </span>
       <span v-else class="iq-pill coral">
         相差 {{ currentDiff }} 个{{ currentA > currentB ? '（上排多）' : '（下排多）' }}
       </span>
@@ -125,7 +128,7 @@ function moveOneUp(): void {
 
     <!-- 实时算式黑板（仅自己配平或引导到移动步骤才显示） -->
     <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: isBalanced }">
-      <span class="iq-formula-tag">📐 口诀</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 口诀</span>
       <strong v-if="solved">
         多出 {{ problem.countA }} − {{ problem.countB }} = {{ solved.diff }} 个 → 平分一半：{{ solved.diff }} ÷ 2 = {{ solved.moveCount }} 个
       </strong>
@@ -133,13 +136,13 @@ function moveOneUp(): void {
 
     <!-- 互动操作栏 -->
     <div class="iq-interactive-tip">
-      <span>👆 点击上排{{ problem.itemName }}或点按钮亲手搬一搬：</span>
+      <span><ControlIconSvg name="footprints" :size="12" /> 点击上排{{ problem.itemName }}或点按钮亲手搬一搬：</span>
       <div class="iq-btn-group">
         <button class="btn-soft iq-mini-btn" :disabled="playing || currentA <= 0" @click="moveOneDown">
-          ⬇ 往下移 1 个
+          <ControlIconSvg name="chevron-down" :size="13" /> 往下移 1 个
         </button>
         <button class="btn-soft iq-mini-btn" :disabled="playing || movedCount <= 0" @click="moveOneUp">
-          ⬆ 放回 1 个
+          <ControlIconSvg name="chevron-up" :size="13" /> 放回 1 个
         </button>
         <button
           v-if="manualMoved !== null"

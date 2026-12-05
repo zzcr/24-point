@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MascotMood } from '@/application/gameStore';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 
 defineProps<{
   mood: MascotMood;
@@ -90,7 +91,9 @@ defineProps<{
 
     <div class="mascot-bubble">
       <div class="mascot-name">
-        <span>🧑‍🚀 星宝领航员</span>
+        <span>
+          <ControlIconSvg name="user" :size="13" /> 星宝领航员
+        </span>
         <span v-if="tag" style="color: #fde047">{{ tag }}</span>
       </div>
       <div class="mascot-text">{{ text }}</div>

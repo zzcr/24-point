@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { SolarSystemController } from '@/infrastructure/canvas/solarSystemCanvas';
@@ -9,7 +10,6 @@ import { useMath24Store } from '@/stores/useMath24Store';
 const cosmos = useCosmosStore();
 const math24 = useMath24Store();
 const uid = useId();
-
 const wrapEl = ref<HTMLElement | null>(null);
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 let ctrl: SolarSystemController | null = null;
@@ -25,10 +25,10 @@ const prevNextBodies = computed(() => {
 
 const typeLabel = computed(() => {
   const t = activeBody.value.type;
-  if (t === 'star') return '⭐ 恒星';
-  if (t === 'terrestrial') return '⛰️ 岩石行星';
-  if (t === 'gas') return '💨 气态巨行星';
-  return '🧊 冰巨星';
+  if (t === 'star') return '恒星';
+  if (t === 'terrestrial') return '岩石行星';
+  if (t === 'gas') return '气态巨行星';
+  return '冰巨星';
 });
 
 const gradientId = computed(() => `cos-${activeBody.value.id}-${uid}`);
@@ -125,7 +125,9 @@ onBeforeUnmount(() => {
   <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
     <div class="city-picker-bar" style="border-color: rgba(167, 139, 250, 0.38)">
       <div class="city-picker-label">
-        <span>🪐 选择太阳系天体（由近到远）：</span>
+        <span class="section-title">
+          <ControlIconSvg name="planet" :size="15" /> 选择太阳系天体（由近到远）：
+        </span>
       </div>
       <div class="city-pills-row">
         <button
@@ -135,7 +137,7 @@ onBeforeUnmount(() => {
           :class="{ active: b.id === activeBody.id }"
           @click="cosmos.selectBody(b.id)"
         >
-          {{ b.icon }} {{ b.name }}
+          <ControlIconSvg :name="b.icon" :size="12" /> {{ b.name }}
         </button>
       </div>
     </div>
@@ -152,7 +154,7 @@ onBeforeUnmount(() => {
           font-weight: 800;
         "
       >
-        🪐 太阳系八大行星正在全屏影院模式播放中...
+        <ControlIconSvg name="planet" :size="18" /> 太阳系八大行星正在全屏影院模式播放中...
       </div>
 
       <!-- 太阳系实时 3D 透视画布（Teleport 无损全屏切换） -->
@@ -166,18 +168,21 @@ onBeforeUnmount(() => {
           <template v-if="!cosmos.isFullscreen">
             <div class="world-globe-controls">
               <button class="globe-mini-btn" @click="cosmos.togglePlay()">
-                {{ cosmos.playing ? '⏸️ 暂停' : '▶️ 播放' }}
+                <ControlIconSvg :name="cosmos.playing ? 'pause' : 'play'" :size="14" />
+                {{ cosmos.playing ? '暂停' : '播放' }}
               </button>
               <button class="globe-mini-btn" @click="cosmos.toggleView()">
-                {{ cosmos.topDown ? '📐 3D倾斜' : '🔭 俯视' }}
+                <ControlIconSvg name="telescope" :size="14" />
+                {{ cosmos.topDown ? '3D倾斜' : '俯视' }}
               </button>
             </div>
             <button
               class="canvas-fs-btn"
               title="全屏观看太阳系"
+              aria-label="全屏观看太阳系"
               @click="cosmos.setFullscreen(true)"
             >
-              ⛶ 全屏观看
+              <ControlIconSvg name="expand" :size="14" /> 全屏观看
             </button>
           </template>
 
@@ -185,7 +190,7 @@ onBeforeUnmount(() => {
             <div class="fs-top-hud">
               <div class="fs-top-left">
                 <span style="font-weight: 900; font-size: 0.88rem; color: #fde047; padding: 0 6px"
-                  >🪐 太阳系全屏影院</span
+                  ><ControlIconSvg name="planet" :size="14" /> 太阳系全屏影院</span
                 >
                 <div class="fs-city-strip">
                   <button
@@ -195,22 +200,24 @@ onBeforeUnmount(() => {
                     :class="{ active: b.id === activeBody.id }"
                     @click="cosmos.selectBody(b.id)"
                   >
-                    {{ b.icon }} {{ b.name }}
+                    <ControlIconSvg :name="b.icon" :size="12" /> {{ b.name }}
                   </button>
                 </div>
               </div>
               <button
                 class="canvas-fs-btn exit"
                 title="退出全屏 (Esc)"
+                aria-label="退出全屏"
                 @click="cosmos.setFullscreen(false)"
               >
-                ✕ 退出全屏
+                <ControlIconSvg name="close" :size="14" /> 退出全屏
               </button>
             </div>
 
             <div class="fs-bottom-hud">
               <div class="fs-telemetry">
-                {{ activeBody.icon }} {{ activeBody.name }}（{{ activeBody.superlative }}）｜ 直径：{{
+                <ControlIconSvg :name="activeBody.icon" :size="14" />
+                {{ activeBody.name }}（{{ activeBody.superlative }}）｜ 直径：{{
                   activeBody.diameterVsEarth
                 }}
                 ｜ 公转：{{ activeBody.orbitPeriod }}
@@ -222,31 +229,33 @@ onBeforeUnmount(() => {
                   style="padding: 6px 14px; font-size: 0.84rem"
                   @click="cosmos.togglePlay()"
                 >
-                  {{ cosmos.playing ? '⏸️ 暂停' : '▶️ 播放' }}
+                  <ControlIconSvg :name="cosmos.playing ? 'pause' : 'play'" :size="14" />
+                  {{ cosmos.playing ? '暂停' : '播放' }}
                 </button>
                 <button class="btn-soft" @click="cosmos.toggleView()">
-                  {{ cosmos.topDown ? '📐 切回3D倾斜' : '🔭 俯视全景' }}
+                  <ControlIconSvg name="telescope" :size="14" />
+                  {{ cosmos.topDown ? '切回3D倾斜' : '俯视全景' }}
                 </button>
                 <button
                   class="btn-soft"
                   :class="{ 'active-chip': cosmos.speed === 0.5 }"
                   @click="cosmos.setSpeed(0.5)"
                 >
-                  🐢 慢速
+                  <ControlIconSvg name="slow" :size="14" /> 慢速
                 </button>
                 <button
                   class="btn-soft"
                   :class="{ 'active-chip': cosmos.speed === 1 }"
                   @click="cosmos.setSpeed(1)"
                 >
-                  🚀 正常
+                  <ControlIconSvg name="rocket" :size="14" /> 正常
                 </button>
                 <button
                   class="btn-soft"
                   :class="{ 'active-chip': cosmos.speed === 2.5 }"
                   @click="cosmos.setSpeed(2.5)"
                 >
-                  ⚡ 加速
+                  <ControlIconSvg name="bolt" :size="14" /> 加速
                 </button>
               </div>
             </div>
@@ -300,17 +309,19 @@ onBeforeUnmount(() => {
                 {{ activeBody.order === 0 ? '中心恒星' : `第 ${activeBody.order} 颗行星` }}
               </span>
               <span class="step-chip" style="padding: 2px 8px; font-size: 0.72rem">
+                <ControlIconSvg :name="activeBody.icon" :size="11" />
                 {{ typeLabel }}
               </span>
             </div>
             <h3 style="font-size: 1.35rem; font-weight: 900; margin-top: 4px">
-              {{ activeBody.icon }} {{ activeBody.name }}
+              <ControlIconSvg :name="activeBody.icon" :size="16" />
+              {{ activeBody.name }}
               <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 700">
                 {{ activeBody.enName }}
               </span>
             </h3>
             <div style="font-size: 0.84rem; color: #fde047; font-weight: 900; margin-top: 3px">
-              🏆 {{ activeBody.superlative }}
+              <ControlIconSvg name="trophy" :size="13" /> {{ activeBody.superlative }}
             </div>
           </div>
         </div>
@@ -339,22 +350,25 @@ onBeforeUnmount(() => {
         </p>
 
         <div class="world-detail-box metaphor">
-          <strong>🌟 形象比一比：</strong>{{ activeBody.kidMetaphor }}
+          <strong><ControlIconSvg name="sparkle" :size="13" /> 形象比一比：</strong>
+          {{ activeBody.kidMetaphor }}
         </div>
         <div class="world-detail-box math">
-          <strong>🔢 趣味宇宙冷知识：</strong>{{ activeBody.mathFunFact }}
+          <strong><ControlIconSvg name="chart" :size="13" /> 趣味宇宙冷知识：</strong>
+          {{ activeBody.mathFunFact }}
         </div>
 
         <div class="world-spotlight-nav">
           <button class="btn-soft" @click="cosmos.selectBody(prevNextBodies.prev.id)">
-            ⬅️ {{ prevNextBodies.prev.icon }} {{ prevNextBodies.prev.name }}
+            <ControlIconSvg name="chevron-left" :size="14" />
+            {{ prevNextBodies.prev.name }}
           </button>
           <button
             class="btn-cosmic"
             style="padding: 8px 16px; font-size: 0.86rem"
             @click="cosmos.selectBody(prevNextBodies.next.id)"
           >
-            下一颗：{{ prevNextBodies.next.icon }} {{ prevNextBodies.next.name }} →
+            <ControlIconSvg name="arrow-right" :size="13" /> 下一颗：{{ prevNextBodies.next.name }}
           </button>
         </div>
       </div>
@@ -367,21 +381,21 @@ onBeforeUnmount(() => {
           :class="{ 'active-chip': cosmos.speed === 0.5 }"
           @click="cosmos.setSpeed(0.5)"
         >
-          🐢 慢速观察
+          <ControlIconSvg name="slow" :size="14" /> 慢速观察
         </button>
         <button
           class="btn-soft"
           :class="{ 'active-chip': cosmos.speed === 1 }"
           @click="cosmos.setSpeed(1)"
         >
-          🚀 正常速度
+          <ControlIconSvg name="rocket" :size="14" /> 正常速度
         </button>
         <button
           class="btn-soft"
           :class="{ 'active-chip': cosmos.speed === 2.5 }"
           @click="cosmos.setSpeed(2.5)"
         >
-          ⚡ 极速公转
+          <ControlIconSvg name="bolt" :size="14" /> 极速公转
         </button>
       </div>
       <button
@@ -389,7 +403,7 @@ onBeforeUnmount(() => {
         style="border-color: var(--accent-gold); color: #fde047"
         @click="cosmos.setSubTab('arena')"
       >
-        🏆 挑战「宇宙之最」赛题
+        <ControlIconSvg name="trophy" :size="14" /> 挑战「宇宙之最」赛题
       </button>
     </div>
   </section>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { DemoStep, SegmentProblem } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveSegment } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 
@@ -75,14 +76,14 @@ function setMethod(m: 'cut' | 'pad'): void {
             :class="{ 'active-chip': sumDiffMethod === 'cut' }"
             @click="setMethod('cut')"
           >
-            ✂️ 截长法
+            <ControlIconSvg name="minus" :size="13" /> 截长法
           </button>
           <button
             class="btn-soft iq-mini-btn"
             :class="{ 'active-chip': sumDiffMethod === 'pad' }"
             @click="setMethod('pad')"
           >
-            ➕ 补短法
+            <ControlIconSvg name="plus" :size="13" /> 补短法
           </button>
         </div>
       </div>
@@ -122,7 +123,9 @@ function setMethod(m: 'cut' | 'pad'): void {
       </div>
 
       <div v-if="showNumbers" class="iq-formula-box highlight">
-        <span class="iq-formula-tag">📐 {{ sumDiffMethod === 'cut' ? '截长法' : '补短法' }}</span>
+        <span class="iq-formula-tag">
+          <ControlIconSvg name="ruler" :size="13" /> {{ sumDiffMethod === 'cut' ? '截长法' : '补短法' }}
+        </span>
         <strong v-if="sumDiffMethod === 'cut'">
           ({{ solved.sum }} − {{ solved.diff }}) ÷ 2 = {{ solved.small }}（{{ problem.labelSmall }}），
           {{ solved.small }} + {{ solved.diff }} = {{ solved.large }}（{{ problem.labelLarge }}）
@@ -176,7 +179,9 @@ function setMethod(m: 'cut' | 'pad'): void {
       </div>
 
       <div v-if="showNumbers" class="iq-formula-box highlight">
-        <span class="iq-formula-tag">📐 {{ problem.mode === 'sum-mult' ? '和倍' : '差倍' }}</span>
+        <span class="iq-formula-tag">
+          <ControlIconSvg name="ruler" :size="13" /> {{ problem.mode === 'sum-mult' ? '和倍' : '差倍' }}
+        </span>
         <strong v-if="problem.mode === 'sum-mult'">
           1 份 = {{ solved.sum }} ÷ ({{ solved.mult }} + 1) = {{ solved.small }} {{ problem.unitLabel }}；
           {{ problem.labelLarge }} = {{ solved.small }} × {{ solved.mult }} = {{ solved.large }} {{ problem.unitLabel }}
@@ -191,10 +196,12 @@ function setMethod(m: 'cut' | 'pad'): void {
     <!-- 3. 年龄问题（差不变动态滑块） -->
     <template v-else>
       <div class="iq-legend-row">
-        <span class="iq-pill gold">🔒 年龄差永远 = {{ ageDiff }} 岁</span>
+        <span class="iq-pill gold">
+          <ControlIconSvg name="lock" :size="12" /> 年龄差永远 = {{ ageDiff }} 岁
+        </span>
         <span class="iq-pill" :class="ageMatched ? 'emerald' : 'blue'">
           当前倍数：{{ Number.isInteger(ageRatio) ? `${ageRatio} 倍` : `${ageRatio.toFixed(1)} 倍` }}
-          {{ ageMatched ? ' 🎯 正好达标！' : '' }}
+          <template v-if="ageMatched"> · <ControlIconSvg name="target" :size="12" /> 正好达标！</template>
         </span>
       </div>
 
@@ -232,7 +239,7 @@ function setMethod(m: 'cut' | 'pad'): void {
 
       <div class="try-panel iq-slider-panel">
         <div class="try-title">
-          ⏳ 拖动时间滑块：<b>{{ tryYears === 0 ? '今年（0年后）' : `${tryYears} 年后` }}</b>
+          <ControlIconSvg name="hourglass" :size="13" /> 拖动时间滑块：<b>{{ tryYears === 0 ? '今年（0年后）' : `${tryYears} 年后` }}</b>
           （{{ problem.labelSmall }} {{ ageSmall }} 岁，{{ problem.labelLarge }} {{ ageLarge }} 岁）
         </div>
         <input
@@ -245,7 +252,7 @@ function setMethod(m: 'cut' | 'pad'): void {
       </div>
 
       <div v-if="ageMatched || showNumbers" class="iq-formula-box highlight">
-        <span class="iq-formula-tag">📐 差不变</span>
+        <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 差不变</span>
         <strong>
           差 {{ ageDiff }} ÷ ({{ solved.mult }} − 1) = {{ solved.small }} 岁 → {{ solved.small }} − {{ problem.valA }} = {{ solved.yearsLater }} 年后
         </strong>

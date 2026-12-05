@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { animate } from 'animejs';
 import type { ChickenProblem, DemoStep } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveByAssumption } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useClock } from '@/views/puzzles/useClock';
@@ -126,7 +127,7 @@ const isCompact = computed(() => props.problem.heads > 14);
         </span>
         <span class="chicken-meter-val">
           当前 <b>{{ currentLegs }}</b> / 目标 <b>{{ problem.legs }}</b>
-          <template v-if="matched"> 🎉 刚刚好！</template>
+          <template v-if="matched"> · <ControlIconSvg name="check" :size="12" /> 刚刚好！</template>
           <template v-else-if="legDiff > 0">（还差 {{ legDiff }}）</template>
           <template v-else>（多了 {{ -legDiff }}）</template>
         </span>
@@ -167,7 +168,7 @@ const isCompact = computed(() => props.problem.heads > 14);
     <!-- 互动滑块 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        👆 直接点上方卡片变身，或拖动滑块调整{{ problem.animalB.name }}数量（每多 1 个，总数 +{{
+        <ControlIconSvg name="footprints" :size="12" /> 直接点上方卡片变身，或拖动滑块调整{{ problem.animalB.name }}数量（每多 1 个，总数 +{{
           problem.animalB.legs - problem.animalA.legs
         }}）
       </div>
@@ -184,7 +185,7 @@ const isCompact = computed(() => props.problem.heads > 14);
 
     <!-- 实时算式黑板（引导到替换/揭晓步骤或自己配平后展示，不提前剧透） -->
     <div v-if="solved && showFormula" class="iq-formula-box highlight">
-      <span class="iq-formula-tag">📐 假设法</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="flask" :size="13" /> 假设法</span>
       <strong>
         ({{ problem.legs }} − {{ problem.heads }}×{{ problem.animalA.legs }}) ÷ ({{
           problem.animalB.legs
@@ -196,11 +197,11 @@ const isCompact = computed(() => props.problem.heads > 14);
       </strong>
     </div>
     <div v-else-if="solved && phase === 'assume'" class="iq-formula-box">
-      <span class="iq-formula-tag">💡 第 1 步</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="lightbulb" :size="13" /> 第 1 步</span>
       <strong>假设全是{{ problem.animalA.name }}：{{ problem.heads }} × {{ problem.animalA.legs }} = {{ solved.assumedLegs }}</strong>
     </div>
     <div v-else-if="solved && phase === 'extra'" class="iq-formula-box">
-      <span class="iq-formula-tag">💡 第 2 步</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="lightbulb" :size="13" /> 第 2 步</span>
       <strong>比题目少了：{{ problem.legs }} − {{ solved.assumedLegs }} = {{ solved.extraLegs }}（想想该换几只{{ problem.animalB.name }}？）</strong>
     </div>
   </div>

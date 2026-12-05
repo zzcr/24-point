@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
 import {
   EARTH_QUESTION_BANK,
@@ -39,7 +40,9 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 <template>
   <section class="glass-panel world-subtab-bar">
     <div>
-      <h2 style="font-size: 1.18rem; font-weight: 900">🌍 地球课堂 · 3D 实验室与天文赛题集</h2>
+      <h2 class="section-title" style="font-size: 1.18rem">
+        <ControlIconSvg name="globe" :size="18" /> 地球课堂 · 3D 实验室与天文赛题集
+      </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
         先动手转 3D 地球做昼夜/四季实验，再到天文赛题集开启独立全屏答题冲 S 级！
       </p>
@@ -50,14 +53,14 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         :class="{ active: science.subTab === 'lab' }"
         @click="science.setSubTab('lab')"
       >
-        🌍 3D 昼夜与四季实验室
+        <ControlIconSvg name="globe" :size="14" /> 3D 昼夜与四季实验室
       </button>
       <button
         class="nav-pill"
         :class="{ active: science.subTab === 'arena' }"
         @click="science.setSubTab('arena')"
       >
-        🏆 天文赛题集（训练/比赛）{{
+        <ControlIconSvg name="trophy" :size="14" /> 天文赛题集（训练/比赛）{{
           science.quizStats.activeSession?.status === 'playing' ? ' ●' : ''
         }}
       </button>

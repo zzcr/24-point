@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '@/core/math/difficulty';
@@ -22,7 +23,7 @@ const resumeBanner = computed(() => {
   const s = math24.activeSession;
   if (!s || s.status === 'completed') return null;
   const cfg = DIFFICULTY_MAP[s.difficulty];
-  const modeLabel = s.mode === 'competition' ? '🏆 银河速算赛' : '🎯 星际训练营';
+  const modeLabel = s.mode === 'competition' ? '银河速算赛' : '星际训练营';
   const progressText =
     s.variant === 'endless' || s.variant === 'blitz'
       ? `已挑战 ${s.currentIndex + 1} 题`
@@ -79,7 +80,10 @@ onBeforeUnmount(() => {
 <template>
   <section v-if="resumeBanner" class="resume-banner" aria-label="继续未完成任务">
     <div>
-      <div class="resume-badge">💾 本地存档已就绪</div>
+      <div class="resume-badge">
+        <ControlIconSvg name="save" :size="14" />
+        本地存档已就绪
+      </div>
       <div style="font-size: 1.08rem; font-weight: 900">
         {{ resumeBanner.modeLabel }} · {{ resumeBanner.cfg.label }}（{{
           resumeBanner.cfg.planetName
@@ -91,7 +95,10 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div class="resume-actions">
-      <button class="btn-cosmic btn-gold" @click="handleResume">▶️ 继续上次进度</button>
+      <button class="btn-cosmic btn-gold" @click="handleResume">
+        <ControlIconSvg name="play" :size="16" />
+        继续上次进度
+      </button>
       <button class="btn-soft danger" @click="math24.abandonActiveSession()">放弃任务</button>
     </div>
   </section>
@@ -114,7 +121,10 @@ onBeforeUnmount(() => {
       "
     >
       <div>
-        <h2 style="font-size: 1.15rem; font-weight: 900">🪐 选择难度星球 · 点击即刻出征</h2>
+        <h2 class="section-title">
+          <ControlIconSvg name="globe" :size="18" />
+          选择难度星球 · 点击即刻出征
+        </h2>
         <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px">
           从「上手」到「专业」科学分级，点击星球后在弹窗中选择训练或比赛模式，无需上下滚动
         </p>
@@ -144,7 +154,13 @@ onBeforeUnmount(() => {
             <div class="planet-name">{{ cfg.planetName }}</div>
           </div>
           <div class="planet-stars" :aria-label="`难度${cfg.stars}星`">
-            {{ '★'.repeat(cfg.stars) + '☆'.repeat(5 - cfg.stars) }}
+            <ControlIconSvg
+              v-for="n in 5"
+              :key="`${cfg.id}-${n}`"
+              name="star"
+              :size="14"
+              :class="{ 'star-inactive': n > cfg.stars }"
+            />
           </div>
           <div class="planet-grade-chip">{{ cfg.gradeHint }}</div>
           <div class="planet-meta">
@@ -154,7 +170,10 @@ onBeforeUnmount(() => {
                 : ''
             }}
           </div>
-          <div class="planet-tap-cue">选择模式 →</div>
+          <div class="planet-tap-cue">
+            选择模式
+            <ControlIconSvg name="chevron-right" :size="12" />
+          </div>
         </div>
       </button>
     </div>
@@ -199,7 +218,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeLaunchModal">
-              ✕
+              <ControlIconSvg name="close" :size="18" />
             </button>
           </div>
 
@@ -226,7 +245,10 @@ onBeforeUnmount(() => {
                 :class="{ selected: math24.selectedMode === 'training' }"
                 @click="math24.setMode('training')"
               >
-                <div class="mode-card-title"><span>🎯</span><span>星际训练营</span></div>
+                <div class="mode-card-title">
+                  <span><ControlIconSvg name="target" :size="18" /></span>
+                  <span>星际训练营</span>
+                </div>
                 <div class="mode-card-desc">无倒计时 · 3级分步提示 · 稳步练数感</div>
               </button>
               <button
@@ -234,7 +256,10 @@ onBeforeUnmount(() => {
                 :class="{ selected: math24.selectedMode === 'competition' }"
                 @click="math24.setMode('competition')"
               >
-                <div class="mode-card-title"><span>🏆</span><span>银河速算赛</span></div>
+                <div class="mode-card-title">
+                  <span><ControlIconSvg name="trophy" :size="18" /></span>
+                  <span>银河速算赛</span>
+                </div>
                 <div class="mode-card-desc">限时竞速 · 连击加分 · 冲击 S 级勋章</div>
               </button>
             </div>
@@ -256,14 +281,16 @@ onBeforeUnmount(() => {
                 :class="{ active: math24.trainingVariant === 'mission' }"
                 @click="math24.setTrainingVariant('mission')"
               >
-                🌟 闯关任务（{{ currentCfg.defaultQuestionCount }} 题）
+                <ControlIconSvg name="sparkle" :size="14" />
+                闯关任务（{{ currentCfg.defaultQuestionCount }} 题）
               </button>
               <button
                 class="variant-pill launch-variant-pill"
                 :class="{ active: math24.trainingVariant === 'endless' }"
                 @click="math24.setTrainingVariant('endless')"
               >
-                ♾️ 无限自由练
+                <ControlIconSvg name="infinity" :size="14" />
+                无限自由练
               </button>
             </div>
 
@@ -273,7 +300,8 @@ onBeforeUnmount(() => {
                 :class="{ active: math24.competitionVariant === 'standard' }"
                 @click="math24.setCompetitionVariant('standard')"
               >
-                🏁 标准赛（{{ currentCfg.defaultQuestionCount }} 题 ·
+                <ControlIconSvg name="flag" :size="14" />
+                标准赛（{{ currentCfg.defaultQuestionCount }} 题 ·
                 {{ Math.round(currentCfg.competitionTimeLimitSec / 60) }} 分钟）
               </button>
               <button
@@ -281,7 +309,8 @@ onBeforeUnmount(() => {
                 :class="{ active: math24.competitionVariant === 'blitz' }"
                 @click="math24.setCompetitionVariant('blitz')"
               >
-                ⚡ 3 分钟极限冲刺
+                <ControlIconSvg name="bolt" :size="14" />
+                3 分钟极限冲刺
               </button>
             </div>
           </div>
@@ -289,14 +318,15 @@ onBeforeUnmount(() => {
           <!-- 底部立即开战主按钮 -->
           <div class="launch-modal-footer">
             <div class="launch-random-note">
-              🎲 每局从题库随机抽取 {{ currentCfg.defaultQuestionCount }} 题 · 自动避开最近做过的题
+              <ControlIconSvg name="dice" :size="14" />
+              每局从题库随机抽取 {{ currentCfg.defaultQuestionCount }} 题 · 自动避开最近做过的题
             </div>
             <button
               class="btn-cosmic launch-start-btn"
               :class="{ 'btn-gold': math24.selectedMode === 'competition' }"
               @click="handleStart"
             >
-              🚀
+              <ControlIconSvg name="rocket" :size="18" />
               {{
                 math24.selectedMode === 'competition'
                   ? `开启「${currentCfg.label}」银河速算赛`

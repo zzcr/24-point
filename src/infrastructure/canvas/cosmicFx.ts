@@ -320,7 +320,7 @@ export class CosmicFxCanvas {
       x: to.x,
       y: to.y - 24,
       vy: -1.45,
-      text: isSolved24 ? `✨ ${equationText} ✨` : equationText,
+      text: equationText,
       color: '#ffffff',
       glowColor: isSolved24 ? '#f59e0b' : pal.primary,
       scale: isSolved24 ? 1.32 : 1.05,

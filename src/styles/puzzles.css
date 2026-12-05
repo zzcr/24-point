@@ -307,6 +307,9 @@
   background: rgba(255, 255, 255, 0.7);
 }
 .try-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-weight: 900;
   margin-bottom: 4px;
 }
@@ -404,6 +407,9 @@
 }
 .tri-picks { align-content: flex-start; }
 .tri-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   width: 100%;
   margin: 0;
   font-weight: 900;
@@ -731,6 +737,9 @@ body.eye-care-mode .puzzle-seen-pill {
   border-color: #10b981;
 }
 .iq-formula-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
   background: #0284c7;

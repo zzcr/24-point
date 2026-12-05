@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { COSMOS_QUIZ_TIERS } from '@/core/cosmos/cosmosQuizBank';
 import { ACHIEVEMENT_DEFS } from '@/core/game/achievements';
@@ -24,6 +25,17 @@ const cosmos = useCosmosStore();
 
 const activeTab = ref<ArchiveTab>('overview');
 const unlockedSet = computed(() => new Set(math24.achievements.map((a) => a.id)));
+
+const achievementIcons: Record<string, 'rocket' | 'sparkle' | 'bolt' | 'medal' | 'infinity' | 'trophy' | 'globe' | 'star'> = {
+  rocket: 'rocket',
+  sparkle: 'sparkle',
+  bolt: 'bolt',
+  medal: 'medal',
+  infinity: 'infinity',
+  trophy: 'trophy',
+  globe: 'globe',
+  star: 'star',
+};
 
 function getDiffStat(id: DifficultyId) {
   return math24.difficultyStats.find((s) => s.difficulty === id);
@@ -72,7 +84,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   >
     <div>
       <h2 style="font-size: 1.2rem; font-weight: 900">
-        📓 {{ math24.profile.nickname }} 的星芽探知成长档案
+        <ControlIconSvg name="book" :size="18" />
+        {{ math24.profile.nickname }} 的星芽探知成长档案
       </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
         汇总 24 点速算与地球/地理/宇宙赛题的全部战绩、错题与勋章，自动保存在这台设备上
@@ -84,28 +97,32 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         :class="{ active: activeTab === 'overview' }"
         @click="activeTab = 'overview'"
       >
-        🪐 星系进度
+        <ControlIconSvg name="globe" :size="14" />
+        星系进度
       </button>
       <button
         class="nav-pill"
         :class="{ active: activeTab === 'review' }"
         @click="activeTab = 'review'"
       >
-        📘 错题本 ({{ math24.reviewBank.length }})
+        <ControlIconSvg name="book" :size="14" />
+        错题本 ({{ math24.reviewBank.length }})
       </button>
       <button
         class="nav-pill"
         :class="{ active: activeTab === 'history' }"
         @click="activeTab = 'history'"
       >
-        📜 战绩 ({{ math24.history.length }})
+        <ControlIconSvg name="clipboard" :size="14" />
+        战绩 ({{ math24.history.length }})
       </button>
       <button
         class="nav-pill"
         :class="{ active: activeTab === 'badges' }"
         @click="activeTab = 'badges'"
       >
-        🏅 勋章 ({{ math24.achievements.length }})
+        <ControlIconSvg name="medal" :size="14" />
+        勋章 ({{ math24.achievements.length }})
       </button>
     </div>
   </div>
@@ -118,7 +135,10 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         <div class="stat-box-label">累计破题总数</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box-val" style="color: #fde047">⭐ {{ math24.profile.totalStars }}</div>
+        <div class="stat-box-val" style="color: #fde047">
+          <ControlIconSvg name="star" :size="16" />
+          {{ math24.profile.totalStars }}
+        </div>
         <div class="stat-box-label">累计获得星星</div>
       </div>
       <div class="stat-box">
@@ -134,7 +154,10 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     </div>
 
     <div class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
-      <h3 style="font-size: 1.05rem; font-weight: 900">🧮 速算 24 点 · 五大难度星球探索进度</h3>
+      <h3 class="section-title">
+        <ControlIconSvg name="target" :size="18" />
+        速算 24 点 · 五大难度星球探索进度
+      </h3>
       <div v-for="cfg in DIFFICULTY_LIST" :key="cfg.id" class="list-row">
         <div style="display: flex; align-items: center; gap: 12px">
           <div style="width: 46px; height: 46px; display: flex; align-items: center">
@@ -185,13 +208,17 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           flex-wrap: wrap;
         "
       >
-        <h3 style="font-size: 1.05rem; font-weight: 900">🌍 地球课堂 · 天文赛题成长记录</h3>
+        <h3 class="section-title">
+          <ControlIconSvg name="globe" :size="18" />
+          地球课堂 · 天文赛题成长记录
+        </h3>
         <button
           class="btn-soft"
           style="padding: 5px 12px; font-size: 0.8rem"
           @click="goScienceArena"
         >
-          🏆 去挑战天文赛题
+          <ControlIconSvg name="trophy" :size="15" />
+          去挑战天文赛题
         </button>
       </div>
       <div v-for="t in EARTH_QUIZ_TIERS" :key="t.id" class="list-row">
@@ -224,13 +251,17 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           flex-wrap: wrap;
         "
       >
-        <h3 style="font-size: 1.05rem; font-weight: 900">🌌 宇宙科普 · 宇宙之最赛题成长记录</h3>
+        <h3 class="section-title">
+          <ControlIconSvg name="globe" :size="18" />
+          宇宙科普 · 宇宙之最赛题成长记录
+        </h3>
         <button
           class="btn-soft"
           style="padding: 5px 12px; font-size: 0.8rem"
           @click="goCosmosArena"
         >
-          🏆 去挑战宇宙之最
+          <ControlIconSvg name="trophy" :size="15" />
+          去挑战宇宙之最
         </button>
       </div>
       <div v-for="t in COSMOS_QUIZ_TIERS" :key="t.id" class="list-row">
@@ -263,13 +294,17 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           flex-wrap: wrap;
         "
       >
-        <h3 style="font-size: 1.05rem; font-weight: 900">🏔️ 世界之最 · 地理赛题成长记录</h3>
+        <h3 class="section-title">
+          <ControlIconSvg name="globe" :size="18" />
+          世界之最 · 地理赛题成长记录
+        </h3>
         <button
           class="btn-soft"
           style="padding: 5px 12px; font-size: 0.8rem"
           @click="goWorldArena"
         >
-          🏆 去挑战地理赛题
+          <ControlIconSvg name="trophy" :size="15" />
+          去挑战地理赛题
         </button>
       </div>
       <div v-for="t in WORLD_QUIZ_TIERS" :key="t.id" class="list-row">
@@ -300,7 +335,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     style="display: flex; flex-direction: column; gap: 10px"
   >
     <h3 style="font-size: 1.05rem; font-weight: 900">
-      📘 星际错题与收藏本（共 {{ math24.reviewBank.length }} 题）
+      <ControlIconSvg name="book" :size="18" />
+      星际错题与收藏本（共 {{ math24.reviewBank.length }} 题）
     </h3>
     <div
       v-if="math24.reviewBank.length === 0"
@@ -322,9 +358,12 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </div>
         <div>
           <div style="font-size: 0.86rem; font-weight: 800">
-            <span v-if="item.mastered" style="color: #34d399">✓ 已攻克</span>
+            <span v-if="item.mastered" style="color: #34d399">
+              <ControlIconSvg name="check" :size="13" />
+              已攻克
+            </span>
             <span v-else style="color: #fbbf24">待攻克</span>
-            {{ item.requiresFraction ? ' · 🔮 分数题' : '' }}
+            {{ item.requiresFraction ? ' · 分数题' : '' }}
           </div>
           <div style="font-size: 0.8rem; color: var(--text-muted)">
             参考解法：{{ item.bestExpression }} = 24
@@ -337,7 +376,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           style="border-color: var(--accent-cyan)"
           @click="practiceReview(item)"
         >
-          🚀 重新挑战
+          <ControlIconSvg name="rocket" :size="15" />
+          重新挑战
         </button>
         <button class="btn-soft danger" @click="math24.removeReviewPuzzle(item.key)">移除</button>
       </div>
@@ -350,12 +390,15 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     class="glass-panel"
     style="display: flex; flex-direction: column; gap: 10px"
   >
-    <h3 style="font-size: 1.05rem; font-weight: 900">📜 历史训练与比赛记录（最近 30 场）</h3>
+    <h3 class="section-title">
+      <ControlIconSvg name="clipboard" :size="18" />
+      历史训练与比赛记录（最近 30 场）
+    </h3>
     <div
       v-if="math24.history.length === 0"
       style="text-align: center; color: var(--text-muted); padding: 28px"
     >
-      还没有完成过训练或比赛哦，快去星际大厅发射出发吧！🚀
+      还没有完成过训练或比赛哦，快去星际大厅发射出发吧！
     </div>
     <div v-for="h in math24.history.slice(0, 30)" :key="h.sessionId" class="list-row">
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
@@ -363,18 +406,28 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           class="planet-tier-pill"
           :style="{ background: DIFFICULTY_MAP[h.difficulty].badgeGradient }"
         >
-          {{ h.mode === 'competition' ? '🏆 赛' : '🎯 练' }} ·
+          {{ h.mode === 'competition' ? '赛' : '练' }} ·
           {{ DIFFICULTY_MAP[h.difficulty].label }}
         </span>
         <strong>评级 {{ h.rank }}</strong>
-        <span style="color: var(--accent-gold)">{{ '⭐'.repeat(h.starsEarned) }}</span>
+        <span class="stars-row" :aria-label="`获得${h.starsEarned}星`">
+          <ControlIconSvg
+            v-for="n in h.starsEarned"
+            :key="`${h.sessionId}-${n}`"
+            name="star"
+            :size="13"
+          />
+        </span>
         <span style="font-size: 0.86rem; color: var(--text-secondary)">
           答对 {{ h.solvedCount }}/{{ h.totalQuestions }}
         </span>
       </div>
       <div style="display: flex; align-items: center; gap: 14px; font-size: 0.84rem">
         <strong style="color: #fde047">{{ h.score }} 分</strong>
-        <span style="color: var(--text-muted)">⏱️ {{ formatClock(h.totalElapsedMs) }}</span>
+        <span style="color: var(--text-muted)">
+          <ControlIconSvg name="timer" :size="13" />
+          {{ formatClock(h.totalElapsedMs) }}
+        </span>
         <span style="color: var(--text-muted)">{{ formatDate(h.completedAt) }}</span>
       </div>
     </div>
@@ -383,7 +436,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   <!-- 4. 宇宙勋章墙 -->
   <div v-else class="glass-panel">
     <h3 style="font-size: 1.05rem; font-weight: 900; margin-bottom: 12px">
-      🏅 宇宙勋章墙（已解锁 {{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}）
+      <ControlIconSvg name="medal" :size="18" />
+      宇宙勋章墙（已解锁 {{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}）
     </h3>
     <div class="badges-grid">
       <div
@@ -392,7 +446,9 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         class="badge-card"
         :class="unlockedSet.has(def.id) ? 'unlocked' : 'locked'"
       >
-        <div class="badge-icon">{{ def.icon }}</div>
+        <div class="badge-icon">
+          <ControlIconSvg :name="achievementIcons[def.icon] ?? 'medal'" :size="24" />
+        </div>
         <div style="font-weight: 900; font-size: 0.95rem">{{ def.title }}</div>
         <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4">
           {{ def.description }}
@@ -401,7 +457,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           style="font-size: 0.74rem; font-weight: 800"
           :style="{ color: unlockedSet.has(def.id) ? '#34d399' : 'var(--text-muted)' }"
         >
-          {{ unlockedSet.has(def.id) ? '✨ 已点亮' : '🔒 未解锁' }}
+          <ControlIconSvg :name="unlockedSet.has(def.id) ? 'sparkle' : 'lock'" :size="13" />
+          {{ unlockedSet.has(def.id) ? '已点亮' : '未解锁' }}
         </div>
       </div>
     </div>

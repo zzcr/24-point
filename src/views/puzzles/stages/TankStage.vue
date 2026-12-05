@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { DemoStep, TankProblem } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { fracText, solveTank } from '@/core/puzzles/wordProblems';
 import { useClock } from '@/views/puzzles/useClock';
 
@@ -203,7 +204,7 @@ function onScrub(h: number): void {
     <!-- 交互式小时拖动条 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        💧 拖动滑块自己试试水位变化：第 <b>{{ scrubHour.toFixed(1) }}</b> 小时（水位 {{ pctText }}）
+        <ControlIconSvg name="water-drop" :size="13" /> 拖动滑块自己试试水位变化：第 <b>{{ scrubHour.toFixed(1) }}</b> 小时（水位 {{ pctText }}）
       </div>
       <input
         :value="scrubHour"
@@ -218,7 +219,7 @@ function onScrub(h: number): void {
     </div>
 
     <div v-if="showAnswer" class="iq-formula-box" :class="{ highlight: level >= 0.99 }">
-      <span class="iq-formula-tag">📐 工程效率</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 工程效率</span>
       <strong>
         合开每小时 {{ fracText(solved.net[0], solved.net[1]) }} 池 → 1 ÷ {{ fracText(solved.net[0], solved.net[1]) }} = {{ solved.hours }} 小时灌满
       </strong>

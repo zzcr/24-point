@@ -6,7 +6,7 @@ import { DIFFICULTY_MAP } from '@/core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
-import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock, formatPokerLabel } from '@/utils/format';
@@ -330,7 +330,7 @@ function toggleEyeCare(): void {
   const next = !math24.settings.eyeCareMode;
   void math24.updateSettings({ eyeCareMode: next });
   math24.showToast(
-    next ? '🌿 已开启护眼模式（豆沙绿低蓝光）' : '🌌 已切换回深空宇宙模式',
+    next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式',
     'success',
   );
 }
@@ -406,18 +406,28 @@ onBeforeUnmount(() => {
     <!-- 顶部精简状态栏 -->
     <header class="focus-topbar">
       <div class="focus-topbar-left">
-        <button class="btn-soft focus-back-btn" title="退出并返回大厅 (Esc)" @click="exitToLobby">
-          ← 退出
+        <button
+          class="focus-topbar-btn focus-back-btn"
+          title="退出并返回大厅 (Esc)"
+          @click="exitToLobby"
+        >
+          <ControlIconSvg name="arrow-left" />
+          <span>退出</span>
         </button>
         <span class="planet-tier-pill focus-tier-badge" :style="{ background: cfg.badgeGradient }">
-          {{ session.mode === 'competition' ? '🏆 赛' : '🎯 练' }} · {{ cfg.label }}
+          <ControlIconSvg
+            :name="session.mode === 'competition' ? 'trophy' : 'target'"
+            :size="14"
+          />
+          {{ session.mode === 'competition' ? '赛' : '练' }} · {{ cfg.label }}
         </span>
         <span
           v-if="puzzle?.requiresFraction"
           class="step-chip"
           style="background: rgba(167, 139, 250, 0.28); border-color: #a78bfa; color: #ede9fe"
         >
-          🔮 分数题
+          <ControlIconSvg name="infinity" :size="14" />
+          分数题
         </span>
       </div>
 
@@ -438,39 +448,42 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="focus-topbar-right">
-        <span v-if="session.combo >= 2" class="combo-pill">🔥 {{ session.combo }}</span>
+        <span v-if="session.combo >= 2" class="combo-pill">
+          <ControlIconSvg name="flame" :size="14" />
+          {{ session.combo }}
+        </span>
         <div
           class="timer-pill focus-timer-pill"
           :class="{ urgent: isUrgent }"
           :title="session.timeLimitMs !== null ? '比赛倒计时' : '本次训练用时'"
         >
-          <span>{{ session.timeLimitMs !== null ? '⏳' : '⏱️' }}</span>
+          <ControlIconSvg :name="session.timeLimitMs !== null ? 'hourglass' : 'timer'" :size="14" />
           <span>{{ formatClock(remainingMs) }}</span>
         </div>
         <button
-          class="icon-btn focus-util-btn"
+          class="focus-topbar-btn focus-util-btn"
           title="返回首页"
           aria-label="返回首页"
           @click="goHome"
         >
-          <ModuleIconSvg name="home" :size="16" />
+          <ControlIconSvg name="home" />
         </button>
         <button
-          class="icon-btn focus-util-btn"
+          class="focus-topbar-btn focus-util-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
           title="切换护眼模式"
           aria-label="切换护眼模式"
           @click="toggleEyeCare"
         >
-          🌿
+          <ControlIconSvg name="leaf" />
         </button>
         <button
-          class="icon-btn focus-util-btn"
+          class="focus-topbar-btn focus-util-btn"
           title="切换音效"
           aria-label="切换音效"
           @click="toggleSound"
         >
-          {{ math24.settings.soundEnabled ? '🔊' : '🔇' }}
+          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>
     </header>
@@ -481,7 +494,16 @@ onBeforeUnmount(() => {
         <!-- 紧凑星宝状态条 -->
         <div class="focus-math-status-strip">
           <span class="focus-math-feedback-text">
-            {{ math24.mascotMood === 'celebrate' ? '🌟' : math24.mascotMood === 'encourage' ? '💫' : '🚀' }}
+            <ControlIconSvg
+              :name="
+                math24.mascotMood === 'celebrate'
+                  ? 'sparkle'
+                  : math24.mascotMood === 'encourage'
+                    ? 'lightbulb'
+                    : 'rocket'
+              "
+              :size="16"
+            />
             {{ board.feedbackText }}
           </span>
           <span class="step-chip" style="flex-shrink: 0">目标：24</span>
@@ -504,13 +526,17 @@ onBeforeUnmount(() => {
             :class="{ lit: Boolean(opMeta) }"
             :style="opMeta ? { '--core-bg': opMeta.coreBg, '--core-glow': opMeta.coreGlow } : undefined"
           >
-            {{ board.selectedOp ? formatOperatorSymbol(board.selectedOp) : '✦' }}
+            <ControlIconSvg v-if="!board.selectedOp" name="sparkle" :size="18" />
+            <template v-else>{{ formatOperatorSymbol(board.selectedOp) }}</template>
           </span>
           <span class="reactor-beam" :class="{ lit: isArmed }"></span>
           <span class="reactor-slot" :class="{ waiting: isArmed }">
             {{ isArmed ? '选卡' : '?' }}
           </span>
-          <span class="reactor-target">⚡ 目标 24</span>
+          <span class="reactor-target">
+            <ControlIconSvg name="bolt" :size="12" />
+            目标 24
+          </span>
         </div>
 
         <!-- 步骤轨迹 -->
@@ -521,7 +547,7 @@ onBeforeUnmount(() => {
             </span>
           </template>
           <span v-else class="steps-trail-empty">
-            ✨ 选两张数字卡 + 运算符号，合成 24（快捷键 1~4 和 +-*/）
+            选两张数字卡 + 运算符号，合成 24（快捷键 1~4 和 +-*/）
           </span>
         </div>
 
@@ -545,7 +571,10 @@ onBeforeUnmount(() => {
             <span class="num-card-shine" aria-hidden="true"></span>
             <template v-if="board.selectedCardId === card.id">
               <span class="num-card-lock-frame" aria-hidden="true"></span>
-              <span class="num-card-selected-badge">⚡ 已选中</span>
+              <span class="num-card-selected-badge">
+                <ControlIconSvg name="bolt" :size="12" />
+                已选中
+              </span>
             </template>
             <span class="num-card-hotkey">{{ idx + 1 }}</span>
             <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
@@ -621,7 +650,10 @@ onBeforeUnmount(() => {
 
         <!-- 渐进提示横幅 -->
         <div v-if="math24.activeHintBanner && !isFinishedQuestion" class="hint-banner focus-hint-banner">
-          <div class="hint-banner-title">✨ {{ math24.activeHintBanner.title }}</div>
+          <div class="hint-banner-title">
+            <ControlIconSvg name="sparkle" :size="14" />
+            {{ math24.activeHintBanner.title }}
+          </div>
           <div class="hint-banner-msg">{{ math24.activeHintBanner.message }}</div>
         </div>
       </section>
@@ -733,7 +765,9 @@ onBeforeUnmount(() => {
           <div class="focus-feedback-copy">
             <template v-if="board.questionStatus === 'solved'">
               <div class="focus-feedback-title txt-correct">
-                <span class="focus-feedback-icon">🎉</span>
+                <span class="focus-feedback-icon">
+                  <ControlIconSvg name="sparkle" :size="20" />
+                </span>
                 <span>破题成功！+{{ lastResult?.pointsEarned ?? 0 }} 分</span>
               </div>
               <p class="focus-feedback-explain">
@@ -742,7 +776,9 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <div class="focus-feedback-title txt-wrong">
-                <span class="focus-feedback-icon">📘</span>
+                <span class="focus-feedback-icon">
+                  <ControlIconSvg name="book" :size="20" />
+                </span>
                 <span>本题已跳过并收入错题本</span>
               </div>
               <p class="focus-feedback-explain">
@@ -757,10 +793,14 @@ onBeforeUnmount(() => {
               class="btn-soft"
               @click="math24.toggleAllSolutions()"
             >
+              <ControlIconSvg
+                :name="math24.showAllSolutions ? 'chevron-up' : 'chevron-down'"
+                :size="14"
+              />
               {{
                 math24.showAllSolutions
-                  ? '收起解法 ▲'
-                  : `全部解法 (${math24.currentSolutions.length}) ▼`
+                  ? '收起解法'
+                  : `全部解法 (${math24.currentSolutions.length})`
               }}
             </button>
             <button
@@ -768,7 +808,13 @@ onBeforeUnmount(() => {
               :class="board.questionStatus === 'solved' ? 'btn-emerald' : 'btn-gold'"
               @click="math24.goToNextQuestion()"
             >
-              <span>{{ isLastFixedQuestion ? '🏆 完成并查看战绩' : '下一题 →' }}</span>
+              <span class="focus-next-label">
+                <ControlIconSvg
+                  :name="isLastFixedQuestion ? 'trophy' : 'chevron-right'"
+                  :size="15"
+                />
+                {{ isLastFixedQuestion ? '完成并查看战绩' : '下一题' }}
+              </span>
               <kbd class="kbd-hint kbd-on-primary">Enter</kbd>
             </button>
           </div>

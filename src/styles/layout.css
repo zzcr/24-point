@@ -600,25 +600,90 @@
   margin-top: 5px;
 }
 
-.focus-back-btn {
-  padding: 7px 12px;
-  font-size: 0.84rem;
+.focus-topbar-btn {
+  --focus-control-size: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--focus-control-size);
+  min-width: var(--focus-control-size);
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(148, 178, 255, 0.22);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
   white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease,
+    color 160ms ease;
+}
+
+.focus-topbar-btn:hover:not(:disabled) {
+  background: rgba(30, 45, 80, 0.82);
+  border-color: rgba(148, 178, 255, 0.44);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.focus-topbar-btn:active:not(:disabled) {
+  transform: translateY(0);
+  background: rgba(15, 23, 42, 0.76);
+}
+
+.focus-topbar-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.focus-topbar-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+.focus-topbar-btn.eye-care-on {
+  background: rgba(16, 84, 62, 0.72);
+  border-color: rgba(52, 211, 153, 0.58);
+  color: #d1fae5;
+}
+
+.focus-util-btn,
+.focus-nav-step-btn {
+  width: var(--focus-control-size);
+  padding: 0;
 }
 
 .focus-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 178, 255, 0.2);
+  color: #ffffff;
   white-space: nowrap;
 }
 
-.focus-timer-pill {
-  padding: 5px 12px;
-  font-size: 0.96rem;
+.focus-topbar .timer-pill,
+.focus-topbar .combo-pill {
+  height: 36px;
+  border-radius: 12px;
 }
 
-.focus-util-btn {
-  width: 34px;
-  height: 34px;
-  font-size: 0.95rem;
+.focus-topbar .combo-pill {
+  padding: 0 10px;
+}
+
+.focus-timer-pill {
+  padding: 0 10px;
+  font-size: 0.88rem;
 }
 
 .focus-arena-main {
@@ -846,25 +911,26 @@ body.eye-care-mode .focus-math-status-strip {
     min-width: 0;
   }
 
-  .focus-back-btn {
-    padding: 5px 10px;
-    font-size: 0.78rem;
+  .focus-topbar-btn {
+    --focus-control-size: 32px;
+    gap: 4px;
+    font-size: 0.72rem;
   }
 
   .focus-tier-badge {
-    font-size: 0.74rem;
-    padding: 3px 9px;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 0.68rem;
+  }
+
+  .focus-topbar .timer-pill,
+  .focus-topbar .combo-pill {
+    height: 32px;
   }
 
   .focus-timer-pill {
-    padding: 4px 9px;
-    font-size: 0.84rem;
-  }
-
-  .focus-util-btn {
-    width: 30px;
-    height: 30px;
-    font-size: 0.85rem;
+    padding: 0 8px;
+    font-size: 0.78rem;
   }
 
   .focus-progress-meta {
@@ -908,10 +974,6 @@ body.eye-care-mode .focus-math-status-strip {
     font-size: 0.94rem;
   }
 
-  .focus-nav-step-btn {
-    padding: 5px 8px;
-    font-size: 0.76rem;
-  }
 }
 
 /* ==========================================================================

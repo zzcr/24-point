@@ -27,7 +27,6 @@ export interface EarthLabState {
 export interface EarthDerivedInfo {
   city: ChinaCity;
   timePhase: string;
-  timeIcon: string;
   beijingTimeText: string;
   localSolarHour: number;
   localSolarText: string;
@@ -35,9 +34,7 @@ export interface EarthDerivedInfo {
   monthLabel: string;
   solarTerm: string;
   northSeason: string;
-  northIcon: string;
   southSeason: string;
-  southIcon: string;
   cityTempC: number;
   cityDaylightHours: number;
   noonElevationDeg: number;
@@ -68,28 +65,22 @@ export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
   const sunsetText = formatHourClock(astro.sunsetHour);
 
   let timePhase = '深夜星空';
-  let timeIcon = '🌙';
   let dayNightTip = `现在${city.name}转到了背对太阳的夜半球，城市万家灯火点亮！地球绕地轴自西向东转一圈约 24 小时哦~`;
 
   if (localSolarHour >= 5 && localSolarHour < 7.5) {
     timePhase = '清晨日出';
-    timeIcon = '🌅';
     dayNightTip = `${city.name}正随着地球自西向东穿过金橙色的晨昏线！太阳从东方地平线升起，新的一天开始啦！`;
   } else if (localSolarHour >= 7.5 && localSolarHour < 11) {
     timePhase = '明媚上午';
-    timeIcon = '🌤️';
     dayNightTip = `${city.name}已完全转入阳光照耀的昼半球，太平洋和南海闪烁着太阳金光，上午时光充满活力！`;
   } else if (localSolarHour >= 11 && localSolarHour < 14) {
     timePhase = '正午烈日';
-    timeIcon = '☀️';
     dayNightTip = `${city.name}正对着太阳！此刻太阳挂在天空最高处（正午太阳高度约 ${astro.noonElevationDeg}°），影子是一天中最短的！`;
   } else if (localSolarHour >= 14 && localSolarHour < 17) {
     timePhase = '温暖下午';
-    timeIcon = '⛅';
     dayNightTip = `地球继续向东旋转，从${city.name}抬头看太阳正慢慢向西边移动——其实是我们脚下的地球一直在平稳转动！`;
   } else if (localSolarHour >= 17 && localSolarHour < 19.5) {
     timePhase = '傍晚夕阳';
-    timeIcon = '🌇';
     dayNightTip = `${city.name}即将转入背阳阴影区，大气把阳光折射成温暖的晚霞，很快就要迎来璀璨星空啦！`;
   }
 
@@ -112,30 +103,20 @@ export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
   else if (deg >= 255 && deg <= 285) solarTerm = '冬至附近';
 
   let northSeason = '春季';
-  let northIcon = '🌸';
   let southSeason = '秋季';
-  let southIcon = '🍂';
 
   if (state.tiltDeg < 2) {
     northSeason = '四季不变';
-    northIcon = '😐';
     southSeason = '四季不变';
-    southIcon = '😐';
   } else if (deg >= 45 && deg < 135) {
     northSeason = '夏季';
-    northIcon = '☀️';
     southSeason = '冬季';
-    southIcon = '❄️';
   } else if (deg >= 135 && deg < 225) {
     northSeason = '秋季';
-    northIcon = '🍂';
     southSeason = '春季';
-    southIcon = '🌸';
   } else if (deg >= 225 && deg < 315) {
     northSeason = '冬季';
-    northIcon = '❄️';
     southSeason = '夏季';
-    southIcon = '☀️';
   }
 
   let sunDirectLabel = '直射赤道 (0°)';
@@ -163,7 +144,6 @@ export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
   return {
     city,
     timePhase,
-    timeIcon,
     beijingTimeText,
     localSolarHour,
     localSolarText,
@@ -171,9 +151,7 @@ export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
     monthLabel,
     solarTerm,
     northSeason,
-    northIcon,
     southSeason,
-    southIcon,
     cityTempC: astro.estimatedTempC,
     cityDaylightHours: astro.daylightHours,
     noonElevationDeg: astro.noonElevationDeg,
@@ -481,7 +459,7 @@ export class EarthLabController {
         ctx.fillStyle = '#fecdd3';
         ctx.font = '800 11px "PingFang SC", "Microsoft YaHei", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`📍 ${city.name}(背面)`, proj.x, proj.y - 12);
+        ctx.fillText(`${city.name}(背面)`, proj.x, proj.y - 12);
       }
       ctx.restore();
       return;
@@ -523,7 +501,7 @@ export class EarthLabController {
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    const labelText = compactLabel ? `📍${city.name}` : `📍 中国·${city.name}`;
+    const labelText = compactLabel ? city.name : `中国·${city.name}`;
     ctx.font = compactLabel
       ? '900 11px "PingFang SC", "Microsoft YaHei", sans-serif'
       : '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -638,9 +616,9 @@ export class EarthLabController {
       ctx.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#a5b4fc';
-      ctx.fillText('🌙 黑夜（背阳面）', earthX - earthR * 0.68, earthY - earthR - 14);
+      ctx.fillText('黑夜（背阳面）', earthX - earthR * 0.68, earthY - earthR - 14);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('☀️ 白天（向阳面）', earthX + earthR * 0.68, earthY - earthR - 14);
+      ctx.fillText('白天（向阳面）', earthX + earthR * 0.68, earthY - earthR - 14);
 
       // Curved rotation direction arrow (West -> East)
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
@@ -660,7 +638,7 @@ export class EarthLabController {
     ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `👆 左右拖动 3D 地球旋转 · 观察「${city.name}」自西向东穿过晨昏线`,
+      `左右拖动 3D 地球旋转 · 观察「${city.name}」自西向东穿过晨昏线`,
       w * 0.5,
       h - 11,
     );
@@ -687,7 +665,7 @@ export class EarthLabController {
     ctx.fillStyle = '#fde047';
     ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⭐ 北极星（地轴永远指向它）', orbitAreaW - (compact ? 92 : 96), 24);
+    ctx.fillText('北极星（地轴永远指向它）', orbitAreaW - (compact ? 92 : 96), 24);
 
     // 3D Perspective Orbit Ring (back half dimmer, front half brighter!)
     ctx.save();
@@ -707,10 +685,10 @@ export class EarthLabController {
 
     // 4 Season Stations
     const stations = [
-      { deg: 0, label: '🌸 春分 3月', dx: 0, dy: 28 },
-      { deg: 90, label: '☀️ 夏至 6月', dx: -4, dy: -32 },
-      { deg: 180, label: '🍂 秋分 9月', dx: 0, dy: -22 },
-      { deg: 270, label: '❄️ 冬至 12月', dx: 4, dy: -32 },
+      { deg: 0, label: '春分 3月', dx: 0, dy: 28 },
+      { deg: 90, label: '夏至 6月', dx: -4, dy: -32 },
+      { deg: 180, label: '秋分 9月', dx: 0, dy: -22 },
+      { deg: 270, label: '冬至 12月', dx: 4, dy: -32 },
     ];
     for (const st of stations) {
       const r = (st.deg * Math.PI) / 180;
@@ -819,7 +797,7 @@ export class EarthLabController {
     ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `👆 拖动地球公转 · 看阳光如何直射或斜射「${city.name}」`,
+      `拖动地球公转 · 看阳光如何直射或斜射「${city.name}」`,
       orbitAreaW * 0.5,
       h - 10,
     );
@@ -852,7 +830,7 @@ export class EarthLabController {
     ctx.fillStyle = '#bae6fd';
     ctx.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`🔍 ${city.name}阳光直射放大镜`, x + w * 0.5, y + 23);
+    ctx.fillText(`${city.name}阳光直射放大镜`, x + w * 0.5, y + 23);
 
     // Sun rays enter from the RIGHT in this zoom lens!
     // Summer Solstice (sin = +1): North Pole tilts RIGHT (+tiltRad) TOWARD Sun!
@@ -931,7 +909,7 @@ export class EarthLabController {
     ctx.fillStyle = '#fde047';
     ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`☀️ ${info.sunDirectLabel}`, x + w * 0.5, y + h - 30);
+    ctx.fillText(info.sunDirectLabel, x + w * 0.5, y + h - 30);
     ctx.fillStyle = '#cbd5f5';
     ctx.font = '700 11px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillText(

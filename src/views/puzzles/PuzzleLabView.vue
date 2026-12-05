@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { GRADE_META, PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
@@ -122,7 +123,10 @@ onBeforeUnmount(() => {
     <section class="glass-panel puzzle-lobby-section">
       <div class="puzzle-lobby-head">
         <div>
-          <h2>🎓 第一步：选择年级 · 弹窗挑专题开练</h2>
+          <h2 class="section-title">
+            <ControlIconSvg name="book" :size="16" />
+            第一步：选择年级 · 弹窗挑专题开练
+          </h2>
           <p class="list-meta">与 24 点统一交互：先点年级卡片，再在弹窗里按专题选题，告别长列表上下滚动</p>
         </div>
       </div>
@@ -171,7 +175,7 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeGradeModal">
-                ✕
+                <ControlIconSvg name="close" :size="15" />
               </button>
             </div>
 
@@ -213,11 +217,15 @@ onBeforeUnmount(() => {
                 <div style="min-width: 0">
                   <div style="display: flex; align-items: center; gap: 6px">
                     <span class="item-topic">{{ item.topic }}</span>
-                    <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">✓ 已听完</span>
+                    <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">
+                      <ControlIconSvg name="check" :size="11" /> 已听完
+                    </span>
                   </div>
                   <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
                 </div>
-                <span class="grade-modal-item-go">进入 →</span>
+                <span class="grade-modal-item-go">
+                  进入 <ControlIconSvg name="arrow-right" :size="12" />
+                </span>
               </button>
             </div>
 
@@ -226,7 +234,8 @@ onBeforeUnmount(() => {
                 class="btn-cosmic btn-gold launch-start-btn"
                 @click="openProblem(filteredProblems[0].id)"
               >
-                🎬 开始「{{ grade }}年级 · {{ activeTopic }}」第 1 题
+                <ControlIconSvg name="play" :size="14" />
+                开始「{{ grade }}年级 · {{ activeTopic }}」第 1 题
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
 import {
@@ -19,7 +20,6 @@ import SolarSystemStage from '@/views/cosmos/SolarSystemStage.vue';
 const router = useRouter();
 const cosmos = useCosmosStore();
 const expandedTopics = ref(new Set<string>());
-
 const sortedPlanets = computed(() =>
   SOLAR_BODIES.filter((b) => b.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
 );
@@ -68,7 +68,9 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
 <template>
   <section class="glass-panel world-subtab-bar">
     <div>
-      <h2 style="font-size: 1.18rem; font-weight: 900">🌌 宇宙科普馆 · 八大行星、银河系与黑洞</h2>
+      <h2 class="section-title" style="font-size: 1.18rem">
+        <ControlIconSvg name="galaxy" :size="18" /> 宇宙科普馆 · 八大行星、银河系与黑洞
+      </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
         观察实时运行的 3D 太阳系八大行星，探索银河系与黑洞奥秘，再去「宇宙之最赛题集」赢取 S 级！
       </p>
@@ -79,14 +81,14 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
         :class="{ active: cosmos.subTab === 'explore' }"
         @click="cosmos.setSubTab('explore')"
       >
-        🪐 交互太阳系 &amp; 宇宙百科
+        <ControlIconSvg name="planet" :size="14" /> 交互太阳系 &amp; 宇宙百科
       </button>
       <button
         class="nav-pill"
         :class="{ active: cosmos.subTab === 'arena' }"
         @click="cosmos.setSubTab('arena')"
       >
-        🏆 宇宙之最赛题集（训练/比赛）{{
+        <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集（训练/比赛）{{
           cosmos.quizStats.activeSession?.status === 'playing' ? ' ●' : ''
         }}
       </button>
@@ -107,7 +109,10 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
       <div>
         <h2 style="font-size: 1.18rem; font-weight: 900">
-          🔭 从太阳系飞向深空：银河系与神秘黑洞
+          <span class="section-title">
+            <ControlIconSvg name="telescope" :size="16" />
+            从太阳系飞向深空：银河系与神秘黑洞
+          </span>
         </h2>
         <p style="font-size: 0.83rem; color: var(--text-muted); margin-top: 2px">
           跳出太阳系，认识千亿恒星组成的银河系和连光都逃不出去的宇宙黑洞！
@@ -122,7 +127,9 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
           :style="{ '--ds-accent': topic.accent }"
         >
           <div style="display: flex; align-items: center; gap: 10px">
-            <span class="deep-space-icon">{{ topic.icon }}</span>
+            <span class="deep-space-icon" :style="{ color: topic.accent }">
+              <ControlIconSvg :name="topic.icon" :size="26" />
+            </span>
             <div>
               <span class="world-badge" :style="{ background: topic.accent }">{{
                 topic.badge
@@ -131,7 +138,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
                 {{ topic.title }}
               </h3>
               <div style="font-size: 0.76rem; color: #fde047; font-weight: 800">
-                📏 {{ topic.scaleText }}
+                <ControlIconSvg name="ruler" :size="13" /> {{ topic.scaleText }}
               </div>
             </div>
           </div>
@@ -150,17 +157,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
               @click="toggleTopic(topic.id)"
             >
               {{ disclosureLabel(topic) }}
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
+              <ControlIconSvg name="chevron-down" :size="14" />
             </button>
             <Transition name="deep-space">
               <div
@@ -174,7 +171,8 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
                   </li>
                 </ul>
                 <div class="science-math-link">
-                  ✨ <strong>星宝秘籍：</strong>{{ topic.funFact }}
+                  <ControlIconSvg name="sparkle" :size="13" />
+                  <strong>星宝秘籍：</strong>{{ topic.funFact }}
                 </div>
               </div>
             </Transition>
@@ -186,7 +184,9 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     <!-- Section 3: 八大行星个头大 PK -->
     <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
       <div>
-        <h2 style="font-size: 1.15rem; font-weight: 900">📊 八大行星个头大 PK（真实直径比例）</h2>
+        <h2 class="section-title" style="font-size: 1.15rem">
+          <ControlIconSvg name="chart" :size="16" /> 八大行星个头大 PK（真实直径比例）
+        </h2>
         <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
           看一看气态巨行星（木星、土星）比岩石行星（地球、火星、水星）大多少倍！
         </p>
@@ -195,7 +195,8 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
         <div v-for="p in sortedPlanets" :key="p.id" class="comp-bar-item">
           <div class="comp-bar-head">
             <span :style="{ fontWeight: p.id === 'jupiter' || p.id === 'earth' ? 900 : 700 }">
-              {{ p.icon }} {{ p.name }}（{{ p.diameterVsEarth }}）
+              <ControlIconSvg :name="p.icon" :size="13" />
+              {{ p.name }}（{{ p.diameterVsEarth }}）
             </span>
             <strong style="font-family: var(--font-number)" :style="{ color: p.color }">
               {{ p.diameterKm.toLocaleString() }} km
@@ -218,7 +219,8 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     <section class="resume-banner" style="border-color: rgba(167, 139, 250, 0.6)">
       <div>
         <div class="resume-badge" style="background: rgba(167, 139, 250, 0.25); color: #ddd6fe">
-          🏆 宇宙之最赛题集 · {{ COSMOS_QUESTION_BANK.length }} 道分级赛题
+          <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集 ·
+          {{ COSMOS_QUESTION_BANK.length }} 道分级赛题
         </div>
         <div style="font-size: 1.12rem; font-weight: 900">
           准备好当小小天文学家了吗？来挑战「宇宙之最」训练与速答赛！
@@ -229,7 +231,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
       </div>
       <div class="resume-actions">
         <button class="btn-cosmic btn-gold" @click="cosmos.setSubTab('arena')">
-          🏆 进入宇宙之最赛题集
+          <ControlIconSvg name="trophy" :size="14" /> 进入宇宙之最赛题集
         </button>
       </div>
     </section>

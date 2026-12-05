@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { DemoStep, QueueProblem } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveQueue } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 
@@ -78,12 +79,12 @@ const liveFormula = computed(() => {
     <div v-if="showMarks" class="iq-legend-row">
       <template v-if="problem.mode === 'front-back'">
         <span class="iq-pill blue">前面 {{ leftCount }} 人</span>
-        <span class="iq-pill gold">👑 {{ problem.heroName }} (+1)</span>
+        <span class="iq-pill gold"><ControlIconSvg name="user" :size="12" /> {{ problem.heroName }} (+1)</span>
         <span class="iq-pill emerald">后面 {{ rightCount }} 人</span>
       </template>
       <template v-else-if="problem.mode === 'rank-both'">
         <span class="iq-pill blue">← 从左数到{{ problem.heroName }}：{{ leftRank }} 人</span>
-        <span class="iq-pill coral">👑 被数了 2 次 (−1)</span>
+        <span class="iq-pill coral"><ControlIconSvg name="user" :size="12" /> 被数了 2 次 (−1)</span>
         <span class="iq-pill amber">从右数到{{ problem.heroName }}：{{ rightRank }} 人 →</span>
       </template>
       <template v-else>
@@ -107,17 +108,21 @@ const liveFormula = computed(() => {
           },
         ]"
         :title="problem.mode !== 'between' ? '点我试试站在这里' : undefined"
+        :aria-label="`队列第 ${idx + 1} 位`"
         @click="pickPerson(idx)"
       >
         <span v-if="idx === activeHeroIdx" class="queue-crown">
-          {{ problem.mode === 'rank-both' && showMarks ? '×2' : '👑' }}
+          <template v-if="problem.mode === 'rank-both' && showMarks">×2</template>
+          <ControlIconSvg v-else name="medal" :size="12" />
         </span>
-        <span v-else-if="idx === partnerIdx" class="queue-crown partner">🚩</span>
+        <span v-else-if="idx === partnerIdx" class="queue-crown partner">
+          <ControlIconSvg name="flag" :size="12" />
+        </span>
         <span
           v-else-if="problem.mode === 'between' && showMarks && idx > activeHeroIdx && idx < partnerIdx"
           class="queue-crown between-check"
         >
-          ✓
+          <ControlIconSvg name="check" :size="12" />
         </span>
 
         <span class="queue-avatar">
@@ -129,12 +134,12 @@ const liveFormula = computed(() => {
 
     <!-- 实时算式黑板（仅引导到算式步骤才揭晓，不提前剧透） -->
     <div v-if="showFormula" class="iq-formula-box highlight">
-      <span class="iq-formula-tag">📐 算式</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 算式</span>
       <strong>{{ liveFormula }}</strong>
     </div>
 
     <div v-if="problem.mode !== 'between'" class="iq-interactive-tip">
-      <span>👆 动手试一试：点击队列里的任意小朋友，看看{{ problem.heroName }}换位置后算式怎么变！</span>
+      <span><ControlIconSvg name="footprints" :size="12" /> 动手试一试：点击队列里的任意小朋友，看看{{ problem.heroName }}换位置后算式怎么变！</span>
       <button
         v-if="customHeroIdx !== null"
         class="btn-soft iq-mini-btn"

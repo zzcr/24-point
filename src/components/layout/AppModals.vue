@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import type { AvatarId, UserSettings } from '@/core/game/types';
 import { AVATAR_OPTIONS } from '@/data/site/avatars';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -55,8 +56,13 @@ async function handleResetAll(): Promise<void> {
     <div v-if="math24.modal === 'tutorial'" class="modal-backdrop" @click="closeModal">
       <div class="modal-card" role="dialog" aria-modal="true" aria-label="玩法说明" @click.stop>
         <div style="display: flex; justify-content: space-between; align-items: center">
-          <h2 style="font-size: 1.22rem; font-weight: 900">🧑‍🚀 星芽探知馆 · 探索与玩法指南</h2>
-          <button class="icon-btn" aria-label="关闭" @click="closeModal">✕</button>
+          <h2 class="modal-title">
+            <ControlIconSvg name="user" :size="18" />
+            星芽探知馆 · 探索与玩法指南
+          </h2>
+          <button class="icon-btn" aria-label="关闭" @click="closeModal">
+            <ControlIconSvg name="close" :size="18" />
+          </button>
         </div>
 
         <div
@@ -98,7 +104,10 @@ async function handleResetAll(): Promise<void> {
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong style="color: #34d399">⌨️ 键盘快捷键 & 自动存档</strong>
+            <strong class="modal-setting-title" style="color: #34d399">
+              <ControlIconSvg name="keyboard" :size="16" />
+              键盘快捷键 & 自动存档
+            </strong>
             <div>
               按 <code>1~4</code> 选卡片，按 <code>+ - * /</code> 选符号，<code>Z/Backspace</code>
               撤回，<code>R</code> 重置，<code>H</code> 提示。所有操作都会自动保存，
@@ -107,7 +116,10 @@ async function handleResetAll(): Promise<void> {
           </div>
         </div>
 
-        <button class="btn-cosmic" @click="closeModal">明白啦，出发！🚀</button>
+        <button class="btn-cosmic" @click="closeModal">
+          <ControlIconSvg name="rocket" :size="18" />
+          明白啦，出发！
+        </button>
       </div>
     </div>
 
@@ -120,8 +132,13 @@ async function handleResetAll(): Promise<void> {
         @click.stop
       >
         <div style="display: flex; justify-content: space-between; align-items: center">
-          <h2 style="font-size: 1.2rem; font-weight: 900">🧑‍🚀 自定义宇航员档案</h2>
-          <button class="icon-btn" aria-label="关闭" @click="closeModal">✕</button>
+          <h2 class="modal-title">
+            <ControlIconSvg name="user" :size="18" />
+            自定义宇航员档案
+          </h2>
+          <button class="icon-btn" aria-label="关闭" @click="closeModal">
+            <ControlIconSvg name="close" :size="18" />
+          </button>
         </div>
 
         <form style="display: flex; flex-direction: column; gap: 14px" @submit.prevent="submitProfile">
@@ -169,14 +186,22 @@ async function handleResetAll(): Promise<void> {
     <div v-else-if="math24.modal === 'settings'" class="modal-backdrop" @click="closeModal">
       <div class="modal-card" role="dialog" aria-modal="true" aria-label="系统设置" @click.stop>
         <div style="display: flex; justify-content: space-between; align-items: center">
-          <h2 style="font-size: 1.2rem; font-weight: 900">⚙️ 飞船控制设置</h2>
-          <button class="icon-btn" aria-label="关闭" @click="closeModal">✕</button>
+          <h2 class="modal-title">
+            <ControlIconSvg name="settings" :size="18" />
+            飞船控制设置
+          </h2>
+          <button class="icon-btn" aria-label="关闭" @click="closeModal">
+            <ControlIconSvg name="close" :size="18" />
+          </button>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px">
           <div class="toggle-row">
             <div>
-              <div style="font-weight: 800">🌿 护眼模式（低蓝光柔和豆沙绿）</div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="leaf" :size="16" />
+                护眼模式（低蓝光柔和豆沙绿）
+              </div>
               <div style="font-size: 0.8rem; color: var(--text-muted)">
                 采用温暖米绿护眼配色，减弱光晕并关闭闪烁星空，保护视力
               </div>
@@ -192,7 +217,10 @@ async function handleResetAll(): Promise<void> {
 
           <div class="toggle-row">
             <div>
-              <div style="font-weight: 800">🔊 星际音效</div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="volume-on" :size="16" />
+                星际音效
+              </div>
               <div style="font-size: 0.8rem; color: var(--text-muted)">合成音符与答对欢呼音效</div>
             </div>
             <button
@@ -206,7 +234,10 @@ async function handleResetAll(): Promise<void> {
 
           <div class="toggle-row">
             <div>
-              <div style="font-weight: 800">🃏 显示扑克角标 (A/J/Q/K)</div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="card" :size="16" />
+                显示扑克角标 (A/J/Q/K)
+              </div>
               <div style="font-size: 0.8rem; color: var(--text-muted)">
                 在 1、11、12、13 卡片右上角显示扑克字母
               </div>
@@ -222,7 +253,10 @@ async function handleResetAll(): Promise<void> {
 
           <div class="toggle-row">
             <div>
-              <div style="font-weight: 800">⏭️ 答对后自动进入下一题</div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="chevron-right" :size="16" />
+                答对后自动进入下一题
+              </div>
               <div style="font-size: 0.8rem; color: var(--text-muted)">
                 关闭时可停留欣赏多种巧妙解法
               </div>
@@ -238,7 +272,10 @@ async function handleResetAll(): Promise<void> {
 
           <div class="toggle-row">
             <div>
-              <div style="font-weight: 800">🌙 省电 / 减弱动效</div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="moon" :size="16" />
+                省电 / 减弱动效
+              </div>
               <div style="font-size: 0.8rem; color: var(--text-muted)">
                 静止星空背景并减少粒子动画
               </div>
@@ -266,7 +303,8 @@ async function handleResetAll(): Promise<void> {
         >
           <span style="font-size: 0.8rem; color: var(--text-muted)">本地存档会保存在这台设备上</span>
           <button class="btn-soft danger" @click="handleResetAll">
-            {{ confirmResetArmed ? '⚠️ 再点一次确认清空全部存档' : '🗑️ 清空所有存档数据' }}
+            <ControlIconSvg :name="confirmResetArmed ? 'warning' : 'trash'" :size="16" />
+            {{ confirmResetArmed ? '再点一次确认清空全部存档' : '清空所有存档数据' }}
           </button>
         </div>
       </div>

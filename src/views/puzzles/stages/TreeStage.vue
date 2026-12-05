@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { DemoStep, TreeMode, TreeProblem } from '@/core/puzzles/types';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { treeCount, treeModeLabel, treeSegments } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 
@@ -109,13 +110,15 @@ const formulaText = computed(() => {
       </span>
       <span v-if="showAnswer" class="iq-pill emerald">{{ treeModeLabel(shownMode) }}：{{ targetTrees }} 棵</span>
       <span v-else class="iq-pill gold">
-        {{
-          customPlanted !== null
-            ? `你种了 ${customPlanted.length} 棵`
-            : canClickPits
-              ? '👆 点击路上的圆点，亲手种种看！'
-              : `模式：${treeModeLabel(shownMode)}（想想种几棵？）`
-        }}
+        <template v-if="customPlanted !== null">
+          <ControlIconSvg name="check" :size="12" /> 你种了 {{ customPlanted.length }} 棵
+        </template>
+        <template v-else-if="canClickPits">
+          <ControlIconSvg name="footprints" :size="12" /> 点击路上的圆点，亲手种种看！
+        </template>
+        <template v-else>
+          <ControlIconSvg name="help" :size="12" /> 模式：{{ treeModeLabel(shownMode) }}（想想种几棵？）
+        </template>
       </span>
     </div>
 
@@ -243,7 +246,7 @@ const formulaText = computed(() => {
     </div>
 
     <div v-if="showAnswer" class="iq-formula-box highlight">
-      <span class="iq-formula-tag">📐 口诀</span>
+      <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 口诀</span>
       <strong>{{ formulaText }}</strong>
     </div>
   </div>

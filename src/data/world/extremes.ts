@@ -1,10 +1,12 @@
+import type { ControlIconId } from '@/components/common/ControlIconSvg.vue';
+
 export type WorldCategory = 'all' | 'peaks' | 'water' | 'land' | 'china';
 
 export interface WorldExtremeItem {
   id: string;
   category: Exclude<WorldCategory, 'all' | 'china'>;
   isChinaRelated: boolean;
-  icon: string;
+  icon: ControlIconId;
   badge: string;
   title: string;
   metric: string;
@@ -22,7 +24,7 @@ export interface WorldExtremeItem {
 export interface VerticalMilestone {
   id: string;
   meters: number;
-  icon: string;
+  icon: ControlIconId;
   name: string;
   location: string;
   color: string;
@@ -49,7 +51,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'everest',
     category: 'peaks',
     isChinaRelated: true,
-    icon: '🏔️',
+    icon: 'mountain',
     badge: '世界最高峰',
     title: '珠穆朗玛峰',
     metric: '海拔 8,848.86 米',
@@ -67,7 +69,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'mariana',
     category: 'water',
     isChinaRelated: false,
-    icon: '🌊',
+    icon: 'wave',
     badge: '地球最深点',
     title: '马里亚纳海沟',
     metric: '水深 −10,984 米',
@@ -85,7 +87,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'dead_sea',
     category: 'peaks',
     isChinaRelated: false,
-    icon: '🧂',
+    icon: 'water-drop',
     badge: '陆地最低点',
     title: '死海',
     metric: '海拔 −430 米',
@@ -103,7 +105,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'pacific',
     category: 'water',
     isChinaRelated: true,
-    icon: '🐋',
+    icon: 'wave',
     badge: '最大最深大洋',
     title: '太平洋',
     metric: '面积约 1.65 亿 km²',
@@ -121,7 +123,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'nile',
     category: 'water',
     isChinaRelated: false,
-    icon: '🏞️',
+    icon: 'wave',
     badge: '世界最长河流',
     title: '尼罗河',
     metric: '全长约 6,650 公里',
@@ -139,7 +141,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'amazon',
     category: 'water',
     isChinaRelated: false,
-    icon: '🌳',
+    icon: 'tree',
     badge: '水量最大河流',
     title: '亚马逊河',
     metric: '每秒流量 20.9 万 m³',
@@ -157,7 +159,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'yangtze',
     category: 'water',
     isChinaRelated: true,
-    icon: '🐉',
+    icon: 'wave',
     badge: '亚洲第一长河',
     title: '长江',
     metric: '全长约 6,300 公里',
@@ -175,7 +177,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'qinghai_tibet',
     category: 'peaks',
     isChinaRelated: true,
-    icon: '🗻',
+    icon: 'mountain',
     badge: '世界最高高原',
     title: '青藏高原',
     metric: '平均海拔 4,000+ 米',
@@ -193,7 +195,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'sahara',
     category: 'land',
     isChinaRelated: false,
-    icon: '🏜️',
+    icon: 'desert',
     badge: '最大热带沙漠',
     title: '撒哈拉沙漠',
     metric: '面积约 920 万 km²',
@@ -211,7 +213,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'baikal',
     category: 'water',
     isChinaRelated: false,
-    icon: '💧',
+    icon: 'water-drop',
     badge: '世界最深淡水湖',
     title: '贝加尔湖',
     metric: '最深 1,642 米',
@@ -229,7 +231,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'greenland',
     category: 'land',
     isChinaRelated: false,
-    icon: '🧊',
+    icon: 'snowflake',
     badge: '世界最大岛屿',
     title: '格陵兰岛',
     metric: '面积约 216 万 km²',
@@ -247,7 +249,7 @@ export const WORLD_EXTREMES: readonly WorldExtremeItem[] = [
     id: 'angel_falls',
     category: 'land',
     isChinaRelated: false,
-    icon: '🌈',
+    icon: 'wave',
     badge: '落差最大瀑布',
     title: '安赫尔瀑布（天使瀑布）',
     metric: '落差 979 米',
@@ -268,7 +270,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'plane',
     meters: 10000,
-    icon: '✈️',
+    icon: 'plane',
     name: '客机巡航高度',
     location: '对流层顶部 · 万米高空',
     color: '#7dd3fc',
@@ -278,7 +280,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'everest_v',
     meters: 8849,
-    icon: '🏔️',
+    icon: 'mountain',
     name: '珠穆朗玛峰（最高点）',
     location: '中国西藏 / 尼泊尔',
     color: '#38bdf8',
@@ -288,7 +290,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'burj',
     meters: 828,
-    icon: '🏙️',
+    icon: 'building',
     name: '哈利法塔（世界最高楼）',
     location: '阿联酋 · 迪拜',
     color: '#fbbf24',
@@ -298,7 +300,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'sealevel',
     meters: 0,
-    icon: '🏖️',
+    icon: 'wave',
     name: '海平面（0 米基准）',
     location: '全球海岸线',
     color: '#34d399',
@@ -308,7 +310,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'deadsea_v',
     meters: -430,
-    icon: '🧂',
+    icon: 'water-drop',
     name: '死海（陆地最低点）',
     location: '西亚 · 约旦河谷',
     color: '#2dd4bf',
@@ -318,7 +320,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'whale',
     meters: -2200,
-    icon: '🐋',
+    icon: 'water-drop',
     name: '抹香鲸深潜区',
     location: '深海暗黑带',
     color: '#60a5fa',
@@ -328,7 +330,7 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
   {
     id: 'mariana_v',
     meters: -10984,
-    icon: '🦑',
+    icon: 'wave',
     name: '马里亚纳海沟（最深点）',
     location: '西太平洋 · 挑战者深渊',
     color: '#818cf8',
@@ -341,37 +343,37 @@ export const VERTICAL_MILESTONES: readonly VerticalMilestone[] = [
 export const COMPARISON_GROUPS: readonly ComparisonGroup[] = [
   {
     id: 'peaks',
-    title: '🏔️ 高山海拔大 PK',
+    title: '高山海拔大 PK',
     unit: '米',
     items: [
-      { name: '🏔️ 珠穆朗玛峰（世界第一）', value: 8849, label: '8,849 m', color: '#38bdf8', highlight: true },
-      { name: '⛰️ 乔戈里峰 K2（世界第二）', value: 8611, label: '8,611 m', color: '#60a5fa' },
-      { name: '🦁 乞力马扎罗山（非洲第一）', value: 5895, label: '5,895 m', color: '#fbbf24' },
-      { name: '🗻 泰山（五岳之首）', value: 1545, label: '1,545 m', color: '#34d399' },
-      { name: '🌿 深圳梧桐山（鹏城第一峰）', value: 944, label: '944 m', color: '#f472b6' },
+      { name: '珠穆朗玛峰（世界第一）', value: 8849, label: '8,849 m', color: '#38bdf8', highlight: true },
+      { name: '乔戈里峰 K2（世界第二）', value: 8611, label: '8,611 m', color: '#60a5fa' },
+      { name: '乞力马扎罗山（非洲第一）', value: 5895, label: '5,895 m', color: '#fbbf24' },
+      { name: '泰山（五岳之首）', value: 1545, label: '1,545 m', color: '#34d399' },
+      { name: '深圳梧桐山（鹏城第一峰）', value: 944, label: '944 m', color: '#f472b6' },
     ],
   },
   {
     id: 'rivers',
-    title: '🏞️ 大江大河长度大 PK',
+    title: '大江大河长度大 PK',
     unit: '公里',
     items: [
-      { name: '🐫 尼罗河（世界第一长河）', value: 6650, label: '6,650 km', color: '#10b981', highlight: true },
-      { name: '🦜 亚马逊河（水量第一）', value: 6400, label: '6,400 km', color: '#22c55e' },
-      { name: '🐉 长江（中国与亚洲第一）', value: 6300, label: '6,300 km', color: '#38bdf8', highlight: true },
-      { name: '🌾 黄河（中华母亲河）', value: 5464, label: '5,464 km', color: '#f59e0b' },
-      { name: '⛵ 珠江（华南大河）', value: 2320, label: '2,320 km', color: '#a78bfa' },
+      { name: '尼罗河（世界第一长河）', value: 6650, label: '6,650 km', color: '#10b981', highlight: true },
+      { name: '亚马逊河（水量第一）', value: 6400, label: '6,400 km', color: '#22c55e' },
+      { name: '长江（中国与亚洲第一）', value: 6300, label: '6,300 km', color: '#38bdf8', highlight: true },
+      { name: '黄河（中华母亲河）', value: 5464, label: '5,464 km', color: '#f59e0b' },
+      { name: '珠江（华南大河）', value: 2320, label: '2,320 km', color: '#a78bfa' },
     ],
   },
   {
     id: 'oceans',
-    title: '🌊 四大洋面积大比拼',
+    title: '四大洋面积大比拼',
     unit: '万 km²',
     items: [
-      { name: '🐋 太平洋（面积第一）', value: 16525, label: '1.65 亿 km²', color: '#0ea5e9', highlight: true },
-      { name: '🚢 大西洋（面积第二）', value: 8513, label: '0.85 亿 km²', color: '#38bdf8' },
-      { name: '🌴 印度洋（热带大洋）', value: 7056, label: '0.71 亿 km²', color: '#2dd4bf' },
-      { name: '🐻‍❄️ 北冰洋（最小最冷）', value: 1556, label: '0.16 亿 km²', color: '#93c5fd' },
+      { name: '太平洋（面积第一）', value: 16525, label: '1.65 亿 km²', color: '#0ea5e9', highlight: true },
+      { name: '大西洋（面积第二）', value: 8513, label: '0.85 亿 km²', color: '#38bdf8' },
+      { name: '印度洋（热带大洋）', value: 7056, label: '0.71 亿 km²', color: '#2dd4bf' },
+      { name: '北冰洋（最小最冷）', value: 1556, label: '0.16 亿 km²', color: '#93c5fd' },
     ],
   },
 ];
