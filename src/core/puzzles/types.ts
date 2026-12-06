@@ -107,6 +107,49 @@ export interface SegmentProblem extends ProblemBase {
   targetMult?: number;
 }
 
+/** 搭配问题：从每个集合各选一个，数出一共有多少种组合 */
+export interface CombinationProblem extends ProblemBase {
+  kind: 'combination';
+  groups: { label: string; items: string[] }[];
+}
+
+/** 等量代换：沿着关系链把第一个物品换成最后一个物品 */
+export interface SubstitutionProblem extends ProblemBase {
+  kind: 'substitution';
+  chain: {
+    fromName: string;
+    fromCount: number;
+    fromEmoji: string;
+    toName: string;
+    toCount: number;
+    toEmoji: string;
+  }[];
+}
+
+/** 平均数：用移多补少把柱条变平 */
+export interface AverageProblem extends ProblemBase {
+  kind: 'average';
+  values: number[];
+  unitLabel: string;
+  rowLabel: string;
+}
+
+/** 组合图形面积：先拆成矩形，再相加 */
+export interface AreaProblem extends ProblemBase {
+  kind: 'area';
+  parts: { label: string; widthMeters: number; heightMeters: number }[];
+}
+
+/** 有余数除法：装袋后看完整袋数和剩余数量 */
+export interface RemainderProblem extends ProblemBase {
+  kind: 'remainder';
+  totalItems: number;
+  groupSize: number;
+  itemName: string;
+  containerName: string;
+  itemEmoji: string;
+}
+
 export type PuzzleProblem =
   | ShapeProblem
   | ChickenProblem
@@ -116,7 +159,12 @@ export type PuzzleProblem =
   | TankProblem
   | QueueProblem
   | BalanceProblem
-  | SegmentProblem;
+  | SegmentProblem
+  | CombinationProblem
+  | SubstitutionProblem
+  | AverageProblem
+  | AreaProblem
+  | RemainderProblem;
 
 export type DemoCue =
   | { type: 'shape'; phase: 'intro' | 'sweep' | 'summary'; rects: FoundRect[] }
@@ -127,7 +175,17 @@ export type DemoCue =
   | { type: 'tank'; phase: 'intro' | 'a' | 'b' | 'together' | 'answer' }
   | { type: 'queue'; phase: 'intro' | 'mark' | 'adjust' | 'answer' }
   | { type: 'balance'; phase: 'intro' | 'diff' | 'move' | 'answer' }
-  | { type: 'segment'; phase: 'intro' | 'align' | 'solve' | 'answer' };
+  | { type: 'segment'; phase: 'intro' | 'align' | 'solve' | 'answer' }
+  | { type: 'combination'; phase: 'intro' | 'group' | 'pairs' | 'answer'; groupIndex: number }
+  | { type: 'substitution'; phase: 'intro' | 'link' | 'multiply' | 'answer'; linkIndex: number }
+  | { type: 'average'; phase: 'intro' | 'total' | 'level' | 'answer' }
+  | { type: 'area'; phase: 'intro' | 'split' | 'calculate' | 'answer'; partIndex: number }
+  | {
+      type: 'remainder';
+      phase: 'intro' | 'groups' | 'remainder' | 'answer';
+      /** groups 阶段的完整袋数，用于逐袋动画。 */
+      groupCount?: number;
+    };
 
 export interface DemoStep {
   id: string;

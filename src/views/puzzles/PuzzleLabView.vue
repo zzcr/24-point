@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
   <section class="puzzle-lab">
     <header class="puzzle-intro">
       <div>
-        <p class="puzzle-kicker">参考《举一反三》体系 · 小学 1~6 年级 · 48 道互动动画题</p>
+        <p class="puzzle-kicker">参考《举一反三》体系 · 小学 1~6 年级 · 96 道互动动画题</p>
         <h1>思维动画馆</h1>
         <p>
           点击下方对应年级，在弹窗中按专题选好题目即刻进入全屏互动舞台——先自己思考动手试，再看分步动画与中文语音引导！

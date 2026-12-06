@@ -1,18 +1,18 @@
 import { getTriFigure } from '@/data/puzzles/figures';
-import {
-  choose2,
-  isFullRectangle,
-  squareFormulaLines,
-  tallyShapes,
-} from './geometry';
+import { choose2, isFullRectangle, squareFormulaLines, tallyShapes } from './geometry';
 import type { DemoStep, PuzzleProblem, ShapeAsk } from './types';
 import {
+  solveArea,
+  solveAverage,
+  solveCombination,
   fracSpeech,
   solveBalance,
   solveByAssumption,
   solveJourney,
   solveQueue,
+  solveRemainder,
   solveSegment,
+  solveSubstitution,
   solveTank,
   treeCount,
   treeModeLabel,
@@ -29,9 +29,7 @@ function shapeGroupTitle(rows: number, cols: number, square: boolean): string {
 }
 
 function shapeGroupSay(rows: number, cols: number, square: boolean, count: number): string {
-  const name = square
-    ? `边长 ${rows} 格的正方形`
-    : `高 ${rows} 格、宽 ${cols} 格的长方形`;
+  const name = square ? `边长 ${rows} 格的正方形` : `高 ${rows} 格、宽 ${cols} 格的长方形`;
   return `这一类是${name}，一共 ${count} 个。眼睛跟着金色的框走，每亮一次就数一个。`;
 }
 
@@ -150,7 +148,11 @@ function buildChicken(problem: Extract<PuzzleProblem, { kind: 'chicken' }>): Dem
   ];
 }
 
-function treePlantSay(mode: Extract<PuzzleProblem, { kind: 'trees' }>['mode'], segments: number, trees: number): string {
+function treePlantSay(
+  mode: Extract<PuzzleProblem, { kind: 'trees' }>['mode'],
+  segments: number,
+  trees: number,
+): string {
   switch (mode) {
     case 'both':
       return `两端都种：最后一棵要种在终点，所以棵数等于段数加 1。${segments} 加 1 等于 ${trees}。`;
@@ -617,6 +619,217 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
   ];
 }
 
+function buildCombination(problem: Extract<PuzzleProblem, { kind: 'combination' }>): DemoStep[] {
+  const solved = solveCombination(problem.groups.map((group) => group.items.length));
+  if (!solved) throw new Error(`搭配题无解：${problem.id}`);
+  const steps: DemoStep[] = [
+    step({
+      id: 'intro',
+      title: '每组各选一个',
+      say: `搭配时不能在同一个组里选两个。先把${problem.groups.map((group) => group.label).join('、')}排好，再看每组有几个选择。`,
+      motionMs: 550,
+      cue: { type: 'combination', phase: 'intro', groupIndex: 0 },
+    }),
+  ];
+
+  problem.groups.forEach((group, index) => {
+    const previous = index === 0 ? 0 : solved.partialProducts[index - 1];
+    const current = solved.partialProducts[index];
+    steps.push(
+      step({
+        id: `group-${index}`,
+        title: `${group.label}有 ${group.items.length} 个`,
+        say:
+          index === 0
+            ? `先看${group.label}，它有 ${group.items.length} 个选择。`
+            : `接上${group.label}的 ${group.items.length} 个选择：${previous} 乘 ${group.items.length} 等于 ${current} 种。`,
+        motionMs: 850,
+        cue: { type: 'combination', phase: index === 0 ? 'group' : 'pairs', groupIndex: index },
+      }),
+    );
+  });
+
+  steps.push(
+    step({
+      id: 'answer',
+      title: '搭配总数',
+      say: `所以每组各选一个时，一共 ${solved.total} 种搭配。记住：不同组之间用乘法连接。${problem.insight ?? ''}`,
+      motionMs: 650,
+      cue: { type: 'combination', phase: 'answer', groupIndex: problem.groups.length - 1 },
+    }),
+  );
+  return steps;
+}
+
+function buildSubstitution(problem: Extract<PuzzleProblem, { kind: 'substitution' }>): DemoStep[] {
+  const solved = solveSubstitution(problem.chain);
+  if (!solved || !Number.isInteger(solved.multiplier)) {
+    throw new Error(`等量代换题无解：${problem.id}`);
+  }
+  const firstLink = problem.chain[0];
+  const lastLink = problem.chain[problem.chain.length - 1];
+  if (!firstLink || !lastLink) throw new Error(`等量代换关系为空：${problem.id}`);
+  const firstName = firstLink.fromName;
+  const lastName = lastLink.toName;
+  const steps: DemoStep[] = [
+    step({
+      id: 'intro',
+      title: '读出替换关系',
+      say: `替换关系要一句一句读：${problem.chain
+        .map((link) => `${link.fromCount} 个${link.fromName}可以换 ${link.toCount} 个${link.toName}`)
+        .join('；')}。`,
+      motionMs: 600,
+      cue: { type: 'substitution', phase: 'intro', linkIndex: 0 },
+    }),
+  ];
+
+  problem.chain.forEach((link, index) => {
+    steps.push(
+      step({
+        id: `link-${index}`,
+        title: `${link.fromName}换成${link.toName}`,
+        say: `把 ${link.toCount} 个${link.toName}换成${link.fromName}时，要用 ${link.fromCount} 个。也就是说 1 个${link.toName}值 ${link.fromCount} 个${link.fromName}。`,
+        motionMs: 850,
+        cue: { type: 'substitution', phase: 'link', linkIndex: index },
+      }),
+    );
+  });
+
+  steps.push(
+    step({
+      id: 'multiply',
+      title: '串起来换',
+      say: `把每一步的倍数串起来：${problem.chain
+        .map((link) => `${link.fromCount}÷${link.toCount}`)
+        .join(' × ')}，等于 ${solved.multiplier} 个${firstName}。`,
+      motionMs: 1000,
+      cue: { type: 'substitution', phase: 'multiply', linkIndex: problem.chain.length - 1 },
+    }),
+    step({
+      id: 'answer',
+      title: '答案',
+      say: `所以 1 个${lastName}等于 ${solved.multiplier} 个${firstName}。${problem.insight ?? ''}`,
+      motionMs: 650,
+      cue: { type: 'substitution', phase: 'answer', linkIndex: problem.chain.length - 1 },
+    }),
+  );
+  return steps;
+}
+
+function buildAverage(problem: Extract<PuzzleProblem, { kind: 'average' }>): DemoStep[] {
+  const solved = solveAverage(problem.values);
+  if (!solved) throw new Error(`平均数题无解：${problem.id}`);
+  return [
+    step({
+      id: 'intro',
+      title: '先看每列',
+      say: `${problem.rowLabel}分别是 ${problem.values.join('、')} ${problem.unitLabel}。先不急着算，看看哪列高、哪列矮。`,
+      motionMs: 600,
+      cue: { type: 'average', phase: 'intro' },
+    }),
+    step({
+      id: 'total',
+      title: '先求总数',
+      say: `把${problem.values.length}列合起来：${problem.values.join(' 加 ')}等于 ${solved.total} ${problem.unitLabel}。`,
+      motionMs: 850,
+      cue: { type: 'average', phase: 'total' },
+    }),
+    step({
+      id: 'level',
+      title: '平均分成几份',
+      say: `${solved.total} 除以 ${problem.values.length} 等于 ${solved.average}。高的柱子把多出的方块搬给矮的，最后每列都变成 ${solved.average}。`,
+      motionMs: 1300,
+      cue: { type: 'average', phase: 'level' },
+    }),
+    step({
+      id: 'answer',
+      title: '答案',
+      say: `平均数是 ${solved.average} ${problem.unitLabel}。记住：平均数不是最多的那个，也不是最少的那个，是“移多补少后大家都一样”的那个。${problem.insight ?? ''}`,
+      motionMs: 650,
+      cue: { type: 'average', phase: 'answer' },
+    }),
+  ];
+}
+
+function buildArea(problem: Extract<PuzzleProblem, { kind: 'area' }>): DemoStep[] {
+  const solved = solveArea(problem.parts);
+  if (!solved) throw new Error(`组合图形面积题无解：${problem.id}`);
+  const steps: DemoStep[] = [
+    step({
+      id: 'intro',
+      title: '看整体',
+      say: '这个图形看起来复杂，但可以切成几个长方形。切完后每一块都能直接用长乘宽。',
+      motionMs: 550,
+      cue: { type: 'area', phase: 'intro', partIndex: 0 },
+    }),
+    step({
+      id: 'split',
+      title: '切成矩形',
+      say: `沿虚线切开，分成${problem.parts.map((part) => part.label).join('和')}。切开不是为了变小，而是为了每一块都好算。`,
+      motionMs: 900,
+      cue: { type: 'area', phase: 'split', partIndex: 0 },
+    }),
+  ];
+
+  problem.parts.forEach((part, index) => {
+    steps.push(
+      step({
+        id: `part-${index}`,
+        title: part.label,
+        say: `${part.label}宽 ${part.widthMeters} 米、高 ${part.heightMeters} 米，面积是 ${part.widthMeters} 乘 ${part.heightMeters} 等于 ${solved.parts[index]} 平方米。`,
+        motionMs: 900,
+        cue: { type: 'area', phase: 'calculate', partIndex: index },
+      }),
+    );
+  });
+
+  steps.push(
+    step({
+      id: 'answer',
+      title: '相加',
+      say: `把各块加起来：${solved.parts.join(' 加 ')}等于 ${solved.total}，所以总面积是 ${solved.total} 平方米。${problem.insight ?? ''}`,
+      motionMs: 650,
+      cue: { type: 'area', phase: 'answer', partIndex: problem.parts.length - 1 },
+    }),
+  );
+  return steps;
+}
+
+function buildRemainder(problem: Extract<PuzzleProblem, { kind: 'remainder' }>): DemoStep[] {
+  const solved = solveRemainder(problem.totalItems, problem.groupSize);
+  if (!solved) throw new Error(`有余数除法题无解：${problem.id}`);
+  return [
+    step({
+      id: 'intro',
+      title: '先装满一袋',
+      say: `一共有 ${problem.totalItems} 个${problem.itemName}，每个${problem.containerName}装 ${problem.groupSize} 个。先数出 ${problem.groupSize} 个装满一袋。`,
+      motionMs: 600,
+      cue: { type: 'remainder', phase: 'intro' },
+    }),
+    step({
+      id: 'groups',
+      title: '能装几袋',
+      say: `${problem.totalItems} 除以 ${problem.groupSize}，商是 ${solved.groups}。也就是说能装 ${solved.groups} 袋${problem.containerName}。`,
+      motionMs: 900,
+      cue: { type: 'remainder', phase: 'groups', groupCount: solved.groups },
+    }),
+    step({
+      id: 'remainder',
+      title: '剩下的不够一袋',
+      say: `${solved.groups} 袋用掉 ${solved.groups * problem.groupSize} 个，还剩 ${solved.remainder} 个。剩下的 ${solved.remainder} 个不够再装满一袋。`,
+      motionMs: 950,
+      cue: { type: 'remainder', phase: 'remainder' },
+    }),
+    step({
+      id: 'answer',
+      title: '答案',
+      say: `所以能装 ${solved.groups} 袋，剩 ${solved.remainder} 个。有余数的除法里，余数一定要比除数小。${problem.insight ?? ''}`,
+      motionMs: 650,
+      cue: { type: 'remainder', phase: 'answer' },
+    }),
+  ];
+}
+
 export function buildDemo(problem: PuzzleProblem): DemoStep[] {
   switch (problem.kind) {
     case 'shape':
@@ -637,5 +850,15 @@ export function buildDemo(problem: PuzzleProblem): DemoStep[] {
       return buildBalance(problem);
     case 'segment':
       return buildSegment(problem);
+    case 'combination':
+      return buildCombination(problem);
+    case 'substitution':
+      return buildSubstitution(problem);
+    case 'average':
+      return buildAverage(problem);
+    case 'area':
+      return buildArea(problem);
+    case 'remainder':
+      return buildRemainder(problem);
   }
 }

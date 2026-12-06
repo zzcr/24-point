@@ -44,12 +44,7 @@ export interface LegSolution {
  * 假设法：先假装全是腿少的那种动物。
  * animalA 腿数应小于 animalB。
  */
-export function solveByAssumption(
-  heads: number,
-  legs: number,
-  legsA: number,
-  legsB: number,
-): LegSolution | null {
+export function solveByAssumption(heads: number, legs: number, legsA: number, legsB: number): LegSolution | null {
   if (heads < 0 || legsA <= 0 || legsB <= legsA) return null;
   const extraPerSwap = legsB - legsA;
   const assumedLegs = heads * legsA;
@@ -248,4 +243,104 @@ export function solveSegment(input: {
     mult: k,
     yearsLater,
   };
+}
+
+export interface CombinationSolution {
+  total: number;
+  /** 每接入一个集合后的累计搭配数，用于分步动画 */
+  partialProducts: number[];
+}
+
+export function solveCombination(counts: number[]): CombinationSolution | null {
+  if (counts.length < 2 || counts.some((count) => !Number.isInteger(count) || count <= 0)) {
+    return null;
+  }
+  const partialProducts: number[] = [];
+  let product = 1;
+  for (const count of counts) {
+    product *= count;
+    partialProducts.push(product);
+  }
+  return { total: product, partialProducts };
+}
+
+export interface SubstitutionSolution {
+  multiplier: number;
+  multiplierText: string;
+}
+
+export function solveSubstitution(chain: { fromCount: number; toCount: number }[]): SubstitutionSolution | null {
+  if (
+    chain.length === 0 ||
+    chain.some(
+      ({ fromCount, toCount }) =>
+        !Number.isInteger(fromCount) || !Number.isInteger(toCount) || fromCount <= 0 || toCount <= 0,
+    )
+  ) {
+    return null;
+  }
+  let numerator = 1;
+  let denominator = 1;
+  for (const { fromCount, toCount } of chain) {
+    numerator *= fromCount;
+    denominator *= toCount;
+    const divisor = gcd(numerator, denominator);
+    numerator /= divisor;
+    denominator /= divisor;
+  }
+  return {
+    multiplier: numerator / denominator,
+    multiplierText: fracText(numerator, denominator),
+  };
+}
+
+export interface AverageSolution {
+  total: number;
+  average: number;
+  /** 正数表示移出，负数表示需要补入 */
+  moves: number[];
+}
+
+export function solveAverage(values: number[]): AverageSolution | null {
+  if (values.length < 2 || values.some((value) => !Number.isInteger(value) || value < 0)) {
+    return null;
+  }
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total % values.length !== 0) return null;
+  const average = total / values.length;
+  return { total, average, moves: values.map((value) => value - average) };
+}
+
+export interface AreaSolution {
+  total: number;
+  parts: number[];
+}
+
+export function solveArea(parts: { widthMeters: number; heightMeters: number }[]): AreaSolution | null {
+  if (
+    parts.length === 0 ||
+    parts.some(
+      ({ widthMeters, heightMeters }) =>
+        !Number.isInteger(widthMeters) || !Number.isInteger(heightMeters) || widthMeters <= 0 || heightMeters <= 0,
+    )
+  ) {
+    return null;
+  }
+  const areas = parts.map(({ widthMeters, heightMeters }) => widthMeters * heightMeters);
+  return { total: areas.reduce((sum, area) => sum + area, 0), parts: areas };
+}
+
+export interface RemainderSolution {
+  groups: number;
+  remainder: number;
+}
+
+export function solveRemainder(totalItems: number, groupSize: number): RemainderSolution | null {
+  if (!Number.isInteger(totalItems) || !Number.isInteger(groupSize) || totalItems < 0 || groupSize <= 0) {
+    return null;
+  }
+  const groups = Math.floor(totalItems / groupSize);
+  const remainder = totalItems % groupSize;
+  if (groups * groupSize + remainder !== totalItems) return null;
+  return { groups, remainder };
 }

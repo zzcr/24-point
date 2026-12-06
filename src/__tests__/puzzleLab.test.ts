@@ -11,11 +11,16 @@ import {
 import { GRADE_META, PUZZLE_BANK } from '../data/puzzles/bank';
 import { getTriFigure } from '../data/puzzles/figures';
 import {
+  solveArea,
+  solveAverage,
+  solveCombination,
   solveBalance,
   solveByAssumption,
   solveJourney,
   solveQueue,
+  solveRemainder,
   solveSegment,
+  solveSubstitution,
   solveTank,
   treeCount,
   treeSegments,
@@ -101,15 +106,72 @@ describe('应用题演算', () => {
       yearsLater: 6,
     });
   });
+
+  it('搭配、代换、平均数、面积和余数求解器', () => {
+    expect(solveCombination([2, 4, 3])).toEqual({ total: 24, partialProducts: [2, 8, 24] });
+    expect(solveCombination([2, 0, 3])).toBeNull();
+    expect(
+      solveSubstitution([
+        { fromCount: 2, toCount: 1 },
+        { fromCount: 3, toCount: 1 },
+      ]),
+    ).toEqual({ multiplier: 6, multiplierText: '6' });
+    expect(solveSubstitution([{ fromCount: 4, toCount: 6 }])).toEqual({
+      multiplier: 2 / 3,
+      multiplierText: '2/3',
+    });
+    expect(solveSubstitution([{ fromCount: 0, toCount: 1 }])).toBeNull();
+    expect(solveAverage([7, 4, 5, 8])).toEqual({
+      total: 24,
+      average: 6,
+      moves: [1, -2, -1, 2],
+    });
+    expect(solveAverage([7, 4, 5, 8, 5])).toBeNull();
+    expect(
+      solveArea([
+        { widthMeters: 6, heightMeters: 4 },
+        { widthMeters: 3, heightMeters: 4 },
+      ]),
+    ).toEqual({ total: 36, parts: [24, 12] });
+    expect(solveArea([{ widthMeters: 5, heightMeters: 3 }])).toEqual({
+      total: 15,
+      parts: [15],
+    });
+    expect(solveArea([{ widthMeters: -1, heightMeters: 4 }])).toBeNull();
+    expect(solveRemainder(35, 8)).toEqual({ groups: 4, remainder: 3 });
+    expect(solveRemainder(33, 8)).toEqual({ groups: 4, remainder: 1 });
+    expect(solveRemainder(35, 0)).toBeNull();
+  });
 });
 
 describe('六年题库都能生成讲解', () => {
-  it('每个年级都有题，而且讲解里念得出答案', () => {
+  it('题库数量、年级分布、ID 和题目类型完整', () => {
+    expect(PUZZLE_BANK).toHaveLength(96);
     for (const grade of GRADE_META) {
-      expect(PUZZLE_BANK.some((problem) => problem.grade === grade.id)).toBe(true);
+      expect(PUZZLE_BANK.filter((problem) => problem.grade === grade.id)).toHaveLength(16);
     }
     expect(new Set(PUZZLE_BANK.map((problem) => problem.id)).size).toBe(PUZZLE_BANK.length);
+    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind))).toEqual(
+      new Set([
+        'shape',
+        'chicken',
+        'trees',
+        'triangles',
+        'journey',
+        'tank',
+        'queue',
+        'balance',
+        'segment',
+        'combination',
+        'substitution',
+        'average',
+        'area',
+        'remainder',
+      ]),
+    );
+  });
 
+  it('每道题都能讲解，而且讲解里念得出答案', () => {
     for (const problem of PUZZLE_BANK) {
       const steps = buildDemo(problem);
       expect(steps.length).toBeGreaterThan(2);
@@ -158,6 +220,42 @@ describe('六年题库都能生成讲解', () => {
           expect(spoken).toContain(`${solved?.large}`);
         }
       }
+      if (problem.kind === 'combination') {
+        const solved = solveCombination(problem.groups.map((group) => group.items.length));
+        expect(solved).not.toBeNull();
+        expect(spoken).toContain(`一共 ${solved?.total} 种`);
+      }
+      if (problem.kind === 'substitution') {
+        const solved = solveSubstitution(problem.chain);
+        expect(solved?.multiplierText).toMatch(/^\d+$/);
+        expect(spoken).toContain(`等于 ${solved?.multiplier} 个`);
+      }
+      if (problem.kind === 'average') {
+        const solved = solveAverage(problem.values);
+        expect(solved).not.toBeNull();
+        expect(spoken).toContain(`平均数是 ${solved?.average}`);
+      }
+      if (problem.kind === 'area') {
+        const solved = solveArea(problem.parts);
+        expect(solved).not.toBeNull();
+        expect(spoken).toContain(`总面积是 ${solved?.total} 平方米`);
+      }
+      if (problem.kind === 'remainder') {
+        const solved = solveRemainder(problem.totalItems, problem.groupSize);
+        expect(solved).not.toBeNull();
+        expect(spoken).toContain(`装 ${solved?.groups} 袋`);
+        expect(spoken).toContain(`剩 ${solved?.remainder} 个`);
+      }
+    }
+  });
+
+  it('有余数除法讲解携带逐袋动画数量', () => {
+    for (const problem of PUZZLE_BANK.filter((item) => item.kind === 'remainder')) {
+      const solved = solveRemainder(problem.totalItems, problem.groupSize);
+      expect(solved).not.toBeNull();
+      const steps = buildDemo(problem);
+      const groupsStep = steps.find((item) => item.cue.type === 'remainder' && item.cue.phase === 'groups');
+      expect(groupsStep?.cue).toMatchObject({ groupCount: solved?.groups });
     }
   });
 });

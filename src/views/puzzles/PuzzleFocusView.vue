@@ -10,6 +10,11 @@ import TankStage from '@/views/puzzles/stages/TankStage.vue';
 import QueueStage from '@/views/puzzles/stages/QueueStage.vue';
 import BalanceStage from '@/views/puzzles/stages/BalanceStage.vue';
 import SegmentStage from '@/views/puzzles/stages/SegmentStage.vue';
+import CombinationStage from '@/views/puzzles/stages/CombinationStage.vue';
+import SubstitutionStage from '@/views/puzzles/stages/SubstitutionStage.vue';
+import AverageStage from '@/views/puzzles/stages/AverageStage.vue';
+import AreaStage from '@/views/puzzles/stages/AreaStage.vue';
+import RemainderStage from '@/views/puzzles/stages/RemainderStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
 import {
   isSolidRect,
@@ -62,11 +67,11 @@ const currentGradeIndex = computed(() =>
   ),
 );
 const prevProblem = computed(() =>
-  currentGradeIndex.value > 0 ? gradeProblems.value[currentGradeIndex.value - 1] ?? null : null,
+  currentGradeIndex.value > 0 ? (gradeProblems.value[currentGradeIndex.value - 1] ?? null) : null,
 );
 const nextProblem = computed(() =>
   currentGradeIndex.value < gradeProblems.value.length - 1
-    ? gradeProblems.value[currentGradeIndex.value + 1] ?? null
+    ? (gradeProblems.value[currentGradeIndex.value + 1] ?? null)
     : null,
 );
 
@@ -81,17 +86,13 @@ const player = usePuzzlePlayer(steps, reduced, voiceAllowed, () => {
 
 const current = computed(() => (guided.value ? player.current.value : null));
 const stepProgressPct = computed(() =>
-  guided.value && steps.value.length > 0
-    ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100)
-    : 0,
+  guided.value && steps.value.length > 0 ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100) : 0,
 );
-const shapePhase = computed(() =>
-  current.value?.cue.type === 'shape' ? current.value.cue.phase : 'intro',
-);
+const shapePhase = computed(() => (current.value?.cue.type === 'shape' ? current.value.cue.phase : 'intro'));
 const targets = computed(() => {
   if (problem.value.kind !== 'shape') return [];
-  return tallyShapes(problem.value.cells).groups
-    .filter((group) => {
+  return tallyShapes(problem.value.cells)
+    .groups.filter((group) => {
       if (problem.value.kind !== 'shape') return false;
       if (problem.value.ask === 'squares') return group.square;
       if (problem.value.ask === 'longs') return !group.square;
@@ -99,9 +100,7 @@ const targets = computed(() => {
     })
     .flatMap((group) => group.rects);
 });
-const foundRects = computed(() =>
-  targets.value.filter((rect) => foundKeys.value.includes(rect.key)),
-);
+const foundRects = computed(() => targets.value.filter((rect) => foundKeys.value.includes(rect.key)));
 const preview = computed(() => {
   if (problem.value.kind !== 'shape' || !anchor.value || !hover.value) return null;
   if (anchor.value.r === hover.value.r && anchor.value.c === hover.value.c) return null;
@@ -121,9 +120,7 @@ const sweepText = computed(() => {
   if (!step || step.cue.type !== 'shape' || step.cue.phase !== 'sweep') return '';
   const rect = step.cue.rects[player.sweepIndex.value];
   if (!rect) return '';
-  const name = rect.square
-    ? `边长 ${rect.rows} 的正方形`
-    : `高 ${rect.rows}、宽 ${rect.cols} 的长方形`;
+  const name = rect.square ? `边长 ${rect.rows} 的正方形` : `高 ${rect.rows}、宽 ${rect.cols} 的长方形`;
   return `第 ${player.sweepIndex.value + 1} / ${step.cue.rects.length} 个 · ${name}`;
 });
 
@@ -220,10 +217,7 @@ function goProblem(id: string): void {
 function toggleEyeCare(): void {
   const next = !math24.settings.eyeCareMode;
   void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(
-    next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式',
-    'success',
-  );
+  math24.showToast(next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式', 'success');
 }
 
 function toggleSound(): void {
@@ -251,9 +245,7 @@ function onPick(cell: GridCell): void {
   const wanted = targets.value.some((item) => item.key === rect.key);
   if (!wanted) {
     soundEngine.playWrong();
-    showFlash(
-      rect.square ? '这是正方形。这道题现在要找的是另一类。' : '这是长方形。这道题先只数正方形。',
-    );
+    showFlash(rect.square ? '这是正方形。这道题现在要找的是另一类。' : '这是长方形。这道题先只数正方形。');
     return;
   }
   if (foundKeys.value.includes(rect.key)) {
@@ -344,11 +336,7 @@ onBeforeUnmount(() => {
     <!-- 顶部精简状态栏 -->
     <header class="focus-topbar">
       <div class="focus-topbar-left">
-        <button
-          class="focus-topbar-btn focus-back-btn"
-          title="返回思维题库 (Esc)"
-          @click="backToList"
-        >
+        <button class="focus-topbar-btn focus-back-btn" title="返回思维题库 (Esc)" @click="backToList">
           <ControlIconSvg name="arrow-left" />
           <span class="focus-label-full">返回题库</span><span class="focus-label-short">返回</span>
         </button>
@@ -405,12 +393,7 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="chevron-right" />
         </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="返回首页"
-          aria-label="返回首页"
-          @click="goHome"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
         <button
@@ -422,12 +405,7 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="leaf" />
         </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="切换音效"
-          aria-label="切换音效"
-          @click="toggleSound"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>
@@ -509,12 +487,38 @@ onBeforeUnmount(() => {
           :step="current"
           :playing="player.playing.value"
         />
-        <SegmentStage
-          v-else
+        <CombinationStage
+          v-else-if="problem.kind === 'combination'"
           :problem="problem"
           :step="current"
           :playing="player.playing.value"
         />
+        <SubstitutionStage
+          v-else-if="problem.kind === 'substitution'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+        />
+        <AverageStage
+          v-else-if="problem.kind === 'average'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+        />
+        <AreaStage
+          v-else-if="problem.kind === 'area'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+        />
+        <RemainderStage
+          v-else-if="problem.kind === 'remainder'"
+          :problem="problem"
+          :step="current"
+          :playing="player.playing.value"
+          :sweep-index="player.sweepIndex.value"
+        />
+        <SegmentStage v-else :problem="problem" :step="current" :playing="player.playing.value" />
 
         <div
           v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"
@@ -530,11 +534,7 @@ onBeforeUnmount(() => {
         <p v-if="flash" class="puzzle-flash">{{ flash }}</p>
         <div v-if="problem.kind === 'shape'" class="practice-row">
           <span>
-            {{
-              guided
-                ? `自己圈：${foundKeys.length} / ${targets.length}`
-                : `已自己圈出：${foundKeys.length} 个图形`
-            }}
+            {{ guided ? `自己圈：${foundKeys.length} / ${targets.length}` : `已自己圈出：${foundKeys.length} 个图形` }}
           </span>
           <button class="btn-soft" @click="showHint">
             <ControlIconSvg name="lightbulb" :size="15" />
@@ -614,7 +614,15 @@ onBeforeUnmount(() => {
             aria-label="上一步"
             @click="player.prev()"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
@@ -631,18 +639,29 @@ onBeforeUnmount(() => {
             aria-label="下一步"
             @click="player.next()"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>
 
-          <button
-            class="mini-ctrl-btn"
-            title="重播本动画"
-            aria-label="重播"
-            @click="player.replay()"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button class="mini-ctrl-btn" title="重播本动画" aria-label="重播" @click="player.replay()">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
               <path d="M3 3v5h5" />
             </svg>
@@ -656,7 +675,15 @@ onBeforeUnmount(() => {
               aria-label="更多设置"
               @click="moreMenuOpen = !moreMenuOpen"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <circle cx="12" cy="12" r="1.5" />
                 <circle cx="19" cy="12" r="1.5" />
                 <circle cx="5" cy="12" r="1.5" />
@@ -671,10 +698,7 @@ onBeforeUnmount(() => {
                   :class="{ 'active-chip': player.voiceOn.value }"
                   @click="toggleVoice"
                 >
-                  <ControlIconSvg
-                    :name="player.voiceOn.value ? 'volume-on' : 'volume-off'"
-                    :size="14"
-                  />
+                  <ControlIconSvg :name="player.voiceOn.value ? 'volume-on' : 'volume-off'" :size="14" />
                   {{ player.voiceOn.value ? '语音开' : '语音关' }}
                 </button>
                 <button

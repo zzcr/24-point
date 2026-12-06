@@ -68,7 +68,9 @@ export function usePuzzlePlayer(
         ? step.cue.rects.length
         : step.cue.type === 'triangles' && step.cue.phase === 'sweep'
           ? step.cue.ids.length
-          : 0;
+          : step.cue.type === 'remainder' && step.cue.phase === 'groups'
+            ? (step.cue.groupCount ?? 0)
+            : 0;
     if (!total) {
       sweepIndex.value = 0;
       return hold(durationOf(step));
