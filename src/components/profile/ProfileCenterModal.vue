@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import type { AvatarId, ReviewPuzzleRecord } from '@/core/game/types';
 import { AVATAR_OPTIONS } from '@/data/site/avatars';
 import { DIFFICULTY_MAP } from '@/core/math/difficulty';
@@ -13,14 +14,13 @@ type ProfileCenterTab = 'favorites' | 'profile' | 'archive';
 const emit = defineEmits<{ close: [] }>();
 const router = useRouter();
 const math24 = useMath24Store();
+const overlayZIndex = useOverlayLayer(true).zIndex;
 
 const activeTab = ref<ProfileCenterTab>('favorites');
 const draftNickname = ref(math24.profile.nickname);
 const draftAvatarId = ref<AvatarId>(math24.profile.avatarId);
 
-const favoriteReviewRecords = computed(() =>
-  math24.reviewBank.filter((item) => item.reason === 'bookmark'),
-);
+const favoriteReviewRecords = computed(() => math24.reviewBank.filter((item) => item.reason === 'bookmark'));
 const favoriteCount = computed(() => favoriteReviewRecords.value.length);
 
 watch(
@@ -58,14 +58,12 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 </script>
 
 <template>
-  <div class="modal-backdrop profile-center-backdrop" @click="emit('close')">
-    <section
-      class="modal-card profile-center-card"
-      role="dialog"
-      aria-modal="true"
-      aria-label="个人中心"
-      @click.stop
-    >
+  <div
+    class="modal-backdrop profile-center-backdrop"
+    :style="{ '--overlay-z-index': overlayZIndex }"
+    @click="emit('close')"
+  >
+    <section class="modal-card profile-center-card" role="dialog" aria-modal="true" aria-label="个人中心" @click.stop>
       <header class="profile-center-head">
         <div class="profile-identity">
           <span class="profile-avatar-frame">
@@ -134,12 +132,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
       </nav>
 
       <div class="profile-center-body">
-        <section
-          v-if="activeTab === 'favorites'"
-          class="profile-center-panel"
-          role="tabpanel"
-          aria-label="我的收藏"
-        >
+        <section v-if="activeTab === 'favorites'" class="profile-center-panel" role="tabpanel" aria-label="我的收藏">
           <div class="profile-panel-header">
             <h3>
               <ControlIconSvg name="star" :size="17" />
@@ -147,9 +140,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
             </h3>
             <span>{{ favoriteCount }} 道题</span>
           </div>
-          <p class="profile-panel-helper">
-            收藏的 24 点题目会一直保留；攻克后仍可回来复习或重新挑战。
-          </p>
+          <p class="profile-panel-helper">收藏的 24 点题目会一直保留；攻克后仍可回来复习或重新挑战。</p>
 
           <div v-if="favoriteCount === 0" class="profile-empty">
             <ControlIconSvg name="star" :size="24" />
@@ -163,10 +154,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           <ul v-else class="favorite-list">
             <li v-for="item in favoriteReviewRecords" :key="item.key" class="favorite-item">
               <div class="favorite-main">
-                <span
-                  class="planet-tier-pill"
-                  :style="{ background: DIFFICULTY_MAP[item.difficulty].badgeGradient }"
-                >
+                <span class="planet-tier-pill" :style="{ background: DIFFICULTY_MAP[item.difficulty].badgeGradient }">
                   {{ DIFFICULTY_MAP[item.difficulty].label }}
                 </span>
                 <div class="mini-cards-row">
@@ -179,9 +167,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
                     <ControlIconSvg :name="item.mastered ? 'check' : 'hourglass'" :size="13" />
                     {{ item.mastered ? '已攻克' : '待攻克' }}
                   </span>
-                  <span v-if="item.requiresFraction" class="favorite-status is-fraction">
-                    分数题
-                  </span>
+                  <span v-if="item.requiresFraction" class="favorite-status is-fraction"> 分数题 </span>
                   <span class="favorite-solution">{{ item.bestExpression }} = 24</span>
                 </div>
               </div>
@@ -190,11 +176,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
                   <ControlIconSvg name="rocket" :size="15" />
                   挑战
                 </button>
-                <button
-                  type="button"
-                  class="btn-soft danger"
-                  @click="math24.removeReviewPuzzle(item.key)"
-                >
+                <button type="button" class="btn-soft danger" @click="math24.removeReviewPuzzle(item.key)">
                   <ControlIconSvg name="trash" :size="15" />
                   移除
                 </button>
@@ -240,12 +222,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
                   class="avatar-option"
                   :class="{ selected: draftAvatarId === opt.id }"
                 >
-                  <input
-                    v-model="draftAvatarId"
-                    type="radio"
-                    name="profileCenterAvatarId"
-                    :value="opt.id"
-                  />
+                  <input v-model="draftAvatarId" type="radio" name="profileCenterAvatarId" :value="opt.id" />
                   <AvatarSvg :avatar-id="opt.id" :size="46" />
                   <span>{{ opt.label }}</span>
                 </label>
@@ -262,12 +239,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           </form>
         </section>
 
-        <section
-          v-else
-          class="profile-center-panel"
-          role="tabpanel"
-          aria-label="成长档案"
-        >
+        <section v-else class="profile-center-panel" role="tabpanel" aria-label="成长档案">
           <div class="profile-panel-header">
             <h3>
               <ControlIconSvg name="book" :size="17" />
@@ -275,9 +247,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
             </h3>
             <span>本地自动保存</span>
           </div>
-          <p class="profile-panel-helper">
-            这里先看关键进度；完整星系进度、历史战绩和勋章墙在成长档案页继续查看。
-          </p>
+          <p class="profile-panel-helper">这里先看关键进度；完整星系进度、历史战绩和勋章墙在成长档案页继续查看。</p>
 
           <div class="archive-summary-grid">
             <div class="archive-summary-item">
@@ -299,11 +269,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           </div>
 
           <div class="archive-actions">
-            <button
-              type="button"
-              class="btn-soft"
-              @click="goArchive('review', 'favorites')"
-            >
+            <button type="button" class="btn-soft" @click="goArchive('review', 'favorites')">
               <ControlIconSvg name="star" :size="16" />
               收藏与错题
             </button>
@@ -412,7 +378,9 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .profile-center-stats button:hover,
@@ -458,7 +426,9 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   font-weight: 900;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .profile-center-tabs button.active {

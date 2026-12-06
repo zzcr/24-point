@@ -4,12 +4,15 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
 import type { UserSettings } from '@/core/game/types';
+import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
 const math24 = useMath24Store();
 
 const confirmResetArmed = ref(false);
+const tutorialZIndex = useOverlayLayer(() => math24.modal === 'tutorial').zIndex;
+const settingsZIndex = useOverlayLayer(() => math24.modal === 'settings').zIndex;
 
 watch(
   () => math24.modal,
@@ -42,7 +45,12 @@ async function handleResetAll(): Promise<void> {
 
 <template>
   <Teleport to="body">
-    <div v-if="math24.modal === 'tutorial'" class="modal-backdrop" @click="closeModal">
+    <div
+      v-if="math24.modal === 'tutorial'"
+      class="modal-backdrop"
+      :style="{ '--overlay-z-index': tutorialZIndex }"
+      @click="closeModal"
+    >
       <div class="modal-card" role="dialog" aria-modal="true" aria-label="玩法说明" @click.stop>
         <div style="display: flex; justify-content: space-between; align-items: center">
           <h2 class="modal-title">
@@ -88,8 +96,7 @@ async function handleResetAll(): Promise<void> {
             <strong style="color: #a78bfa">第 3 步：专业级分数魔术</strong>
             <div>
               在「专业」黑洞星系中，有些经典名题（比如 3, 3, 8, 8）需要先算出分数
-              <strong>8/3</strong>，再用 <strong>8 ÷ (3 − 8/3) = 24</strong
-              >！卡片会自动以漂亮的分数形式呈现哦~
+              <strong>8/3</strong>，再用 <strong>8 ÷ (3 − 8/3) = 24</strong>！卡片会自动以漂亮的分数形式呈现哦~
             </div>
           </div>
           <div class="list-row" style="display: block">
@@ -98,9 +105,8 @@ async function handleResetAll(): Promise<void> {
               键盘快捷键 & 自动存档
             </strong>
             <div>
-              按 <code>1~4</code> 选卡片，按 <code>+ - * /</code> 选符号，<code>Z/Backspace</code>
-              撤回，<code>R</code> 重置，<code>H</code> 提示。所有操作都会自动保存，
-              刷新页面也不会丢失进度！
+              按 <code>1~4</code> 选卡片，按 <code>+ - * /</code> 选符号，<code>Z/Backspace</code> 撤回，<code>R</code>
+              重置，<code>H</code> 提示。所有操作都会自动保存， 刷新页面也不会丢失进度！
             </div>
           </div>
         </div>
@@ -114,7 +120,12 @@ async function handleResetAll(): Promise<void> {
 
     <ProfileCenterModal v-else-if="math24.modal === 'profile'" @close="closeModal" />
 
-    <div v-else-if="math24.modal === 'settings'" class="modal-backdrop" @click="closeModal">
+    <div
+      v-else-if="math24.modal === 'settings'"
+      class="modal-backdrop"
+      :style="{ '--overlay-z-index': settingsZIndex }"
+      @click="closeModal"
+    >
       <div class="modal-card" role="dialog" aria-modal="true" aria-label="系统设置" @click.stop>
         <div style="display: flex; justify-content: space-between; align-items: center">
           <h2 class="modal-title">
@@ -169,9 +180,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="card" :size="16" />
                 显示扑克角标 (A/J/Q/K)
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">
-                在 1、11、12、13 卡片右上角显示扑克字母
-              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">在 1、11、12、13 卡片右上角显示扑克字母</div>
             </div>
             <button
               class="nav-pill"
@@ -188,9 +197,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="chevron-right" :size="16" />
                 答对后自动进入下一题
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">
-                关闭时可停留欣赏多种巧妙解法
-              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">关闭时可停留欣赏多种巧妙解法</div>
             </div>
             <button
               class="nav-pill"
@@ -207,9 +214,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="moon" :size="16" />
                 省电 / 减弱动效
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">
-                静止星空背景并减少粒子动画
-              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">静止星空背景并减少粒子动画</div>
             </div>
             <button
               class="nav-pill"

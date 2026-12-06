@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { GRADE_META, PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
@@ -20,6 +21,7 @@ function parseGradeQuery(): GradeId {
 const grade = ref<GradeId>(parseGradeQuery());
 const activeTopic = ref<string>('全部');
 const modalOpen = ref(false);
+const modalZIndex = useOverlayLayer(modalOpen).zIndex;
 const seen = ref<string[]>(loadSeen());
 
 watch(
@@ -37,9 +39,7 @@ const topics = computed(() => {
   return ['全部', ...unique];
 });
 const filteredProblems = computed(() =>
-  activeTopic.value === '全部'
-    ? gradeProblems.value
-    : gradeProblems.value.filter((p) => p.topic === activeTopic.value),
+  activeTopic.value === '全部' ? gradeProblems.value : gradeProblems.value.filter((p) => p.topic === activeTopic.value),
 );
 
 function heardCountFor(g: GradeId): number {
@@ -157,6 +157,7 @@ onBeforeUnmount(() => {
         <div
           v-if="modalOpen"
           class="launch-modal-backdrop"
+          :style="{ '--overlay-z-index': modalZIndex }"
           role="dialog"
           aria-modal="true"
           @click.self="closeGradeModal"
@@ -223,17 +224,12 @@ onBeforeUnmount(() => {
                   </div>
                   <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
                 </div>
-                <span class="grade-modal-item-go">
-                  进入 <ControlIconSvg name="arrow-right" :size="12" />
-                </span>
+                <span class="grade-modal-item-go"> 进入 <ControlIconSvg name="arrow-right" :size="12" /> </span>
               </button>
             </div>
 
             <div v-if="filteredProblems[0]" class="launch-modal-footer">
-              <button
-                class="btn-cosmic btn-gold launch-start-btn"
-                @click="openProblem(filteredProblems[0].id)"
-              >
+              <button class="btn-cosmic btn-gold launch-start-btn" @click="openProblem(filteredProblems[0].id)">
                 <ControlIconSvg name="play" :size="14" />
                 开始「{{ grade }}年级 · {{ activeTopic }}」第 1 题
               </button>

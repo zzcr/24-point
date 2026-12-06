@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
+import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '@/core/math/difficulty';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -13,11 +14,10 @@ const router = useRouter();
 const math24 = useMath24Store();
 
 const launchModalOpen = ref(false);
+const launchModalZIndex = useOverlayLayer(launchModalOpen).zIndex;
 
 const currentCfg = computed(() => DIFFICULTY_MAP[math24.selectedDifficulty]);
-const currentStats = computed(() =>
-  math24.difficultyStats.find((d) => d.difficulty === math24.selectedDifficulty),
-);
+const currentStats = computed(() => math24.difficultyStats.find((d) => d.difficulty === math24.selectedDifficulty));
 
 const resumeBanner = computed(() => {
   const s = math24.activeSession;
@@ -85,9 +85,7 @@ onBeforeUnmount(() => {
         本地存档已就绪
       </div>
       <div style="font-size: 1.08rem; font-weight: 900">
-        {{ resumeBanner.modeLabel }} · {{ resumeBanner.cfg.label }}（{{
-          resumeBanner.cfg.planetName
-        }}）
+        {{ resumeBanner.modeLabel }} · {{ resumeBanner.cfg.label }}（{{ resumeBanner.cfg.planetName }}）
       </div>
       <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
         进度：{{ resumeBanner.progressText }} ｜ 得分：{{ resumeBanner.score }} ｜
@@ -148,9 +146,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="planet-card-body">
           <div class="planet-card-head">
-            <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">{{
-              cfg.label
-            }}</span>
+            <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">{{ cfg.label }}</span>
             <div class="planet-name">{{ cfg.planetName }}</div>
           </div>
           <div class="planet-stars" :aria-label="`难度${cfg.stars}星`">
@@ -165,9 +161,7 @@ onBeforeUnmount(() => {
           <div class="planet-grade-chip">{{ cfg.gradeHint }}</div>
           <div class="planet-meta">
             已破 {{ getStatFor(cfg.id)?.uniqueSolved ?? 0 }} 题{{
-              getStatFor(cfg.id)?.bestCompetitionRank
-                ? ` · 赛评 ${getStatFor(cfg.id)?.bestCompetitionRank}`
-                : ''
+              getStatFor(cfg.id)?.bestCompetitionRank ? ` · 赛评 ${getStatFor(cfg.id)?.bestCompetitionRank}` : ''
             }}
           </div>
           <div class="planet-tap-cue">
@@ -185,6 +179,7 @@ onBeforeUnmount(() => {
       <div
         v-if="launchModalOpen"
         class="launch-modal-backdrop"
+        :style="{ '--overlay-z-index': launchModalZIndex }"
         role="dialog"
         aria-modal="true"
         aria-labelledby="launch-modal-title"

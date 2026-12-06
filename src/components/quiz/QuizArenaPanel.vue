@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
+import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import {
   gradeQuiz,
   type BaseQuizQuestion,
@@ -77,6 +78,7 @@ const emit = defineEmits<{
 
 const math24 = useMath24Store();
 const launchModalOpen = ref(false);
+const launchModalZIndex = useOverlayLayer(launchModalOpen).zIndex;
 
 function openTierModal(tier: QuizTier): void {
   emit('select-tier', tier);
@@ -106,25 +108,16 @@ function goHome(): void {
 const session = computed(() => props.stats.activeSession);
 const currentTierCfg = computed(() => props.tierMap[props.selectedTier]);
 const accuracy = computed(() =>
-  props.stats.totalAnswered > 0
-    ? Math.round((props.stats.totalCorrect / props.stats.totalAnswered) * 100)
-    : 0,
+  props.stats.totalAnswered > 0 ? Math.round((props.stats.totalCorrect / props.stats.totalAnswered) * 100) : 0,
 );
 const wrongCount = computed(() => props.stats.wrongQuestionIds.length);
 
 // 答题中状态计算
-const activeQ = computed(() =>
-  session.value ? session.value.questions[session.value.currentIndex] ?? null : null,
-);
-const activeTierCfg = computed(() =>
-  session.value ? props.tierMap[session.value.tier] : currentTierCfg.value,
-);
+const activeQ = computed(() => (session.value ? (session.value.questions[session.value.currentIndex] ?? null) : null));
+const activeTierCfg = computed(() => (session.value ? props.tierMap[session.value.tier] : currentTierCfg.value));
 const answered = computed(() => session.value?.selectedOption !== null);
-const isCorrect = computed(
-  () =>
-    Boolean(
-      answered.value && activeQ.value && session.value?.selectedOption === activeQ.value.correctIndex,
-    ),
+const isCorrect = computed(() =>
+  Boolean(answered.value && activeQ.value && session.value?.selectedOption === activeQ.value.correctIndex),
 );
 const isLastQuestion = computed(() =>
   session.value ? session.value.currentIndex >= session.value.questions.length - 1 : false,
@@ -132,9 +125,7 @@ const isLastQuestion = computed(() =>
 const progressPct = computed(() => {
   if (!session.value) return 0;
   return Math.round(
-    ((session.value.currentIndex + (answered.value ? 1 : 0)) /
-      Math.max(1, session.value.questions.length)) *
-      100,
+    ((session.value.currentIndex + (answered.value ? 1 : 0)) / Math.max(1, session.value.questions.length)) * 100,
   );
 });
 const clockMs = computed(() => {
@@ -143,16 +134,14 @@ const clockMs = computed(() => {
     ? Math.max(0, session.value.timeLimitMs - session.value.totalElapsedMs)
     : session.value.totalElapsedMs;
 });
-const isUrgent = computed(
-  () => Boolean(session.value && session.value.timeLimitMs !== null && clockMs.value <= 15_000),
+const isUrgent = computed(() =>
+  Boolean(session.value && session.value.timeLimitMs !== null && clockMs.value <= 15_000),
 );
 const lastResult = computed(() => {
   if (!session.value || session.value.results.length === 0) return null;
   return session.value.results[session.value.results.length - 1] ?? null;
 });
-const inspectTarget = computed(() =>
-  activeQ.value ? props.resolveInspectTarget(activeQ.value) : undefined,
-);
+const inspectTarget = computed(() => (activeQ.value ? props.resolveInspectTarget(activeQ.value) : undefined));
 
 // 结算状态计算
 const summaryStats = computed(() => {
@@ -176,10 +165,7 @@ function optionClass(idx: number): string[] {
 function toggleEyeCare(): void {
   const next = !math24.settings.eyeCareMode;
   void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(
-    next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式',
-    'success',
-  );
+  math24.showToast(next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式', 'success');
 }
 
 function toggleSound(): void {
@@ -249,10 +235,7 @@ onBeforeUnmount(() => {
 
 <template>
   <!-- 1. 沉浸式独立答题页（Focus Mode） -->
-  <div
-    v-if="viewMode === 'focus' && session && session.status === 'playing' && activeQ"
-    class="focus-arena-shell"
-  >
+  <div v-if="viewMode === 'focus' && session && session.status === 'playing' && activeQ" class="focus-arena-shell">
     <!-- 顶部精简状态栏 -->
     <header class="focus-topbar">
       <div class="focus-topbar-left">
@@ -292,12 +275,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg :name="session.timeLimitMs !== null ? 'hourglass' : 'timer'" :size="14" />
           <span>{{ formatClock(clockMs) }}</span>
         </div>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="返回首页"
-          aria-label="返回首页"
-          @click="goHome"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
         <button
@@ -309,12 +287,7 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="leaf" />
         </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="切换音效"
-          aria-label="切换音效"
-          @click="toggleSound"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>
@@ -333,13 +306,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-if="activeQ.image" class="wq-photo-box focus-photo-box">
-            <img
-              v-img-fade
-              :src="activeQ.image"
-              alt="赛题实景图片"
-              class="wq-photo-img"
-              decoding="async"
-            />
+            <img v-img-fade :src="activeQ.image" alt="赛题实景图片" class="wq-photo-img" decoding="async" />
           </div>
 
           <h2 class="wq-prompt focus-prompt">{{ activeQ.prompt }}</h2>
@@ -362,11 +329,7 @@ onBeforeUnmount(() => {
             >
               <span class="wq-opt-letter">{{ OPTION_LETTERS[idx] }}</span>
               <span class="wq-opt-text">{{ opt }}</span>
-              <span
-                v-if="answered && idx === activeQ.correctIndex"
-                class="wq-opt-mark mark-correct"
-                aria-hidden="true"
-              >
+              <span v-if="answered && idx === activeQ.correctIndex" class="wq-opt-mark mark-correct" aria-hidden="true">
                 <ControlIconSvg name="check" :size="15" />
               </span>
               <span
@@ -392,18 +355,17 @@ onBeforeUnmount(() => {
       }"
     >
       <div v-if="!answered" class="focus-dock-inner focus-dock-idle">
-        <button
-          class="btn-soft focus-hint-btn"
-          :disabled="session.showHint"
-          @click="emit('hint')"
-        >
+        <button class="btn-soft focus-hint-btn" :disabled="session.showHint" @click="emit('hint')">
           <ControlIconSvg name="lightbulb" :size="15" />
           {{ session.showHint ? '线索已展开' : '看提示' }}
           <kbd class="kbd-hint">H</kbd>
         </button>
         <span class="focus-shortcut-tip">
-          快捷键：<kbd class="kbd-hint">A</kbd>~<kbd class="kbd-hint">D</kbd> 或
-          <kbd class="kbd-hint">1</kbd>~<kbd class="kbd-hint">4</kbd> 快速作答
+          快捷键：<kbd class="kbd-hint">A</kbd>~<kbd class="kbd-hint">D</kbd> 或 <kbd class="kbd-hint">1</kbd>~<kbd
+            class="kbd-hint"
+            >4</kbd
+          >
+          快速作答
         </span>
       </div>
 
@@ -458,21 +420,13 @@ onBeforeUnmount(() => {
           <span>返回赛题大厅</span>
         </button>
         <span class="world-badge focus-tier-badge" :style="{ background: activeTierCfg.color }">
-          <ControlIconSvg
-            :name="session.mode === 'competition' ? 'trophy' : 'target'"
-            :size="14"
-          />
+          <ControlIconSvg :name="session.mode === 'competition' ? 'trophy' : 'target'" :size="14" />
           {{ session.mode === 'competition' ? copy.summaryCompBadge : copy.summaryTrainBadge }} ·
           {{ activeTierCfg.label }}
         </span>
       </div>
       <div class="focus-topbar-right">
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="返回首页"
-          aria-label="返回首页"
-          @click="goHome"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
         <button
@@ -483,30 +437,15 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="leaf" />
         </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="切换音效"
-          @click="toggleSound"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>
     </header>
 
     <div class="focus-summary-scroll">
-      <section
-        class="glass-panel"
-        style="text-align: center; display: flex; flex-direction: column; gap: 14px"
-      >
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 22px;
-            flex-wrap: wrap;
-          "
-        >
+      <section class="glass-panel" style="text-align: center; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap">
           <div class="rank-medallion" :class="`rank-${summaryStats.rank}`">
             {{ summaryStats.rank }}
           </div>
@@ -550,11 +489,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
-          <button
-            class="btn-cosmic"
-            :class="copy.startTrainBtnClass"
-            @click="emit('start')"
-          >
+          <button class="btn-cosmic" :class="copy.startTrainBtnClass" @click="emit('start')">
             <ControlIconSvg name="refresh" :size="16" />
             再来一局
           </button>
@@ -590,18 +525,13 @@ onBeforeUnmount(() => {
                 style="margin-right: 6px"
                 :style="{ color: session.results[idx]?.isCorrect ? '#34d399' : '#fb7185' }"
               >
-                <ControlIconSvg
-                  :name="session.results[idx]?.isCorrect ? 'check' : 'close'"
-                  :size="14"
-                />
+                <ControlIconSvg :name="session.results[idx]?.isCorrect ? 'check' : 'close'" :size="14" />
               </span>
               #{{ idx + 1 }} {{ q.prompt }}
             </div>
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px">
-              正确答案：<strong style="color: var(--text-primary)">{{
-                q.options[q.correctIndex]
-              }}</strong>
-              — {{ q.explanation }}
+              正确答案：<strong style="color: var(--text-primary)">{{ q.options[q.correctIndex] }}</strong> —
+              {{ q.explanation }}
             </div>
           </div>
           <button
@@ -714,9 +644,7 @@ onBeforeUnmount(() => {
             :style="{ '--wq-accent': t.color }"
             @click="openTierModal(t.id)"
           >
-            <div
-              style="display: flex; align-items: center; justify-content: space-between; width: 100%"
-            >
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
               <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
               <span v-if="stats.bestRanks[t.id]" style="font-weight: 900; color: #fde047">
                 最佳 {{ stats.bestRanks[t.id] }} 级
@@ -738,7 +666,9 @@ onBeforeUnmount(() => {
               "
             >
               <span style="font-size: 0.76rem; color: var(--text-muted)">
-                {{ (stats.bestScores[t.id] ?? 0) > 0 ? `最高 ${stats.bestScores[t.id]} 分` : `${t.trainingCount} 题精练` }}
+                {{
+                  (stats.bestScores[t.id] ?? 0) > 0 ? `最高 ${stats.bestScores[t.id]} 分` : `${t.trainingCount} 题精练`
+                }}
               </span>
               <span class="planet-tap-cue" style="margin-top: 0">
                 选择模式
@@ -756,6 +686,7 @@ onBeforeUnmount(() => {
         <div
           v-if="launchModalOpen"
           class="launch-modal-backdrop"
+          :style="{ '--overlay-z-index': launchModalZIndex }"
           role="dialog"
           aria-modal="true"
           @click.self="closeTierModal"
@@ -807,9 +738,7 @@ onBeforeUnmount(() => {
                     <span><ControlIconSvg name="target" :size="18" /></span>
                     <span>{{ copy.trainingTitle }}</span>
                   </div>
-                  <div class="mode-card-desc">
-                    {{ currentTierCfg.trainingCount }} 题 · 无限时 · 支持提示与解析
-                  </div>
+                  <div class="mode-card-desc">{{ currentTierCfg.trainingCount }} 题 · 无限时 · 支持提示与解析</div>
                 </button>
                 <button
                   class="mode-card comp launch-mode-card"
