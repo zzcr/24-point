@@ -1,12 +1,205 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import {
+  IMAGE_VIEWER_MIN_SCALE,
+  clampImageViewerTransform,
+  initialImageViewerTransform,
+  panImageViewerTransform,
+  pinchImageViewerTransform,
+  type ImageViewerBounds,
+  type ImageViewerPoint,
+  type ImageViewerTransform,
+} from '@/core/imageViewerZoom';
 import { useImageViewer } from '@/composables/useImageViewer';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 
 const { isOpen, items, activeIndex, activeItem, close, next, prev, returnFocus } = useImageViewer();
 const overlayZIndex = useOverlayLayer(isOpen).zIndex;
 const closeButton = ref<HTMLButtonElement | null>(null);
+const stageCanvas = ref<HTMLDivElement | null>(null);
+const viewerImage = ref<HTMLImageElement | null>(null);
+const scale = ref(IMAGE_VIEWER_MIN_SCALE);
+const translateX = ref(0);
+const translateY = ref(0);
+const isGesturing = ref(false);
+
+interface PinchGesture {
+  startTransform: ImageViewerTransform;
+  startA: ImageViewerPoint;
+  startB: ImageViewerPoint;
+}
+
+interface PanGesture {
+  startTransform: ImageViewerTransform;
+  startPoint: ImageViewerPoint;
+}
+
+const activePointers = new Map<number, ImageViewerPoint>();
+let pinchGesture: PinchGesture | null = null;
+let panGesture: PanGesture | null = null;
+
+const imageStyle = computed(() => ({
+  transform: `translate3d(${translateX.value}px, ${translateY.value}px, 0) scale(${scale.value})`,
+}));
+
+function currentTransform(): ImageViewerTransform {
+  return {
+    scale: scale.value,
+    translateX: translateX.value,
+    translateY: translateY.value,
+  };
+}
+
+function applyTransform(transform: ImageViewerTransform): void {
+  scale.value = transform.scale;
+  translateX.value = transform.translateX;
+  translateY.value = transform.translateY;
+}
+
+function currentBounds(): ImageViewerBounds {
+  return {
+    imageWidth: viewerImage.value?.offsetWidth ?? 0,
+    imageHeight: viewerImage.value?.offsetHeight ?? 0,
+    viewportWidth: stageCanvas.value?.offsetWidth ?? 0,
+    viewportHeight: stageCanvas.value?.offsetHeight ?? 0,
+  };
+}
+
+function toViewportPoint(event: PointerEvent): ImageViewerPoint | null {
+  const canvas = stageCanvas.value;
+  if (!canvas) return null;
+
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: event.clientX - (rect.left + rect.width / 2),
+    y: event.clientY - (rect.top + rect.height / 2),
+  };
+}
+
+function pointPair(points: ImageViewerPoint[]): [ImageViewerPoint, ImageViewerPoint] | null {
+  if (points.length < 2) return null;
+
+  const [first, second] = points;
+  if (!first || !second) return null;
+  return [first, second];
+}
+
+function firstPoint(points: ImageViewerPoint[]): ImageViewerPoint | null {
+  return points[0] ?? null;
+}
+
+function clearGestures(): void {
+  activePointers.clear();
+  pinchGesture = null;
+  panGesture = null;
+  isGesturing.value = false;
+}
+
+function resetZoom(): void {
+  clearGestures();
+  applyTransform(initialImageViewerTransform());
+}
+
+function clampCurrentZoom(): void {
+  applyTransform(clampImageViewerTransform(currentTransform(), currentBounds()));
+}
+
+function handlePointerDown(event: PointerEvent): void {
+  if (event.button !== 0) return;
+
+  const point = toViewportPoint(event);
+  if (!point) return;
+
+  event.preventDefault();
+  try {
+    stageCanvas.value?.setPointerCapture(event.pointerId);
+  } catch {
+    // Pointer capture is best-effort; pointerup still cleans up the gesture.
+  }
+
+  activePointers.set(event.pointerId, point);
+  isGesturing.value = true;
+
+  if (activePointers.size >= 2) {
+    const pair = pointPair([...activePointers.values()]);
+    if (pair) {
+      pinchGesture = { startTransform: currentTransform(), startA: pair[0], startB: pair[1] };
+      return;
+    }
+  }
+
+  pinchGesture = null;
+  panGesture = { startTransform: currentTransform(), startPoint: point };
+}
+
+function handlePointerMove(event: PointerEvent): void {
+  if (!activePointers.has(event.pointerId)) return;
+
+  const point = toViewportPoint(event);
+  if (!point) return;
+
+  event.preventDefault();
+  activePointers.set(event.pointerId, point);
+
+  const points = [...activePointers.values()];
+  if (pinchGesture && points.length >= 2) {
+    const pair = pointPair(points);
+    if (pair) {
+      applyTransform(
+        pinchImageViewerTransform(
+          pinchGesture.startTransform,
+          pinchGesture.startA,
+          pinchGesture.startB,
+          pair[0],
+          pair[1],
+          currentBounds(),
+        ),
+      );
+      return;
+    }
+  }
+
+  if (panGesture && points.length === 1) {
+    applyTransform(panImageViewerTransform(panGesture.startTransform, panGesture.startPoint, point, currentBounds()));
+  }
+}
+
+function handlePointerEnd(event: PointerEvent): void {
+  if (!activePointers.has(event.pointerId)) return;
+
+  event.preventDefault();
+  try {
+    if (stageCanvas.value?.hasPointerCapture(event.pointerId)) {
+      stageCanvas.value.releasePointerCapture(event.pointerId);
+    }
+  } catch {
+    // The pointer may already be released by the browser.
+  }
+
+  activePointers.delete(event.pointerId);
+  const points = [...activePointers.values()];
+  pinchGesture = null;
+
+  if (points.length >= 2) {
+    const pair = pointPair(points);
+    if (pair) {
+      pinchGesture = { startTransform: currentTransform(), startA: pair[0], startB: pair[1] };
+      return;
+    }
+  }
+
+  if (points.length === 1) {
+    const point = firstPoint(points);
+    if (point) {
+      panGesture = { startTransform: currentTransform(), startPoint: point };
+      return;
+    }
+  }
+
+  panGesture = null;
+  isGesturing.value = false;
+}
 
 function closeViewer(): void {
   close();
@@ -48,12 +241,19 @@ watch(
   },
 );
 
+watch([isOpen, activeIndex, () => activeItem.value?.id], () => {
+  resetZoom();
+});
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown, { capture: true });
+  window.addEventListener('resize', clampCurrentZoom);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown, { capture: true });
+  window.removeEventListener('resize', clampCurrentZoom);
+  clearGestures();
 });
 </script>
 
@@ -85,7 +285,27 @@ onBeforeUnmount(() => {
           </header>
 
           <div class="image-viewer-stage">
-            <img v-img-fade class="image-viewer-image" :src="activeItem.src" :alt="activeItem.title" decoding="async" />
+            <div
+              ref="stageCanvas"
+              class="image-viewer-canvas"
+              @pointerdown="handlePointerDown"
+              @pointermove="handlePointerMove"
+              @pointerup="handlePointerEnd"
+              @pointercancel="handlePointerEnd"
+            >
+              <img
+                ref="viewerImage"
+                v-img-fade
+                class="image-viewer-image"
+                :class="{ 'is-gesturing': isGesturing }"
+                :style="imageStyle"
+                :src="activeItem.src"
+                :alt="activeItem.title"
+                decoding="async"
+                draggable="false"
+                @load="clampCurrentZoom"
+              />
+            </div>
             <template v-if="items.length > 1">
               <button
                 class="image-viewer-nav prev"
@@ -108,8 +328,18 @@ onBeforeUnmount(() => {
             </template>
           </div>
 
-          <footer class="image-viewer-foot" aria-live="polite">
-            <span>{{ activeIndex + 1 }} / {{ items.length }}</span>
+          <footer class="image-viewer-foot">
+            <span class="image-viewer-count" aria-live="polite"> {{ activeIndex + 1 }} / {{ items.length }} </span>
+            <button
+              v-if="scale > IMAGE_VIEWER_MIN_SCALE"
+              class="image-viewer-reset"
+              type="button"
+              aria-label="恢复原始大小"
+              title="恢复原始大小"
+              @click="resetZoom"
+            >
+              <ControlIconSvg name="refresh" :size="20" />
+            </button>
           </footer>
         </section>
       </div>
@@ -175,7 +405,8 @@ onBeforeUnmount(() => {
 }
 
 .image-viewer-icon-btn,
-.image-viewer-nav {
+.image-viewer-nav,
+.image-viewer-reset {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -193,7 +424,8 @@ onBeforeUnmount(() => {
 }
 
 .image-viewer-icon-btn:hover,
-.image-viewer-nav:hover {
+.image-viewer-nav:hover,
+.image-viewer-reset:hover {
   transform: translateY(-1px);
   border-color: var(--accent-cyan);
   background: rgba(56, 189, 248, 0.22);
@@ -210,10 +442,32 @@ onBeforeUnmount(() => {
   background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08), transparent 68%), #060a20;
 }
 
+.image-viewer-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+
 .image-viewer-image {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: transform 140ms ease;
+  will-change: transform;
+}
+
+.image-viewer-image.is-gesturing {
+  transition: none;
+  cursor: grabbing;
 }
 
 .image-viewer-nav {
@@ -235,12 +489,17 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
   font-size: 0.8rem;
   font-weight: 900;
   color: var(--text-muted);
   border-top: 1px solid rgba(148, 163, 184, 0.18);
   font-variant-numeric: tabular-nums;
+}
+
+.image-viewer-count {
+  min-width: 0;
 }
 
 .image-viewer-enter-active,
@@ -266,7 +525,8 @@ onBeforeUnmount(() => {
 }
 
 :global(body.eye-care-mode) .image-viewer-icon-btn,
-:global(body.eye-care-mode) .image-viewer-nav {
+:global(body.eye-care-mode) .image-viewer-nav,
+:global(body.eye-care-mode) .image-viewer-reset {
   color: var(--text-primary);
   border-color: rgba(47, 133, 90, 0.32);
   background: rgba(213, 229, 205, 0.92);
@@ -275,7 +535,9 @@ onBeforeUnmount(() => {
 :global(body.reduced-motion) .image-viewer-enter-active,
 :global(body.reduced-motion) .image-viewer-leave-active,
 :global(body.reduced-motion) .image-viewer-icon-btn,
-:global(body.reduced-motion) .image-viewer-nav {
+:global(body.reduced-motion) .image-viewer-nav,
+:global(body.reduced-motion) .image-viewer-reset,
+:global(body.reduced-motion) .image-viewer-image {
   transition: none;
   transform: none;
 }
