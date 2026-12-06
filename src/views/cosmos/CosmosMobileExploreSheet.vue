@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
 import {
   DEEP_SPACE_TOPICS,
@@ -33,7 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const uid = useId();
-const fullscreen = ref(false);
+const { fullscreen, setFullscreen } = useStageSheetFullscreen('has-cosmos-fullscreen');
 const activeTopicId = ref(DEEP_SPACE_TOPICS[0]!.id);
 const deepHighlightIndex = ref(0);
 
@@ -124,12 +125,12 @@ function switchChapter(chapter: CosmosGuideChapter): void {
 }
 
 function toggleFullscreen(): void {
-  fullscreen.value = !fullscreen.value;
+  setFullscreen(!fullscreen.value);
   if (fullscreen.value) emit('update:expanded', true);
 }
 
 function collapseSheet(): void {
-  if (fullscreen.value) fullscreen.value = false;
+  setFullscreen(false);
   emit('update:expanded', !props.expanded);
 }
 
@@ -176,15 +177,7 @@ watch(
 watch(
   () => props.open,
   (open) => {
-    if (!open) fullscreen.value = false;
-  },
-  { immediate: true },
-);
-
-watch(
-  fullscreen,
-  (next) => {
-    document.body.classList.toggle('has-cosmos-fullscreen', next);
+    if (!open) setFullscreen(false);
   },
   { immediate: true },
 );
@@ -192,7 +185,6 @@ watch(
 onBeforeUnmount(() => {
   document.body.classList.remove('has-cosmos-mobile-guide');
   document.body.style.removeProperty('--cosmos-guide-space');
-  document.body.classList.remove('has-cosmos-fullscreen');
 });
 </script>
 
@@ -560,8 +552,8 @@ onBeforeUnmount(() => {
 }
 
 .sheet-icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -1201,8 +1193,8 @@ onBeforeUnmount(() => {
   }
 
   .sheet-icon-btn {
-    width: 30px;
-    height: 30px;
+    width: 33px;
+    height: 33px;
   }
 
   .spot-head p {

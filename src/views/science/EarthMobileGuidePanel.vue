@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import { CHINA_CITIES } from '@/data/science/cities';
 import type { EarthDerivedInfo, EarthLabState } from '@/infrastructure/canvas/earthLabCanvas';
 
@@ -30,6 +31,7 @@ interface GuideStep {
   action?: () => void;
 }
 
+const { fullscreen, setFullscreen } = useStageSheetFullscreen('has-earth-fullscreen');
 const stepIndex = ref(0);
 
 const guideSteps = computed<GuideStep[]>(() => {
@@ -165,6 +167,39 @@ function prevStep(): void {
   if (stepIndex.value > 0) stepIndex.value -= 1;
 }
 
+function toggleFullscreen(): void {
+  setFullscreen(!fullscreen.value);
+  if (fullscreen.value) emit('update:expanded', true);
+}
+
+function collapseSheet(): void {
+  setFullscreen(false);
+  emit('update:expanded', !props.expanded);
+}
+
+function runStep(index: number): void {
+  const step = guideSteps.value[index];
+  if (!step) return;
+  step.action?.();
+  stepIndex.value = index;
+}
+
+function handlePrimary(): void {
+  if (!fullscreen.value) {
+    nextStep();
+    return;
+  }
+
+  if (props.mode === 'daynight') {
+    emit('set-mode', 'seasons');
+    stepIndex.value = 0;
+    return;
+  }
+
+  setFullscreen(false);
+  emit('update:expanded', false);
+}
+
 function onHourInput(e: Event): void {
   const value = Number((e.target as HTMLInputElement).value);
   if (Number.isFinite(value)) emit('set-hour', value);
@@ -217,7 +252,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <section
       class="earth-mobile-guide"
-      :class="{ expanded }"
+      :class="{ expanded, fullscreen }"
       role="region"
       aria-label="地球课堂移动端引导"
     >
@@ -256,22 +291,51 @@ onBeforeUnmount(() => {
           <button
             class="icon-action"
             type="button"
-            :aria-expanded="expanded"
-            :aria-label="expanded ? '收起实验工具' : '展开实验工具'"
-            :title="expanded ? '收起实验工具' : '展开实验工具'"
-            @click="emit('update:expanded', !expanded)"
+            :aria-pressed="fullscreen ? 'true' : 'false'"
+            :aria-label="fullscreen ? '退出全屏' : '全屏查看'"
+            :title="fullscreen ? '退出全屏' : '全屏查看'"
+            @click="toggleFullscreen"
           >
-            <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="15" />
+            <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="17" />
+          </button>
+          <button
+            class="icon-action"
+            type="button"
+            :aria-expanded="expanded"
+            :aria-label="fullscreen ? '退出全屏并收起' : expanded ? '收起实验工具' : '展开实验工具'"
+            :title="fullscreen ? '退出全屏并收起' : expanded ? '收起实验工具' : '展开实验工具'"
+            @click="collapseSheet"
+          >
+            <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
           </button>
         </div>
       </header>
 
       <div class="guide-main">
-        <div class="step-title">
-          <span>第 {{ stepIndex + 1 }}/{{ guideSteps.length }} 步</span>
-          <strong>{{ currentStep.title }}</strong>
+        <div v-if="fullscreen" class="guide-steps" aria-label="实验学习步骤">
+          <article
+            v-for="(step, index) in guideSteps"
+            :key="step.title"
+            class="guide-step-card"
+            :class="{ active: index === stepIndex }"
+          >
+            <span>第 {{ index + 1 }} 步</span>
+            <strong>{{ step.title }}</strong>
+            <p>{{ step.text }}</p>
+            <button v-if="step.action" type="button" @click="runStep(index)">
+              <ControlIconSvg :name="step.primaryIcon" :size="12" />
+              {{ step.primaryLabel }}
+            </button>
+          </article>
         </div>
-        <p>{{ currentStep.text }}</p>
+
+        <template v-else>
+          <div class="step-title">
+            <span>第 {{ stepIndex + 1 }}/{{ guideSteps.length }} 步</span>
+            <strong>{{ currentStep.title }}</strong>
+          </div>
+          <p>{{ currentStep.text }}</p>
+        </template>
 
         <div v-if="expanded" class="guide-tools">
           <div class="city-row" aria-label="选择观测城市">
@@ -361,6 +425,7 @@ onBeforeUnmount(() => {
 
       <footer class="guide-footer">
         <button
+          v-if="!fullscreen"
           class="icon-action"
           type="button"
           aria-label="上一步"
@@ -371,9 +436,12 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="chevron-left" :size="15" />
         </button>
 
-        <button class="primary-btn" type="button" @click="nextStep">
-          <ControlIconSvg :name="currentStep.primaryIcon" :size="14" />
-          {{ currentStep.primaryLabel }}
+        <button class="primary-btn" type="button" @click="handlePrimary">
+          <ControlIconSvg
+            :name="fullscreen ? (mode === 'daynight' ? 'flower' : 'check') : currentStep.primaryIcon"
+            :size="14"
+          />
+          {{ fullscreen ? (mode === 'daynight' ? '去四季实验' : '完成引导') : currentStep.primaryLabel }}
         </button>
 
         <button
@@ -412,6 +480,20 @@ onBeforeUnmount(() => {
 
 .earth-mobile-guide.expanded {
   max-height: min(46dvh, 320px);
+}
+
+.earth-mobile-guide.fullscreen {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100dvh;
+  max-height: none;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px
+    calc(10px + env(safe-area-inset-bottom, 0px));
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .guide-head,
@@ -475,9 +557,76 @@ onBeforeUnmount(() => {
 
 .guide-main {
   min-height: 0;
+  flex: 1;
   margin-top: 5px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.guide-main::-webkit-scrollbar {
+  display: none;
+}
+
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+}
+
+.guide-step-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px;
+  border-radius: 15px;
+  color: #dce7ff;
+  background: rgba(30, 41, 80, 0.48);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.guide-step-card.active {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.guide-step-card > span {
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+.guide-step-card strong {
+  color: #ffffff;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.guide-step-card p {
+  margin: 0;
+  color: rgba(203, 213, 245, 0.86);
+  font-size: 0.73rem;
+  line-height: 1.42;
+}
+
+.guide-step-card button {
+  align-self: flex-start;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: #071023;
+  background: rgba(125, 211, 252, 0.92);
+  font-size: 0.7rem;
+  font-weight: 900;
 }
 
 .step-title {
@@ -626,6 +775,11 @@ onBeforeUnmount(() => {
   margin-top: 6px;
 }
 
+.earth-mobile-guide.fullscreen .guide-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+}
+
 .primary-btn {
   min-width: 0;
   height: 40px;
@@ -650,6 +804,14 @@ onBeforeUnmount(() => {
 
 :global(body.has-earth-mobile-guide) {
   padding-bottom: calc(var(--earth-guide-space, 118px) + env(safe-area-inset-bottom, 0px));
+}
+
+:global(body.has-earth-fullscreen) {
+  overflow: hidden;
+}
+
+:global(body.has-earth-fullscreen .back-to-top) {
+  display: none;
 }
 
 :global(body.eye-care-mode) .earth-mobile-guide {
@@ -679,6 +841,21 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.68);
 }
 
+:global(body.eye-care-mode) .guide-step-card {
+  color: #344a3b;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(94, 132, 102, 0.24);
+}
+
+:global(body.eye-care-mode) .guide-step-card strong {
+  color: #1f2e24;
+}
+
+:global(body.eye-care-mode) .guide-step-card > span,
+:global(body.eye-care-mode) .guide-step-card p {
+  color: #4c6353;
+}
+
 :global(body.eye-care-mode) .guide-modes button.active,
 :global(body.eye-care-mode) .city-row button.active {
   color: #143d26;
@@ -700,6 +877,15 @@ onBeforeUnmount(() => {
   .guide-modes button {
     min-width: 52px;
     font-size: 0.71rem;
+  }
+
+  .guide-head-actions {
+    gap: 4px;
+  }
+
+  .icon-action {
+    width: 33px;
+    height: 33px;
   }
 
   .quick-grid {

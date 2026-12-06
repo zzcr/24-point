@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
 import {
   COMPARISON_GROUPS,
@@ -34,6 +35,7 @@ const emit = defineEmits<{
 }>();
 
 const world = useWorldStore();
+const { fullscreen, setFullscreen } = useStageSheetFullscreen('has-world-fullscreen');
 
 interface ExploreStep {
   title: string;
@@ -45,6 +47,32 @@ const steps = computed<ExploreStep[]>(() => [
   { title: '读事实', icon: 'book' },
   { title: '比一比', icon: 'scale' },
   { title: '冷知识', icon: 'chart' },
+]);
+
+interface SpotFact {
+  title: string;
+  icon: ControlIconId;
+  text: string;
+  metric?: string;
+}
+
+const fullscreenFacts = computed<SpotFact[]>(() => [
+  {
+    title: steps.value[1]!.title,
+    icon: steps.value[1]!.icon,
+    text: props.item.summary,
+    metric: props.item.metric,
+  },
+  {
+    title: steps.value[2]!.title,
+    icon: steps.value[2]!.icon,
+    text: props.item.kidMetaphor,
+  },
+  {
+    title: steps.value[3]!.title,
+    icon: steps.value[3]!.icon,
+    text: props.item.mathFunFact,
+  },
 ]);
 
 const categories: readonly { id: WorldCategory; label: string; icon: ControlIconId }[] = [
@@ -104,8 +132,18 @@ function switchChapter(chapter: WorldGuideChapter): void {
   emit('update:expanded', true);
 }
 
+function toggleFullscreen(): void {
+  setFullscreen(!fullscreen.value);
+  if (fullscreen.value) emit('update:expanded', true);
+}
+
+function collapseSheet(): void {
+  setFullscreen(false);
+  emit('update:expanded', !props.expanded);
+}
+
 function handlePrimary(): void {
-  if (isLastStep.value) {
+  if (fullscreen.value || isLastStep.value) {
     emit('select', props.nextItem.id);
     return;
   }
@@ -138,6 +176,14 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) setFullscreen(false);
+  },
+  { immediate: true },
+);
+
 onBeforeUnmount(() => {
   document.body.classList.remove('has-world-mobile-guide');
   document.body.style.removeProperty('--world-guide-space');
@@ -150,7 +196,7 @@ onBeforeUnmount(() => {
       <section
         v-if="open"
         class="world-mobile-sheet"
-        :class="{ expanded }"
+        :class="{ expanded, fullscreen }"
         :style="{ '--world-sheet-accent': item.accent }"
         role="region"
         aria-label="世界之最移动端章节引导"
@@ -170,16 +216,28 @@ onBeforeUnmount(() => {
             </button>
           </nav>
 
-          <button
-            class="sheet-close"
-            type="button"
-            :aria-expanded="expanded"
-            :aria-label="expanded ? '收起章节内容' : '展开章节内容'"
-            :title="expanded ? '收起章节内容' : '展开章节内容'"
-            @click="emit('update:expanded', !expanded)"
-          >
-            <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
-          </button>
+          <div class="sheet-actions">
+            <button
+              class="sheet-icon-btn"
+              type="button"
+              :aria-pressed="fullscreen ? 'true' : 'false'"
+              :aria-label="fullscreen ? '退出全屏' : '全屏查看'"
+              :title="fullscreen ? '退出全屏' : '全屏查看'"
+              @click="toggleFullscreen"
+            >
+              <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="17" />
+            </button>
+            <button
+              class="sheet-close"
+              type="button"
+              :aria-expanded="expanded"
+              :aria-label="fullscreen ? '退出全屏并收起' : expanded ? '收起章节内容' : '展开章节内容'"
+              :title="fullscreen ? '退出全屏并收起' : expanded ? '收起章节内容' : '展开章节内容'"
+              @click="collapseSheet"
+            >
+              <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
+            </button>
+          </div>
         </header>
 
         <div v-if="expanded" class="sheet-main" aria-live="polite">
@@ -196,7 +254,7 @@ onBeforeUnmount(() => {
               </p>
             </div>
 
-            <nav class="sheet-steps" aria-label="地点学习步骤">
+            <nav v-if="!fullscreen" class="sheet-steps" aria-label="地点学习步骤">
               <button
                 v-for="(meta, index) in steps"
                 :key="meta.title"
@@ -210,8 +268,8 @@ onBeforeUnmount(() => {
               </button>
             </nav>
 
-            <div class="sheet-body">
-              <div v-if="step === 0" class="sheet-photo-frame">
+            <div class="sheet-body" :class="{ 'is-fullscreen': fullscreen }">
+              <div v-if="step === 0 || fullscreen" class="sheet-photo-frame">
                 <img
                   v-img-fade
                   class="sheet-photo"
@@ -223,7 +281,7 @@ onBeforeUnmount(() => {
                 <span class="sheet-caption">{{ item.imageCaption }}</span>
               </div>
 
-              <section v-else class="sheet-fact">
+              <section v-if="!fullscreen && step !== 0" class="sheet-fact">
                 <h4>
                   <ControlIconSvg :name="currentStep.icon" :size="13" />
                   {{ currentStep.title }}
@@ -233,6 +291,21 @@ onBeforeUnmount(() => {
                 </p>
                 <span v-if="step === 1" class="sheet-metric">{{ item.metric }}</span>
               </section>
+
+              <template v-if="fullscreen">
+                <section
+                  v-for="fact in fullscreenFacts"
+                  :key="fact.title"
+                  class="sheet-fact fullscreen-fact"
+                >
+                  <h4>
+                    <ControlIconSvg :name="fact.icon" :size="13" />
+                    {{ fact.title }}
+                  </h4>
+                  <p>{{ fact.text }}</p>
+                  <span v-if="fact.metric" class="sheet-metric">{{ fact.metric }}</span>
+                </section>
+              </template>
             </div>
 
             <footer class="sheet-footer">
@@ -246,8 +319,15 @@ onBeforeUnmount(() => {
                 <ControlIconSvg name="chevron-left" :size="15" />
               </button>
               <button class="primary-btn" type="button" @click="handlePrimary">
-                <ControlIconSvg :name="isLastStep ? 'plane' : 'chevron-right'" :size="14" />
-                {{ isLastStep ? `下一站 · ${nextStationName}` : `下一步 · ${currentStep.title}` }}
+                <ControlIconSvg
+                  :name="fullscreen || isLastStep ? 'plane' : 'chevron-right'"
+                  :size="14"
+                />
+                {{
+                  fullscreen || isLastStep
+                    ? `下一站 · ${nextStationName}`
+                    : `下一步 · ${currentStep.title}`
+                }}
               </button>
               <button
                 class="station-btn"
@@ -433,11 +513,31 @@ onBeforeUnmount(() => {
   height: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
+.world-mobile-sheet.fullscreen {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100dvh;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px
+    calc(10px + env(safe-area-inset-bottom, 0px));
+  border-right: none;
+  border-left: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 7px;
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
 }
 
 .chapter-tabs {
@@ -475,6 +575,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+.sheet-icon-btn,
 .sheet-close,
 .station-btn {
   display: inline-flex;
@@ -489,11 +590,17 @@ onBeforeUnmount(() => {
   background: rgba(30, 41, 80, 0.78);
 }
 
+.sheet-icon-btn:hover,
 .sheet-close:hover,
 .station-btn:hover {
   color: #ffffff;
   border-color: var(--world-sheet-accent, #38bdf8);
   background: rgba(56, 189, 248, 0.22);
+}
+
+.sheet-icon-btn {
+  width: 36px;
+  height: 36px;
 }
 
 .sheet-main {
@@ -619,6 +726,12 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.sheet-body.is-fullscreen {
+  flex-direction: column;
+  gap: 7px;
+  overflow: visible;
+}
+
 .sheet-photo-frame {
   position: relative;
   flex: 1;
@@ -655,6 +768,17 @@ onBeforeUnmount(() => {
   color: #dce7ff;
   background: rgba(30, 41, 80, 0.48);
   border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.fullscreen-fact {
+  min-height: 0;
+}
+
+.fullscreen-fact p {
+  display: block;
+  overflow: visible;
+  font-size: 0.82rem;
+  line-height: 1.52;
 }
 
 .sheet-fact h4 {
@@ -1017,6 +1141,14 @@ onBeforeUnmount(() => {
   z-index: 73;
 }
 
+:global(body.has-world-fullscreen) {
+  overflow: hidden;
+}
+
+:global(body.has-world-fullscreen .back-to-top) {
+  display: none;
+}
+
 :global(body.eye-care-mode) .world-mobile-sheet {
   color: #28352c;
   background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
@@ -1091,6 +1223,11 @@ onBeforeUnmount(() => {
     grid-template-columns: repeat(4, 30px);
   }
 
+  .sheet-actions {
+    gap: 4px;
+  }
+
+  .sheet-icon-btn,
   .sheet-close,
   .station-btn {
     width: 33px;
