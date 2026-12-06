@@ -167,27 +167,13 @@
 
 .cards-stage {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 168px));
+  justify-content: center;
   gap: 18px;
   min-height: 176px;
   padding: 20px 8px 8px;
   align-items: center;
   justify-items: center;
-}
-
-.cards-stage[data-count='3'] {
-  grid-template-columns: repeat(3, minmax(0, 175px));
-  justify-content: center;
-}
-
-.cards-stage[data-count='2'] {
-  grid-template-columns: repeat(2, minmax(0, 185px));
-  justify-content: center;
-}
-
-.cards-stage[data-count='1'] {
-  grid-template-columns: minmax(0, 210px);
-  justify-content: center;
 }
 
 .operators-row {
@@ -485,24 +471,11 @@
   }
 
   .cards-stage {
-    grid-template-columns: repeat(2, minmax(0, 146px));
+    grid-template-columns: repeat(2, minmax(0, 152px));
     justify-content: center;
     gap: 12px;
     min-height: 140px;
     padding: 16px 4px 4px;
-  }
-
-  .cards-stage[data-count='3'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  .cards-stage[data-count='2'] {
-    grid-template-columns: repeat(2, minmax(0, 146px));
-  }
-
-  .cards-stage[data-count='1'] {
-    grid-template-columns: minmax(0, 168px);
   }
 
   .operators-row {
@@ -738,7 +711,9 @@
   backdrop-filter: blur(20px);
   border-top: 1.5px solid var(--border-soft);
   padding: 12px 22px;
-  transition: background 220ms ease, border-color 220ms ease;
+  transition:
+    background 220ms ease,
+    border-color 220ms ease;
   z-index: 10;
 }
 
@@ -982,7 +957,6 @@ body.eye-care-mode .focus-math-status-strip {
     padding: 10px 16px;
     font-size: 0.94rem;
   }
-
 }
 
 /* ==========================================================================
@@ -1001,7 +975,10 @@ body.eye-care-mode .focus-math-status-strip {
   font-size: 0.8rem;
   font-weight: 800;
   white-space: nowrap;
-  transition: background 150ms ease, border-color 150ms ease, transform 140ms ease;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 140ms ease;
 }
 
 .menu-toggle-btn:hover {
@@ -1140,7 +1117,9 @@ body.eye-care-mode .menu-toggle-btn.open {
   background-size: 200% 100%;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: opacity 180ms ease, transform 240ms ease;
+  transition:
+    opacity 180ms ease,
+    transform 240ms ease;
 }
 
 .route-progress-bar.active {
@@ -1150,7 +1129,13 @@ body.eye-care-mode .menu-toggle-btn.open {
 }
 
 @keyframes routeBarPulse {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }

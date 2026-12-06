@@ -1,0 +1,138 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function startMath24Play(page: Page): Promise<void> {
+  await page.goto('/#/math24');
+  // 点击第一个难度星球卡片打开模式选择抽屉
+  const firstPlanet = page.locator('.planet-card').first();
+  await expect(firstPlanet).toBeVisible();
+  await firstPlanet.click();
+
+  // 点击抽屉中的开始按钮进入 /math24/play
+  const startBtn = page.locator('.launch-start-btn');
+  await expect(startBtn).toBeVisible();
+  await startBtn.click();
+
+  await expect(page.locator('.cards-stage')).toBeVisible();
+  await expect(page.locator('.num-card')).toHaveCount(4);
+}
+
+async function mergeFirstTwoCards(page: Page): Promise<void> {
+  const cards = page.locator('.num-card');
+  await cards.nth(0).click();
+  await page.locator('.op-orb.op-add').click();
+  await cards.nth(1).click();
+  // 等待融合动画结束并变成 3 张卡
+  await expect(page.locator('.num-card')).toHaveCount(3);
+}
+
+test.describe('24 点计算舞台稳定性与固定槽位交互', () => {
+  test('当手机端 4 张数字卡合并为 3 张或 2 张时，舞台高度、卡片尺寸与运算符位置不应该跳动', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await startMath24Play(page);
+
+    const stage = page.locator('.cards-stage');
+    const opsRow = page.locator('.operators-row');
+    const cards = page.locator('.num-card');
+
+    const initialStageBox = await stage.boundingBox();
+    const initialOpsBox = await opsRow.boundingBox();
+    const initialCard0Box = await cards.nth(0).boundingBox();
+    const initialCard3Box = await cards.nth(3).boundingBox();
+
+    expect(initialStageBox).not.toBeNull();
+    expect(initialOpsBox).not.toBeNull();
+    expect(initialCard0Box).not.toBeNull();
+    expect(initialCard3Box).not.toBeNull();
+
+    // 4 -> 3 张卡
+    await mergeFirstTwoCards(page);
+
+    const stageBox3 = await stage.boundingBox();
+    const opsBox3 = await opsRow.boundingBox();
+    const emptySlot3 = page.locator('.num-card-slot-empty').first();
+    const emptySlotBox3 = await emptySlot3.boundingBox();
+
+    expect(stageBox3).not.toBeNull();
+    expect(opsBox3).not.toBeNull();
+    expect(emptySlotBox3).not.toBeNull();
+
+    // 舞台高度不变，运算符纵向位置不变
+    expect(Math.abs(stageBox3!.height - initialStageBox!.height)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(opsBox3!.y - initialOpsBox!.y)).toBeLessThanOrEqual(1.5);
+    // 已融合空槽原地占据第 1 张卡的原始位置与尺寸
+    expect(Math.abs(emptySlotBox3!.x - initialCard0Box!.x)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(emptySlotBox3!.y - initialCard0Box!.y)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(emptySlotBox3!.width - initialCard0Box!.width)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(emptySlotBox3!.height - initialCard0Box!.height)).toBeLessThanOrEqual(1.5);
+
+    // 取消自动选中后，等待缩放过渡收敛，验证未参与合并的第 4 张卡尺寸与原槽位坐标完全不变
+    const remainingCards3 = page.locator('.num-card');
+    await remainingCards3.nth(0).click();
+    await expect(stage).not.toHaveClass(/has-first-only/);
+    await expect
+      .poll(async () => {
+        const box = await remainingCards3.nth(2).boundingBox();
+        if (!box) return 999;
+        return Math.max(
+          Math.abs(box.height - initialCard3Box!.height),
+          Math.abs(box.width - initialCard3Box!.width),
+          Math.abs(box.x - initialCard3Box!.x),
+          Math.abs(box.y - initialCard3Box!.y),
+        );
+      })
+      .toBeLessThanOrEqual(1.5);
+
+    // 3 -> 2 张卡
+    await remainingCards3.nth(0).click();
+    await page.locator('.op-orb.op-add').click();
+    await remainingCards3.nth(1).click();
+    await expect(page.locator('.num-card')).toHaveCount(2);
+    await expect(page.locator('.num-card-slot-empty')).toHaveCount(2);
+
+    const stageBox2 = await stage.boundingBox();
+    const opsBox2 = await opsRow.boundingBox();
+    expect(Math.abs(stageBox2!.height - initialStageBox!.height)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(opsBox2!.y - initialOpsBox!.y)).toBeLessThanOrEqual(1.5);
+  });
+
+  test('当桌面端 4 张数字卡合并为 3 张时，舞台高度、槽位坐标与运算符位置不应该跳动', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await startMath24Play(page);
+
+    const stage = page.locator('.cards-stage');
+    const opsRow = page.locator('.operators-row');
+    const cards = page.locator('.num-card');
+
+    const initialStageBox = await stage.boundingBox();
+    const initialOpsBox = await opsRow.boundingBox();
+    const initialCard0Box = await cards.nth(0).boundingBox();
+    const initialCard3Box = await cards.nth(3).boundingBox();
+
+    expect(initialStageBox).not.toBeNull();
+    expect(initialOpsBox).not.toBeNull();
+    expect(initialCard0Box).not.toBeNull();
+    expect(initialCard3Box).not.toBeNull();
+
+    await mergeFirstTwoCards(page);
+
+    const stageBox3 = await stage.boundingBox();
+    const opsBox3 = await opsRow.boundingBox();
+    const emptySlotBox3 = await page.locator('.num-card-slot-empty').first().boundingBox();
+
+    expect(Math.abs(stageBox3!.height - initialStageBox!.height)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(opsBox3!.y - initialOpsBox!.y)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(emptySlotBox3!.x - initialCard0Box!.x)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(emptySlotBox3!.y - initialCard0Box!.y)).toBeLessThanOrEqual(1.5);
+
+    // 取消自动选中后，等待缩放过渡收敛，验证未参与合并的第 4 张卡原槽位坐标完全不变
+    await page.locator('.num-card').nth(0).click();
+    await expect(stage).not.toHaveClass(/has-first-only/);
+    await expect
+      .poll(async () => {
+        const box = await page.locator('.num-card').nth(2).boundingBox();
+        if (!box) return 999;
+        return Math.max(Math.abs(box.x - initialCard3Box!.x), Math.abs(box.y - initialCard3Box!.y));
+      })
+      .toBeLessThanOrEqual(1.5);
+  });
+});

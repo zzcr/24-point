@@ -11,10 +11,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock, formatPokerLabel } from '@/utils/format';
 
-const OPERATOR_META: Record<
-  Operator,
-  { cls: string; coreBg: string; coreGlow: string }
-> = {
+const OPERATOR_META: Record<Operator, { cls: string; coreBg: string; coreGlow: string }> = {
   '+': {
     cls: 'op-add',
     coreBg: 'linear-gradient(135deg, #34d399, #059669)',
@@ -67,14 +64,10 @@ function rectCenter(rect: DOMRect): Point {
 
 const session = computed(() => math24.activeSession);
 const cfg = computed(() => (session.value ? DIFFICULTY_MAP[session.value.difficulty] : null));
-const puzzle = computed(() =>
-  session.value ? session.value.puzzles[session.value.currentIndex] ?? null : null,
-);
+const puzzle = computed(() => (session.value ? (session.value.puzzles[session.value.currentIndex] ?? null) : null));
 const board = computed(() => session.value?.board ?? null);
 
-const isEndlessOrBlitz = computed(
-  () => session.value?.variant === 'endless' || session.value?.variant === 'blitz',
-);
+const isEndlessOrBlitz = computed(() => session.value?.variant === 'endless' || session.value?.variant === 'blitz');
 const isFinishedQuestion = computed(
   () => board.value?.questionStatus === 'solved' || board.value?.questionStatus === 'skipped',
 );
@@ -89,9 +82,7 @@ const progressPct = computed(() => {
   }
   return Math.min(
     100,
-    ((session.value.currentIndex + (isFinishedQuestion.value ? 1 : 0)) /
-      session.value.puzzles.length) *
-      100,
+    ((session.value.currentIndex + (isFinishedQuestion.value ? 1 : 0)) / session.value.puzzles.length) * 100,
   );
 });
 
@@ -102,21 +93,40 @@ const remainingMs = computed(() => {
     : session.value.totalElapsedMs;
 });
 
-const isUrgent = computed(
-  () => Boolean(session.value && session.value.timeLimitMs !== null && remainingMs.value <= 15_000),
+const isUrgent = computed(() =>
+  Boolean(session.value && session.value.timeLimitMs !== null && remainingMs.value <= 15_000),
 );
 
 const isBookmarked = computed(() =>
-  puzzle.value
-    ? math24.reviewBank.some((r) => r.key === puzzle.value!.key && r.reason === 'bookmark')
-    : false,
+  puzzle.value ? math24.reviewBank.some((r) => r.key === puzzle.value!.key && r.reason === 'bookmark') : false,
 );
 
 const selectedCard = computed(() =>
-  board.value?.selectedCardId
-    ? board.value.cards.find((c) => c.id === board.value!.selectedCardId) ?? null
-    : null,
+  board.value?.selectedCardId ? (board.value.cards.find((c) => c.id === board.value!.selectedCardId) ?? null) : null,
 );
+
+/** 固定 4 槽位映射：保持每张卡在各自原槽位，合并后空槽原地保留占位，避免跳版 */
+const cardSlots = computed<Array<CardNode | null>>(() => {
+  const slots: Array<CardNode | null> = [null, null, null, null];
+  const cards = board.value?.cards ?? [];
+  const overflow: CardNode[] = [];
+
+  for (const card of cards) {
+    const idx = ((card.colorIndex % 4) + 4) % 4;
+    if (slots[idx] === null) {
+      slots[idx] = card;
+    } else {
+      overflow.push(card);
+    }
+  }
+
+  for (const card of overflow) {
+    const freeIdx = slots.findIndex((s) => s === null);
+    if (freeIdx !== -1) slots[freeIdx] = card;
+  }
+
+  return slots;
+});
 
 const selectedValText = computed(() =>
   selectedCard.value ? Fraction.fromData(selectedCard.value.value).toString() : null,
@@ -127,7 +137,7 @@ const isArmed = computed(() => Boolean(selectedCard.value && board.value?.select
 
 const lastResult = computed(() =>
   session.value && session.value.results.length > 0
-    ? session.value.results[session.value.results.length - 1] ?? null
+    ? (session.value.results[session.value.results.length - 1] ?? null)
     : null,
 );
 
@@ -165,9 +175,7 @@ function getCardFraction(card: CardNode): Fraction {
 }
 
 function getPokerLabel(card: CardNode): string | null {
-  return math24.settings.showPokerLabels && card.isOriginal
-    ? formatPokerLabel(card.value.n)
-    : null;
+  return math24.settings.showPokerLabels && card.isOriginal ? formatPokerLabel(card.value.n) : null;
 }
 
 /** 触发卡片融合弧线飞入特效并推进状态 */
@@ -221,9 +229,7 @@ async function triggerCardAction(cardId: string): Promise<void> {
   const toRect = targetEl.getBoundingClientRect();
   const fromPt = rectCenter(fromRect);
   const toPt = rectCenter(toRect);
-  const opPt = opEl
-    ? rectCenter(opEl.getBoundingClientRect())
-    : { x: (fromPt.x + toPt.x) * 0.5, y: toPt.y + 110 };
+  const opPt = opEl ? rectCenter(opEl.getBoundingClientRect()) : { x: (fromPt.x + toPt.x) * 0.5, y: toPt.y + 110 };
 
   const pal = getOperatorPalette(op);
   const isSolved24 = b.cards.length === 2 && resultVal.equalsInt(24);
@@ -331,10 +337,7 @@ function goHome(): void {
 function toggleEyeCare(): void {
   const next = !math24.settings.eyeCareMode;
   void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(
-    next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式',
-    'success',
-  );
+  math24.showToast(next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式', 'success');
 }
 
 function toggleSound(): void {
@@ -360,7 +363,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 
   if (e.key >= '1' && e.key <= '4') {
     const idx = Number(e.key) - 1;
-    const card = board.value.cards[idx];
+    const card = cardSlots.value[idx];
     if (card) void triggerCardAction(card.id);
     return;
   }
@@ -417,10 +420,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="arrow-left" :size="20" />
         </button>
         <span class="planet-tier-pill focus-tier-badge" :style="{ background: cfg.badgeGradient }">
-          <ControlIconSvg
-            :name="session.mode === 'competition' ? 'trophy' : 'target'"
-            :size="14"
-          />
+          <ControlIconSvg :name="session.mode === 'competition' ? 'trophy' : 'target'" :size="14" />
           {{ session.mode === 'competition' ? '赛' : '练' }} · {{ cfg.label }}
         </span>
         <span
@@ -462,12 +462,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg :name="session.timeLimitMs !== null ? 'hourglass' : 'timer'" :size="14" />
           <span>{{ formatClock(remainingMs) }}</span>
         </div>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="返回首页"
-          aria-label="返回首页"
-          @click="goHome"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
         <button
@@ -479,12 +474,7 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="leaf" />
         </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          title="切换音效"
-          aria-label="切换音效"
-          @click="toggleSound"
-        >
+        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>
@@ -511,93 +501,112 @@ onBeforeUnmount(() => {
           <span class="step-chip" style="flex-shrink: 0">目标：24</span>
         </div>
 
-        <!-- 能量融合反应堆 -->
+        <!-- 能量融合反应堆（完成态原地切换，避免卸载导致舞台跳动） -->
         <div
-          v-if="!isFinishedQuestion"
           class="fusion-reactor"
-          :class="{ 'is-armed': isArmed }"
-          :style="opMeta ? { '--reactor-color': opMeta.coreGlow } : undefined"
+          :class="{
+            'is-armed': !isFinishedQuestion && isArmed,
+            'is-solved': isFinishedQuestion && board.questionStatus === 'solved',
+            'is-skipped': isFinishedQuestion && board.questionStatus === 'skipped',
+          }"
+          :style="!isFinishedQuestion && opMeta ? { '--reactor-color': opMeta.coreGlow } : undefined"
           aria-label="能量融合反应堆"
         >
-          <span class="reactor-slot" :class="selectedValText ? 'filled' : 'waiting'">
-            {{ selectedValText ?? '?' }}
-          </span>
-          <span class="reactor-beam" :class="{ lit: Boolean(selectedValText) }"></span>
-          <span
-            class="reactor-core"
-            :class="{ lit: Boolean(opMeta) }"
-            :style="opMeta ? { '--core-bg': opMeta.coreBg, '--core-glow': opMeta.coreGlow } : undefined"
-          >
-            <ControlIconSvg v-if="!board.selectedOp" name="sparkle" :size="18" />
-            <template v-else>{{ formatOperatorSymbol(board.selectedOp) }}</template>
-          </span>
-          <span class="reactor-beam" :class="{ lit: isArmed }"></span>
-          <span class="reactor-slot" :class="{ waiting: isArmed }">
-            {{ isArmed ? '选卡' : '?' }}
-          </span>
-          <span class="reactor-target">
-            <ControlIconSvg name="bolt" :size="12" />
-            目标 24
-          </span>
+          <template v-if="!isFinishedQuestion">
+            <span class="reactor-slot" :class="selectedValText ? 'filled' : 'waiting'">
+              {{ selectedValText ?? '?' }}
+            </span>
+            <span class="reactor-beam" :class="{ lit: Boolean(selectedValText) }"></span>
+            <span
+              class="reactor-core"
+              :class="{ lit: Boolean(opMeta) }"
+              :style="opMeta ? { '--core-bg': opMeta.coreBg, '--core-glow': opMeta.coreGlow } : undefined"
+            >
+              <ControlIconSvg v-if="!board.selectedOp" name="sparkle" :size="18" />
+              <template v-else>{{ formatOperatorSymbol(board.selectedOp) }}</template>
+            </span>
+            <span class="reactor-beam" :class="{ lit: isArmed }"></span>
+            <span class="reactor-slot" :class="{ waiting: isArmed }">
+              {{ isArmed ? '选卡' : '?' }}
+            </span>
+            <span class="reactor-target">
+              <ControlIconSvg name="bolt" :size="12" />
+              目标 24
+            </span>
+          </template>
+          <div v-else class="reactor-finished-summary">
+            <ControlIconSvg :name="board.questionStatus === 'solved' ? 'sparkle' : 'book'" :size="18" />
+            <span v-if="board.questionStatus === 'solved'">
+              破题完成：<strong>{{ board.lastExpression }} = 24</strong>
+            </span>
+            <span v-else>
+              参考解法：<strong>{{ puzzle?.bestExpression ?? '' }} = 24</strong>
+            </span>
+          </div>
         </div>
 
-        <!-- 步骤轨迹 -->
+        <!-- 步骤轨迹（单行定高，避免从 0 步到多步撑高跳动） -->
         <div class="steps-trail" :class="{ 'is-empty': board.stepsLog.length === 0 }">
           <template v-if="board.stepsLog.length > 0">
             <span v-for="(stepText, idx) in board.stepsLog" :key="idx" class="step-chip">
               第{{ idx + 1 }}步：{{ stepText }}
             </span>
           </template>
-          <span v-else class="steps-trail-empty">
-            选两张数字卡 + 运算符号，合成 24（快捷键 1~4 和 +-*/）
-          </span>
+          <span v-else class="steps-trail-empty"> 选两张数字卡 + 运算符号，合成 24（快捷键 1~4 和 +-*/） </span>
         </div>
 
-        <!-- 数字卡片舞台 -->
+        <!-- 数字卡片舞台（固定 4 槽位，合并后原槽位变为虚线占位凹槽） -->
         <div
           ref="cardsStageEl"
           class="cards-stage"
           :class="{ 'has-first-only': Boolean(selectedCard && !board.selectedOp) }"
           :data-count="board.cards.length"
         >
-          <button
-            v-for="(card, idx) in board.cards"
-            :key="card.id"
-            :ref="(el) => setCardRef(card.id, el)"
-            :class="cardClasses(card)"
-            :disabled="isFinishedQuestion"
-            :aria-pressed="board.selectedCardId === card.id"
-            :aria-label="`数字卡片 ${getCardFraction(card).toString()}`"
-            @click="triggerCardAction(card.id)"
-          >
-            <span class="num-card-shine" aria-hidden="true"></span>
-            <template v-if="board.selectedCardId === card.id">
-              <span class="num-card-lock-frame" aria-hidden="true"></span>
-              <span class="num-card-selected-badge">
-                <ControlIconSvg name="bolt" :size="12" />
-                已选中
-              </span>
-            </template>
-            <span class="num-card-hotkey">{{ idx + 1 }}</span>
-            <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
-
-            <div v-if="getCardFraction(card).isInteger()" class="num-card-value">
-              {{ getCardFraction(card).n }}
-            </div>
-            <div
-              v-else
-              class="fraction-stack"
-              :aria-label="`${getCardFraction(card).n} 分之 ${getCardFraction(card).d}`"
+          <template v-for="(card, slotIdx) in cardSlots" :key="card ? card.id : `empty-slot-${slotIdx}`">
+            <button
+              v-if="card"
+              :ref="(el) => setCardRef(card.id, el)"
+              :class="cardClasses(card)"
+              :disabled="isFinishedQuestion"
+              :aria-pressed="board.selectedCardId === card.id"
+              :aria-label="`数字卡片 ${getCardFraction(card).toString()}`"
+              @click="triggerCardAction(card.id)"
             >
-              <span class="fraction-num">{{ getCardFraction(card).n }}</span>
-              <span class="fraction-bar"></span>
-              <span class="fraction-den">{{ getCardFraction(card).d }}</span>
-            </div>
+              <span class="num-card-shine" aria-hidden="true"></span>
+              <template v-if="board.selectedCardId === card.id">
+                <span class="num-card-lock-frame" aria-hidden="true"></span>
+                <span class="num-card-selected-badge">
+                  <ControlIconSvg name="bolt" :size="12" />
+                  已选中
+                </span>
+              </template>
+              <span class="num-card-hotkey">{{ slotIdx + 1 }}</span>
+              <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
 
-            <span v-if="!card.isOriginal" class="num-card-expr" :title="card.expr">
-              {{ card.expr }}
-            </span>
-          </button>
+              <div v-if="getCardFraction(card).isInteger()" class="num-card-value">
+                {{ getCardFraction(card).n }}
+              </div>
+              <div
+                v-else
+                class="fraction-stack"
+                :aria-label="`${getCardFraction(card).n} 分之 ${getCardFraction(card).d}`"
+              >
+                <span class="fraction-num">{{ getCardFraction(card).n }}</span>
+                <span class="fraction-bar"></span>
+                <span class="fraction-den">{{ getCardFraction(card).d }}</span>
+              </div>
+
+              <span v-if="!card.isOriginal" class="num-card-expr" :title="card.expr">
+                {{ card.expr }}
+              </span>
+            </button>
+            <div v-else class="num-card-slot-empty" aria-hidden="true">
+              <span class="num-card-slot-dot">
+                <ControlIconSvg name="sparkle" :size="16" />
+              </span>
+              <span class="num-card-slot-label">已融合</span>
+            </div>
+          </template>
         </div>
 
         <!-- 四则运算符球（大号卡通泡泡风格） -->
@@ -613,36 +622,16 @@ onBeforeUnmount(() => {
             :aria-label="`运算符 ${formatOperatorSymbol(op)}`"
             @click="triggerOperatorAction(op)"
           >
-            <svg
-              v-if="op === '+'"
-              class="op-orb-svg"
-              viewBox="0 0 64 64"
-              aria-hidden="true"
-            >
+            <svg v-if="op === '+'" class="op-orb-svg" viewBox="0 0 64 64" aria-hidden="true">
               <path d="M32 13V51M13 32H51" stroke="currentColor" stroke-width="11" stroke-linecap="round" />
             </svg>
-            <svg
-              v-else-if="op === '-'"
-              class="op-orb-svg"
-              viewBox="0 0 64 64"
-              aria-hidden="true"
-            >
+            <svg v-else-if="op === '-'" class="op-orb-svg" viewBox="0 0 64 64" aria-hidden="true">
               <path d="M13 32H51" stroke="currentColor" stroke-width="11" stroke-linecap="round" />
             </svg>
-            <svg
-              v-else-if="op === '*'"
-              class="op-orb-svg"
-              viewBox="0 0 64 64"
-              aria-hidden="true"
-            >
+            <svg v-else-if="op === '*'" class="op-orb-svg" viewBox="0 0 64 64" aria-hidden="true">
               <path d="M17 17L47 47M47 17L17 47" stroke="currentColor" stroke-width="11" stroke-linecap="round" />
             </svg>
-            <svg
-              v-else
-              class="op-orb-svg"
-              viewBox="0 0 64 64"
-              aria-hidden="true"
-            >
+            <svg v-else class="op-orb-svg" viewBox="0 0 64 64" aria-hidden="true">
               <path d="M13 32H51" stroke="currentColor" stroke-width="10.5" stroke-linecap="round" />
               <circle cx="32" cy="16" r="6.5" fill="currentColor" />
               <circle cx="32" cy="48" r="6.5" fill="currentColor" />
@@ -678,7 +667,15 @@ onBeforeUnmount(() => {
           @click="triggerUndoAction"
         >
           <span class="dock-action-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <path d="M9 14 4 9l5-5" />
               <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
             </svg>
@@ -693,7 +690,15 @@ onBeforeUnmount(() => {
           @click="math24.handleResetBoard()"
         >
           <span class="dock-action-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
               <path d="M3 3v5h5" />
             </svg>
@@ -708,8 +713,18 @@ onBeforeUnmount(() => {
           @click="math24.handleRequestHint()"
         >
           <span class="dock-action-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+              />
               <path d="M9 18h6" />
               <path d="M10 22h4" />
             </svg>
@@ -725,20 +740,34 @@ onBeforeUnmount(() => {
           @click="math24.toggleBookmarkCurrentPuzzle()"
         >
           <span class="dock-action-icon">
-            <svg viewBox="0 0 24 24" :fill="isBookmarked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            <svg
+              viewBox="0 0 24 24"
+              :fill="isBookmarked ? 'currentColor' : 'none'"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              />
             </svg>
           </span>
           <span class="dock-action-label">{{ isBookmarked ? '已收藏' : '收藏' }}</span>
         </button>
 
-        <button
-          class="dock-action-btn is-accent-skip"
-          title="跳过本题"
-          @click="math24.handleSkipQuestion()"
-        >
+        <button class="dock-action-btn is-accent-skip" title="跳过本题" @click="math24.handleSkipQuestion()">
           <span class="dock-action-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <polygon points="5 4 15 12 5 20 5 4" />
               <line x1="19" y1="5" x2="19" y2="19" />
             </svg>
@@ -753,7 +782,15 @@ onBeforeUnmount(() => {
           @click="math24.finishSession(false)"
         >
           <span class="dock-action-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
               <line x1="4" y1="22" x2="4" y2="15" />
             </svg>
@@ -790,20 +827,9 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="focus-feedback-actions">
-            <button
-              v-if="math24.currentSolutions.length > 0"
-              class="btn-soft"
-              @click="math24.toggleAllSolutions()"
-            >
-              <ControlIconSvg
-                :name="math24.showAllSolutions ? 'chevron-up' : 'chevron-down'"
-                :size="14"
-              />
-              {{
-                math24.showAllSolutions
-                  ? '收起解法'
-                  : `全部解法 (${math24.currentSolutions.length})`
-              }}
+            <button v-if="math24.currentSolutions.length > 0" class="btn-soft" @click="math24.toggleAllSolutions()">
+              <ControlIconSvg :name="math24.showAllSolutions ? 'chevron-up' : 'chevron-down'" :size="14" />
+              {{ math24.showAllSolutions ? '收起解法' : `全部解法 (${math24.currentSolutions.length})` }}
             </button>
             <button
               class="btn-cosmic focus-next-btn"
@@ -811,10 +837,7 @@ onBeforeUnmount(() => {
               @click="math24.goToNextQuestion()"
             >
               <span class="focus-next-label">
-                <ControlIconSvg
-                  :name="isLastFixedQuestion ? 'trophy' : 'chevron-right'"
-                  :size="15"
-                />
+                <ControlIconSvg :name="isLastFixedQuestion ? 'trophy' : 'chevron-right'" :size="15" />
                 {{ isLastFixedQuestion ? '完成并查看战绩' : '下一题' }}
               </span>
               <kbd class="kbd-hint kbd-on-primary">Enter</kbd>
@@ -822,15 +845,8 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div
-          v-if="math24.showAllSolutions && math24.currentSolutions.length > 0"
-          class="alt-solutions-list"
-        >
-          <span
-            v-for="(sol, sIdx) in math24.currentSolutions.slice(0, 8)"
-            :key="sIdx"
-            class="alt-sol-chip"
-          >
+        <div v-if="math24.showAllSolutions && math24.currentSolutions.length > 0" class="alt-solutions-list">
+          <span v-for="(sol, sIdx) in math24.currentSolutions.slice(0, 8)" :key="sIdx" class="alt-sol-chip">
             {{ sol.expression }} = 24
           </span>
         </div>
