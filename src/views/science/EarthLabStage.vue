@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
+import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
 import { EARTH_QUESTION_BANK } from '@/core/science/earthQuizBank';
 import { CHINA_CITIES } from '@/data/science/cities';
 import { deriveEarthInfo, EarthLabController } from '@/infrastructure/canvas/earthLabCanvas';
@@ -19,7 +20,7 @@ let updatingFromCtrl = false;
 let mobileMediaQuery: MediaQueryList | null = null;
 
 const isMobileViewport = ref(false);
-const isGuideExpanded = ref(false);
+const isGuideExpanded = ref(true);
 
 const lab = computed(() => science.labState);
 const info = computed(() => deriveEarthInfo(lab.value));
@@ -87,6 +88,7 @@ function onTiltInput(e: Event): void {
 
 function handleMobileMediaQuery(e: MediaQueryListEvent): void {
   isMobileViewport.value = e.matches;
+  isGuideExpanded.value = e.matches;
 }
 
 function handleFullscreenChange(): void {
@@ -244,15 +246,12 @@ onBeforeUnmount(() => {
       >
         <canvas ref="canvasEl" id="earth-lab-canvas"></canvas>
 
-        <button
+        <StageFullscreenButton
           v-if="!science.isFullscreen"
-          class="canvas-fs-btn"
-          title="全屏沉浸观看"
-          aria-label="全屏沉浸观看"
-          @click="science.setFullscreen(true)"
-        >
-          <ControlIconSvg name="expand" :size="14" /> 全屏观看
-        </button>
+          :fullscreen="false"
+          subject="地球实验室"
+          @toggle="science.setFullscreen"
+        />
 
         <template v-else>
           <div class="fs-top-hud">
@@ -283,14 +282,7 @@ onBeforeUnmount(() => {
                 </button>
               </div>
             </div>
-            <button
-              class="canvas-fs-btn exit"
-              title="退出全屏 (Esc)"
-                aria-label="退出全屏"
-              @click="science.setFullscreen(false)"
-            >
-              <ControlIconSvg name="close" :size="14" /> 退出全屏
-            </button>
+            <StageFullscreenButton :fullscreen="true" @toggle="science.setFullscreen" />
           </div>
 
           <div class="fs-bottom-hud">
@@ -421,13 +413,6 @@ onBeforeUnmount(() => {
           @click="science.toggleGuides()"
         >
           <ControlIconSvg name="ruler" :size="13" /> 地轴标注
-        </button>
-        <button
-          class="btn-soft"
-          style="border-color: var(--accent-gold); color: #fde047"
-          @click="science.setFullscreen(true)"
-        >
-          <ControlIconSvg name="expand" :size="13" /> 全屏观看
         </button>
       </div>
     </div>
@@ -646,12 +631,16 @@ onBeforeUnmount(() => {
   />
 
   <MascotBar
+    class="science-desktop-section"
     :mood="lab.tiltDeg < 2 && lab.mode === 'seasons' ? 'celebrate' : 'happy'"
     :text="lab.mode === 'daynight' ? info.dayNightTip : info.seasonTip"
     :tag="`中国·${city.name}`"
   />
 
-  <section class="resume-banner" style="border-color: rgba(52, 211, 153, 0.55)">
+  <section
+    class="resume-banner science-desktop-section"
+    style="border-color: rgba(52, 211, 153, 0.55)"
+  >
     <div>
       <div class="resume-badge" style="background: rgba(52, 211, 153, 0.22); color: #6ee7b7">
         <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 ·
@@ -682,8 +671,12 @@ onBeforeUnmount(() => {
   }
 
   .earth-canvas-wrap {
-    height: min(52dvh, 420px);
-    min-height: 270px;
+    height: clamp(240px, 42dvh, 340px);
+    min-height: 0;
+  }
+
+  .science-desktop-section {
+    display: none !important;
   }
 
   .earth-canvas-wrap.is-fullscreen {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
 import { WORLD_EXTREMES } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -20,7 +21,7 @@ let ctrl: WorldGlobeController | null = null;
 let mobileMediaQuery: MediaQueryList | null = null;
 
 const isMobileViewport = ref(false);
-const isMobileGuideExpanded = ref(false);
+const isMobileGuideExpanded = ref(true);
 const mobileGuideChapter = ref<WorldGuideChapter>('spot');
 const mobileGuideStep = ref(0);
 
@@ -48,7 +49,7 @@ function openMobileExplore(): void {
 
 function handleMobileMediaQuery(e: MediaQueryListEvent): void {
   isMobileViewport.value = e.matches;
-  if (!e.matches) isMobileGuideExpanded.value = false;
+  isMobileGuideExpanded.value = e.matches;
 }
 
 function handleFullscreenChange(): void {
@@ -197,14 +198,11 @@ onBeforeUnmount(() => {
                 <ControlIconSvg name="minus" :size="14" />
               </button>
             </div>
-            <button
-              class="canvas-fs-btn"
-              title="全屏探索 3D 地球"
-              aria-label="全屏探索 3D 地球"
-              @click="world.setFullscreen(true)"
-            >
-              <ControlIconSvg name="expand" :size="14" /> 全屏3D地球
-            </button>
+            <StageFullscreenButton
+              :fullscreen="false"
+              subject="3D 地球"
+              @toggle="world.setFullscreen"
+            />
           </template>
 
           <template v-else>
@@ -226,14 +224,7 @@ onBeforeUnmount(() => {
                   </button>
                 </div>
               </div>
-              <button
-                class="canvas-fs-btn exit"
-                title="退出全屏 (Esc)"
-                aria-label="退出全屏"
-                @click="world.setFullscreen(false)"
-              >
-                <ControlIconSvg name="close" :size="14" /> 退出全屏
-              </button>
+              <StageFullscreenButton :fullscreen="true" @toggle="world.setFullscreen" />
             </div>
 
             <div class="world-fs-photo-card">

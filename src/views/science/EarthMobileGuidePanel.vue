@@ -218,7 +218,7 @@ function onTiltInput(e: Event): void {
 function syncBodySpace(): void {
   document.body.style.setProperty(
     '--earth-guide-space',
-    props.expanded ? 'min(46dvh, 320px)' : '150px',
+    props.expanded ? 'min(48dvh, 350px)' : '112px',
   );
 }
 
@@ -476,10 +476,15 @@ onBeforeUnmount(() => {
   background: linear-gradient(170deg, rgba(12, 19, 52, 0.97), rgba(6, 10, 28, 0.98));
   box-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
   backdrop-filter: blur(16px);
+  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .earth-mobile-guide.expanded {
-  max-height: min(46dvh, 320px);
+  height: calc(min(48dvh, 350px) + env(safe-area-inset-bottom, 0px));
+}
+
+.earth-mobile-guide:not(.expanded) {
+  height: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 .earth-mobile-guide.fullscreen {
@@ -802,12 +807,13 @@ onBeforeUnmount(() => {
   filter: brightness(1.05);
 }
 
-:global(body.has-earth-mobile-guide) {
-  padding-bottom: calc(var(--earth-guide-space, 118px) + env(safe-area-inset-bottom, 0px));
-}
-
 :global(body.has-earth-fullscreen) {
   overflow: hidden;
+}
+
+:global(body.has-earth-mobile-guide .back-to-top) {
+  bottom: calc(var(--earth-guide-space, 112px) + env(safe-area-inset-bottom, 0px) + 10px);
+  z-index: 73;
 }
 
 :global(body.has-earth-fullscreen .back-to-top) {

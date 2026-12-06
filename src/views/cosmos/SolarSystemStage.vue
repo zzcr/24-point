@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
 import { SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -56,7 +57,7 @@ function openMobileBodyGuide(): void {
 
 function handleMobileMediaQuery(e: MediaQueryListEvent): void {
   isMobileViewport.value = e.matches;
-  if (!e.matches) isMobileGuideExpanded.value = false;
+  isMobileGuideExpanded.value = e.matches;
 }
 
 function handleFullscreenChange(): void {
@@ -214,14 +215,11 @@ onBeforeUnmount(() => {
                 {{ cosmos.topDown ? '3D倾斜' : '俯视' }}
               </button>
             </div>
-            <button
-              class="canvas-fs-btn"
-              title="全屏观看太阳系"
-              aria-label="全屏观看太阳系"
-              @click="cosmos.setFullscreen(true)"
-            >
-              <ControlIconSvg name="expand" :size="14" /> 全屏观看
-            </button>
+            <StageFullscreenButton
+              :fullscreen="false"
+              subject="太阳系"
+              @toggle="cosmos.setFullscreen"
+            />
           </template>
 
           <template v-else>
@@ -242,14 +240,7 @@ onBeforeUnmount(() => {
                   </button>
                 </div>
               </div>
-              <button
-                class="canvas-fs-btn exit"
-                title="退出全屏 (Esc)"
-                aria-label="退出全屏"
-                @click="cosmos.setFullscreen(false)"
-              >
-                <ControlIconSvg name="close" :size="14" /> 退出全屏
-              </button>
+              <StageFullscreenButton :fullscreen="true" @toggle="cosmos.setFullscreen" />
             </div>
 
             <div class="fs-bottom-hud">
