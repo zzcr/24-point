@@ -19,7 +19,7 @@ let ctrl: SolarSystemController | null = null;
 let mobileMediaQuery: MediaQueryList | null = null;
 
 const isMobileViewport = ref(false);
-const isMobileGuideExpanded = ref(false);
+const isMobileGuideExpanded = ref(true);
 const mobileGuideChapter = ref<CosmosGuideChapter>('body');
 const mobileGuideStep = ref(0);
 

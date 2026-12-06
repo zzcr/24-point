@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>();
 
 const uid = useId();
+const fullscreen = ref(false);
 const activeTopicId = ref(DEEP_SPACE_TOPICS[0]!.id);
 const deepHighlightIndex = ref(0);
 
@@ -96,6 +97,16 @@ function switchChapter(chapter: CosmosGuideChapter): void {
   emit('update:expanded', true);
 }
 
+function toggleFullscreen(): void {
+  fullscreen.value = !fullscreen.value;
+  if (fullscreen.value) emit('update:expanded', true);
+}
+
+function collapseSheet(): void {
+  if (fullscreen.value) fullscreen.value = false;
+  emit('update:expanded', !props.expanded);
+}
+
 function handlePrimary(): void {
   if (isLastStep.value) {
     emit('select', props.nextBody.id);
@@ -136,9 +147,26 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) fullscreen.value = false;
+  },
+  { immediate: true },
+);
+
+watch(
+  fullscreen,
+  (next) => {
+    document.body.classList.toggle('has-cosmos-fullscreen', next);
+  },
+  { immediate: true },
+);
+
 onBeforeUnmount(() => {
   document.body.classList.remove('has-cosmos-mobile-guide');
   document.body.style.removeProperty('--cosmos-guide-space');
+  document.body.classList.remove('has-cosmos-fullscreen');
 });
 </script>
 
@@ -148,7 +176,7 @@ onBeforeUnmount(() => {
       <section
         v-if="open"
         class="cosmos-mobile-sheet"
-        :class="{ expanded }"
+        :class="{ expanded, fullscreen }"
         :style="{ '--cosmos-sheet-accent': body.color }"
         role="region"
         aria-label="宇宙科普移动端章节引导"
@@ -168,16 +196,28 @@ onBeforeUnmount(() => {
             </button>
           </nav>
 
-          <button
-            class="sheet-close"
-            type="button"
-            :aria-expanded="expanded"
-            :aria-label="expanded ? '收起章节内容' : '展开章节内容'"
-            :title="expanded ? '收起章节内容' : '展开章节内容'"
-            @click="emit('update:expanded', !expanded)"
-          >
-            <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
-          </button>
+          <div class="sheet-actions">
+            <button
+              class="sheet-icon-btn"
+              type="button"
+              :aria-pressed="fullscreen ? 'true' : 'false'"
+              :aria-label="fullscreen ? '退出全屏' : '全屏查看'"
+              :title="fullscreen ? '退出全屏' : '全屏查看'"
+              @click="toggleFullscreen"
+            >
+              <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="17" />
+            </button>
+            <button
+              class="sheet-icon-btn"
+              type="button"
+              :aria-expanded="expanded"
+              :aria-label="fullscreen ? '退出全屏并收起' : expanded ? '收起章节内容' : '展开章节内容'"
+              :title="fullscreen ? '退出全屏并收起' : expanded ? '收起章节内容' : '展开章节内容'"
+              @click="collapseSheet"
+            >
+              <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
+            </button>
+          </div>
         </header>
 
         <div v-if="expanded" class="sheet-main" aria-live="polite">
@@ -437,10 +477,17 @@ onBeforeUnmount(() => {
   gap: 7px;
 }
 
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
 .chapter-tabs {
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(42px, 1fr));
+  grid-template-columns: repeat(5, minmax(34px, 1fr));
   gap: 4px;
   padding: 3px;
   border-radius: 999px;
@@ -468,9 +515,9 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--cosmos-sheet-accent, #a78bfa) 38%, transparent);
 }
 
-.sheet-close {
-  width: 36px;
-  height: 36px;
+.sheet-icon-btn {
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -479,6 +526,18 @@ onBeforeUnmount(() => {
   color: #cbd5f5;
   background: rgba(30, 27, 75, 0.76);
   border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.cosmos-mobile-sheet.fullscreen {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100dvh;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  box-shadow: none;
 }
 
 .sheet-main {
@@ -990,6 +1049,14 @@ onBeforeUnmount(() => {
   z-index: 73;
 }
 
+:global(body.has-cosmos-fullscreen) {
+  overflow: hidden;
+}
+
+:global(body.has-cosmos-fullscreen .back-to-top) {
+  display: none;
+}
+
 :global(body.eye-care-mode) .cosmos-mobile-sheet {
   color: #28352c;
   background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
@@ -1051,18 +1118,29 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 360px) {
+  .sheet-head {
+    gap: 5px;
+  }
+
   .cosmos-mobile-sheet {
     right: calc(max(8px, env(safe-area-inset-right, 0px)) + 52px);
     padding: 7px 9px calc(7px + env(safe-area-inset-bottom, 0px));
   }
 
   .chapter-tabs {
-    grid-template-columns: repeat(5, minmax(37px, 1fr));
+    gap: 2px;
+    padding: 2px;
+    grid-template-columns: repeat(5, minmax(26px, 1fr));
   }
 
   .chapter-tabs button {
     gap: 2px;
     font-size: 0.61rem;
+  }
+
+  .sheet-icon-btn {
+    width: 30px;
+    height: 30px;
   }
 
   .spot-head p {
