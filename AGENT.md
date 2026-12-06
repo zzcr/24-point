@@ -16,7 +16,13 @@
 - **核心命令**：
   - `npm run dev`：本地开发服务器
   - `npm run build`：`vue-tsc --noEmit && vite build`（类型检查 + 生产构建）
-  - `npm test`：`vitest run`（单元测试）
+  - `npm test`：Vitest 单元测试 + harness 测试
+  - `npm run test:integration`：Playwright 真实浏览器集成测试
+  - `npm run skills:sync`：发布项目 skills 并按 lockfile 还原第三方 skills
+
+### 工程 Harness
+
+本仓库使用 npm 作为唯一依赖管理入口，Node 版本要求 `>= 22.20.0`。需求契约、bug 管理、提交规则、skill 治理与测试分层见 [docs/engineering/harness.md](docs/engineering/harness.md)；贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。非琐碎功能必须先按 `docs/specs-template/` 建立 Spec，bug 修复必须先写能复现原失败的回归测试。
 
 ---
 

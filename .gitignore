@@ -4,3 +4,8 @@ dist-ssr
 *.local
 .DS_Store
 .pnpm-store
+.agents/
+.claude/
+coverage/
+playwright-report/
+test-results/

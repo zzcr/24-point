@@ -1,0 +1,167 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { afterEach, expect, it } from 'vitest';
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+const syncScript = path.join('scripts', 'sync-agent-skills.mjs');
+
+const validFrontmatter = (name: string) =>
+  ['---', `name: ${name}`, 'description: A fixture skill for sync tests.', '---', ''].join('\n');
+
+let tempRoot: string | undefined;
+
+function makeFixture() {
+  tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-sync-'));
+  fs.writeFileSync(
+    path.join(tempRoot, 'package.json'),
+    JSON.stringify({ name: 'fixture', devDependencies: { skills: '^0.0.0-fixture' } }, null, 2),
+  );
+  fs.mkdirSync(path.join(tempRoot, 'user-home', 'skills'), { recursive: true });
+  return tempRoot;
+}
+
+afterEach(() => {
+  if (!tempRoot) return;
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+  tempRoot = undefined;
+});
+
+function writeSkill(dir: string, name: string, frontmatter = validFrontmatter(name)) {
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), frontmatter);
+}
+
+function writeProjectSkill(root: string, name: string, frontmatter?: string) {
+  writeSkill(path.join(root, 'skills', name), name, frontmatter);
+}
+
+function writeDistributedSkill(root: string, name: string, frontmatter?: string) {
+  writeSkill(path.join(root, '.agents', 'skills', name), name, frontmatter);
+}
+
+function writeLock(root: string, names: string[]) {
+  const skills = Object.fromEntries(names.map((name) => [name, { source: 'example/skills', sourceType: 'github' }]));
+  fs.writeFileSync(path.join(root, 'skills-lock.json'), JSON.stringify({ version: 2, skills }, null, 2));
+}
+
+function writeZeroExitCli(root: string, output: string) {
+  const cliDir = path.join(root, 'node_modules', 'skills');
+  fs.mkdirSync(path.join(cliDir, 'bin'), { recursive: true });
+  fs.writeFileSync(
+    path.join(cliDir, 'package.json'),
+    JSON.stringify({
+      name: 'skills',
+      version: '9.9.9-fixture',
+      bin: { skills: 'bin/cli.mjs' },
+    }),
+  );
+  fs.writeFileSync(path.join(cliDir, 'bin', 'cli.mjs'), `process.stdout.write(${JSON.stringify(`${output}\n`)});\n`);
+}
+
+function runSync(root: string, env: Record<string, string> = {}) {
+  const result = spawnSync('node', [syncScript, '--repo-root', root], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      CI: '1',
+      CLAUDE_CONFIG_DIR: path.join(root, 'user-home'),
+      ...env,
+    },
+  });
+
+  return {
+    status: result.status,
+    output: `${result.stdout ?? ''}${result.stderr ?? ''}`,
+  };
+}
+
+function safeLstat(target: string) {
+  try {
+    return fs.lstatSync(target);
+  } catch {
+    return null;
+  }
+}
+
+function assertLink(root: string, segments: string[], expectedTarget: string[]) {
+  const linkPath = path.join(root, ...segments);
+  const stats = safeLstat(linkPath);
+  expect(stats, `${linkPath} should exist`).not.toBeNull();
+  expect(stats?.isSymbolicLink(), `${linkPath} should be a symlink`).toBe(true);
+  expect(fs.realpathSync(linkPath)).toBe(fs.realpathSync(path.join(root, ...expectedTarget)));
+}
+
+it('publishes and mirrors project skills idempotently', () => {
+  const root = makeFixture();
+  writeProjectSkill(root, 'new-feature');
+  writeProjectSkill(root, 'bug-fix');
+
+  const first = runSync(root);
+  expect(first.status).toBe(0);
+  const second = runSync(root);
+  expect(second.status).toBe(0);
+
+  assertLink(root, ['.agents', 'skills', 'new-feature'], ['skills', 'new-feature']);
+  assertLink(root, ['.agents', 'skills', 'bug-fix'], ['skills', 'bug-fix']);
+  assertLink(root, ['.claude', 'skills', 'new-feature'], ['.agents', 'skills', 'new-feature']);
+  assertLink(root, ['.claude', 'skills', 'bug-fix'], ['.agents', 'skills', 'bug-fix']);
+  expect(fs.readdirSync(path.join(root, '.claude', 'skills'))).toEqual(['bug-fix', 'new-feature']);
+});
+
+it('warns about skills that agents would ignore', () => {
+  const root = makeFixture();
+  writeProjectSkill(root, 'missing-description', ['---', 'name: missing-description', '---', ''].join('\n'));
+  writeProjectSkill(root, 'no-frontmatter', '# Just a heading\n');
+
+  const result = runSync(root);
+  expect(result.status).toBe(0);
+  expect(result.output).toContain('missing frontmatter field(s) description');
+  expect(result.output).toContain('no readable SKILL.md frontmatter');
+});
+
+it('archives hand-written Claude content instead of deleting it', () => {
+  const root = makeFixture();
+  writeProjectSkill(root, 'new-feature');
+  const localDir = path.join(root, '.claude', 'skills', 'new-feature');
+  writeSkill(localDir, 'new-feature');
+  fs.writeFileSync(path.join(localDir, 'local-notes.md'), 'keep this content');
+
+  const result = runSync(root);
+  expect(result.status).toBe(0);
+  expect(result.output).toContain('was not generated by this script');
+
+  assertLink(root, ['.claude', 'skills', 'new-feature'], ['.agents', 'skills', 'new-feature']);
+  const backupDir = path.join(root, '.claude', 'skills-local-backup');
+  const archives = fs.readdirSync(backupDir);
+  expect(archives).toHaveLength(1);
+  expect(fs.existsSync(path.join(backupDir, archives[0]!, 'local-notes.md'))).toBe(true);
+});
+
+it('keeps a previously restored external skill when the CLI cannot complete', () => {
+  const root = makeFixture();
+  writeLock(root, ['tdd', 'verification-baseline']);
+  writeDistributedSkill(root, 'tdd');
+  writeZeroExitCli(root, 'fixture: upstream unavailable');
+
+  const result = runSync(root, { CI: '' });
+  expect(result.status).toBe(0);
+  expect(result.output).toContain('fixture: upstream unavailable');
+  expect(result.output).toContain('verification-baseline');
+  expect(result.output).toContain('npm run skills:sync');
+  assertLink(root, ['.claude', 'skills', 'tdd'], ['.agents', 'skills', 'tdd']);
+});
+
+it('does not run the external restore under CI', () => {
+  const root = makeFixture();
+  writeLock(root, ['tdd']);
+  writeDistributedSkill(root, 'tdd');
+  writeZeroExitCli(root, 'fixture: should not run in CI');
+
+  const result = runSync(root, { CI: '1' });
+  expect(result.status).toBe(0);
+  expect(result.output).not.toContain('fixture: should not run in CI');
+});
