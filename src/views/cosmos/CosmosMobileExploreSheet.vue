@@ -3,16 +3,8 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
-import {
-  DEEP_SPACE_TOPICS,
-  SOLAR_BODIES,
-  type DeepSpaceTopic,
-  type SolarBody,
-} from '@/data/cosmos/solarBodies';
-import {
-  COSMOS_GUIDE_CHAPTERS,
-  type CosmosGuideChapter,
-} from '@/views/cosmos/cosmosMobileGuide';
+import { DEEP_SPACE_TOPICS, SOLAR_BODIES, type DeepSpaceTopic, type SolarBody } from '@/data/cosmos/solarBodies';
+import { COSMOS_GUIDE_CHAPTERS, type CosmosGuideChapter } from '@/views/cosmos/cosmosMobileGuide';
 
 const props = defineProps<{
   open: boolean;
@@ -82,9 +74,7 @@ const activeTopic = computed(
   () => DEEP_SPACE_TOPICS.find((topic) => topic.id === activeTopicId.value) ?? DEEP_SPACE_TOPICS[0]!,
 );
 const currentChapter = computed(
-  () =>
-    COSMOS_GUIDE_CHAPTERS.find((chapter) => chapter.id === props.chapter) ??
-    COSMOS_GUIDE_CHAPTERS[0]!,
+  () => COSMOS_GUIDE_CHAPTERS.find((chapter) => chapter.id === props.chapter) ?? COSMOS_GUIDE_CHAPTERS[0]!,
 );
 const sortedPlanets = computed(() =>
   SOLAR_BODIES.filter((body) => body.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
@@ -148,16 +138,12 @@ function selectTopic(topic: DeepSpaceTopic): void {
 }
 
 function nextHighlight(): void {
-  deepHighlightIndex.value =
-    (deepHighlightIndex.value + 1) % activeTopic.value.highlights.length;
+  deepHighlightIndex.value = (deepHighlightIndex.value + 1) % activeTopic.value.highlights.length;
 }
 
 function syncBodySpace(): void {
   if (props.open) {
-    document.body.style.setProperty(
-      '--cosmos-guide-space',
-      props.expanded ? 'min(48dvh, 350px)' : '112px',
-    );
+    document.body.style.setProperty('--cosmos-guide-space', props.expanded ? 'min(48dvh, 350px)' : '112px');
     document.body.classList.add('has-cosmos-mobile-guide');
     return;
   }
@@ -284,21 +270,8 @@ onBeforeUnmount(() => {
                     :stroke-width="body.id === 'saturn' ? 7 : 3"
                     :transform="`rotate(${body.id === 'uranus' ? 78 : -18} 60 60)`"
                   />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    :r="body.id === 'sun' ? 36 : 31"
-                    :fill="`url(#${gradientId})`"
-                  />
-                  <ellipse
-                    v-if="body.hasRedSpot"
-                    cx="70"
-                    cy="69"
-                    rx="9"
-                    ry="5.5"
-                    fill="#dc2626"
-                    opacity="0.9"
-                  />
+                  <circle cx="60" cy="60" :r="body.id === 'sun' ? 36 : 31" :fill="`url(#${gradientId})`" />
+                  <ellipse v-if="body.hasRedSpot" cx="70" cy="69" rx="9" ry="5.5" fill="#dc2626" opacity="0.9" />
                 </svg>
                 <div>
                   <strong>{{ body.diameterVsEarth }}</strong>
@@ -341,15 +314,8 @@ onBeforeUnmount(() => {
                 <ControlIconSvg name="chevron-left" :size="15" />
               </button>
               <button class="primary-btn" type="button" @click="handlePrimary">
-                <ControlIconSvg
-                  :name="fullscreen || isLastStep ? 'rocket' : 'chevron-right'"
-                  :size="14"
-                />
-                {{
-                  fullscreen || isLastStep
-                    ? `下一颗 · ${nextBody.name}`
-                    : `下一步 · ${currentStep.title}`
-                }}
+                <ControlIconSvg :name="fullscreen || isLastStep ? 'rocket' : 'chevron-right'" :size="14" />
+                {{ fullscreen || isLastStep ? `下一颗 · ${nextBody.name}` : `下一步 · ${currentStep.title}` }}
               </button>
               <button
                 class="station-btn"
@@ -425,9 +391,7 @@ onBeforeUnmount(() => {
                     <ControlIconSvg :name="planet.icon" :size="11" />
                     {{ planet.name }}
                   </span>
-                  <strong :style="{ color: planet.color }">
-                    {{ planet.diameterKm.toLocaleString() }} km
-                  </strong>
+                  <strong :style="{ color: planet.color }"> {{ planet.diameterKm.toLocaleString() }} km </strong>
                 </div>
                 <div class="compare-track">
                   <div
@@ -480,14 +444,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .cosmos-mobile-sheet {
   position: fixed;
-  left: max(10px, env(safe-area-inset-left, 0px));
-  right: calc(max(10px, env(safe-area-inset-right, 0px)) + 56px);
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: 72;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
   border: 1.5px solid color-mix(in srgb, var(--cosmos-sheet-accent, #a78bfa) 72%, transparent);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
@@ -543,7 +509,9 @@ onBeforeUnmount(() => {
   font-size: 0.66rem;
   font-weight: 800;
   line-height: 1;
-  transition: background 160ms ease, color 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
 }
 
 .chapter-tabs button.active {
@@ -570,6 +538,8 @@ onBeforeUnmount(() => {
   bottom: 0;
   height: 100dvh;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
   border-radius: 0;
   border-left: none;
   border-right: none;
@@ -1089,7 +1059,9 @@ onBeforeUnmount(() => {
 
 .cosmos-mobile-sheet-enter-active,
 .cosmos-mobile-sheet-leave-active {
-  transition: opacity 180ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cosmos-mobile-sheet-enter-from,
@@ -1177,8 +1149,9 @@ onBeforeUnmount(() => {
   }
 
   .cosmos-mobile-sheet {
-    right: calc(max(8px, env(safe-area-inset-right, 0px)) + 52px);
-    padding: 7px 9px calc(7px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
   }
 
   .chapter-tabs {

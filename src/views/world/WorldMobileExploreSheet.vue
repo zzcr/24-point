@@ -472,14 +472,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .world-mobile-sheet {
   position: fixed;
-  left: max(10px, env(safe-area-inset-left, 0px));
-  right: calc(max(10px, env(safe-area-inset-right, 0px)) + 56px);
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: 72;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
   border: 1.5px solid color-mix(in srgb, var(--world-sheet-accent, #38bdf8) 72%, transparent);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
@@ -504,6 +506,8 @@ onBeforeUnmount(() => {
   bottom: 0;
   height: 100dvh;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
   border-right: none;
   border-left: none;
   border-radius: 0;
@@ -1188,8 +1192,9 @@ onBeforeUnmount(() => {
 
 @media (max-width: 360px) {
   .world-mobile-sheet {
-    right: calc(max(8px, env(safe-area-inset-right, 0px)) + 52px);
-    padding: 7px 9px calc(7px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
   }
 
   .chapter-tabs {

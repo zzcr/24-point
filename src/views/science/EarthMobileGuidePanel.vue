@@ -216,10 +216,7 @@ function onTiltInput(e: Event): void {
 }
 
 function syncBodySpace(): void {
-  document.body.style.setProperty(
-    '--earth-guide-space',
-    props.expanded ? 'min(48dvh, 350px)' : '112px',
-  );
+  document.body.style.setProperty('--earth-guide-space', props.expanded ? 'min(48dvh, 350px)' : '112px');
 }
 
 watch(
@@ -250,12 +247,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <section
-      class="earth-mobile-guide"
-      :class="{ expanded, fullscreen }"
-      role="region"
-      aria-label="地球课堂移动端引导"
-    >
+    <section class="earth-mobile-guide" :class="{ expanded, fullscreen }" role="region" aria-label="地球课堂移动端引导">
       <header class="guide-head">
         <div class="guide-modes" role="tablist" aria-label="实验模式">
           <button
@@ -461,13 +453,15 @@ onBeforeUnmount(() => {
 <style scoped>
 .earth-mobile-guide {
   position: fixed;
-  left: max(10px, env(safe-area-inset-left, 0px));
-  right: calc(max(10px, env(safe-area-inset-right, 0px)) + 56px);
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: 72;
   display: flex;
   flex-direction: column;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
   overflow: hidden;
   border: 1.5px solid rgba(125, 211, 252, 0.44);
   border-bottom: none;
@@ -493,8 +487,9 @@ onBeforeUnmount(() => {
   bottom: 0;
   height: 100dvh;
   max-height: none;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px
-    calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
   border-left: none;
   border-right: none;
   border-radius: 0;
@@ -876,8 +871,9 @@ onBeforeUnmount(() => {
 
 @media (max-width: 360px) {
   .earth-mobile-guide {
-    right: calc(max(8px, env(safe-area-inset-right, 0px)) + 52px);
     padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
   }
 
   .guide-modes button {
