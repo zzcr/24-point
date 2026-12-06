@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
+import StageLandscapeHint from '@/components/common/StageLandscapeHint.vue';
+import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
 import { SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -23,6 +25,14 @@ const isMobileViewport = ref(false);
 const isMobileGuideExpanded = ref(true);
 const mobileGuideChapter = ref<CosmosGuideChapter>('body');
 const mobileGuideStep = ref(0);
+const { isLandscape } = useStageNativeFullscreen({
+  fullscreen: () => cosmos.isFullscreen,
+  setFullscreen: cosmos.setFullscreen,
+  getTarget: () => wrapEl.value,
+  onFullscreenSettled: () => {
+    window.requestAnimationFrame(() => ctrl?.forceResize());
+  },
+});
 
 const activeBody = computed(() => cosmos.activeBody);
 
@@ -58,12 +68,6 @@ function openMobileBodyGuide(): void {
 function handleMobileMediaQuery(e: MediaQueryListEvent): void {
   isMobileViewport.value = e.matches;
   isMobileGuideExpanded.value = e.matches;
-}
-
-function handleFullscreenChange(): void {
-  if (!document.fullscreenElement && cosmos.isFullscreen) {
-    cosmos.setFullscreen(false);
-  }
 }
 
 function handleEscKey(e: KeyboardEvent): void {
@@ -111,15 +115,8 @@ watch(
 
 watch(
   () => cosmos.isFullscreen,
-  async (next) => {
+  (next) => {
     if (next) isMobileGuideExpanded.value = false;
-    await nextTick();
-    if (next) {
-      void wrapEl.value?.requestFullscreen?.().catch(() => {});
-    } else if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
-    }
-    window.requestAnimationFrame(() => ctrl?.forceResize());
   },
 );
 
@@ -140,33 +137,23 @@ onMounted(() => {
     ctrl.setReducedMotion(math24.settings.reducedMotion);
     ctrl.setEyeCareMode(math24.settings.eyeCareMode);
   }
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   window.addEventListener('keydown', handleEscKey);
 });
 
 onBeforeUnmount(() => {
   mobileMediaQuery?.removeEventListener('change', handleMobileMediaQuery);
   mobileMediaQuery = null;
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
   window.removeEventListener('keydown', handleEscKey);
-  if (cosmos.isFullscreen) {
-    cosmos.setFullscreen(false);
-  }
   ctrl?.destroy();
   ctrl = null;
 });
 </script>
 
 <template>
-  <section
-    class="glass-panel cosmos-stage-shell"
-    style="display: flex; flex-direction: column; gap: 14px"
-  >
+  <section class="glass-panel cosmos-stage-shell" style="display: flex; flex-direction: column; gap: 14px">
     <div class="city-picker-bar" style="border-color: rgba(167, 139, 250, 0.38)">
       <div class="city-picker-label">
-        <span class="section-title">
-          <ControlIconSvg name="planet" :size="15" /> 选择太阳系天体（由近到远）：
-        </span>
+        <span class="section-title"> <ControlIconSvg name="planet" :size="15" /> 选择太阳系天体（由近到远）： </span>
       </div>
       <div class="city-pills-row">
         <button
@@ -185,23 +172,14 @@ onBeforeUnmount(() => {
       <div
         v-if="cosmos.isFullscreen"
         class="world-globe-box"
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--text-muted);
-          font-weight: 800;
-        "
+        style="display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-weight: 800"
       >
         <ControlIconSvg name="planet" :size="18" /> 太阳系八大行星正在全屏影院模式播放中...
       </div>
 
       <!-- 太阳系实时 3D 透视画布（Teleport 无损全屏切换） -->
       <Teleport to="body" :disabled="!cosmos.isFullscreen">
-        <div
-          ref="wrapEl"
-          :class="cosmos.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'"
-        >
+        <div ref="wrapEl" :class="cosmos.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'">
           <canvas ref="canvasEl" id="cosmos-solar-canvas"></canvas>
 
           <template v-if="!cosmos.isFullscreen">
@@ -215,14 +193,11 @@ onBeforeUnmount(() => {
                 {{ cosmos.topDown ? '3D倾斜' : '俯视' }}
               </button>
             </div>
-            <StageFullscreenButton
-              :fullscreen="false"
-              subject="太阳系"
-              @toggle="cosmos.setFullscreen"
-            />
+            <StageFullscreenButton :fullscreen="false" subject="太阳系" @toggle="cosmos.setFullscreen" />
           </template>
 
           <template v-else>
+            <StageLandscapeHint :visible="!isLandscape" />
             <div class="fs-top-hud">
               <div class="fs-top-left">
                 <span style="font-weight: 900; font-size: 0.88rem; color: #fde047; padding: 0 6px"
@@ -246,10 +221,8 @@ onBeforeUnmount(() => {
             <div class="fs-bottom-hud">
               <div class="fs-telemetry">
                 <ControlIconSvg :name="activeBody.icon" :size="14" />
-                {{ activeBody.name }}（{{ activeBody.superlative }}）｜ 直径：{{
-                  activeBody.diameterVsEarth
-                }}
-                ｜ 公转：{{ activeBody.orbitPeriod }}
+                {{ activeBody.name }}（{{ activeBody.superlative }}）｜ 直径：{{ activeBody.diameterVsEarth }} ｜
+                公转：{{ activeBody.orbitPeriod }}
               </div>
               <div class="fs-controls-row">
                 <button
@@ -265,25 +238,13 @@ onBeforeUnmount(() => {
                   <ControlIconSvg name="telescope" :size="14" />
                   {{ cosmos.topDown ? '切回3D倾斜' : '俯视全景' }}
                 </button>
-                <button
-                  class="btn-soft"
-                  :class="{ 'active-chip': cosmos.speed === 0.5 }"
-                  @click="cosmos.setSpeed(0.5)"
-                >
+                <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 0.5 }" @click="cosmos.setSpeed(0.5)">
                   <ControlIconSvg name="slow" :size="14" /> 慢速
                 </button>
-                <button
-                  class="btn-soft"
-                  :class="{ 'active-chip': cosmos.speed === 1 }"
-                  @click="cosmos.setSpeed(1)"
-                >
+                <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 1 }" @click="cosmos.setSpeed(1)">
                   <ControlIconSvg name="rocket" :size="14" /> 正常
                 </button>
-                <button
-                  class="btn-soft"
-                  :class="{ 'active-chip': cosmos.speed === 2.5 }"
-                  @click="cosmos.setSpeed(2.5)"
-                >
+                <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 2.5 }" @click="cosmos.setSpeed(2.5)">
                   <ControlIconSvg name="bolt" :size="14" /> 加速
                 </button>
               </div>
@@ -315,21 +276,8 @@ onBeforeUnmount(() => {
                 :stroke-width="activeBody.id === 'saturn' ? 7 : 3"
                 :transform="`rotate(${activeBody.id === 'uranus' ? 78 : -18} 60 60)`"
               />
-              <circle
-                cx="60"
-                cy="60"
-                :r="activeBody.id === 'sun' ? 36 : 31"
-                :fill="`url(#${gradientId})`"
-              />
-              <ellipse
-                v-if="activeBody.hasRedSpot"
-                cx="70"
-                cy="69"
-                rx="9"
-                ry="5.5"
-                fill="#dc2626"
-                opacity="0.9"
-              />
+              <circle cx="60" cy="60" :r="activeBody.id === 'sun' ? 36 : 31" :fill="`url(#${gradientId})`" />
+              <ellipse v-if="activeBody.hasRedSpot" cx="70" cy="69" rx="9" ry="5.5" fill="#dc2626" opacity="0.9" />
             </svg>
           </div>
           <div style="flex: 1; min-width: 0">
@@ -405,33 +353,17 @@ onBeforeUnmount(() => {
 
     <div class="science-toolbar">
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': cosmos.speed === 0.5 }"
-          @click="cosmos.setSpeed(0.5)"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 0.5 }" @click="cosmos.setSpeed(0.5)">
           <ControlIconSvg name="slow" :size="14" /> 慢速观察
         </button>
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': cosmos.speed === 1 }"
-          @click="cosmos.setSpeed(1)"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 1 }" @click="cosmos.setSpeed(1)">
           <ControlIconSvg name="rocket" :size="14" /> 正常速度
         </button>
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': cosmos.speed === 2.5 }"
-          @click="cosmos.setSpeed(2.5)"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 2.5 }" @click="cosmos.setSpeed(2.5)">
           <ControlIconSvg name="bolt" :size="14" /> 极速公转
         </button>
       </div>
-      <button
-        class="btn-soft"
-        style="border-color: var(--accent-gold); color: #fde047"
-        @click="emit('go-arena')"
-      >
+      <button class="btn-soft" style="border-color: var(--accent-gold); color: #fde047" @click="emit('go-arena')">
         <ControlIconSvg name="trophy" :size="14" /> 挑战「宇宙之最」赛题
       </button>
     </div>

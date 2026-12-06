@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
+import StageLandscapeHint from '@/components/common/StageLandscapeHint.vue';
+import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
 import { EARTH_QUESTION_BANK } from '@/core/science/earthQuizBank';
 import { CHINA_CITIES } from '@/data/science/cities';
 import { deriveEarthInfo, EarthLabController } from '@/infrastructure/canvas/earthLabCanvas';
@@ -21,41 +23,51 @@ let mobileMediaQuery: MediaQueryList | null = null;
 
 const isMobileViewport = ref(false);
 const isGuideExpanded = ref(true);
+const { isLandscape } = useStageNativeFullscreen({
+  fullscreen: () => science.isFullscreen,
+  setFullscreen: science.setFullscreen,
+  getTarget: () => wrapEl.value,
+  onFullscreenSettled: () => {
+    window.requestAnimationFrame(() => ctrl?.forceResize());
+  },
+});
 
 const lab = computed(() => science.labState);
 const info = computed(() => deriveEarthInfo(lab.value));
 const city = computed(() => info.value.city);
 
-const skyStyle = computed((): {
-  bg: string;
-  celestialIcon: ControlIconId;
-  leftPct: number;
-  bottomPct: number;
-} => {
-  const h = ((info.value.localSolarHour % 24) + 24) % 24;
-  if (h >= 6 && h <= 18) {
-    const p = (h - 6) / 12;
-    const arc = Math.sin(p * Math.PI);
-    const bg =
-      h < 8 || h > 16.5
-        ? 'linear-gradient(180deg, #3b2d7a 0%, #f97316 65%, #fde047 100%)'
-        : 'linear-gradient(180deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%)';
+const skyStyle = computed(
+  (): {
+    bg: string;
+    celestialIcon: ControlIconId;
+    leftPct: number;
+    bottomPct: number;
+  } => {
+    const h = ((info.value.localSolarHour % 24) + 24) % 24;
+    if (h >= 6 && h <= 18) {
+      const p = (h - 6) / 12;
+      const arc = Math.sin(p * Math.PI);
+      const bg =
+        h < 8 || h > 16.5
+          ? 'linear-gradient(180deg, #3b2d7a 0%, #f97316 65%, #fde047 100%)'
+          : 'linear-gradient(180deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%)';
+      return {
+        bg,
+        celestialIcon: 'sun' satisfies ControlIconId,
+        leftPct: 12 + p * 76,
+        bottomPct: 14 + arc * 64,
+      };
+    }
+    const nightP = h > 18 ? (h - 18) / 12 : (h + 6) / 12;
+    const arc = Math.sin(nightP * Math.PI);
     return {
-      bg,
-      celestialIcon: 'sun' satisfies ControlIconId,
-      leftPct: 12 + p * 76,
-      bottomPct: 14 + arc * 64,
+      bg: 'linear-gradient(180deg, #070b24 0%, #172554 70%, #1e1b4b 100%)',
+      celestialIcon: 'moon' satisfies ControlIconId,
+      leftPct: 12 + nightP * 76,
+      bottomPct: 14 + arc * 62,
     };
-  }
-  const nightP = h > 18 ? (h - 18) / 12 : (h + 6) / 12;
-  const arc = Math.sin(nightP * Math.PI);
-  return {
-    bg: 'linear-gradient(180deg, #070b24 0%, #172554 70%, #1e1b4b 100%)',
-    celestialIcon: 'moon' satisfies ControlIconId,
-    leftPct: 12 + nightP * 76,
-    bottomPct: 14 + arc * 62,
-  };
-});
+  },
+);
 
 function seasonIcon(season: string): ControlIconId {
   if (season.includes('春')) return 'flower';
@@ -91,12 +103,6 @@ function handleMobileMediaQuery(e: MediaQueryListEvent): void {
   isGuideExpanded.value = e.matches;
 }
 
-function handleFullscreenChange(): void {
-  if (!document.fullscreenElement && science.isFullscreen) {
-    science.setFullscreen(false);
-  }
-}
-
 function handleEscKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && science.isFullscreen) {
     science.setFullscreen(false);
@@ -119,19 +125,6 @@ watch(
   },
 );
 
-watch(
-  () => science.isFullscreen,
-  async (next) => {
-    await nextTick();
-    if (next) {
-      void wrapEl.value?.requestFullscreen?.().catch(() => {});
-    } else if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
-    }
-    window.requestAnimationFrame(() => ctrl?.forceResize());
-  },
-);
-
 onMounted(() => {
   mobileMediaQuery = window.matchMedia('(max-width: 640px)');
   isMobileViewport.value = mobileMediaQuery.matches;
@@ -145,18 +138,13 @@ onMounted(() => {
     });
     ctrl.setReducedMotion(math24.settings.reducedMotion);
   }
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   window.addEventListener('keydown', handleEscKey);
 });
 
 onBeforeUnmount(() => {
   mobileMediaQuery?.removeEventListener('change', handleMobileMediaQuery);
   mobileMediaQuery = null;
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
   window.removeEventListener('keydown', handleEscKey);
-  if (science.isFullscreen) {
-    science.setFullscreen(false);
-  }
   ctrl?.destroy();
   ctrl = null;
 });
@@ -166,27 +154,13 @@ onBeforeUnmount(() => {
   <section class="glass-panel science-stage-panel">
     <div
       class="science-stage-header"
-      style="
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      "
+      style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap"
     >
       <div class="science-mode-switch" role="tablist">
-        <button
-          class="nav-pill"
-          :class="{ active: lab.mode === 'daynight' }"
-          @click="science.setLabMode('daynight')"
-        >
+        <button class="nav-pill" :class="{ active: lab.mode === 'daynight' }" @click="science.setLabMode('daynight')">
           <ControlIconSvg name="sun" :size="14" /> 白天与黑夜（自转）
         </button>
-        <button
-          class="nav-pill"
-          :class="{ active: lab.mode === 'seasons' }"
-          @click="science.setLabMode('seasons')"
-        >
+        <button class="nav-pill" :class="{ active: lab.mode === 'seasons' }" @click="science.setLabMode('seasons')">
           <ControlIconSvg name="flower" :size="14" /> 春夏秋冬（公转）
         </button>
       </div>
@@ -226,24 +200,14 @@ onBeforeUnmount(() => {
     <div
       v-if="science.isFullscreen"
       class="earth-canvas-wrap"
-      style="
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-muted);
-        font-weight: 800;
-      "
+      style="display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-weight: 800"
     >
       <ControlIconSvg name="globe" :size="18" /> 3D 地球实验室正在全屏影院模式播放中...
     </div>
 
     <!-- 3D 地球实验室画布容器（通过 Teleport 无损切换全屏） -->
     <Teleport to="body" :disabled="!science.isFullscreen">
-      <div
-        ref="wrapEl"
-        class="earth-canvas-wrap"
-        :class="{ 'is-fullscreen': science.isFullscreen }"
-      >
+      <div ref="wrapEl" class="earth-canvas-wrap" :class="{ 'is-fullscreen': science.isFullscreen }">
         <canvas ref="canvasEl" id="earth-lab-canvas"></canvas>
 
         <StageFullscreenButton
@@ -254,6 +218,7 @@ onBeforeUnmount(() => {
         />
 
         <template v-else>
+          <StageLandscapeHint :visible="!isLandscape" />
           <div class="fs-top-hud">
             <div class="fs-top-left">
               <button
@@ -377,41 +342,21 @@ onBeforeUnmount(() => {
           <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
           {{ lab.playing ? '暂停动画' : '播放动画' }}
         </button>
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': lab.speed === 0.5 }"
-          @click="science.setSpeed(0.5)"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': lab.speed === 0.5 }" @click="science.setSpeed(0.5)">
           <ControlIconSvg name="slow" :size="13" /> 慢速
         </button>
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': lab.speed === 1 }"
-          @click="science.setSpeed(1)"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': lab.speed === 1 }" @click="science.setSpeed(1)">
           <ControlIconSvg name="rocket" :size="13" /> 正常
         </button>
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': lab.speed === 2 }"
-          @click="science.setSpeed(2)"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': lab.speed === 2 }" @click="science.setSpeed(2)">
           <ControlIconSvg name="bolt" :size="13" /> 加速
         </button>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': lab.showRays }"
-          @click="science.toggleRays()"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': lab.showRays }" @click="science.toggleRays()">
           <ControlIconSvg name="sun" :size="13" /> 太阳光线
         </button>
-        <button
-          class="btn-soft"
-          :class="{ 'active-chip': lab.showGuides }"
-          @click="science.toggleGuides()"
-        >
+        <button class="btn-soft" :class="{ 'active-chip': lab.showGuides }" @click="science.toggleGuides()">
           <ControlIconSvg name="ruler" :size="13" /> 地轴标注
         </button>
       </div>
@@ -424,15 +369,12 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="clock" :size="13" /> {{ city.name }}·{{ info.timePhase }} · 当地太阳时
           {{ info.localSolarText }}
         </div>
-        <div
-          class="sky-celestial"
-          :style="{ left: `${skyStyle.leftPct}%`, bottom: `${skyStyle.bottomPct}%` }"
-        >
+        <div class="sky-celestial" :style="{ left: `${skyStyle.leftPct}%`, bottom: `${skyStyle.bottomPct}%` }">
           <ControlIconSvg :name="skyStyle.celestialIcon" :size="24" />
         </div>
         <div class="sky-ground">
-          <ControlIconSvg name="house" :size="13" /> 中国·{{ city.name }}（北京时间 <span>{{ info.beijingTimeText }}</span
-          >）
+          <ControlIconSvg name="house" :size="13" /> 中国·{{ city.name }}（北京时间
+          <span>{{ info.beijingTimeText }}</span>）
         </div>
       </div>
 
@@ -449,9 +391,7 @@ onBeforeUnmount(() => {
             "
           >
             <span><ControlIconSvg name="clock" :size="13" /> 拨动北京时间（自转 1 圈 = 24 小时）</span>
-            <span style="color: #fde047; font-family: var(--font-number)">{{
-              info.beijingTimeText
-            }}</span>
+            <span style="color: #fde047; font-family: var(--font-number)">{{ info.beijingTimeText }}</span>
           </div>
           <input
             class="cosmic-range"
@@ -492,16 +432,12 @@ onBeforeUnmount(() => {
       <div class="season-stats-panel">
         <div class="season-stat-row">
           <div class="season-hemi-card north">
-            <div class="season-hemi-title">
-              <ControlIconSvg name="flag" :size="13" /> 中国·{{ city.name }}
-            </div>
+            <div class="season-hemi-title"><ControlIconSvg name="flag" :size="13" /> 中国·{{ city.name }}</div>
             <div class="season-hemi-main">
               <ControlIconSvg :name="seasonIcon(info.northSeason)" :size="15" />
               {{ info.northSeason }}
             </div>
-            <div class="season-hemi-sub">
-              约 {{ info.cityTempC }}°C · 白昼 {{ info.cityDaylightHours }}h
-            </div>
+            <div class="season-hemi-sub">约 {{ info.cityTempC }}°C · 白昼 {{ info.cityDaylightHours }}h</div>
             <div class="season-hemi-sub" style="margin-top: 2px; color: #fde68a">
               日出 {{ info.sunriseText }} · 日落 {{ info.sunsetText }}
             </div>
@@ -520,8 +456,8 @@ onBeforeUnmount(() => {
         </div>
         <div class="season-direct-pill">
           <ControlIconSvg name="clock" :size="13" />
-          <strong>{{ info.monthLabel }}</strong>（<span>{{ info.solarTerm }}</span>） ·
-          <ControlIconSvg name="sun" :size="13" /> <span>{{ info.sunDirectLabel }}</span>
+          <strong>{{ info.monthLabel }}</strong>（<span>{{ info.solarTerm }}</span
+          >） · <ControlIconSvg name="sun" :size="13" /> <span>{{ info.sunDirectLabel }}</span>
         </div>
       </div>
 
@@ -555,9 +491,7 @@ onBeforeUnmount(() => {
           <button class="btn-soft" @click="science.setOrbit(0)">
             <ControlIconSvg name="flower" :size="13" /> 春分
           </button>
-          <button class="btn-soft" @click="science.setOrbit(90)">
-            <ControlIconSvg name="sun" :size="13" /> 夏至
-          </button>
+          <button class="btn-soft" @click="science.setOrbit(90)"><ControlIconSvg name="sun" :size="13" /> 夏至</button>
           <button class="btn-soft" @click="science.setOrbit(180)">
             <ControlIconSvg name="leaf" :size="13" /> 秋分
           </button>
@@ -583,11 +517,7 @@ onBeforeUnmount(() => {
               <strong style="color: #fde047">{{ lab.tiltDeg.toFixed(1) }}°</strong>
             </span>
             <div style="display: flex; gap: 6px">
-              <button
-                class="btn-soft"
-                style="padding: 4px 9px; font-size: 0.76rem"
-                @click="science.setTilt(0)"
-              >
+              <button class="btn-soft" style="padding: 4px 9px; font-size: 0.76rem" @click="science.setTilt(0)">
                 摆正成 0°
               </button>
               <button
@@ -637,18 +567,12 @@ onBeforeUnmount(() => {
     :tag="`中国·${city.name}`"
   />
 
-  <section
-    class="resume-banner science-desktop-section"
-    style="border-color: rgba(52, 211, 153, 0.55)"
-  >
+  <section class="resume-banner science-desktop-section" style="border-color: rgba(52, 211, 153, 0.55)">
     <div>
       <div class="resume-badge" style="background: rgba(52, 211, 153, 0.22); color: #6ee7b7">
-        <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 ·
-        {{ EARTH_QUESTION_BANK.length }} 道分级赛题
+        <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 · {{ EARTH_QUESTION_BANK.length }} 道分级赛题
       </div>
-      <div style="font-size: 1.1rem; font-weight: 900">
-        看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！
-      </div>
+      <div style="font-size: 1.1rem; font-weight: 900">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>
       <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">
         答完任意题目都能一键回到 3D 实验室亲眼验证，成绩与错题本会自动保存！
       </div>

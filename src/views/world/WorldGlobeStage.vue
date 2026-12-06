@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
+import StageLandscapeHint from '@/components/common/StageLandscapeHint.vue';
+import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
 import { WORLD_EXTREMES } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -24,6 +26,14 @@ const isMobileViewport = ref(false);
 const isMobileGuideExpanded = ref(true);
 const mobileGuideChapter = ref<WorldGuideChapter>('spot');
 const mobileGuideStep = ref(0);
+const { isLandscape } = useStageNativeFullscreen({
+  fullscreen: () => world.isFullscreen,
+  setFullscreen: world.setFullscreen,
+  getTarget: () => wrapEl.value,
+  onFullscreenSettled: () => {
+    window.requestAnimationFrame(() => ctrl?.forceResize());
+  },
+});
 
 const activeItem = computed(() => world.activeItem);
 const prevNextItems = computed(() => {
@@ -50,12 +60,6 @@ function openMobileExplore(): void {
 function handleMobileMediaQuery(e: MediaQueryListEvent): void {
   isMobileViewport.value = e.matches;
   isMobileGuideExpanded.value = e.matches;
-}
-
-function handleFullscreenChange(): void {
-  if (!document.fullscreenElement && world.isFullscreen) {
-    world.setFullscreen(false);
-  }
 }
 
 function handleEscKey(e: KeyboardEvent): void {
@@ -89,15 +93,8 @@ watch(
 
 watch(
   () => world.isFullscreen,
-  async (next) => {
+  (next) => {
     if (next) isMobileGuideExpanded.value = false;
-    await nextTick();
-    if (next) {
-      void wrapEl.value?.requestFullscreen?.().catch(() => {});
-    } else if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
-    }
-    window.requestAnimationFrame(() => ctrl?.forceResize());
   },
 );
 
@@ -127,18 +124,13 @@ onMounted(() => {
     ctrl.setEyeCareMode(math24.settings.eyeCareMode);
     ctrl.setAutoRotate(world.autoRotate);
   }
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   window.addEventListener('keydown', handleEscKey);
 });
 
 onBeforeUnmount(() => {
   mobileMediaQuery?.removeEventListener('change', handleMobileMediaQuery);
   mobileMediaQuery = null;
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
   window.removeEventListener('keydown', handleEscKey);
-  if (world.isFullscreen) {
-    world.setFullscreen(false);
-  }
   ctrl?.destroy();
   ctrl = null;
 });
@@ -213,6 +205,8 @@ onBeforeUnmount(() => {
               </div>
               <StageFullscreenButton :fullscreen="true" @toggle="world.setFullscreen" />
             </div>
+
+            <StageLandscapeHint :visible="!isLandscape" />
 
             <div class="world-fs-photo-card">
               <span class="world-fs-thumb-frame">

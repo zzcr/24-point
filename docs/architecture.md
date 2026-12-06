@@ -72,13 +72,13 @@ flowchart TB
 
 ## 浏览器能力边界
 
-| 能力            | 处理位置                                           | 降级策略                                             |
-| --------------- | -------------------------------------------------- | ---------------------------------------------------- |
-| IndexedDB       | `storage/db.ts`、`storage/repository.ts`           | 自动补缺失对象仓库；调用方处理初始化异常             |
-| Canvas / WebGL  | `infrastructure/canvas`                            | controller 统一管理 RAF 与清理；页面卸载必须停止循环 |
-| Web Audio       | `infrastructure/audio`                             | 不可用时保持静默，不阻断答题                         |
-| SpeechSynthesis | `infrastructure/audio/narrator.ts`                 | 不支持或被取消时静默结束                             |
-| 全屏            | `useStageSheetFullscreen`、`StageFullscreenButton` | 统一状态、文案、图标与安全区                         |
+| 能力            | 处理位置                                                                       | 降级策略                                                                                             |
+| --------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| IndexedDB       | `storage/db.ts`、`storage/repository.ts`                                       | 自动补缺失对象仓库；调用方处理初始化异常                                                             |
+| Canvas / WebGL  | `infrastructure/canvas`                                                        | controller 统一管理 RAF 与清理；页面卸载必须停止循环                                                 |
+| Web Audio       | `infrastructure/audio`                                                         | 不可用时保持静默，不阻断答题                                                                         |
+| SpeechSynthesis | `infrastructure/audio/narrator.ts`                                             | 不支持或被取消时静默结束                                                                             |
+| 全屏            | `useStageSheetFullscreen`、`useStageNativeFullscreen`、`StageFullscreenButton` | 章节阅读全屏统一状态、文案、图标与安全区；原生 3D 全屏后尝试锁定横屏，不支持时保留全屏并显示横屏提示 |
 
 ## 测试架构
 
