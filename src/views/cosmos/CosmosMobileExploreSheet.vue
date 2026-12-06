@@ -49,6 +49,32 @@ const steps = computed<BodyStep[]>(() => [
   { title: '冷知识', icon: 'chart' },
 ]);
 
+interface BodyFact {
+  title: string;
+  icon: ControlIconId;
+  text: string;
+  metric?: string;
+}
+
+const fullscreenFacts = computed<BodyFact[]>(() => [
+  {
+    title: steps.value[1]!.title,
+    icon: steps.value[1]!.icon,
+    text: props.body.summary,
+    metric: props.body.avgTemp,
+  },
+  {
+    title: steps.value[2]!.title,
+    icon: steps.value[2]!.icon,
+    text: props.body.kidMetaphor,
+  },
+  {
+    title: steps.value[3]!.title,
+    icon: steps.value[3]!.icon,
+    text: props.body.mathFunFact,
+  },
+]);
+
 const currentStep = computed(() => steps.value[props.step] ?? steps.value[0]!);
 const isLastStep = computed(() => props.step === steps.value.length - 1);
 const activeTopic = computed(
@@ -108,7 +134,7 @@ function collapseSheet(): void {
 }
 
 function handlePrimary(): void {
-  if (isLastStep.value) {
+  if (fullscreen.value || isLastStep.value) {
     emit('select', props.nextBody.id);
     return;
   }
@@ -231,7 +257,7 @@ onBeforeUnmount(() => {
               </p>
             </div>
 
-            <nav class="sheet-steps" aria-label="天体学习步骤">
+            <nav v-if="!fullscreen" class="sheet-steps" aria-label="天体学习步骤">
               <button
                 v-for="(meta, index) in steps"
                 :key="meta.title"
@@ -245,8 +271,8 @@ onBeforeUnmount(() => {
               </button>
             </nav>
 
-            <div class="sheet-body">
-              <div v-if="step === 0" class="body-preview">
+            <div class="sheet-body" :class="{ 'is-fullscreen': fullscreen }">
+              <div v-if="step === 0 || fullscreen" class="body-preview">
                 <svg viewBox="0 0 120 120" aria-hidden="true">
                   <defs>
                     <radialGradient :id="gradientId" cx="32%" cy="28%" r="72%">
@@ -289,7 +315,7 @@ onBeforeUnmount(() => {
                 </div>
               </div>
 
-              <section v-else class="sheet-fact">
+              <section v-if="!fullscreen && step !== 0" class="sheet-fact">
                 <h4>
                   <ControlIconSvg :name="currentStep.icon" :size="13" />
                   {{ currentStep.title }}
@@ -299,6 +325,17 @@ onBeforeUnmount(() => {
                 </p>
                 <span v-if="step === 1" class="sheet-metric">{{ body.avgTemp }}</span>
               </section>
+
+              <template v-if="fullscreen">
+                <section v-for="fact in fullscreenFacts" :key="fact.title" class="sheet-fact fullscreen-fact">
+                  <h4>
+                    <ControlIconSvg :name="fact.icon" :size="13" />
+                    {{ fact.title }}
+                  </h4>
+                  <p>{{ fact.text }}</p>
+                  <span v-if="fact.metric" class="sheet-metric">{{ fact.metric }}</span>
+                </section>
+              </template>
             </div>
 
             <footer class="sheet-footer">
@@ -312,8 +349,15 @@ onBeforeUnmount(() => {
                 <ControlIconSvg name="chevron-left" :size="15" />
               </button>
               <button class="primary-btn" type="button" @click="handlePrimary">
-                <ControlIconSvg :name="isLastStep ? 'rocket' : 'chevron-right'" :size="14" />
-                {{ isLastStep ? `下一颗 · ${nextBody.name}` : `下一步 · ${currentStep.title}` }}
+                <ControlIconSvg
+                  :name="fullscreen || isLastStep ? 'rocket' : 'chevron-right'"
+                  :size="14"
+                />
+                {{
+                  fullscreen || isLastStep
+                    ? `下一颗 · ${nextBody.name}`
+                    : `下一步 · ${currentStep.title}`
+                }}
               </button>
               <button
                 class="station-btn"
@@ -627,6 +671,12 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 
+.sheet-body.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .body-preview {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);
@@ -701,6 +751,18 @@ onBeforeUnmount(() => {
   background: rgba(253, 224, 71, 0.12);
   font-size: 0.68rem;
   font-weight: 900;
+}
+
+.fullscreen-fact {
+  padding: 11px;
+}
+
+.fullscreen-fact p {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  font-size: 0.82rem;
+  line-height: 1.52;
 }
 
 .sheet-footer {
