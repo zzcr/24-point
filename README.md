@@ -25,11 +25,11 @@
 ## 快速开始
 
 ```bash
-npm install                # 安装依赖、初始化 hooks、同步 skills
-npm run dev                # 启动开发服务器
-npm test                   # 运行单元测试与 harness 测试
-npm run test:integration   # 运行 Playwright 集成测试
-npm run build              # TypeScript 类型检查 + 生产构建
+pnpm install                # 安装依赖、初始化 hooks、同步 skills
+pnpm run dev                 # 启动开发服务器
+pnpm test                    # 运行单元测试与 harness 测试
+pnpm run test:integration    # 运行 Playwright 集成测试
+pnpm run build               # TypeScript 类型检查 + 生产构建
 ```
 
-工程分层、测试架构与变更影响面见 [docs/architecture.md](docs/architecture.md)；需求、bug、提交与 skill 治理规范见 [docs/engineering/harness.md](docs/engineering/harness.md) 和 [CONTRIBUTING.md](CONTRIBUTING.md)。
+工程分层、测试架构与变更影响面见 [docs/architecture.md](docs/architecture.md)；需求、bug、提交与 skill 治理规范见 [docs/engineering/harness.md](docs/engineering/harness.md) 和 [CONTRIBUTING.md](CONTRIBUTING.md)。依赖必须使用 pnpm 管理，唯一包管理锁文件是 `pnpm-lock.yaml`。

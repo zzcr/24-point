@@ -13,11 +13,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.25.0
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Validate PR title
         if: github.event_name == 'pull_request'
@@ -26,25 +31,25 @@ jobs:
         run: printf '%s\n' "$PR_TITLE" | node .github/scripts/check-commit-subject.mjs --from-stdin
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Sync project skills
-        run: npm run skills:sync
+        run: pnpm run skills:sync
 
       - name: Run unit and harness tests
-        run: npm test
+        run: pnpm test
 
       - name: Build production site
-        run: npm run build
+        run: pnpm run build
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run integration tests
-        run: npm run test:integration
+        run: pnpm run test:integration

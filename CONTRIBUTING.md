@@ -1,15 +1,15 @@
 # 贡献指南
 
-本仓库是单包 Vue 3 SPA，统一使用 **npm** 管理依赖。请使用 Node `>= 22.20.0`，不要同时提交或更新 `pnpm-lock.yaml`、`yarn.lock` 等其他锁文件。
+本仓库是单包 Vue 3 SPA，统一使用 **pnpm** 管理依赖。请使用 Node `>= 22.20.0` 与仓库声明的 pnpm 版本，只提交和更新 `pnpm-lock.yaml`，不要提交 `package-lock.json`、`yarn.lock`、`bun.lock` 等其他包管理器锁文件。
 
 ## 本地准备
 
 ```bash
-npm install
-npm run skills:sync
+pnpm install
+pnpm run skills:sync
 ```
 
-`npm install` 会安装依赖并初始化 Git hooks；`skills:sync` 会把 `skills/` 中的项目自有 skill 发布到 `.agents/skills/` 与 `.claude/skills/`，并按 `skills-lock.json` 还原第三方 skill。这两个生成目录已忽略，不要直接修改。
+`pnpm install` 会安装依赖并初始化 Git hooks；`skills:sync` 会把 `skills/` 中的项目自有 skill 发布到 `.agents/skills/` 与 `.claude/skills/`，并按 `skills-lock.json` 还原第三方 skill。这两个生成目录已忽略，不要直接修改。`skills-lock.json` 是第三方 skill 清单，不是包管理器锁文件。
 
 ## 需求与 Bug
 
@@ -39,14 +39,14 @@ docs(harness): 补充测试管理规范
 ## 测试
 
 ```bash
-npm test                         # Vitest：业务单元测试 + harness 测试
-npm run test:unit               # 只运行业务单元测试
-npm run test:integration        # Playwright：真实浏览器冒烟与关键流程
-npm run test:all                # 单元/harness + 集成
-npm run build                   # vue-tsc 类型检查 + Vite 构建
+pnpm test                        # Vitest：业务单元测试 + harness 测试
+pnpm run test:unit               # 只运行业务单元测试
+pnpm run test:integration        # Playwright：真实浏览器冒烟与关键流程
+pnpm run test:all                # 单元/harness + 集成
+pnpm run build                   # vue-tsc 类型检查 + Vite 构建
 ```
 
-提交前按影响面选择验证：核心逻辑和题库跑 `npm test`；路由、渲染、存储或用户流程追加集成测试并跑 `npm run test:integration`；每次代码提交都跑 `npm run build`。
+提交前按影响面选择验证：核心逻辑和题库跑 `pnpm test`；路由、渲染、存储或用户流程追加集成测试并跑 `pnpm run test:integration`；每次代码提交都跑 `pnpm run build`。
 
 ## PR 要求
 

@@ -151,7 +151,7 @@ it('keeps a previously restored external skill when the CLI cannot complete', ()
   expect(result.status).toBe(0);
   expect(result.output).toContain('fixture: upstream unavailable');
   expect(result.output).toContain('verification-baseline');
-  expect(result.output).toContain('npm run skills:sync');
+  expect(result.output).toContain('pnpm run skills:sync');
   assertLink(root, ['.claude', 'skills', 'tdd'], ['.agents', 'skills', 'tdd']);
 });
 

@@ -14,15 +14,15 @@
   5. **宇宙科普**（`/cosmos` → `/cosmos/quiz`）：3D 太阳系八大行星与深空百科 + 宇宙之最赛题。
 - **技术栈**：Vue 3 (`<script setup lang="ts">`) + TypeScript + Pinia + Vue Router (Hash History) + Vite + Vitest + anime.js + IndexedDB + Web Audio / SpeechSynthesis。
 - **核心命令**：
-  - `npm run dev`：本地开发服务器
-  - `npm run build`：`vue-tsc --noEmit && vite build`（类型检查 + 生产构建）
-  - `npm test`：Vitest 单元测试 + harness 测试
-  - `npm run test:integration`：Playwright 真实浏览器集成测试
-  - `npm run skills:sync`：发布项目 skills 并按 lockfile 还原第三方 skills
+  - `pnpm run dev`：本地开发服务器
+  - `pnpm run build`：`vue-tsc --noEmit && vite build`（类型检查 + 生产构建）
+  - `pnpm test`：Vitest 单元测试 + harness 测试
+  - `pnpm run test:integration`：Playwright 真实浏览器集成测试
+  - `pnpm run skills:sync`：发布项目 skills 并按 lockfile 还原第三方 skills
 
 ### 工程 Harness
 
-本仓库使用 npm 作为唯一依赖管理入口，Node 版本要求 `>= 22.20.0`。需求契约、bug 管理、提交规则、skill 治理与测试分层见 [docs/engineering/harness.md](docs/engineering/harness.md)；贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。非琐碎功能必须先按 `docs/specs-template/` 建立 Spec，bug 修复必须先写能复现原失败的回归测试。
+本仓库使用 pnpm 作为唯一依赖管理入口，Node 版本要求 `>= 22.20.0`，`packageManager` 固定为 `pnpm@10.25.0`；唯一包管理锁文件是 `pnpm-lock.yaml`，禁止提交 npm、yarn 或 bun 锁文件，`skills-lock.json` 只是第三方 skill 清单。需求契约、bug 管理、提交规则、skill 治理与测试分层见 [docs/engineering/harness.md](docs/engineering/harness.md)；贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。非琐碎功能必须先按 `docs/specs-template/` 建立 Spec，bug 修复必须先写能复现原失败的回归测试。
 
 ---
 
@@ -146,8 +146,8 @@ src/
    - 新增思维题或算法模块时，必须在 `src/core/` 编写纯函数求解器，并在 `src/__tests__/` 中补充单元测试（如校验题库每道题均有整数解且语音脚本包含正确答案）。
    - **提交代码前必须运行并通过**：
      ```bash
-     npm run build
-     npm test
+     pnpm run build
+     pnpm test
      ```
 
 ---

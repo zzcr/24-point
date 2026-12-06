@@ -87,7 +87,7 @@ flowchart TB
 | 单元测试     | `src/__tests__`、`tests/unit` | Vitest           | 纯函数、状态机、存储仓库、题库契约     |
 | Harness 测试 | `scripts/tests`               | Vitest           | 提交规则与 skill 同步脚本              |
 | 集成测试     | `tests/integration`           | Playwright       | 真实浏览器中的路由、渲染与关键用户流程 |
-| 类型与构建   | `npm run build`               | `vue-tsc` + Vite | 全量类型检查与生产构建                 |
+| 类型与构建   | `pnpm run build`              | `vue-tsc` + Vite | 全量类型检查与生产构建                 |
 
 测试边界：单元测试不启动 Vite；集成测试不 mock Vue Router；涉及 IndexedDB 的单元测试使用 `fake-indexeddb` 并使用独立数据库名，避免测试间污染。
 
@@ -96,8 +96,8 @@ flowchart TB
 | 改动                     | 必须验证                                     |
 | ------------------------ | -------------------------------------------- |
 | `src/core/**`            | 相关单元测试；题库变化必须更新数量与引用校验 |
-| `src/stores/**` 或存储层 | 单元测试、集成冒烟、`npm run build`          |
+| `src/stores/**` 或存储层 | 单元测试、集成冒烟、`pnpm run build`         |
 | 路由或 Focus Mode        | Playwright 路由流程；确认计时器启停          |
 | Canvas / 3D              | 桌面与手机截图或手动验证；检查卸载清理       |
 | 全局样式                 | 普通模式、护眼模式、320px 与桌面视口         |
-| harness / skill          | `npm test`、`npm run skills:sync`            |
+| harness / skill          | `pnpm test`、`pnpm run skills:sync`          |

@@ -24,10 +24,10 @@
 2. 涉及跨模块、存储、路由、新依赖或复杂状态流转时补 `design.md`。
 3. 先写覆盖验收标准的测试，再写实现。可使用项目内 `new-feature` skill 与外部 `tdd` skill。
 4. 修复 bug 时必须先写能复现缺陷的回归测试，再最小化修复；使用 `bug-fix` skill。
-5. 提交前按影响面运行 `npm test`、`npm run test:integration`（涉及用户流程）和 `npm run build`。
+5. 提交前按影响面运行 `pnpm test`、`pnpm run test:integration`（涉及用户流程）和 `pnpm run build`。
 6. PR 描述按模板说明 Why、Verification 与风险；使用 `pr-description` skill。
 
-依赖统一使用 npm 和 `package-lock.json`，不要引入其他包管理器锁文件。`skills/` 与 `skills-lock.json` 是版本纳管的权威源；`.agents/skills/` 和 `.claude/skills/` 是生成产物，直接修改会在下次同步时丢失。
+依赖统一使用 pnpm 和 `pnpm-lock.yaml`，不要提交 `package-lock.json`、`yarn.lock`、`bun.lock` 等其他包管理器锁文件。`skills/` 与 `skills-lock.json` 是版本纳管的权威源，其中 `skills-lock.json` 是第三方 skill 清单而非包管理器锁文件；`.agents/skills/` 和 `.claude/skills/` 是生成产物，直接修改会在下次同步时丢失。
 
 ## 需求与 Bug 管理
 
@@ -39,13 +39,13 @@
 
 ## 测试管理
 
-| 命令                       | 范围                    | 使用时机                       |
-| -------------------------- | ----------------------- | ------------------------------ |
-| `npm test`                 | 单元测试与 harness 测试 | 每次代码提交                   |
-| `npm run test:unit`        | 只跑 Vitest             | 定位单元逻辑问题               |
-| `npm run test:integration` | Playwright 集成测试     | 用户流程、路由、渲染、存储集成 |
-| `npm run test:all`         | 单元 + 集成             | 合并前完整验证                 |
-| `npm run build`            | 类型检查 + 生产构建     | 每次提交                       |
+| 命令                        | 范围                    | 使用时机                       |
+| --------------------------- | ----------------------- | ------------------------------ |
+| `pnpm test`                 | 单元测试与 harness 测试 | 每次代码提交                   |
+| `pnpm run test:unit`        | 只跑 Vitest             | 定位单元逻辑问题               |
+| `pnpm run test:integration` | Playwright 集成测试     | 用户流程、路由、渲染、存储集成 |
+| `pnpm run test:all`         | 单元 + 集成             | 合并前完整验证                 |
+| `pnpm run build`            | 类型检查 + 生产构建     | 每次提交                       |
 
 单元测试关注确定性输入输出；集成测试只覆盖跨层用户流程，不重复断言纯函数细节。集成测试由 Playwright 启动或复用本地 Vite 服务，CI 中不依赖外部网络。
 
@@ -61,11 +61,11 @@
 
 `ci.yml` 在 PR 和 main push 上执行：
 
-1. `npm ci`
-2. `npm run skills:sync`
-3. `npm test`
-4. `npm run build`
-5. `npm run test:integration`
+1. `pnpm install --frozen-lockfile`
+2. `pnpm run skills:sync`
+3. `pnpm test`
+4. `pnpm run build`
+5. `pnpm run test:integration`
 
 Pages 部署工作流保持独立，只负责构建并发布 `dist`。
 
