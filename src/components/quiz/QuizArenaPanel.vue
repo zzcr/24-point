@@ -306,7 +306,14 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-if="activeQ.image" class="wq-photo-box focus-photo-box">
-            <img v-img-fade :src="activeQ.image" alt="赛题实景图片" class="wq-photo-img" decoding="async" />
+            <img
+              v-img-fade
+              v-image-viewer="{ title: '赛题实景图片', caption: activeQ.prompt }"
+              :src="activeQ.image"
+              alt="赛题实景图片"
+              class="wq-photo-img"
+              decoding="async"
+            />
           </div>
 
           <h2 class="wq-prompt focus-prompt">{{ activeQ.prompt }}</h2>

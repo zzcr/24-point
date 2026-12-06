@@ -23,9 +23,7 @@ const world = useWorldStore();
 const globeStageRef = ref<InstanceType<typeof WorldGlobeStage> | null>(null);
 
 const exploredSet = computed(() => new Set(world.exploredIds));
-const maxCompVal = computed(() =>
-  Math.max(...world.activeComparison.items.map((i) => i.value), 1),
-);
+const maxCompVal = computed(() => Math.max(...world.activeComparison.items.map((i) => i.value), 1));
 
 function selectGalleryCard(id: string): void {
   soundEngine.playOperator('+');
@@ -61,10 +59,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 </script>
 
 <template>
-  <div
-    class="glass-panel world-subtab-bar"
-    :class="{ 'explore-mobile-hidden': world.subTab === 'explore' }"
-  >
+  <div class="glass-panel world-subtab-bar" :class="{ 'explore-mobile-hidden': world.subTab === 'explore' }">
     <div>
       <h2 class="section-title" style="font-size: 1.18rem">
         <ControlIconSvg name="globe" :size="18" /> 世界之最 · 3D 地理探险与赛题集
@@ -74,18 +69,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
       </p>
     </div>
     <div class="tab-bar world-subtab-tabs" role="tablist">
-      <button
-        class="nav-pill"
-        :class="{ active: world.subTab === 'explore' }"
-        @click="world.setSubTab('explore')"
-      >
+      <button class="nav-pill" :class="{ active: world.subTab === 'explore' }" @click="world.setSubTab('explore')">
         <ControlIconSvg name="globe" :size="14" /> 3D 地球与实景图鉴
       </button>
-      <button
-        class="nav-pill"
-        :class="{ active: world.subTab === 'arena' }"
-        @click="world.setSubTab('arena')"
-      >
+      <button class="nav-pill" :class="{ active: world.subTab === 'arena' }" @click="world.setSubTab('arena')">
         <ControlIconSvg name="trophy" :size="14" /> 地理赛题集（训练/比赛）{{
           world.quizStats.activeSession?.status === 'playing' ? ' ●' : ''
         }}
@@ -102,26 +89,11 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     />
 
     <!-- Section 1: 3D 交互地球仪 + 实景聚光灯 -->
-    <WorldGlobeStage
-      ref="globeStageRef"
-      @go-arena="world.setSubTab('arena')"
-      @start-quiz="handleMobileQuizStart"
-    />
+    <WorldGlobeStage ref="globeStageRef" @go-arena="world.setSubTab('arena')" @start-quiz="handleMobileQuizStart" />
 
     <!-- Section 2: 12 大世界之最实景图鉴 -->
-    <section
-      class="glass-panel world-desktop-section"
-      style="display: flex; flex-direction: column; gap: 14px"
-    >
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          flex-wrap: wrap;
-        "
-      >
+    <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
         <div>
           <h2 style="font-size: 1.15rem; font-weight: 900">
             <span class="section-title">
@@ -134,39 +106,19 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
           </p>
         </div>
         <div class="tab-bar" role="tablist">
-          <button
-            class="nav-pill"
-            :class="{ active: world.category === 'all' }"
-            @click="world.setCategory('all')"
-          >
+          <button class="nav-pill" :class="{ active: world.category === 'all' }" @click="world.setCategory('all')">
             <ControlIconSvg name="sparkle" :size="14" /> 全部 ({{ WORLD_EXTREMES.length }})
           </button>
-          <button
-            class="nav-pill"
-            :class="{ active: world.category === 'peaks' }"
-            @click="world.setCategory('peaks')"
-          >
+          <button class="nav-pill" :class="{ active: world.category === 'peaks' }" @click="world.setCategory('peaks')">
             <ControlIconSvg name="mountain" :size="14" /> 高山极点
           </button>
-          <button
-            class="nav-pill"
-            :class="{ active: world.category === 'water' }"
-            @click="world.setCategory('water')"
-          >
+          <button class="nav-pill" :class="{ active: world.category === 'water' }" @click="world.setCategory('water')">
             <ControlIconSvg name="wave" :size="14" /> 江河湖海
           </button>
-          <button
-            class="nav-pill"
-            :class="{ active: world.category === 'land' }"
-            @click="world.setCategory('land')"
-          >
+          <button class="nav-pill" :class="{ active: world.category === 'land' }" @click="world.setCategory('land')">
             <ControlIconSvg name="desert" :size="14" /> 沙漠奇观
           </button>
-          <button
-            class="nav-pill"
-            :class="{ active: world.category === 'china' }"
-            @click="world.setCategory('china')"
-          >
+          <button class="nav-pill" :class="{ active: world.category === 'china' }" @click="world.setCategory('china')">
             <ControlIconSvg name="flag" :size="14" /> 中国骄傲
           </button>
         </div>
@@ -184,6 +136,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
             <div class="world-card-thumb-wrap">
               <img
                 v-img-fade
+                v-image-viewer="{ title: item.title, caption: item.imageCaption }"
                 class="world-card-thumb"
                 :src="item.image"
                 :alt="item.title"
@@ -202,9 +155,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
                 <h4 class="world-card-title">{{ item.title }}</h4>
                 <span class="world-card-metric">{{ item.metric }}</span>
               </div>
-              <div class="world-card-loc">
-                <ControlIconSvg name="map-pin" :size="12" /> {{ item.location }}
-              </div>
+              <div class="world-card-loc"><ControlIconSvg name="map-pin" :size="12" /> {{ item.location }}</div>
               <p class="world-card-summary" :title="item.summary">{{ item.summary }}</p>
             </div>
           </button>
@@ -213,10 +164,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     </section>
 
     <!-- Section 3: 地球垂直探险尺 -->
-    <section
-      class="glass-panel world-desktop-section"
-      style="display: flex; flex-direction: column; gap: 14px"
-    >
+    <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
       <div>
         <h2 class="section-title" style="font-size: 1.15rem">
           <ControlIconSvg name="ruler" :size="16" /> 地球垂直探险尺：从最高点到最深点
@@ -228,10 +176,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 
       <div class="vertical-explorer-grid">
         <div class="vertical-svg-card">
-          <VerticalScaleSvg
-            :active-milestone-id="world.activeMilestone.id"
-            @select="world.setMilestone"
-          />
+          <VerticalScaleSvg :active-milestone-id="world.activeMilestone.id" @select="world.setMilestone" />
         </div>
 
         <div class="vertical-info-col">
@@ -248,29 +193,15 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
             </button>
           </div>
 
-          <div
-            class="vertical-detail-card"
-            :style="{ borderColor: world.activeMilestone.color }"
-          >
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 10px;
-                flex-wrap: wrap;
-              "
-            >
+          <div class="vertical-detail-card" :style="{ borderColor: world.activeMilestone.color }">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
               <div style="font-size: 1.1rem; font-weight: 900">
                 <span class="section-title">
                   <ControlIconSvg :name="world.activeMilestone.icon" :size="15" />
                   {{ world.activeMilestone.name }}
                 </span>
               </div>
-              <span
-                class="vertical-meter-pill"
-                :style="{ background: world.activeMilestone.color }"
-              >
+              <span class="vertical-meter-pill" :style="{ background: world.activeMilestone.color }">
                 {{
                   world.activeMilestone.meters > 0
                     ? `+${world.activeMilestone.meters.toLocaleString()} 米`
@@ -294,23 +225,12 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     </section>
 
     <!-- Section 4: 趣味尺度大 PK -->
-    <section
-      class="glass-panel world-desktop-section"
-      style="display: flex; flex-direction: column; gap: 14px"
-    >
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          flex-wrap: wrap;
-        "
-      >
+    <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
         <div>
-        <h2 class="section-title" style="font-size: 1.15rem">
-          <ControlIconSvg name="chart" :size="16" /> 趣味尺度大 PK（真实比例直观看！）
-        </h2>
+          <h2 class="section-title" style="font-size: 1.15rem">
+            <ControlIconSvg name="chart" :size="16" /> 趣味尺度大 PK（真实比例直观看！）
+          </h2>
         </div>
         <div class="tab-bar">
           <button
@@ -350,12 +270,9 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     <section class="resume-banner world-desktop-section">
       <div>
         <div class="resume-badge">
-          <ControlIconSvg name="trophy" :size="14" /> 地理知识赛题集 ·
-          {{ WORLD_QUESTION_BANK.length }} 道分级精选赛题
+          <ControlIconSvg name="trophy" :size="14" /> 地理知识赛题集 · {{ WORLD_QUESTION_BANK.length }} 道分级精选赛题
         </div>
-        <div style="font-size: 1.12rem; font-weight: 900">
-          学完 3D 图鉴了吗？来场「世界之最」训练或限时速答赛！
-        </div>
+        <div style="font-size: 1.12rem; font-weight: 900">学完 3D 图鉴了吗？来场「世界之最」训练或限时速答赛！</div>
         <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">
           包含实景看图猜地标、尺度对比与趣味原理，分为入门 / 进阶 / 大师三档，成绩自动保存！
         </div>

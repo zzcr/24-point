@@ -2264,6 +2264,13 @@ img.img-fade {
 img.img-fade-loaded {
   opacity: 1;
 }
+img.image-viewer-target {
+  cursor: zoom-in;
+}
+img.image-viewer-target:focus-visible {
+  outline: 3px solid var(--accent-cyan);
+  outline-offset: 3px;
+}
 .img-fade-frame.img-fade-error::before {
   display: none;
 }

@@ -1,0 +1,321 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { useImageViewer } from '@/composables/useImageViewer';
+import { useOverlayLayer } from '@/composables/useOverlayLayer';
+
+const { isOpen, items, activeIndex, activeItem, close, next, prev, returnFocus } = useImageViewer();
+const overlayZIndex = useOverlayLayer(isOpen).zIndex;
+const closeButton = ref<HTMLButtonElement | null>(null);
+
+function closeViewer(): void {
+  close();
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (!isOpen.value) return;
+
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeViewer();
+    return;
+  }
+
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    event.stopPropagation();
+    next();
+    return;
+  }
+
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    event.stopPropagation();
+    prev();
+  }
+}
+
+watch(
+  () => isOpen.value,
+  async (isOpen) => {
+    await nextTick();
+    if (isOpen) {
+      closeButton.value?.focus();
+      return;
+    }
+    returnFocus();
+  },
+);
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown, { capture: true });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown, { capture: true });
+});
+</script>
+
+<template>
+  <Teleport to="body">
+    <Transition name="image-viewer">
+      <div
+        v-if="isOpen && activeItem"
+        class="image-viewer-backdrop"
+        :style="{ '--overlay-z-index': overlayZIndex }"
+        @click.self="closeViewer"
+      >
+        <section class="image-viewer-shell" role="dialog" aria-modal="true" aria-label="图片查看器">
+          <header class="image-viewer-head">
+            <div class="image-viewer-copy">
+              <h2>{{ activeItem.title }}</h2>
+              <p v-if="activeItem.caption">{{ activeItem.caption }}</p>
+            </div>
+            <button
+              ref="closeButton"
+              class="image-viewer-icon-btn"
+              type="button"
+              aria-label="关闭图片查看器"
+              title="关闭图片查看器"
+              @click="closeViewer"
+            >
+              <ControlIconSvg name="close" :size="20" />
+            </button>
+          </header>
+
+          <div class="image-viewer-stage">
+            <img v-img-fade class="image-viewer-image" :src="activeItem.src" :alt="activeItem.title" decoding="async" />
+            <template v-if="items.length > 1">
+              <button
+                class="image-viewer-nav prev"
+                type="button"
+                aria-label="查看上一张图片"
+                title="查看上一张图片"
+                @click="prev()"
+              >
+                <ControlIconSvg name="chevron-left" :size="20" />
+              </button>
+              <button
+                class="image-viewer-nav next"
+                type="button"
+                aria-label="查看下一张图片"
+                title="查看下一张图片"
+                @click="next()"
+              >
+                <ControlIconSvg name="chevron-right" :size="20" />
+              </button>
+            </template>
+          </div>
+
+          <footer class="image-viewer-foot" aria-live="polite">
+            <span>{{ activeIndex + 1 }} / {{ items.length }}</span>
+          </footer>
+        </section>
+      </div>
+    </Transition>
+  </Teleport>
+</template>
+
+<style scoped>
+.image-viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--overlay-z-index, 120);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(4, 7, 20, 0.88);
+  backdrop-filter: blur(10px);
+}
+
+.image-viewer-shell {
+  width: min(1080px, 100%);
+  height: min(82dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid rgba(125, 211, 252, 0.32);
+  background: rgba(9, 14, 38, 0.96);
+  box-shadow: var(--shadow-glass);
+}
+
+.image-viewer-head {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.image-viewer-copy {
+  min-width: 0;
+}
+
+.image-viewer-copy h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.image-viewer-copy p {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.image-viewer-icon-btn,
+.image-viewer-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  background: rgba(15, 23, 62, 0.82);
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.image-viewer-icon-btn:hover,
+.image-viewer-nav:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.22);
+}
+
+.image-viewer-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08), transparent 68%), #060a20;
+}
+
+.image-viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.image-viewer-nav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.image-viewer-nav.prev {
+  left: 16px;
+}
+
+.image-viewer-nav.next {
+  right: 16px;
+}
+
+.image-viewer-foot {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--text-muted);
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+
+.image-viewer-enter-active,
+.image-viewer-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.image-viewer-enter-from,
+.image-viewer-leave-to {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+:global(body.eye-care-mode) .image-viewer-backdrop {
+  background: rgba(25, 36, 28, 0.9);
+}
+
+:global(body.eye-care-mode) .image-viewer-shell {
+  border-color: rgba(94, 132, 102, 0.35);
+  background: rgba(248, 250, 241, 0.97);
+}
+
+:global(body.eye-care-mode) .image-viewer-icon-btn,
+:global(body.eye-care-mode) .image-viewer-nav {
+  color: var(--text-primary);
+  border-color: rgba(47, 133, 90, 0.32);
+  background: rgba(213, 229, 205, 0.92);
+}
+
+:global(body.reduced-motion) .image-viewer-enter-active,
+:global(body.reduced-motion) .image-viewer-leave-active,
+:global(body.reduced-motion) .image-viewer-icon-btn,
+:global(body.reduced-motion) .image-viewer-nav {
+  transition: none;
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  .image-viewer-backdrop {
+    padding: 0;
+  }
+
+  .image-viewer-shell {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .image-viewer-head {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+
+  .image-viewer-copy h2 {
+    font-size: 0.98rem;
+  }
+
+  .image-viewer-copy p {
+    -webkit-line-clamp: 1;
+  }
+
+  .image-viewer-stage {
+    padding: 10px 58px;
+  }
+
+  .image-viewer-nav.prev {
+    left: 8px;
+  }
+
+  .image-viewer-nav.next {
+    right: 8px;
+  }
+}
+</style>

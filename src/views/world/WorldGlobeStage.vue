@@ -151,23 +151,14 @@ onBeforeUnmount(() => {
       <div
         v-if="world.isFullscreen"
         class="world-globe-box"
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--text-muted);
-          font-weight: 800;
-        "
+        style="display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-weight: 800"
       >
         <ControlIconSvg name="globe" :size="18" /> 3D 世界之最地球仪正在全屏探索中...
       </div>
 
       <!-- 3D 地球仪（Teleport 无销毁切换全屏） -->
       <Teleport to="body" :disabled="!world.isFullscreen">
-        <div
-          ref="wrapEl"
-          :class="world.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'"
-        >
+        <div ref="wrapEl" :class="world.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'">
           <canvas ref="canvasEl" id="world-globe-canvas"></canvas>
 
           <template v-if="!world.isFullscreen">
@@ -185,7 +176,7 @@ onBeforeUnmount(() => {
                 class="globe-mini-btn"
                 title="放大地球"
                 aria-label="放大地球"
-                @click="soundEngine.playSelect(), ctrl?.adjustZoom(0.14)"
+                @click="(soundEngine.playSelect(), ctrl?.adjustZoom(0.14))"
               >
                 <ControlIconSvg name="plus" :size="14" />
               </button>
@@ -193,16 +184,12 @@ onBeforeUnmount(() => {
                 class="globe-mini-btn"
                 title="缩小地球"
                 aria-label="缩小地球"
-                @click="soundEngine.playSelect(), ctrl?.adjustZoom(-0.14)"
+                @click="(soundEngine.playSelect(), ctrl?.adjustZoom(-0.14))"
               >
                 <ControlIconSvg name="minus" :size="14" />
               </button>
             </div>
-            <StageFullscreenButton
-              :fullscreen="false"
-              subject="3D 地球"
-              @toggle="world.setFullscreen"
-            />
+            <StageFullscreenButton :fullscreen="false" subject="3D 地球" @toggle="world.setFullscreen" />
           </template>
 
           <template v-else>
@@ -231,6 +218,7 @@ onBeforeUnmount(() => {
               <span class="world-fs-thumb-frame">
                 <img
                   v-img-fade
+                  v-image-viewer="{ title: activeItem.title, caption: activeItem.imageCaption }"
                   :src="activeItem.image"
                   :alt="activeItem.title"
                   class="world-fs-thumb"
@@ -244,12 +232,9 @@ onBeforeUnmount(() => {
                     {{ activeItem.badge }}
                   </span>
                   <strong style="font-size: 1rem"
-                    ><ControlIconSvg :name="activeItem.icon" :size="14" />
-                    {{ activeItem.title }}</strong
+                    ><ControlIconSvg :name="activeItem.icon" :size="14" /> {{ activeItem.title }}</strong
                   >
-                  <span style="color: #fde047; font-weight: 900; font-size: 0.88rem">{{
-                    activeItem.metric
-                  }}</span>
+                  <span style="color: #fde047; font-weight: 900; font-size: 0.88rem">{{ activeItem.metric }}</span>
                 </div>
                 <div style="font-size: 0.78rem; color: #cbd5f5; margin-top: 4px; line-height: 1.45">
                   {{ activeItem.kidMetaphor }}
@@ -265,6 +250,7 @@ onBeforeUnmount(() => {
         <div class="world-photo-frame">
           <img
             v-img-fade
+            v-image-viewer="{ title: activeItem.title, caption: activeItem.imageCaption }"
             class="world-spotlight-img"
             :src="activeItem.image"
             :alt="`${activeItem.title} 实景照片`"
@@ -284,15 +270,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="world-spotlight-body">
-          <div
-            style="
-              display: flex;
-              align-items: baseline;
-              justify-content: space-between;
-              gap: 8px;
-              flex-wrap: wrap;
-            "
-          >
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap">
             <h3 style="font-size: 1.3rem; font-weight: 900">
               <ControlIconSvg :name="activeItem.icon" :size="15" />
               {{ activeItem.title }}

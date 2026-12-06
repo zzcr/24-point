@@ -89,9 +89,7 @@ const nextStationName = computed(() => props.nextItem.title.replace(/（.*）/, 
 const activeMilestone = computed(() => world.activeMilestone);
 const activeComparison = computed(() => world.activeComparison);
 const galleryItems = computed(() => world.filteredCards);
-const maxComparisonValue = computed(() =>
-  Math.max(...activeComparison.value.items.map((item) => item.value), 1),
-);
+const maxComparisonValue = computed(() => Math.max(...activeComparison.value.items.map((item) => item.value), 1));
 const currentChapter = computed(
   () => WORLD_GUIDE_CHAPTERS.find((chapter) => chapter.id === props.chapter) ?? WORLD_GUIDE_CHAPTERS[0]!,
 );
@@ -156,10 +154,7 @@ function setCategory(category: WorldCategory): void {
 
 function syncBodySpace(): void {
   if (props.open) {
-    document.body.style.setProperty(
-      '--world-guide-space',
-      props.expanded ? 'min(48dvh, 350px)' : '112px',
-    );
+    document.body.style.setProperty('--world-guide-space', props.expanded ? 'min(48dvh, 350px)' : '112px');
     document.body.classList.add('has-world-mobile-guide');
     return;
   }
@@ -272,6 +267,7 @@ onBeforeUnmount(() => {
               <div v-if="step === 0 || fullscreen" class="sheet-photo-frame">
                 <img
                   v-img-fade
+                  v-image-viewer="{ title: item.title, caption: item.imageCaption }"
                   class="sheet-photo"
                   :src="item.image"
                   :alt="`${item.title} 实景照片`"
@@ -293,11 +289,7 @@ onBeforeUnmount(() => {
               </section>
 
               <template v-if="fullscreen">
-                <section
-                  v-for="fact in fullscreenFacts"
-                  :key="fact.title"
-                  class="sheet-fact fullscreen-fact"
-                >
+                <section v-for="fact in fullscreenFacts" :key="fact.title" class="sheet-fact fullscreen-fact">
                   <h4>
                     <ControlIconSvg :name="fact.icon" :size="13" />
                     {{ fact.title }}
@@ -319,15 +311,8 @@ onBeforeUnmount(() => {
                 <ControlIconSvg name="chevron-left" :size="15" />
               </button>
               <button class="primary-btn" type="button" @click="handlePrimary">
-                <ControlIconSvg
-                  :name="fullscreen || isLastStep ? 'plane' : 'chevron-right'"
-                  :size="14"
-                />
-                {{
-                  fullscreen || isLastStep
-                    ? `下一站 · ${nextStationName}`
-                    : `下一步 · ${currentStep.title}`
-                }}
+                <ControlIconSvg :name="fullscreen || isLastStep ? 'plane' : 'chevron-right'" :size="14" />
+                {{ fullscreen || isLastStep ? `下一站 · ${nextStationName}` : `下一步 · ${currentStep.title}` }}
               </button>
               <button
                 class="station-btn"
@@ -518,8 +503,7 @@ onBeforeUnmount(() => {
   right: 0;
   bottom: 0;
   height: 100dvh;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px
-    calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
   border-right: none;
   border-left: none;
   border-radius: 0;
@@ -1127,7 +1111,9 @@ onBeforeUnmount(() => {
 
 .world-mobile-sheet-enter-active,
 .world-mobile-sheet-leave-active {
-  transition: opacity 180ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .world-mobile-sheet-enter-from,
