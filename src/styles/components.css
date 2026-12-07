@@ -4614,8 +4614,29 @@ body.eye-care-mode .portal-resume-badge {
 
   .portal-resume-row {
     padding: 10px 12px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
+  }
+
+  .portal-resume-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .portal-resume-badge {
+    padding: 2px 7px;
+    font-size: 0.7rem;
+  }
+
+  .portal-resume-btns {
+    flex-direction: row-reverse;
+    gap: 6px;
+  }
+
+  .portal-resume-cta,
+  .portal-resume-discard {
+    min-height: 38px;
   }
 
   .portal-launcher-grid {
