@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { contentCatalog } from '@/application/contentCatalog';
 import ShapeStage from '@/views/puzzles/stages/ShapeStage.vue';
 import ChickenStage from '@/views/puzzles/stages/ChickenStage.vue';
 import TreeStage from '@/views/puzzles/stages/TreeStage.vue';
@@ -24,15 +25,12 @@ import {
   type FoundRect,
   type GridCell,
 } from '@/core/puzzles/geometry';
-import { PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
-import { getTriFigure } from '@/data/puzzles/figures';
 import { chineseVoiceReady } from '@/infrastructure/audio/narrator';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { sharedActivityCache } from '@/stores';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
-
-const SEEN_KEY = 'starsprout.puzzle.seen.v1';
 
 const props = defineProps<{
   id: string;
@@ -41,7 +39,7 @@ const props = defineProps<{
 const router = useRouter();
 const math24 = useMath24Store();
 
-const seen = ref<string[]>(loadSeen());
+const seen = ref<string[]>([]);
 const guided = ref(false);
 const moreMenuOpen = ref(false);
 const anchor = ref<GridCell | null>(null);
@@ -54,12 +52,13 @@ const voiceHint = ref('');
 let flashTimer = 0;
 
 const problem = computed(() => {
-  const found = PUZZLE_BANK.find((item) => item.id === props.id) ?? PUZZLE_BANK[0];
+  const bank = contentCatalog.puzzles.bank;
+  const found = bank.find((item) => item.id === props.id) ?? bank[0];
   if (!found) throw new Error('思维题库是空的');
   return found;
 });
 
-const gradeProblems = computed(() => problemsByGrade(problem.value.grade));
+const gradeProblems = computed(() => contentCatalog.problemsByGrade(problem.value.grade));
 const currentGradeIndex = computed(() =>
   Math.max(
     0,
@@ -75,7 +74,7 @@ const nextProblem = computed(() =>
     : null,
 );
 
-const steps = computed(() => buildDemo(problem.value));
+const steps = computed(() => buildDemo(problem.value, contentCatalog.puzzles.figures));
 const reduced = computed(() => math24.settings.reducedMotion);
 const voiceAllowed = computed(() => math24.settings.soundEnabled);
 
@@ -175,21 +174,14 @@ function refreshVoices(): void {
   voiceHint.value = ready === false ? '这台设备没有中文语音，讲解会显示在字幕里。' : '';
 }
 
-function loadSeen(): string[] {
-  try {
-    const raw = localStorage.getItem(SEEN_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === 'string');
-  } catch {
-    return [];
-  }
+async function loadSeen(): Promise<void> {
+  seen.value = await sharedActivityCache.loadSeenPuzzleIds();
 }
 
-function markSeen(id: string): void {
+async function markSeen(id: string): Promise<void> {
   if (seen.value.includes(id)) return;
   seen.value = [...seen.value, id];
-  localStorage.setItem(SEEN_KEY, JSON.stringify(seen.value));
+  await sharedActivityCache.saveSeenPuzzleIds(seen.value);
 }
 
 function showFlash(text: string): void {
@@ -278,7 +270,7 @@ function onTri(id: string): void {
     return;
   }
   triFound.value = [...triFound.value, id];
-  const total = getTriFigure(problem.value.figureId).triangles.length;
+  const total = contentCatalog.triFigure(problem.value.figureId).triangles.length;
   if (triFound.value.length === total) {
     soundEngine.playSolved();
     showFlash('三角形都点到了！');
@@ -319,6 +311,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  void loadSeen();
   refreshVoices();
   window.speechSynthesis?.addEventListener('voiceschanged', refreshVoices);
   window.addEventListener('keydown', handleKeyDown);

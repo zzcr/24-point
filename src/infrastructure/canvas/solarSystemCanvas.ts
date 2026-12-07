@@ -1,4 +1,4 @@
-import { SOLAR_BODIES, type SolarBody } from '../../data/cosmos/solarBodies';
+import type { SolarBody } from '../../data/cosmos/solarBodies';
 
 interface HitBody {
   id: string;
@@ -35,6 +35,7 @@ export class SolarSystemController {
   private reducedMotion = false;
   private eyeCareMode = false;
   private hitBodies: HitBody[] = [];
+  private bodies: readonly SolarBody[];
 
   // Pre-seeded asteroid belt particles (between Mars 0.49 and Jupiter 0.64)
   private asteroids: { rFactor: number; angle: number; speed: number; size: number }[] = [];
@@ -43,15 +44,17 @@ export class SolarSystemController {
     canvas: HTMLCanvasElement,
     initialSelectedId: string,
     onSelectBody: (id: string) => void,
+    bodies: readonly SolarBody[],
   ) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.selectedId = initialSelectedId;
     this.onSelectBody = onSelectBody;
+    this.bodies = bodies;
 
     for (let i = 0; i < 88; i++) {
       this.asteroids.push({
-        rFactor: 0.545 + ((i * 37) % 100) / 100 * 0.052,
+        rFactor: 0.545 + (((i * 37) % 100) / 100) * 0.052,
         angle: ((i * 137.5) % 360) * (Math.PI / 180),
         speed: 0.25 + (i % 5) * 0.04,
         size: i % 4 === 0 ? 1.7 : 1.1,
@@ -345,7 +348,7 @@ export class SolarSystemController {
     const scaleFactor = Math.min(1.25, Math.max(0.7, maxOrbitRx / 260));
 
     // Draw 8 elliptical orbits
-    const planets = SOLAR_BODIES.filter((b) => b.order > 0);
+    const planets = this.bodies.filter((b) => b.order > 0);
     for (const p of planets) {
       const rx = p.orbitRadiusFactor * maxOrbitRx;
       const ry = rx * squashY;
@@ -373,7 +376,7 @@ export class SolarSystemController {
     this.hitBodies = [];
     const sunR = 23 * scaleFactor;
     const renderItems: { body: SolarBody; x: number; y: number; r: number; z: number }[] = [
-      { body: SOLAR_BODIES[0]!, x: cx, y: cy, r: sunR, z: 0 },
+      { body: this.bodies[0]!, x: cx, y: cy, r: sunR, z: 0 },
     ];
 
     planets.forEach((p, idx) => {
@@ -384,7 +387,7 @@ export class SolarSystemController {
       const x = cx + Math.cos(angle) * rx;
       const y = cy + Math.sin(angle) * ry;
       const z = Math.sin(angle); // -1 back, +1 front
-      const depthScale = this.topDown ? 1 : 0.86 + ((z + 1) * 0.5) * 0.3;
+      const depthScale = this.topDown ? 1 : 0.86 + (z + 1) * 0.5 * 0.3;
       const r = Math.max(4.5, p.visualRadius * scaleFactor * depthScale);
       renderItems.push({ body: p, x, y, r, z });
     });

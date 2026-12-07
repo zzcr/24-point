@@ -1,12 +1,4 @@
-import { WORLD_QUESTION_BANK } from '../../data/world/questions';
-import {
-  WORLD_QUIZ_TIERS,
-  WORLD_QUIZ_TIER_MAP,
-  type WorldQuestion,
-  type WorldQuizMode,
-  type WorldQuizTier,
-  type WorldQuizTierConfig,
-} from '../../data/world/quizTiers';
+import type { WorldQuestion, WorldQuizMode, WorldQuizTier, WorldQuizTierConfig } from '../../data/world/quizTiers';
 import type { RankGrade } from '../game/types';
 import {
   createDefaultQuizStats,
@@ -18,15 +10,7 @@ import {
   type QuizStatsRecord,
 } from '../quiz/quizEngine';
 
-export {
-  WORLD_QUESTION_BANK,
-  WORLD_QUIZ_TIERS,
-  WORLD_QUIZ_TIER_MAP,
-  type WorldQuestion,
-  type WorldQuizMode,
-  type WorldQuizTier,
-  type WorldQuizTierConfig,
-};
+export type { WorldQuestion, WorldQuizMode, WorldQuizTier, WorldQuizTierConfig };
 
 export type WorldQuizRecord = QuizAnswerRecord;
 export type WorldQuizSession = QuizSession<WorldQuestion>;
@@ -40,10 +24,12 @@ export function generateWorldQuizSession(params: {
   mode: WorldQuizMode;
   tier: WorldQuizTier;
   reviewIds?: readonly string[];
+  bank: readonly WorldQuestion[];
+  tierMap: Record<WorldQuizTier, WorldQuizTierConfig>;
 }): WorldQuizSession {
   return generateQuizSession({
-    bank: WORLD_QUESTION_BANK,
-    tierMap: WORLD_QUIZ_TIER_MAP,
+    bank: params.bank,
+    tierMap: params.tierMap,
     mode: params.mode,
     tier: params.tier,
     reviewIds: params.reviewIds,
@@ -57,16 +43,11 @@ export function scoreWorldQuizAnswer(params: {
   elapsedMs: number;
   comboAfter: number;
   usedHint: boolean;
+  tierMap: Record<WorldQuizTier, WorldQuizTierConfig>;
 }): number {
-  return scoreQuizAnswer({
-    tierMap: WORLD_QUIZ_TIER_MAP,
-    ...params,
-  });
+  return scoreQuizAnswer(params);
 }
 
-export function gradeWorldQuiz(
-  results: readonly WorldQuizRecord[],
-  total: number,
-): { stars: number; rank: RankGrade } {
+export function gradeWorldQuiz(results: readonly WorldQuizRecord[], total: number): { stars: number; rank: RankGrade } {
   return gradeQuiz(results, total);
 }

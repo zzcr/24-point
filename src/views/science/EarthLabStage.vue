@@ -5,8 +5,7 @@ import MascotBar from '@/components/common/MascotBar.vue';
 import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
 import StageLandscapeHint from '@/components/common/StageLandscapeHint.vue';
 import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
-import { EARTH_QUESTION_BANK } from '@/core/science/earthQuizBank';
-import { CHINA_CITIES } from '@/data/science/cities';
+import { contentCatalog } from '@/application/contentCatalog';
 import { deriveEarthInfo, EarthLabController } from '@/infrastructure/canvas/earthLabCanvas';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
@@ -33,7 +32,9 @@ const { isLandscape } = useStageNativeFullscreen({
 });
 
 const lab = computed(() => science.labState);
-const info = computed(() => deriveEarthInfo(lab.value));
+const cities = computed(() => contentCatalog.science.cities);
+const questionCount = computed(() => contentCatalog.science.questionBank.length);
+const info = computed(() => deriveEarthInfo(lab.value, cities.value));
 const city = computed(() => info.value.city);
 
 const skyStyle = computed(
@@ -131,11 +132,16 @@ onMounted(() => {
   mobileMediaQuery.addEventListener('change', handleMobileMediaQuery);
 
   if (canvasEl.value) {
-    ctrl = new EarthLabController(canvasEl.value, science.labState, (next) => {
-      updatingFromCtrl = true;
-      science.syncFromController(next);
-      updatingFromCtrl = false;
-    });
+    ctrl = new EarthLabController(
+      canvasEl.value,
+      science.labState,
+      (next) => {
+        updatingFromCtrl = true;
+        science.syncFromController(next);
+        updatingFromCtrl = false;
+      },
+      cities.value,
+    );
     ctrl.setReducedMotion(math24.settings.reducedMotion);
   }
   window.addEventListener('keydown', handleEscKey);
@@ -169,7 +175,7 @@ onBeforeUnmount(() => {
         style="border-color: var(--accent-gold); color: #fde047; padding: 6px 12px; font-size: 0.82rem"
         @click="science.setSubTab('arena')"
       >
-        <ControlIconSvg name="trophy" :size="14" /> 去做天文赛题 ({{ EARTH_QUESTION_BANK.length }}题)
+        <ControlIconSvg name="trophy" :size="14" /> 去做天文赛题 ({{ questionCount }}题)
       </button>
     </div>
 
@@ -184,7 +190,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="city-pills-row">
         <button
-          v-for="c in CHINA_CITIES"
+          v-for="c in cities"
           :key="c.id"
           class="city-pill"
           :class="{ active: c.id === city.id }"
@@ -237,7 +243,7 @@ onBeforeUnmount(() => {
               </button>
               <div class="fs-city-strip">
                 <button
-                  v-for="c in CHINA_CITIES"
+                  v-for="c in cities"
                   :key="c.id"
                   class="city-pill"
                   :class="{ active: c.id === city.id }"
@@ -570,7 +576,7 @@ onBeforeUnmount(() => {
   <section class="resume-banner science-desktop-section" style="border-color: rgba(52, 211, 153, 0.55)">
     <div>
       <div class="resume-badge" style="background: rgba(52, 211, 153, 0.22); color: #6ee7b7">
-        <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 · {{ EARTH_QUESTION_BANK.length }} 道分级赛题
+        <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 · {{ questionCount }} 道分级赛题
       </div>
       <div style="font-size: 1.1rem; font-weight: 900">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>
       <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">

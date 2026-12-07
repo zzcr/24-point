@@ -1,11 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
-import {
-  GameStore,
-  type AppState,
-  type ModalType,
-  type ToastMessage,
-} from '@/application/gameStore';
+import { GameStore, type AppState, type ModalType, type ToastMessage } from '@/application/gameStore';
 import type {
   AvatarId,
   CompetitionVariant,
@@ -17,7 +12,8 @@ import type {
 import type { DifficultyId } from '@/core/math/difficulty';
 import type { Operator } from '@/core/math/fraction';
 import type { PuzzleItem } from '@/core/math/puzzleGenerator';
-import { sharedGameRepo } from './index';
+import { contentCatalog } from '@/application/contentCatalog';
+import { sharedActivityCache, sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
 import { useCosmosStore } from './useCosmosStore';
 import { useScienceStore } from './useScienceStore';
@@ -28,7 +24,7 @@ import { useWorldStore } from './useWorldStore';
  * 内部复用经过测试验证的 GameStore 核心实例
  */
 export const useMath24Store = defineStore('math24', () => {
-  const engine = new GameStore(sharedGameRepo);
+  const engine = new GameStore(sharedGameRepo, sharedActivityCache, contentCatalog.math24);
   const state = shallowRef<AppState>(engine.getState());
 
   engine.subscribe((next) => {
@@ -59,9 +55,7 @@ export const useMath24Store = defineStore('math24', () => {
   const currentSolutions = computed(() => state.value.currentSolutions);
   const activeHintBanner = computed(() => state.value.activeHintBanner);
   const showAllSolutions = computed(() => state.value.showAllSolutions);
-  const unmasteredReviewCount = computed(
-    () => state.value.reviewBank.filter((r) => !r.mastered).length,
-  );
+  const unmasteredReviewCount = computed(() => state.value.reviewBank.filter((r) => !r.mastered).length);
   const difficultyStats = computed(() => {
     // 依赖 solvedPuzzles 与 history 变化触发重算
     void state.value.solvedPuzzles;
@@ -182,11 +176,7 @@ export const useMath24Store = defineStore('math24', () => {
 
   async function resetAllProgress(): Promise<void> {
     await engine.resetAllProgress();
-    await Promise.all([
-      useScienceStore().loadStats(),
-      useWorldStore().loadStats(),
-      useCosmosStore().loadStats(),
-    ]);
+    await Promise.all([useScienceStore().loadStats(), useWorldStore().loadStats(), useCosmosStore().loadStats()]);
   }
 
   return {

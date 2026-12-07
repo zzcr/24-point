@@ -25,25 +25,14 @@ import type {
   UserProfile,
   UserSettings,
 } from '../core/game/types';
-import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '../core/math/difficulty';
+import type { DifficultyId } from '../core/math/difficulty';
 import type { Operator } from '../core/math/fraction';
-import {
-  createSinglePuzzleFromNumbers,
-  generatePuzzleBatch,
-  type PuzzleItem,
-} from '../core/math/puzzleGenerator';
+import { createSinglePuzzleFromNumbers, generatePuzzleBatch, type PuzzleItem } from '../core/math/puzzleGenerator';
 import { buildProgressiveHint, solve24, type SolutionDetail } from '../core/math/solver';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
-import {
-  createDefaultProfile,
-  createDefaultSettings,
-  GameRepository,
-} from '../infrastructure/storage/repository';
-import {
-  clearRecentPuzzleKeys,
-  loadRecentPuzzleKeys,
-  rememberServedPuzzles,
-} from '../infrastructure/storage/puzzleHistory';
+import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
+import type { Math24Content } from '../core/ports/contentRepository';
+import type { ActivityCacheRepository, GameRepositoryPort } from '../core/ports/gameRepository';
 
 export type AppView = 'home' | 'math24' | 'game' | 'summary' | 'archive' | 'science' | 'world' | 'cosmos';
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'encourage' | 'celebrate';
@@ -88,15 +77,19 @@ export class GameStore {
   private state: AppState;
   private listeners = new Set<Listener>();
   private celebrateListeners = new Set<CelebrateListener>();
-  private readonly repo: GameRepository;
+  private readonly repo: GameRepositoryPort;
+  private readonly cache: ActivityCacheRepository;
+  private readonly content: Math24Content;
   private timerHandle: number | null = null;
   private lastTickAt = 0;
   private lastPersistedTickAt = 0;
   private toastTimer: number | null = null;
   private autoAdvanceTimer: number | null = null;
 
-  constructor(repo = new GameRepository()) {
+  constructor(repo: GameRepositoryPort, cache: ActivityCacheRepository, content: Math24Content) {
     this.repo = repo;
+    this.cache = cache;
+    this.content = content;
     this.state = {
       ready: false,
       view: 'home',
@@ -245,10 +238,8 @@ export class GameStore {
   };
 
   getDifficultyStats(): DifficultyStats[] {
-    return DIFFICULTY_LIST.map((cfg) => {
-      const uniqueSolved = this.state.solvedPuzzles.filter(
-        (p) => p.difficulty === cfg.id,
-      ).length;
+    return this.content.difficultyList.map((cfg) => {
+      const uniqueSolved = this.state.solvedPuzzles.filter((p) => p.difficulty === cfg.id).length;
       const tierHistory = this.state.history.filter((h) => h.difficulty === cfg.id);
       const compHistory = tierHistory.filter((h) => h.mode === 'competition');
       let bestScore = 0;
@@ -320,30 +311,33 @@ export class GameStore {
     const mode = params?.mode ?? this.state.selectedMode;
     const difficulty = params?.difficulty ?? this.state.selectedDifficulty;
     const variant =
-      params?.variant ??
-      (mode === 'training' ? this.state.trainingVariant : this.state.competitionVariant);
+      params?.variant ?? (mode === 'training' ? this.state.trainingVariant : this.state.competitionVariant);
 
-    const cfg = DIFFICULTY_MAP[difficulty];
+    const cfg = this.content.difficultyMap[difficulty];
     const solvedSet = new Set(this.state.solvedPuzzles.map((p) => p.key));
-    const recentKeys = loadRecentPuzzleKeys();
+    const recentKeys = await this.cache.loadRecentPuzzleKeys();
 
     let puzzles: PuzzleItem[];
     if (params?.customPuzzles && params.customPuzzles.length > 0) {
       puzzles = params.customPuzzles;
     } else {
       const batchSize =
-        (mode === 'training' && variant === 'endless') ||
-        (mode === 'competition' && variant === 'blitz')
+        (mode === 'training' && variant === 'endless') || (mode === 'competition' && variant === 'blitz')
           ? 20
           : cfg.defaultQuestionCount;
-      puzzles = generatePuzzleBatch(difficulty, batchSize, [
-        ...solvedSet,
-        ...recentKeys[difficulty],
-      ]);
-      rememberServedPuzzles(difficulty, puzzles.map((p) => p.key));
+      puzzles = generatePuzzleBatch(
+        difficulty,
+        batchSize,
+        [...solvedSet, ...recentKeys[difficulty]],
+        this.content.fractionPuzzles,
+      );
+      await this.cache.rememberServedPuzzles(
+        difficulty,
+        puzzles.map((p) => p.key),
+      );
     }
 
-    const session = createActiveSession({ mode, variant, difficulty, puzzles });
+    const session = createActiveSession({ mode, variant, difficulty, puzzles }, this.content.difficultyMap);
     const first = session.puzzles[0]!;
     const currentSolutions = solve24(first.numbers, 12).solutions;
 
@@ -418,7 +412,7 @@ export class GameStore {
       variant: 'mission',
       customPuzzles: [puzzle],
     });
-      this.showToast('正在专攻收藏难题，加油拿下它！', 'info');
+    this.showToast('正在专攻收藏难题，加油拿下它！', 'info');
   }
 
   async handleCardClick(cardId: string): Promise<void> {
@@ -526,17 +520,14 @@ export class GameStore {
       return;
     }
 
-    const cfg = DIFFICULTY_MAP[session.difficulty];
+    const cfg = this.content.difficultyMap[session.difficulty];
     if (
       session.mode === 'competition' &&
       session.hintsUsedTotal >= cfg.competitionHintLimit &&
       session.board.hintLevel === 0
     ) {
       soundEngine.playWrong();
-      this.showToast(
-        `本场「${cfg.label}」比赛仅限使用 ${cfg.competitionHintLimit} 次紧急提示哦！`,
-        'warning',
-      );
+      this.showToast(`本场「${cfg.label}」比赛仅限使用 ${cfg.competitionHintLimit} 次紧急提示哦！`, 'warning');
       return;
     }
 
@@ -625,9 +616,7 @@ export class GameStore {
     const puzzle = session.puzzles[session.currentIndex];
     if (!puzzle) return;
 
-    const existingBookmark = this.state.reviewBank.find(
-      (r) => r.key === puzzle.key && r.reason === 'bookmark',
-    );
+    const existingBookmark = this.state.reviewBank.find((r) => r.key === puzzle.key && r.reason === 'bookmark');
     if (existingBookmark) {
       await this.repo.deleteReviewPuzzle(puzzle.key);
       this.patch({
@@ -647,10 +636,7 @@ export class GameStore {
     });
   }
 
-  private async upsertReviewPuzzle(
-    puzzle: PuzzleItem,
-    reason: ReviewPuzzleRecord['reason'],
-  ): Promise<void> {
+  private async upsertReviewPuzzle(puzzle: PuzzleItem, reason: ReviewPuzzleRecord['reason']): Promise<void> {
     const now = Date.now();
     const existing = this.state.reviewBank.find((r) => r.key === puzzle.key);
     const nextRecord: ReviewPuzzleRecord = existing
@@ -675,10 +661,7 @@ export class GameStore {
         };
 
     await this.repo.saveReviewPuzzle(nextRecord);
-    const nextList = [
-      nextRecord,
-      ...this.state.reviewBank.filter((r) => r.key !== puzzle.key),
-    ];
+    const nextList = [nextRecord, ...this.state.reviewBank.filter((r) => r.key !== puzzle.key)];
     this.patch({ reviewBank: nextList });
   }
 
@@ -689,13 +672,16 @@ export class GameStore {
     const now = Date.now();
     const nextCombo = session.combo + 1;
     const nextMaxCombo = Math.max(session.maxCombo, nextCombo);
-    const points = calculateQuestionPoints({
-      difficulty: session.difficulty,
-      elapsedMs: session.questionElapsedMs,
-      hintsUsed: session.board.hintLevel,
-      comboAfterSolve: nextCombo,
-      mode: session.mode,
-    });
+    const points = calculateQuestionPoints(
+      {
+        difficulty: session.difficulty,
+        elapsedMs: session.questionElapsedMs,
+        hintsUsed: session.board.hintLevel,
+        comboAfterSolve: nextCombo,
+        mode: session.mode,
+      },
+      this.content.difficultyMap,
+    );
 
     const record: QuestionRecord = {
       puzzleKey: puzzle.key,
@@ -726,8 +712,7 @@ export class GameStore {
       xp: prevProfile.xp + Math.max(10, Math.round(points / 4)),
       totalSolved: prevProfile.totalSolved + 1,
       bestCombo: Math.max(prevProfile.bestCombo, nextMaxCombo),
-      fractionSolvedCount:
-        prevProfile.fractionSolvedCount + (puzzle.requiresFraction ? 1 : 0),
+      fractionSolvedCount: prevProfile.fractionSolvedCount + (puzzle.requiresFraction ? 1 : 0),
       fastestSolveMs:
         prevProfile.fastestSolveMs === null
           ? session.questionElapsedMs
@@ -751,10 +736,7 @@ export class GameStore {
           bestTimeMs: session.questionElapsedMs,
           lastSolvedAt: now,
         };
-    const nextSolvedList = [
-      ...this.state.solvedPuzzles.filter((s) => s.key !== puzzle.key),
-      solvedRecord,
-    ];
+    const nextSolvedList = [...this.state.solvedPuzzles.filter((s) => s.key !== puzzle.key), solvedRecord];
 
     // If this puzzle was in reviewBank, mark as mastered!
     let nextReviewBank = this.state.reviewBank;
@@ -766,9 +748,7 @@ export class GameStore {
         updatedAt: now,
       };
       await this.repo.saveReviewPuzzle(masteredItem);
-      nextReviewBank = this.state.reviewBank.map((r) =>
-        r.key === puzzle.key ? masteredItem : r,
-      );
+      nextReviewBank = this.state.reviewBank.map((r) => (r.key === puzzle.key ? masteredItem : r));
     }
 
     await Promise.all([
@@ -816,16 +796,18 @@ export class GameStore {
     if (nextIndex >= session.puzzles.length) {
       if (isEndlessOrBlitz) {
         // Append another batch seamlessly!
-        const recentKeys = loadRecentPuzzleKeys();
-        const exclude = new Set([
-          ...this.state.solvedPuzzles.map((s) => s.key),
-          ...session.puzzles.map((p) => p.key),
-        ]);
-        const more = generatePuzzleBatch(session.difficulty, 15, [
-          ...exclude,
-          ...recentKeys[session.difficulty],
-        ]);
-        rememberServedPuzzles(session.difficulty, more.map((p) => p.key));
+        const recentKeys = await this.cache.loadRecentPuzzleKeys();
+        const exclude = new Set([...this.state.solvedPuzzles.map((s) => s.key), ...session.puzzles.map((p) => p.key)]);
+        const more = generatePuzzleBatch(
+          session.difficulty,
+          15,
+          [...exclude, ...recentKeys[session.difficulty]],
+          this.content.fractionPuzzles,
+        );
+        await this.cache.rememberServedPuzzles(
+          session.difficulty,
+          more.map((p) => p.key),
+        );
         session.puzzles = [...session.puzzles, ...more];
       } else {
         await this.finishSession();
@@ -867,11 +849,7 @@ export class GameStore {
     const finalResults = [...session.results];
 
     // If timed out mid-question, log the current question as timeout and save to review bank
-    if (
-      timedOut &&
-      session.board.questionStatus !== 'solved' &&
-      session.board.questionStatus !== 'skipped'
-    ) {
+    if (timedOut && session.board.questionStatus !== 'solved' && session.board.questionStatus !== 'skipped') {
       const currentPuzzle = session.puzzles[session.currentIndex];
       if (currentPuzzle) {
         finalResults.push({
@@ -924,8 +902,7 @@ export class GameStore {
     const updatedProfile: UserProfile = {
       ...this.state.profile,
       totalStars: this.state.profile.totalStars + stars,
-      totalMatches:
-        this.state.profile.totalMatches + (session.mode === 'competition' ? 1 : 0),
+      totalMatches: this.state.profile.totalMatches + (session.mode === 'competition' ? 1 : 0),
       updatedAt: now,
     };
 
@@ -977,7 +954,7 @@ export class GameStore {
       achievements: [...this.state.achievements, ...added],
       newlyUnlockedAchievementIds: [...this.state.newlyUnlockedAchievementIds, ...newly],
     });
-      this.showToast('解锁新宇宙勋章！快去成长档案看看吧', 'success');
+    this.showToast('解锁新宇宙勋章！快去成长档案看看吧', 'success');
   }
 
   async updateProfile(nickname: string, avatarId: AvatarId): Promise<void> {
@@ -1012,7 +989,7 @@ export class GameStore {
   async resetAllProgress(): Promise<void> {
     this.stopTimerLoop();
     this.clearAutoAdvance();
-    clearRecentPuzzleKeys();
+    await this.cache.clearRecentPuzzleKeys();
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
     this.patch({
@@ -1057,10 +1034,7 @@ export class GameStore {
       this.lastTickAt = nowPerf;
 
       // Pause clock while viewing solved/skipped celebration banner
-      if (
-        session.board.questionStatus === 'solved' ||
-        session.board.questionStatus === 'skipped'
-      ) {
+      if (session.board.questionStatus === 'solved' || session.board.questionStatus === 'skipped') {
         return;
       }
 

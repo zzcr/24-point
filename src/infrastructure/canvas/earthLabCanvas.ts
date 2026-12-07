@@ -1,11 +1,7 @@
 import { computeCityAstronomy } from '../../core/science/astronomy';
-import { getCityById, type ChinaCity } from '../../data/science/cities';
+import type { ChinaCity } from '../../data/science/cities';
 import type { EarthLabMode } from '../../data/science/types';
-import {
-  getSharedEarth3DRenderer,
-  type Earth3DRenderer,
-  type Vec3,
-} from './earth3d';
+import { getSharedEarth3DRenderer, type Earth3DRenderer, type Vec3 } from './earth3d';
 
 export type { EarthLabMode };
 
@@ -51,8 +47,8 @@ function formatHourClock(h: number): string {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
-export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
-  const city = getCityById(state.cityId);
+export function deriveEarthInfo(state: EarthLabState, cities: readonly ChinaCity[]): EarthDerivedInfo {
+  const city = cities.find((item) => item.id === state.cityId) ?? cities[0]!;
   const bjt = ((state.hour % 24) + 24) % 24;
   const beijingTimeText = formatHourClock(bjt);
 
@@ -90,10 +86,7 @@ export function deriveEarthInfo(state: EarthLabState): EarthDerivedInfo {
 
   const dayOfYear = Math.round((80 + (deg / 360) * 365) % 365);
   const monthApprox = Math.min(12, Math.max(1, Math.floor(dayOfYear / 30.4375) + 1));
-  const dayApprox = Math.max(
-    1,
-    Math.min(28, Math.round(dayOfYear - (monthApprox - 1) * 30.4375) + 1),
-  );
+  const dayApprox = Math.max(1, Math.min(28, Math.round(dayOfYear - (monthApprox - 1) * 30.4375) + 1));
   const monthLabel = `${monthApprox}月${dayApprox}日`;
 
   let solarTerm = '公转进行中';
@@ -191,17 +184,20 @@ export class EarthLabController {
   private orbitRx = 140;
   private orbitRy = 76;
   private resizeObserver: ResizeObserver | null = null;
+  private cities: readonly ChinaCity[];
 
   constructor(
     canvas: HTMLCanvasElement,
     initialState: EarthLabState,
     onStateTick: (state: EarthLabState) => void,
+    cities: readonly ChinaCity[],
   ) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.earth3D = getEarth3DRenderer();
     this.state = { ...initialState };
     this.onStateTick = onStateTick;
+    this.cities = cities;
 
     this.resize();
     window.addEventListener('resize', this.resize);
@@ -378,13 +374,7 @@ export class EarthLabController {
   /**
    * Realistic glowing 3D Sun sphere with volumetric corona & subtle solar flare shimmer.
    */
-  private drawRealisticSun(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    r: number,
-    now: number,
-  ): void {
+  private drawRealisticSun(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, now: number): void {
     // Wide volumetric golden-amber corona
     const outer = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.1);
     outer.addColorStop(0, 'rgba(255, 245, 180, 0.88)');
@@ -533,7 +523,7 @@ export class EarthLabController {
     const w = this.width;
     const h = this.height;
     const compact = w < 500;
-    const city = getCityById(this.state.cityId);
+    const city = this.cities.find((item) => item.id === this.state.cityId) ?? this.cities[0]!;
 
     // Sun on the RIGHT so West->East spin moves cities Left(Night) -> Front(Sunrise!) -> Right(Noon!)
     const sunX = w - (compact ? 38 : Math.min(130, w * 0.11));
@@ -637,18 +627,14 @@ export class EarthLabController {
     ctx.fillStyle = 'rgba(203, 213, 245, 0.8)';
     ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(
-      `左右拖动 3D 地球旋转 · 观察「${city.name}」自西向东穿过晨昏线`,
-      w * 0.5,
-      h - 11,
-    );
+    ctx.fillText(`左右拖动 3D 地球旋转 · 观察「${city.name}」自西向东穿过晨昏线`, w * 0.5, h - 11);
   }
 
   private drawSeasonsScene(ctx: CanvasRenderingContext2D, now: number): void {
     const w = this.width;
     const h = this.height;
     const compact = w < 560;
-    const city = getCityById(this.state.cityId);
+    const city = this.cities.find((item) => item.id === this.state.cityId) ?? this.cities[0]!;
 
     const orbitAreaW = compact ? w : w * 0.65;
     const cx = orbitAreaW * 0.5;
@@ -711,7 +697,7 @@ export class EarthLabController {
     const ey = cy + Math.cos(orbitRad) * ry;
     // Depth zDepth: +1 in front (Spring), -1 behind Sun (Autumn)
     const zDepth = Math.cos(orbitRad);
-    const depthScale = 0.84 + ((zDepth + 1) * 0.5) * 0.34; // 0.84x .. 1.18x
+    const depthScale = 0.84 + (zDepth + 1) * 0.5 * 0.34; // 0.84x .. 1.18x
     const er = (compact ? 21 : Math.min(40, Math.max(25, h * 0.068))) * depthScale;
 
     const tiltRad = (this.state.tiltDeg * Math.PI) / 180;
@@ -780,27 +766,13 @@ export class EarthLabController {
 
     // 3D Magnified Sunlight Angle Globe showing China & Selected City!
     if (!compact) {
-      this.draw3DSunlightZoomLens(
-        ctx,
-        orbitAreaW + 8,
-        16,
-        w - orbitAreaW - 22,
-        h - 32,
-        orbitRad,
-        tiltRad,
-        city,
-        now,
-      );
+      this.draw3DSunlightZoomLens(ctx, orbitAreaW + 8, 16, w - orbitAreaW - 22, h - 32, orbitRad, tiltRad, city, now);
     }
 
     ctx.fillStyle = 'rgba(203, 213, 245, 0.8)';
     ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(
-      `拖动地球公转 · 看阳光如何直射或斜射「${city.name}」`,
-      orbitAreaW * 0.5,
-      h - 10,
-    );
+    ctx.fillText(`拖动地球公转 · 看阳光如何直射或斜射「${city.name}」`, orbitAreaW * 0.5, h - 10);
   }
 
   /**
@@ -905,7 +877,7 @@ export class EarthLabController {
     const cityProj = this.earth3D.projectLatLon(city.lat, city.lon, zoomOpts);
     this.drawCityPin3D(ctx, city, cityProj, ecx, ecy, now, true);
 
-    const info = deriveEarthInfo(this.state);
+    const info = deriveEarthInfo(this.state, this.cities);
     ctx.fillStyle = '#fde047';
     ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';

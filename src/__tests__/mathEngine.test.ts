@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRACTION_PUZZLES } from '../data/math24/fractionPuzzles';
-import { DIFFICULTY_LIST, classifyPuzzle, puzzleKey } from '../core/math/difficulty';
+import { DIFFICULTY_LIST } from '../data/math24/difficulties';
+import { classifyPuzzle, puzzleKey } from '../core/math/difficulty';
 import { Fraction } from '../core/math/fraction';
 import { generatePuzzleBatch, getPuzzleCatalog } from '../core/math/puzzleGenerator';
 import { buildProgressiveHint, solve24 } from '../core/math/solver';
@@ -73,7 +74,7 @@ describe('24-point solver & 5-tier difficulty classifier', () => {
       const bucket = catalog.byDifficulty[cfg.id];
       expect(bucket.length).toBeGreaterThan(40);
 
-      const batch = generatePuzzleBatch(cfg.id, 10);
+      const batch = generatePuzzleBatch(cfg.id, 10, [], FRACTION_PUZZLES);
       expect(batch).toHaveLength(10);
       for (const p of batch) {
         const check = solve24(p.numbers, 4);
@@ -123,11 +124,16 @@ describe('24-point solver & 5-tier difficulty classifier', () => {
   });
 
   it('rotates pro fraction classics across consecutive sessions', () => {
-    const first = generatePuzzleBatch('pro', 25);
+    const first = generatePuzzleBatch('pro', 25, [], FRACTION_PUZZLES);
     const firstFractionKeys = first.filter((p) => p.requiresFraction).map((p) => p.key);
     expect(firstFractionKeys.length).toBeGreaterThanOrEqual(4);
 
-    const second = generatePuzzleBatch('pro', 25, first.map((p) => p.key));
+    const second = generatePuzzleBatch(
+      'pro',
+      25,
+      first.map((p) => p.key),
+      FRACTION_PUZZLES,
+    );
     const secondFractionKeys = second.filter((p) => p.requiresFraction).map((p) => p.key);
     expect(secondFractionKeys.some((key) => !firstFractionKeys.includes(key))).toBe(true);
   });

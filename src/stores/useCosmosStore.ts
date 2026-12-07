@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import {
-  COSMOS_QUESTION_BANK,
   createDefaultCosmosQuizStats,
   generateCosmosQuizSession,
   gradeCosmosQuiz,
@@ -12,7 +12,6 @@ import {
   type CosmosQuizTier,
 } from '@/core/cosmos/cosmosQuizBank';
 import type { RankGrade } from '@/core/game/types';
-import { getSolarBodyById } from '@/data/cosmos/solarBodies';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
@@ -35,8 +34,8 @@ export const useCosmosStore = defineStore('cosmos', () => {
   let quizTimer: number | null = null;
   let lastTick = 0;
 
-  const activeBody = computed(() => getSolarBodyById(selectedBodyId.value));
-  const totalQuestions = computed(() => COSMOS_QUESTION_BANK.length);
+  const activeBody = computed(() => contentCatalog.solarBodyById(selectedBodyId.value));
+  const totalQuestions = computed(() => contentCatalog.cosmos.questionBank.length);
 
   async function loadStats(): Promise<void> {
     quizStats.value = await sharedGameRepo.loadCosmosQuizStats();
@@ -97,6 +96,8 @@ export const useCosmosStore = defineStore('cosmos', () => {
     const session = generateCosmosQuizSession({
       mode: quizMode.value,
       tier: quizTier.value,
+      bank: contentCatalog.cosmos.questionBank,
+      tierMap: contentCatalog.cosmos.quizTierMap,
     });
     persistStats({ ...quizStats.value, activeSession: session });
   }
@@ -107,6 +108,8 @@ export const useCosmosStore = defineStore('cosmos', () => {
       mode: 'training',
       tier: quizTier.value,
       reviewIds: quizStats.value.wrongQuestionIds,
+      bank: contentCatalog.cosmos.questionBank,
+      tierMap: contentCatalog.cosmos.quizTierMap,
     });
     persistStats({ ...quizStats.value, activeSession: session });
   }
@@ -139,6 +142,7 @@ export const useCosmosStore = defineStore('cosmos', () => {
       elapsedMs: sess.questionElapsedMs,
       comboAfter: nextCombo,
       usedHint: sess.showHint,
+      tierMap: contentCatalog.cosmos.quizTierMap,
     });
 
     const rec: CosmosQuizRecord = {

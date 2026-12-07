@@ -1,18 +1,5 @@
-import { COSMOS_QUESTION_BANK } from '../../data/cosmos/questions';
-import {
-  COSMOS_QUIZ_TIERS,
-  COSMOS_QUIZ_TIER_MAP,
-  type CosmosQuestion,
-  type CosmosQuizMode,
-  type CosmosQuizTier,
-  type CosmosQuizTierConfig,
-} from '../../data/cosmos/quizTiers';
-import {
-  DEEP_SPACE_TOPICS,
-  SOLAR_BODIES,
-  type DeepSpaceTopic,
-  type SolarBody,
-} from '../../data/cosmos/solarBodies';
+import type { CosmosQuestion, CosmosQuizMode, CosmosQuizTier, CosmosQuizTierConfig } from '../../data/cosmos/quizTiers';
+import type { DeepSpaceTopic, SolarBody } from '../../data/cosmos/solarBodies';
 import type { RankGrade } from '../game/types';
 import {
   createDefaultQuizStats,
@@ -24,19 +11,7 @@ import {
   type QuizStatsRecord,
 } from '../quiz/quizEngine';
 
-export {
-  COSMOS_QUESTION_BANK,
-  COSMOS_QUIZ_TIERS,
-  COSMOS_QUIZ_TIER_MAP,
-  DEEP_SPACE_TOPICS,
-  SOLAR_BODIES,
-  type CosmosQuestion,
-  type CosmosQuizMode,
-  type CosmosQuizTier,
-  type CosmosQuizTierConfig,
-  type DeepSpaceTopic,
-  type SolarBody,
-};
+export type { CosmosQuestion, CosmosQuizMode, CosmosQuizTier, CosmosQuizTierConfig, DeepSpaceTopic, SolarBody };
 
 export type CosmosQuizRecord = QuizAnswerRecord;
 export type CosmosQuizSession = QuizSession<CosmosQuestion>;
@@ -50,10 +25,12 @@ export function generateCosmosQuizSession(params: {
   mode: CosmosQuizMode;
   tier: CosmosQuizTier;
   reviewIds?: readonly string[];
+  bank: readonly CosmosQuestion[];
+  tierMap: Record<CosmosQuizTier, CosmosQuizTierConfig>;
 }): CosmosQuizSession {
   return generateQuizSession({
-    bank: COSMOS_QUESTION_BANK,
-    tierMap: COSMOS_QUIZ_TIER_MAP,
+    bank: params.bank,
+    tierMap: params.tierMap,
     mode: params.mode,
     tier: params.tier,
     reviewIds: params.reviewIds,
@@ -67,11 +44,9 @@ export function scoreCosmosQuizAnswer(params: {
   elapsedMs: number;
   comboAfter: number;
   usedHint: boolean;
+  tierMap: Record<CosmosQuizTier, CosmosQuizTierConfig>;
 }): number {
-  return scoreQuizAnswer({
-    tierMap: COSMOS_QUIZ_TIER_MAP,
-    ...params,
-  });
+  return scoreQuizAnswer(params);
 }
 
 export function gradeCosmosQuiz(

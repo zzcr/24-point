@@ -12,7 +12,7 @@
   3. **地球课堂**（`/science` → `/science/quiz`）：3D 地球昼夜与四季实验室 + 天文分级赛题。
   4. **世界之最**（`/world` → `/world/quiz`）：3D 交互地球仪实景图鉴 + 地理分级赛题。
   5. **宇宙科普**（`/cosmos` → `/cosmos/quiz`）：3D 太阳系八大行星与深空百科 + 宇宙之最赛题。
-- **技术栈**：Vue 3 (`<script setup lang="ts">`) + TypeScript + Pinia + Vue Router (Hash History) + Vite + Vitest + anime.js + IndexedDB + Web Audio / SpeechSynthesis。
+- **技术栈**：Vue 3 (`<script setup lang="ts">`) + TypeScript + Pinia + Vue Router (Hash History) + Vite + Vitest + anime.js + IndexedDB + ofetch + Web Audio / SpeechSynthesis。
 - **核心命令**：
   - `pnpm run dev`：本地开发服务器
   - `pnpm run build`：`vue-tsc --noEmit && vite build`（类型检查 + 生产构建）
@@ -106,13 +106,16 @@
 
 ```text
 src/
-├── core/            # 纯业务逻辑与算法（无 Vue/DOM 依赖，必须可单测）
+├── core/            # 纯领域逻辑与算法（无 Vue/DOM 依赖，必须可单测）
+│   ├── ports/       # 数据访问契约（内容、玩家进度、活动缓存）
 │   ├── math/        # 24点精确分数运算、求解器、5档难度生成器
 │   ├── game/        # 24点状态机 reducer、积分、成就
 │   ├── puzzles/     # 思维题类型、几何枚举、应用题求解器、分步脚本生成
 │   └── quiz/        # 通用问答引擎（地球/世界/宇宙复用）
-├── data/            # 静态题库与配置（如 moduleQuizConfig.ts、puzzles/bank.ts）
-├── infrastructure/  # 浏览器基础设施（IndexedDB、Canvas 粒子/3D地球、音效/语音）
+├── application/     # 应用服务（contentCatalog 同步内容目录、GameStore、赛题文案）
+├── data/            # mock 静态内容源（题库、图鉴、城市与配置，仅 mock 适配器可引用）
+├── infrastructure/  # 浏览器基础设施（可插拔数据适配、IndexedDB、Canvas、音效/语音）
+│   └── data/        # createDataServices 装配入口 + mock / indexeddb / local / http 实现
 ├── stores/          # Pinia 状态管理（useAppStore / useMath24Store / useScienceStore / ...）
 ├── components/      # 通用组件（AppHeader / QuizArenaPanel / MascotBar 等）
 ├── views/           # 路由页面（portal / math24 / puzzles / science / world / cosmos / quiz）
@@ -149,6 +152,14 @@ src/
      pnpm run build
      pnpm test
      ```
+6. **数据与 UI 分层规范（可插拔数据架构）**
+   - 可变内容与玩家数据必须通过统一端口访问：内容走 `contentCatalog`，进度与缓存走 `GameRepositoryPort` / `ActivityCacheRepository`（见 [src/core/ports](src/core/ports)）。
+   - 视图、store、composable 与 `src/core` **禁止运行时 `import` `src/data` 下的题库、图鉴与配置**（只允许 `import type`）；当前仅 `infrastructure/data/mock` 允许引用 `src/data`。
+   - 新增数据源时只在 `src/infrastructure/data` 增加端口实现，并调整 `createDataServices()` 装配；不得在视图或 store 里写 `if (useMock)` 分支。
+   - 内容源与玩家数据源通过 `VITE_CONTENT_SOURCE`（`mock` / `http`）、`VITE_USER_DATA_SOURCE`（`local` / `http`）和 `VITE_API_BASE_URL` 切换，默认分别为 `mock`、`local`、`/api`。
+   - HTTP 请求统一使用 `ofetch`，鉴权、重试与错误映射集中在 `infrastructure/data/http/request.ts`，禁止在业务代码里散落 `fetch`。
+   - 写入 IndexedDB 前必须经过 `toCloneable` 纯化响应式对象；内容加载失败时由 `main.ts` 显示中文错误提示，不允许白屏。
+   - 调整数据端口或适配器后，必须运行 `pnpm test`（含 `contentRepository`、`dataServices`、`httpDataRepositories` 用例）与 `pnpm run build`。
 
 ---
 

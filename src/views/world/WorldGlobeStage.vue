@@ -4,8 +4,8 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
 import StageLandscapeHint from '@/components/common/StageLandscapeHint.vue';
 import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
+import { contentCatalog } from '@/application/contentCatalog';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
-import { WORLD_EXTREMES } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { WorldGlobeController } from '@/infrastructure/canvas/worldGlobeCanvas';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -36,10 +36,12 @@ const { isLandscape } = useStageNativeFullscreen({
 });
 
 const activeItem = computed(() => world.activeItem);
+const extremes = computed(() => contentCatalog.world.extremes);
 const prevNextItems = computed(() => {
-  const idx = WORLD_EXTREMES.findIndex((w) => w.id === activeItem.value.id);
-  const prevItem = WORLD_EXTREMES[(idx - 1 + WORLD_EXTREMES.length) % WORLD_EXTREMES.length]!;
-  const nextItem = WORLD_EXTREMES[(idx + 1) % WORLD_EXTREMES.length]!;
+  const list = extremes.value;
+  const idx = list.findIndex((w) => w.id === activeItem.value.id);
+  const prevItem = list[(idx - 1 + list.length) % list.length]!;
+  const nextItem = list[(idx + 1) % list.length]!;
   return { prevItem, nextItem };
 });
 
@@ -115,11 +117,16 @@ onMounted(() => {
   mobileMediaQuery.addEventListener('change', handleMobileMediaQuery);
 
   if (canvasEl.value) {
-    ctrl = new WorldGlobeController(canvasEl.value, world.selectedCardId, (landmarkId) => {
-      soundEngine.playSelect();
-      world.selectLandmark(landmarkId);
-      openMobileExplore();
-    });
+    ctrl = new WorldGlobeController(
+      canvasEl.value,
+      world.selectedCardId,
+      (landmarkId) => {
+        soundEngine.playSelect();
+        world.selectLandmark(landmarkId);
+        openMobileExplore();
+      },
+      contentCatalog.world.extremes,
+    );
     ctrl.setReducedMotion(math24.settings.reducedMotion);
     ctrl.setEyeCareMode(math24.settings.eyeCareMode);
     ctrl.setAutoRotate(world.autoRotate);
@@ -192,7 +199,7 @@ onBeforeUnmount(() => {
                 >
                 <div class="fs-city-strip">
                   <button
-                    v-for="w in WORLD_EXTREMES"
+                    v-for="w in extremes"
                     :key="w.id"
                     class="city-pill"
                     :class="{ active: w.id === activeItem.id }"
@@ -297,7 +304,7 @@ onBeforeUnmount(() => {
               {{ prevNextItems.prevItem.title.replace(/（.*）/, '') }}
             </button>
             <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 800">
-              已探索 {{ world.exploredIds.length }}/{{ WORLD_EXTREMES.length }}
+              已探索 {{ world.exploredIds.length }}/{{ extremes.length }}
             </span>
             <button
               class="btn-cosmic"
@@ -318,7 +325,7 @@ onBeforeUnmount(() => {
       :prev-item="prevNextItems.prevItem"
       :next-item="prevNextItems.nextItem"
       :explored-count="world.exploredIds.length"
-      :total-count="WORLD_EXTREMES.length"
+      :total-count="extremes.length"
       :step="mobileGuideStep"
       :chapter="mobileGuideChapter"
       :expanded="isMobileGuideExpanded"

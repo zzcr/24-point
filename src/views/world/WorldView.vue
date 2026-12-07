@@ -4,15 +4,8 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
-import {
-  WORLD_QUESTION_BANK,
-  WORLD_QUIZ_COPY,
-  WORLD_QUIZ_KIND_LABELS,
-  WORLD_QUIZ_TIER_MAP,
-  WORLD_QUIZ_TIERS,
-  resolveWorldInspectTarget,
-} from '@/data/quiz/moduleQuizConfig';
-import { COMPARISON_GROUPS, VERTICAL_MILESTONES, WORLD_EXTREMES } from '@/data/world/extremes';
+import { contentCatalog } from '@/application/contentCatalog';
+import { WORLD_QUIZ_KIND_LABELS, getWorldQuizCopy, resolveWorldInspectTarget } from '@/application/quizCopy';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useWorldStore } from '@/stores/useWorldStore';
 import VerticalScaleSvg from '@/views/world/VerticalScaleSvg.vue';
@@ -24,6 +17,11 @@ const globeStageRef = ref<InstanceType<typeof WorldGlobeStage> | null>(null);
 
 const exploredSet = computed(() => new Set(world.exploredIds));
 const maxCompVal = computed(() => Math.max(...world.activeComparison.items.map((i) => i.value), 1));
+const extremes = computed(() => contentCatalog.world.extremes);
+const milestones = computed(() => contentCatalog.world.verticalMilestones);
+const comparisonGroups = computed(() => contentCatalog.world.comparisonGroups);
+const questionCount = computed(() => contentCatalog.world.questionBank.length);
+const quizCopy = computed(() => getWorldQuizCopy());
 
 function selectGalleryCard(id: string): void {
   soundEngine.playOperator('+');
@@ -85,7 +83,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
       class="world-desktop-section"
       mood="happy"
       text="快用手任意转动这颗 3D 地球仪！点一点地球上的发光图标，飞往全球 12 大「世界之最」欣赏真实风光照片，学完还能去「地理赛题集」训练和比赛！"
-      :tag="`已探索 ${exploredSet.size}/${WORLD_EXTREMES.length}`"
+      :tag="`已探索 ${exploredSet.size}/${extremes.length}`"
     />
 
     <!-- Section 1: 3D 交互地球仪 + 实景聚光灯 -->
@@ -107,7 +105,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         </div>
         <div class="tab-bar" role="tablist">
           <button class="nav-pill" :class="{ active: world.category === 'all' }" @click="world.setCategory('all')">
-            <ControlIconSvg name="sparkle" :size="14" /> 全部 ({{ WORLD_EXTREMES.length }})
+            <ControlIconSvg name="sparkle" :size="14" /> 全部 ({{ extremes.length }})
           </button>
           <button class="nav-pill" :class="{ active: world.category === 'peaks' }" @click="world.setCategory('peaks')">
             <ControlIconSvg name="mountain" :size="14" /> 高山极点
@@ -182,7 +180,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         <div class="vertical-info-col">
           <div class="vertical-pills">
             <button
-              v-for="m in VERTICAL_MILESTONES"
+              v-for="m in milestones"
               :key="m.id"
               class="city-pill"
               :class="{ active: m.id === world.activeMilestone.id }"
@@ -234,7 +232,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         </div>
         <div class="tab-bar">
           <button
-            v-for="g in COMPARISON_GROUPS"
+            v-for="g in comparisonGroups"
             :key="g.id"
             class="nav-pill"
             :class="{ active: g.id === world.activeComparison.id }"
@@ -270,7 +268,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     <section class="resume-banner world-desktop-section">
       <div>
         <div class="resume-badge">
-          <ControlIconSvg name="trophy" :size="14" /> 地理知识赛题集 · {{ WORLD_QUESTION_BANK.length }} 道分级精选赛题
+          <ControlIconSvg name="trophy" :size="14" /> 地理知识赛题集 · {{ questionCount }} 道分级精选赛题
         </div>
         <div style="font-size: 1.12rem; font-weight: 900">学完 3D 图鉴了吗？来场「世界之最」训练或限时速答赛！</div>
         <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">
@@ -288,14 +286,14 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
   <QuizArenaPanel
     v-else
     view-mode="lobby"
-    :total-bank-count="WORLD_QUESTION_BANK.length"
-    :tiers="WORLD_QUIZ_TIERS"
-    :tier-map="WORLD_QUIZ_TIER_MAP"
+    :total-bank-count="questionCount"
+    :tiers="contentCatalog.world.quizTiers"
+    :tier-map="contentCatalog.world.quizTierMap"
     :selected-mode="world.quizMode"
     :selected-tier="world.quizTier"
     :stats="world.quizStats"
     :kind-labels="WORLD_QUIZ_KIND_LABELS"
-    :copy="WORLD_QUIZ_COPY"
+    :copy="quizCopy"
     :resolve-inspect-target="resolveWorldInspectTarget"
     @select-mode="world.selectQuizMode"
     @select-tier="world.selectQuizTier"

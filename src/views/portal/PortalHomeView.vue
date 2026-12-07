@@ -3,12 +3,7 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
-import { COSMOS_QUESTION_BANK, COSMOS_QUIZ_TIER_MAP } from '@/core/cosmos/cosmosQuizBank';
-import { ACHIEVEMENT_DEFS } from '@/core/game/achievements';
-import { DIFFICULTY_MAP } from '@/core/math/difficulty';
-import { EARTH_QUESTION_BANK, EARTH_QUIZ_TIER_MAP } from '@/core/science/earthQuizBank';
-import { WORLD_QUESTION_BANK, WORLD_QUIZ_TIER_MAP } from '@/core/world/worldQuizBank';
-import { PUZZLE_BANK } from '@/data/puzzles/bank';
+import { contentCatalog } from '@/application/contentCatalog';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute, type PrefetchRouteKey } from '@/router/prefetch';
 import { useCosmosStore } from '@/stores/useCosmosStore';
@@ -49,7 +44,7 @@ const resumeItems = computed(() => {
 
   if (activeMath.value) {
     const s = activeMath.value;
-    const cfg = DIFFICULTY_MAP[s.difficulty];
+    const cfg = contentCatalog.math24.difficultyMap[s.difficulty];
     list.push({
       id: 'math24',
       icon: 'math24',
@@ -71,7 +66,7 @@ const resumeItems = computed(() => {
       id: 'science',
       icon: 'science',
       badge: '天文赛题待续答',
-      title: `${s.mode === 'competition' ? '天文速答赛' : '天文训练营'} · ${EARTH_QUIZ_TIER_MAP[s.tier].label}`,
+      title: `${s.mode === 'competition' ? '天文速答赛' : '天文训练营'} · ${contentCatalog.science.quizTierMap[s.tier].label}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: 'btn-emerald',
       onResume: () => void router.push({ name: 'science-quiz' }),
@@ -84,7 +79,7 @@ const resumeItems = computed(() => {
       id: 'world',
       icon: 'world',
       badge: '地理赛题待续答',
-      title: `${s.mode === 'competition' ? '地理速答赛' : '地理训练营'} · ${WORLD_QUIZ_TIER_MAP[s.tier].label}`,
+      title: `${s.mode === 'competition' ? '地理速答赛' : '地理训练营'} · ${contentCatalog.world.quizTierMap[s.tier].label}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: '',
       onResume: () => void router.push({ name: 'world-quiz' }),
@@ -97,7 +92,7 @@ const resumeItems = computed(() => {
       id: 'cosmos',
       icon: 'cosmos',
       badge: '宇宙赛题待续答',
-      title: `${s.mode === 'competition' ? '宇宙速答赛' : '宇宙训练营'} · ${COSMOS_QUIZ_TIER_MAP[s.tier].label}`,
+      title: `${s.mode === 'competition' ? '宇宙速答赛' : '宇宙训练营'} · ${contentCatalog.cosmos.quizTierMap[s.tier].label}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: '',
       onResume: () => void router.push({ name: 'cosmos-quiz' }),
@@ -137,7 +132,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'puzzles',
     title: '思维动画馆',
     subtitle: '1~6 年级《举一反三》互动讲解',
-    statText: `共 ${PUZZLE_BANK.length} 题`,
+    statText: `共 ${contentCatalog.puzzles.bank.length} 题`,
     gradient: 'linear-gradient(135deg, #10b981 0%, #0ea5e9 100%)',
     accent: '#34d399',
     onOpen: () => {
@@ -150,7 +145,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'science',
     title: '地球课堂',
     subtitle: '3D 昼夜四季实验 · 天文赛题',
-    statText: `${EARTH_QUESTION_BANK.length} 道赛题`,
+    statText: `${contentCatalog.science.questionBank.length} 道赛题`,
     gradient: 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)',
     accent: '#60a5fa',
     onOpen: () => {
@@ -164,7 +159,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'world',
     title: '世界之最',
     subtitle: '3D 地球仪 · 12 大奇观与赛题',
-    statText: `${WORLD_QUESTION_BANK.length} 道赛题`,
+    statText: `${contentCatalog.world.questionBank.length} 道赛题`,
     gradient: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
     accent: '#fbbf24',
     onOpen: () => {
@@ -178,7 +173,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'cosmos',
     title: '宇宙科普',
     subtitle: '3D 太阳系 · 银河黑洞与赛题',
-    statText: `${COSMOS_QUESTION_BANK.length} 道赛题`,
+    statText: `${contentCatalog.cosmos.questionBank.length} 道赛题`,
     gradient: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
     accent: '#c084fc',
     onOpen: () => {
@@ -222,7 +217,7 @@ function openArchive(): void {
         <button class="portal-mini-stat" title="查看勋章墙" @click="openArchive">
           <ControlIconSvg name="medal" :size="16" class="mini-stat-svg emerald" />
           <span class="mini-stat-text">
-            <strong>{{ math24.achievements.length }}/{{ ACHIEVEMENT_DEFS.length }}</strong>
+            <strong>{{ math24.achievements.length }}/{{ contentCatalog.math24.achievements.length }}</strong>
             <small>勋章</small>
           </span>
         </button>
@@ -241,18 +236,8 @@ function openArchive(): void {
           <span class="portal-resume-meta">{{ item.meta }}</span>
         </div>
         <div class="portal-resume-btns">
-          <button
-            class="btn-cosmic portal-resume-cta"
-            :class="item.btnClass"
-            @click="item.onResume()"
-          >
-            继续
-          </button>
-          <button
-            v-if="item.onDiscard"
-            class="btn-soft danger portal-resume-discard"
-            @click="item.onDiscard()"
-          >
+          <button class="btn-cosmic portal-resume-cta" :class="item.btnClass" @click="item.onResume()">继续</button>
+          <button v-if="item.onDiscard" class="btn-soft danger portal-resume-discard" @click="item.onDiscard()">
             放弃
           </button>
         </div>
@@ -280,7 +265,16 @@ function openArchive(): void {
             </div>
             <p class="portal-tile-sub">{{ mod.subtitle }}</p>
           </div>
-          <svg class="portal-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg
+            class="portal-tile-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <polyline points="9 18 15 12 9 6" />
           </svg>
         </button>
@@ -334,7 +328,10 @@ function openArchive(): void {
   border: 1px solid rgba(165, 195, 255, 0.2);
   color: var(--text-primary);
   font-size: 0.86rem;
-  transition: transform 140ms ease, border-color 150ms ease, background 150ms ease;
+  transition:
+    transform 140ms ease,
+    border-color 150ms ease,
+    background 150ms ease;
 }
 
 .portal-mini-stat:hover {
@@ -349,9 +346,15 @@ function openArchive(): void {
   height: 16px;
   flex-shrink: 0;
 }
-.mini-stat-svg.gold { color: #fde047; }
-.mini-stat-svg.cyan { color: #38bdf8; }
-.mini-stat-svg.emerald { color: #34d399; }
+.mini-stat-svg.gold {
+  color: #fde047;
+}
+.mini-stat-svg.cyan {
+  color: #38bdf8;
+}
+.mini-stat-svg.emerald {
+  color: #34d399;
+}
 
 .portal-mini-stat strong {
   display: block;
@@ -453,7 +456,10 @@ function openArchive(): void {
   border: 1.5px solid var(--border-soft);
   box-shadow: var(--shadow-glass);
   color: var(--text-primary);
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .portal-tile:hover {
@@ -519,7 +525,9 @@ function openArchive(): void {
   height: 18px;
   color: var(--text-muted);
   flex-shrink: 0;
-  transition: transform 160ms ease, color 160ms ease;
+  transition:
+    transform 160ms ease,
+    color 160ms ease;
 }
 
 .portal-tile:hover .portal-tile-arrow {

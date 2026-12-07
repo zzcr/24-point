@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import type { RankGrade } from '@/core/game/types';
+import { contentCatalog } from '@/application/contentCatalog';
 import {
   createDefaultWorldQuizStats,
   generateWorldQuizSession,
@@ -11,14 +12,7 @@ import {
   type WorldQuizStatsRecord,
   type WorldQuizTier,
 } from '@/core/world/worldQuizBank';
-import {
-  COMPARISON_GROUPS,
-  getWorldExtremeById,
-  VERTICAL_MILESTONES,
-  WORLD_EXTREMES,
-  type ComparisonGroup,
-  type WorldCategory,
-} from '@/data/world/extremes';
+import type { ComparisonGroup, WorldCategory } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
@@ -43,15 +37,19 @@ export const useWorldStore = defineStore('world', () => {
   let quizTimer: number | null = null;
   let lastTick = 0;
 
-  const activeItem = computed(() => getWorldExtremeById(selectedCardId.value));
+  const activeItem = computed(() => contentCatalog.worldExtremeById(selectedCardId.value));
   const activeMilestone = computed(
-    () => VERTICAL_MILESTONES.find((m) => m.id === activeMilestoneId.value) ?? VERTICAL_MILESTONES[1]!,
+    () =>
+      contentCatalog.world.verticalMilestones.find((m) => m.id === activeMilestoneId.value) ??
+      contentCatalog.world.verticalMilestones[1]!,
   );
   const activeComparison = computed(
-    () => COMPARISON_GROUPS.find((g) => g.id === activeComparisonId.value) ?? COMPARISON_GROUPS[0]!,
+    () =>
+      contentCatalog.world.comparisonGroups.find((g) => g.id === activeComparisonId.value) ??
+      contentCatalog.world.comparisonGroups[0]!,
   );
   const filteredCards = computed(() =>
-    WORLD_EXTREMES.filter((item) => {
+    contentCatalog.world.extremes.filter((item) => {
       if (category.value === 'all') return true;
       if (category.value === 'china') return item.isChinaRelated;
       return item.category === category.value;
@@ -124,6 +122,8 @@ export const useWorldStore = defineStore('world', () => {
     const session = generateWorldQuizSession({
       mode: quizMode.value,
       tier: quizTier.value,
+      bank: contentCatalog.world.questionBank,
+      tierMap: contentCatalog.world.quizTierMap,
     });
     persistStats({ ...quizStats.value, activeSession: session });
   }
@@ -134,6 +134,8 @@ export const useWorldStore = defineStore('world', () => {
       mode: 'training',
       tier: quizTier.value,
       reviewIds: quizStats.value.wrongQuestionIds,
+      bank: contentCatalog.world.questionBank,
+      tierMap: contentCatalog.world.quizTierMap,
     });
     persistStats({ ...quizStats.value, activeSession: session });
   }
@@ -166,6 +168,7 @@ export const useWorldStore = defineStore('world', () => {
       elapsedMs: sess.questionElapsedMs,
       comboAfter: nextCombo,
       usedHint: sess.showHint,
+      tierMap: contentCatalog.world.quizTierMap,
     });
 
     const rec: WorldQuizRecord = {

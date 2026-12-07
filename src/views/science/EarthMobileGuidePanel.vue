@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
-import { CHINA_CITIES } from '@/data/science/cities';
 import type { EarthDerivedInfo, EarthLabState } from '@/infrastructure/canvas/earthLabCanvas';
 
 const props = defineProps<{
@@ -33,6 +33,7 @@ interface GuideStep {
 
 const { fullscreen, setFullscreen } = useStageSheetFullscreen('has-earth-fullscreen');
 const stepIndex = ref(0);
+const cities = computed(() => contentCatalog.science.cities);
 
 const guideSteps = computed<GuideStep[]>(() => {
   if (props.mode === 'daynight') {
@@ -332,7 +333,7 @@ onBeforeUnmount(() => {
         <div v-if="expanded" class="guide-tools">
           <div class="city-row" aria-label="选择观测城市">
             <button
-              v-for="item in CHINA_CITIES"
+              v-for="item in cities"
               :key="item.id"
               type="button"
               :class="{ active: item.id === info.city.id }"

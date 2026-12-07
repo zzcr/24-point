@@ -1,4 +1,4 @@
-import { getTriFigure } from '@/data/puzzles/figures';
+import type { TriFigure } from '@/data/puzzles/figures';
 import { choose2, isFullRectangle, squareFormulaLines, tallyShapes } from './geometry';
 import type { DemoStep, PuzzleProblem, ShapeAsk } from './types';
 import {
@@ -201,8 +201,12 @@ function buildTrees(problem: Extract<PuzzleProblem, { kind: 'trees' }>): DemoSte
   ];
 }
 
-function buildTriangles(problem: Extract<PuzzleProblem, { kind: 'triangles' }>): DemoStep[] {
-  const figure = getTriFigure(problem.figureId);
+function buildTriangles(
+  problem: Extract<PuzzleProblem, { kind: 'triangles' }>,
+  figures: readonly TriFigure[],
+): DemoStep[] {
+  const figure = figures.find((item) => item.id === problem.figureId);
+  if (!figure) throw new Error(`缺少三角形图：${problem.figureId}`);
   const sizes = [...new Set(figure.triangles.map((item) => item.size))].sort((a, b) => a - b);
   const maxSize = sizes[sizes.length - 1] ?? 1;
   const steps: DemoStep[] = [
@@ -830,7 +834,7 @@ function buildRemainder(problem: Extract<PuzzleProblem, { kind: 'remainder' }>):
   ];
 }
 
-export function buildDemo(problem: PuzzleProblem): DemoStep[] {
+export function buildDemo(problem: PuzzleProblem, figures: readonly TriFigure[] = []): DemoStep[] {
   switch (problem.kind) {
     case 'shape':
       return buildShape(problem);
@@ -839,7 +843,7 @@ export function buildDemo(problem: PuzzleProblem): DemoStep[] {
     case 'trees':
       return buildTrees(problem);
     case 'triangles':
-      return buildTriangles(problem);
+      return buildTriangles(problem, figures);
     case 'journey':
       return buildJourney(problem);
     case 'tank':

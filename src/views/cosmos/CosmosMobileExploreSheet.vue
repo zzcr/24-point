@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
-import { DEEP_SPACE_TOPICS, SOLAR_BODIES, type DeepSpaceTopic, type SolarBody } from '@/data/cosmos/solarBodies';
+import type { DeepSpaceTopic, SolarBody } from '@/data/cosmos/solarBodies';
 import { COSMOS_GUIDE_CHAPTERS, type CosmosGuideChapter } from '@/views/cosmos/cosmosMobileGuide';
 
 const props = defineProps<{
@@ -27,7 +28,9 @@ const emit = defineEmits<{
 
 const uid = useId();
 const { fullscreen, setFullscreen } = useStageSheetFullscreen('has-cosmos-fullscreen');
-const activeTopicId = ref(DEEP_SPACE_TOPICS[0]!.id);
+const deepSpaceTopics = computed(() => contentCatalog.cosmos.deepSpaceTopics);
+const solarBodies = computed(() => contentCatalog.cosmos.solarBodies);
+const activeTopicId = ref(deepSpaceTopics.value[0]!.id);
 const deepHighlightIndex = ref(0);
 
 interface BodyStep {
@@ -71,13 +74,13 @@ const fullscreenFacts = computed<BodyFact[]>(() => [
 const currentStep = computed(() => steps.value[props.step] ?? steps.value[0]!);
 const isLastStep = computed(() => props.step === steps.value.length - 1);
 const activeTopic = computed(
-  () => DEEP_SPACE_TOPICS.find((topic) => topic.id === activeTopicId.value) ?? DEEP_SPACE_TOPICS[0]!,
+  () => deepSpaceTopics.value.find((topic) => topic.id === activeTopicId.value) ?? deepSpaceTopics.value[0]!,
 );
 const currentChapter = computed(
   () => COSMOS_GUIDE_CHAPTERS.find((chapter) => chapter.id === props.chapter) ?? COSMOS_GUIDE_CHAPTERS[0]!,
 );
 const sortedPlanets = computed(() =>
-  SOLAR_BODIES.filter((body) => body.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
+  solarBodies.value.filter((body) => body.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
 );
 const maxPlanetKm = computed(() => Math.max(...sortedPlanets.value.map((p) => p.diameterKm), 1));
 const gradientId = computed(() => `cosmos-mobile-${uid}`);
@@ -332,7 +335,7 @@ onBeforeUnmount(() => {
           <div v-else-if="chapter === 'bodies'" class="bodies-panel">
             <div class="bodies-grid">
               <button
-                v-for="solarBody in SOLAR_BODIES"
+                v-for="solarBody in solarBodies"
                 :key="solarBody.id"
                 type="button"
                 :class="{ active: solarBody.id === body.id }"
@@ -348,7 +351,7 @@ onBeforeUnmount(() => {
           <div v-else-if="chapter === 'deep'" class="deep-panel">
             <div class="topic-row" role="group" aria-label="深空主题">
               <button
-                v-for="topic in DEEP_SPACE_TOPICS"
+                v-for="topic in deepSpaceTopics"
                 :key="topic.id"
                 type="button"
                 :class="{ active: topic.id === activeTopic.id }"

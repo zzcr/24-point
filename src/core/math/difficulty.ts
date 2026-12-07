@@ -1,12 +1,7 @@
-import {
-  DIFFICULTY_LIST,
-  DIFFICULTY_MAP,
-  type DifficultyConfig,
-  type DifficultyId,
-} from '../../data/math24/difficulties';
+import type { DifficultyConfig, DifficultyId } from '../../data/math24/difficulties';
 import { solve24, type SolveResult } from './solver';
 
-export { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyConfig, type DifficultyId };
+export type { DifficultyConfig, DifficultyId };
 
 export interface ClassifiedPuzzle {
   key: string;
@@ -55,23 +50,12 @@ export function classifySolveResult(result: SolveResult): DifficultyId | null {
   }
 
   // 3. Easy (容易): Cards 1..10, plenty of integer solutions, clean intermediates
-  if (
-    maxCard <= 10 &&
-    count >= 3 &&
-    !best.usesFraction &&
-    !best.usesNegative &&
-    best.maxIntermediate <= 40
-  ) {
+  if (maxCard <= 10 && count >= 3 && !best.usesFraction && !best.usesNegative && best.maxIntermediate <= 40) {
     return 'easy';
   }
 
   // 4. Medium (中等): Cards 1..13, multiple integer solutions or gentle single solution
-  if (
-    count >= 2 &&
-    !best.usesFraction &&
-    !best.usesNegative &&
-    best.maxIntermediate <= 60
-  ) {
+  if (count >= 2 && !best.usesFraction && !best.usesNegative && best.maxIntermediate <= 60) {
     return 'medium';
   }
 
@@ -79,9 +63,7 @@ export function classifySolveResult(result: SolveResult): DifficultyId | null {
   return 'hard';
 }
 
-export function classifyPuzzle(
-  numbers: readonly [number, number, number, number],
-): ClassifiedPuzzle | null {
+export function classifyPuzzle(numbers: readonly [number, number, number, number]): ClassifiedPuzzle | null {
   const result = solve24(numbers, 16);
   const difficulty = classifySolveResult(result);
   if (!difficulty || !result.bestSolution) return null;

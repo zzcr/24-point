@@ -1,5 +1,3 @@
-import { EARTH_QUESTION_BANK } from '../../data/science/questions';
-import { EARTH_QUIZ_TIER_MAP, EARTH_QUIZ_TIERS } from '../../data/science/quizTiers';
 import type {
   EarthDemoPreset,
   EarthQuestion,
@@ -18,16 +16,7 @@ import {
   type QuizStatsRecord,
 } from '../quiz/quizEngine';
 
-export {
-  EARTH_QUESTION_BANK,
-  EARTH_QUIZ_TIERS,
-  EARTH_QUIZ_TIER_MAP,
-  type EarthDemoPreset,
-  type EarthQuestion,
-  type EarthQuizMode,
-  type EarthQuizTier,
-  type EarthQuizTierConfig,
-};
+export type { EarthDemoPreset, EarthQuestion, EarthQuizMode, EarthQuizTier, EarthQuizTierConfig };
 
 export type EarthQuizRecord = QuizAnswerRecord;
 export type EarthQuizSession = QuizSession<EarthQuestion>;
@@ -41,10 +30,12 @@ export function generateEarthQuizSession(params: {
   mode: EarthQuizMode;
   tier: EarthQuizTier;
   reviewIds?: readonly string[];
+  bank: readonly EarthQuestion[];
+  tierMap: Record<EarthQuizTier, EarthQuizTierConfig>;
 }): EarthQuizSession {
   return generateQuizSession({
-    bank: EARTH_QUESTION_BANK,
-    tierMap: EARTH_QUIZ_TIER_MAP,
+    bank: params.bank,
+    tierMap: params.tierMap,
     mode: params.mode,
     tier: params.tier,
     reviewIds: params.reviewIds,
@@ -58,16 +49,11 @@ export function scoreEarthQuizAnswer(params: {
   elapsedMs: number;
   comboAfter: number;
   usedHint: boolean;
+  tierMap: Record<EarthQuizTier, EarthQuizTierConfig>;
 }): number {
-  return scoreQuizAnswer({
-    tierMap: EARTH_QUIZ_TIER_MAP,
-    ...params,
-  });
+  return scoreQuizAnswer(params);
 }
 
-export function gradeEarthQuiz(
-  results: readonly EarthQuizRecord[],
-  total: number,
-): { stars: number; rank: RankGrade } {
+export function gradeEarthQuiz(results: readonly EarthQuizRecord[], total: number): { stars: number; rank: RankGrade } {
   return gradeQuiz(results, total);
 }

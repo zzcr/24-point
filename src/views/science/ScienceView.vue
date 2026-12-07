@@ -1,20 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
-import {
-  EARTH_QUESTION_BANK,
-  EARTH_QUIZ_TIER_MAP,
-  EARTH_QUIZ_TIERS,
-  SCIENCE_QUIZ_COPY,
-  SCIENCE_QUIZ_KIND_LABELS,
-  resolveScienceInspectTarget,
-} from '@/data/quiz/moduleQuizConfig';
+import { contentCatalog } from '@/application/contentCatalog';
+import { SCIENCE_QUIZ_KIND_LABELS, getScienceQuizCopy, resolveScienceInspectTarget } from '@/application/quizCopy';
 import { useScienceStore } from '@/stores/useScienceStore';
 import EarthLabStage from '@/views/science/EarthLabStage.vue';
 
 const router = useRouter();
 const science = useScienceStore();
+const questionCount = computed(() => contentCatalog.science.questionBank.length);
+const quizCopy = computed(() => getScienceQuizCopy());
 
 function handleStart(): void {
   science.startQuiz();
@@ -51,18 +48,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
       </p>
     </div>
     <div class="tab-bar science-subtab-tabs" role="tablist">
-      <button
-        class="nav-pill"
-        :class="{ active: science.subTab === 'lab' }"
-        @click="science.setSubTab('lab')"
-      >
+      <button class="nav-pill" :class="{ active: science.subTab === 'lab' }" @click="science.setSubTab('lab')">
         <ControlIconSvg name="globe" :size="14" /> 3D 昼夜与四季实验室
       </button>
-      <button
-        class="nav-pill"
-        :class="{ active: science.subTab === 'arena' }"
-        @click="science.setSubTab('arena')"
-      >
+      <button class="nav-pill" :class="{ active: science.subTab === 'arena' }" @click="science.setSubTab('arena')">
         <ControlIconSvg name="trophy" :size="14" /> 天文赛题集（训练/比赛）{{
           science.quizStats.activeSession?.status === 'playing' ? ' ●' : ''
         }}
@@ -75,14 +64,14 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
   <QuizArenaPanel
     v-else
     view-mode="lobby"
-    :total-bank-count="EARTH_QUESTION_BANK.length"
-    :tiers="EARTH_QUIZ_TIERS"
-    :tier-map="EARTH_QUIZ_TIER_MAP"
+    :total-bank-count="questionCount"
+    :tiers="contentCatalog.science.quizTiers"
+    :tier-map="contentCatalog.science.quizTierMap"
     :selected-mode="science.quizMode"
     :selected-tier="science.quizTier"
     :stats="science.quizStats"
     :kind-labels="SCIENCE_QUIZ_KIND_LABELS"
-    :copy="SCIENCE_QUIZ_COPY"
+    :copy="quizCopy"
     :resolve-inspect-target="resolveScienceInspectTarget"
     @select-mode="science.selectQuizMode"
     @select-tier="science.selectQuizTier"

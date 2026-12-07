@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
-import { GRADE_META, PUZZLE_BANK, problemsByGrade } from '@/data/puzzles/bank';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
-
-const SEEN_KEY = 'starsprout.puzzle.seen.v1';
+import { sharedActivityCache } from '@/stores';
 
 const route = useRoute();
 const router = useRouter();
@@ -22,18 +21,20 @@ const grade = ref<GradeId>(parseGradeQuery());
 const activeTopic = ref<string>('全部');
 const modalOpen = ref(false);
 const modalZIndex = useOverlayLayer(modalOpen).zIndex;
-const seen = ref<string[]>(loadSeen());
+const seen = ref<string[]>([]);
+const totalPuzzleCount = computed(() => contentCatalog.puzzles.bank.length);
+const gradeMeta = computed(() => contentCatalog.puzzles.gradeMeta);
 
 watch(
   () => route.query.grade,
   () => {
     grade.value = parseGradeQuery();
     activeTopic.value = '全部';
-    seen.value = loadSeen();
+    void loadSeen();
   },
 );
 
-const gradeProblems = computed(() => problemsByGrade(grade.value));
+const gradeProblems = computed(() => contentCatalog.problemsByGrade(grade.value));
 const topics = computed(() => {
   const unique = Array.from(new Set(gradeProblems.value.map((p) => p.topic)));
   return ['全部', ...unique];
@@ -43,18 +44,11 @@ const filteredProblems = computed(() =>
 );
 
 function heardCountFor(g: GradeId): number {
-  return problemsByGrade(g).filter((item) => seen.value.includes(item.id)).length;
+  return contentCatalog.problemsByGrade(g).filter((item) => seen.value.includes(item.id)).length;
 }
 
-function loadSeen(): string[] {
-  try {
-    const raw = localStorage.getItem(SEEN_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === 'string');
-  } catch {
-    return [];
-  }
+async function loadSeen(): Promise<void> {
+  seen.value = await sharedActivityCache.loadSeenPuzzleIds();
 }
 
 function openGradeModal(id: GradeId): void {
@@ -96,6 +90,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
+  void loadSeen();
 });
 
 onBeforeUnmount(() => {
@@ -115,7 +110,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="puzzle-progress">
         <b>{{ seen.length }}</b>
-        <span>题已听完 / 共 {{ PUZZLE_BANK.length }} 题</span>
+        <span>题已听完 / 共 {{ totalPuzzleCount }} 题</span>
       </div>
     </header>
 
@@ -133,7 +128,7 @@ onBeforeUnmount(() => {
 
       <div class="grade-cards-grid">
         <button
-          v-for="item in GRADE_META"
+          v-for="item in gradeMeta"
           :key="item.id"
           class="grade-planet-card"
           :class="{ active: grade === item.id }"
@@ -142,7 +137,7 @@ onBeforeUnmount(() => {
           <div class="grade-planet-top">
             <span class="grade-planet-badge">{{ item.label }}</span>
             <span class="grade-planet-count">
-              已听 {{ heardCountFor(item.id) }}/{{ problemsByGrade(item.id).length }}
+              已听 {{ heardCountFor(item.id) }}/{{ contentCatalog.problemsByGrade(item.id).length }}
             </span>
           </div>
           <div class="grade-planet-hint">{{ item.hint }}</div>
@@ -183,7 +178,7 @@ onBeforeUnmount(() => {
             <!-- 1~6 年级快捷切换 -->
             <div class="launch-diff-switcher" style="grid-template-columns: repeat(6, minmax(0, 1fr))">
               <button
-                v-for="item in GRADE_META"
+                v-for="item in gradeMeta"
                 :key="item.id"
                 class="launch-diff-chip"
                 :class="{ active: grade === item.id }"

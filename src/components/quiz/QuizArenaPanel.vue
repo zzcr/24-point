@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="TQuestion extends BaseQuizQuestion">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import type { QuizArenaCopy } from '@/application/quizCopy';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
@@ -16,28 +17,7 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock } from '@/utils/format';
 
-export interface QuizArenaCopy {
-  mascotIntro: string;
-  totalLabel: string;
-  totalColor: string;
-  trainingTitle: string;
-  trainingDesc: string;
-  compTitle: string;
-  compDesc: string;
-  tierStepTitle: string;
-  startCompText: (tierLabel: string) => string;
-  startTrainText: (tierLabel: string) => string;
-  startTrainBtnClass?: string;
-  defaultKindLabel: string;
-  hintBannerTitle: string;
-  inspectAnswerLabel: string;
-  inspectSummaryLabel: string;
-  summaryCompBadge: string;
-  summaryTrainBadge: string;
-  summarySubtitle: string;
-  summaryReviewTitle: string;
-  backExploreLabel: string;
-}
+export type { QuizArenaCopy };
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 const router = useRouter();

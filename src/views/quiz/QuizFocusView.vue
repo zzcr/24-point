@@ -1,33 +1,26 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
 import {
-  COSMOS_QUESTION_BANK,
-  COSMOS_QUIZ_COPY,
   COSMOS_QUIZ_KIND_LABELS,
-  COSMOS_QUIZ_TIER_MAP,
-  COSMOS_QUIZ_TIERS,
-  EARTH_QUESTION_BANK,
-  SCIENCE_QUIZ_COPY,
   SCIENCE_QUIZ_KIND_LABELS,
-  EARTH_QUIZ_TIER_MAP,
-  EARTH_QUIZ_TIERS,
-  WORLD_QUESTION_BANK,
-  WORLD_QUIZ_COPY,
   WORLD_QUIZ_KIND_LABELS,
-  WORLD_QUIZ_TIER_MAP,
-  WORLD_QUIZ_TIERS,
+  getCosmosQuizCopy,
+  getScienceQuizCopy,
+  getWorldQuizCopy,
   resolveCosmosInspectTarget,
   resolveScienceInspectTarget,
   resolveWorldInspectTarget,
-  type QuizModuleKey,
-} from '@/data/quiz/moduleQuizConfig';
+} from '@/application/quizCopy';
+import { contentCatalog } from '@/application/contentCatalog';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useAppStore } from '@/stores/useAppStore';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+
+type QuizModuleKey = 'science' | 'world' | 'cosmos';
 
 const props = defineProps<{
   module: QuizModuleKey;
@@ -38,6 +31,30 @@ const app = useAppStore();
 const science = useScienceStore();
 const world = useWorldStore();
 const cosmos = useCosmosStore();
+const scienceQuizConfig = computed(() => ({
+  bankCount: contentCatalog.science.questionBank.length,
+  tiers: contentCatalog.science.quizTiers,
+  tierMap: contentCatalog.science.quizTierMap,
+  kindLabels: SCIENCE_QUIZ_KIND_LABELS,
+  copy: getScienceQuizCopy(),
+  resolveInspectTarget: resolveScienceInspectTarget,
+}));
+const worldQuizConfig = computed(() => ({
+  bankCount: contentCatalog.world.questionBank.length,
+  tiers: contentCatalog.world.quizTiers,
+  tierMap: contentCatalog.world.quizTierMap,
+  kindLabels: WORLD_QUIZ_KIND_LABELS,
+  copy: getWorldQuizCopy(),
+  resolveInspectTarget: resolveWorldInspectTarget,
+}));
+const cosmosQuizConfig = computed(() => ({
+  bankCount: contentCatalog.cosmos.questionBank.length,
+  tiers: contentCatalog.cosmos.quizTiers,
+  tierMap: contentCatalog.cosmos.quizTierMap,
+  kindLabels: COSMOS_QUIZ_KIND_LABELS,
+  copy: getCosmosQuizCopy(),
+  resolveInspectTarget: resolveCosmosInspectTarget,
+}));
 
 function activeStore() {
   if (props.module === 'science') return science;
@@ -116,15 +133,15 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
   <QuizArenaPanel
     v-if="module === 'science'"
     view-mode="focus"
-    :total-bank-count="EARTH_QUESTION_BANK.length"
-    :tiers="EARTH_QUIZ_TIERS"
-    :tier-map="EARTH_QUIZ_TIER_MAP"
+    :total-bank-count="scienceQuizConfig.bankCount"
+    :tiers="scienceQuizConfig.tiers"
+    :tier-map="scienceQuizConfig.tierMap"
     :selected-mode="science.quizMode"
     :selected-tier="science.quizTier"
     :stats="science.quizStats"
-    :kind-labels="SCIENCE_QUIZ_KIND_LABELS"
-    :copy="SCIENCE_QUIZ_COPY"
-    :resolve-inspect-target="resolveScienceInspectTarget"
+    :kind-labels="scienceQuizConfig.kindLabels"
+    :copy="scienceQuizConfig.copy"
+    :resolve-inspect-target="scienceQuizConfig.resolveInspectTarget"
     @select-mode="science.selectQuizMode"
     @select-tier="science.selectQuizTier"
     @start="science.startQuiz"
@@ -142,15 +159,15 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
   <QuizArenaPanel
     v-else-if="module === 'world'"
     view-mode="focus"
-    :total-bank-count="WORLD_QUESTION_BANK.length"
-    :tiers="WORLD_QUIZ_TIERS"
-    :tier-map="WORLD_QUIZ_TIER_MAP"
+    :total-bank-count="worldQuizConfig.bankCount"
+    :tiers="worldQuizConfig.tiers"
+    :tier-map="worldQuizConfig.tierMap"
     :selected-mode="world.quizMode"
     :selected-tier="world.quizTier"
     :stats="world.quizStats"
-    :kind-labels="WORLD_QUIZ_KIND_LABELS"
-    :copy="WORLD_QUIZ_COPY"
-    :resolve-inspect-target="resolveWorldInspectTarget"
+    :kind-labels="worldQuizConfig.kindLabels"
+    :copy="worldQuizConfig.copy"
+    :resolve-inspect-target="worldQuizConfig.resolveInspectTarget"
     @select-mode="world.selectQuizMode"
     @select-tier="world.selectQuizTier"
     @start="world.startQuiz"
@@ -168,15 +185,15 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
   <QuizArenaPanel
     v-else
     view-mode="focus"
-    :total-bank-count="COSMOS_QUESTION_BANK.length"
-    :tiers="COSMOS_QUIZ_TIERS"
-    :tier-map="COSMOS_QUIZ_TIER_MAP"
+    :total-bank-count="cosmosQuizConfig.bankCount"
+    :tiers="cosmosQuizConfig.tiers"
+    :tier-map="cosmosQuizConfig.tierMap"
     :selected-mode="cosmos.quizMode"
     :selected-tier="cosmos.quizTier"
     :stats="cosmos.quizStats"
-    :kind-labels="COSMOS_QUIZ_KIND_LABELS"
-    :copy="COSMOS_QUIZ_COPY"
-    :resolve-inspect-target="resolveCosmosInspectTarget"
+    :kind-labels="cosmosQuizConfig.kindLabels"
+    :copy="cosmosQuizConfig.copy"
+    :resolve-inspect-target="cosmosQuizConfig.resolveInspectTarget"
     @select-mode="cosmos.selectQuizMode"
     @select-tier="cosmos.selectQuizTier"
     @start="cosmos.startQuiz"

@@ -1,9 +1,4 @@
-import { FRACTION_PUZZLES } from '../../data/math24/fractionPuzzles';
-import {
-  classifySolveResult,
-  puzzleKey,
-  type DifficultyId,
-} from './difficulty';
+import { classifySolveResult, puzzleKey, type DifficultyId } from './difficulty';
 import { solve24, type SolveResult } from './solver';
 
 type PuzzleTuple = [number, number, number, number];
@@ -23,7 +18,7 @@ interface CachedCatalog {
 }
 
 let catalogCache: CachedCatalog | null = null;
-let fractionPoolCache: PuzzleTuple[] | null = null;
+const fractionPoolCache = new WeakMap<readonly PuzzleTuple[], PuzzleTuple[]>();
 
 /**
  * Lazily classifies the complete 1..13 4-card universe (1820 unordered combinations,
@@ -71,13 +66,14 @@ function shuffleInPlace<T>(arr: T[]): T[] {
 
 /**
  * Verified fraction-only puzzles used by the pro tier.
- * The list mixes the 16 classic 1..13 puzzles with 26 extended 14..16 puzzles,
- * so a 25-question pro session can rotate instead of repeating the same classics.
+ * 按数据集引用缓存，题库通过内容仓库注入后依然只做一次验证。
  */
-function getFractionPool(): PuzzleTuple[] {
-  if (fractionPoolCache) return fractionPoolCache;
-  fractionPoolCache = FRACTION_PUZZLES.filter((tuple) => solve24(tuple, 2).requiresFraction);
-  return fractionPoolCache;
+function getFractionPool(fractionPuzzles: readonly PuzzleTuple[]): PuzzleTuple[] {
+  const cached = fractionPoolCache.get(fractionPuzzles);
+  if (cached) return cached;
+  const pool = fractionPuzzles.filter((tuple) => solve24(tuple, 2).requiresFraction);
+  fractionPoolCache.set(fractionPuzzles, pool);
+  return pool;
 }
 
 /**
@@ -92,6 +88,7 @@ export function generatePuzzleBatch(
   difficulty: DifficultyId,
   count: number,
   avoidKeys: readonly string[] = [],
+  fractionPuzzles: readonly PuzzleTuple[] = [],
 ): PuzzleItem[] {
   const catalog = getPuzzleCatalog();
   const fullPool = catalog.byDifficulty[difficulty];
@@ -115,9 +112,7 @@ export function generatePuzzleBatch(
     }
 
     shuffleInPlace(fresh);
-    avoided.sort(
-      (a, b) => (avoidRank.get(puzzleKey(a)) ?? 0) - (avoidRank.get(puzzleKey(b)) ?? 0),
-    );
+    avoided.sort((a, b) => (avoidRank.get(puzzleKey(a)) ?? 0) - (avoidRank.get(puzzleKey(b)) ?? 0));
 
     return [...fresh, ...avoided].slice(0, amount);
   }
@@ -125,16 +120,11 @@ export function generatePuzzleBatch(
   let selectedTuples: PuzzleTuple[];
 
   if (difficulty === 'pro') {
-    const fractionPool = getFractionPool();
-    const freshFractionCount = fractionPool.filter(
-      (tuple) => !avoidSet.has(puzzleKey(tuple)),
-    ).length;
+    const fractionPool = getFractionPool(fractionPuzzles);
+    const freshFractionCount = fractionPool.filter((tuple) => !avoidSet.has(puzzleKey(tuple))).length;
     // Keep fraction magic in every pro session, but adapt the quota when the
     // verified fraction pool is running low so recent classics can rotate.
-    const targetFractionCount = Math.min(
-      Math.ceil(count * 0.4),
-      Math.max(4, freshFractionCount),
-    );
+    const targetFractionCount = Math.min(Math.ceil(count * 0.4), Math.max(4, freshFractionCount));
     const fractionPicked = pick(fractionPool, targetFractionCount);
     const fractionKeys = new Set(fractionPicked.map((tuple) => puzzleKey(tuple)));
     const restPool = fullPool.filter((tuple) => !fractionKeys.has(puzzleKey(tuple)));

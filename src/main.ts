@@ -9,11 +9,28 @@ import App from '@/App.vue';
 import { vImageViewer } from '@/directives/imageViewer';
 import { vImgFade } from '@/directives/imgFade';
 import { router } from '@/router';
-import { pinia } from '@/stores';
+import { dataServices, pinia } from '@/stores';
+import { loadContentCatalog } from '@/application/contentCatalog';
 
-const app = createApp(App);
-app.use(pinia);
-app.use(router);
-app.directive('img-fade', vImgFade);
-app.directive('image-viewer', vImageViewer);
-app.mount('#app');
+async function bootstrap(): Promise<void> {
+  try {
+    await loadContentCatalog(dataServices.content);
+  } catch (error) {
+    console.error('内容加载失败', error);
+    const root = document.querySelector('#app');
+    if (root) {
+      root.innerHTML =
+        '<div class="boot-error" role="alert"><strong>内容加载失败</strong><span>请检查网络后刷新页面重试。</span></div>';
+    }
+    return;
+  }
+
+  const app = createApp(App);
+  app.use(pinia);
+  app.use(router);
+  app.directive('img-fade', vImgFade);
+  app.directive('image-viewer', vImageViewer);
+  app.mount('#app');
+}
+
+void bootstrap();

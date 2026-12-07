@@ -1,4 +1,4 @@
-import { DIFFICULTY_MAP, type DifficultyId } from '../math/difficulty';
+import type { DifficultyConfig, DifficultyId } from '../math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '../math/fraction';
 import type { PuzzleItem } from '../math/puzzleGenerator';
 import type {
@@ -33,18 +33,20 @@ export function createInitialBoard(puzzle: PuzzleItem): BoardState {
   };
 }
 
-export function createActiveSession(params: {
-  mode: GameMode;
-  variant: TrainingVariant | CompetitionVariant;
-  difficulty: DifficultyId;
-  puzzles: PuzzleItem[];
-}): ActiveSession {
-  const cfg = DIFFICULTY_MAP[params.difficulty];
+export function createActiveSession(
+  params: {
+    mode: GameMode;
+    variant: TrainingVariant | CompetitionVariant;
+    difficulty: DifficultyId;
+    puzzles: PuzzleItem[];
+  },
+  difficultyMap: Record<DifficultyId, DifficultyConfig>,
+): ActiveSession {
+  const cfg = difficultyMap[params.difficulty];
   const now = Date.now();
   let timeLimitMs: number | null = null;
   if (params.mode === 'competition') {
-    timeLimitMs =
-      params.variant === 'blitz' ? 180_000 : cfg.competitionTimeLimitSec * 1000;
+    timeLimitMs = params.variant === 'blitz' ? 180_000 : cfg.competitionTimeLimitSec * 1000;
   }
 
   const firstPuzzle = params.puzzles[0];
@@ -93,10 +95,7 @@ export function selectCard(board: BoardState, cardId: string): MergeOutcome {
   if (!targetCard) return { board, event: 'noop' };
 
   // Clear temporary wrong state if user starts interacting again
-  const baseBoard: BoardState =
-    board.questionStatus === 'wrong'
-      ? { ...board, questionStatus: 'solving' }
-      : board;
+  const baseBoard: BoardState = board.questionStatus === 'wrong' ? { ...board, questionStatus: 'solving' } : board;
 
   // Clicking the already selected card deselects it
   if (baseBoard.selectedCardId === cardId) {
@@ -279,14 +278,17 @@ export function resetBoard(puzzle: PuzzleItem, keepHintLevel: 0 | 1 | 2 | 3): Bo
 /**
  * Computes points earned for a single solved question.
  */
-export function calculateQuestionPoints(params: {
-  difficulty: DifficultyId;
-  elapsedMs: number;
-  hintsUsed: number;
-  comboAfterSolve: number;
-  mode: GameMode;
-}): number {
-  const cfg = DIFFICULTY_MAP[params.difficulty];
+export function calculateQuestionPoints(
+  params: {
+    difficulty: DifficultyId;
+    elapsedMs: number;
+    hintsUsed: number;
+    comboAfterSolve: number;
+    mode: GameMode;
+  },
+  difficultyMap: Record<DifficultyId, DifficultyConfig>,
+): number {
+  const cfg = difficultyMap[params.difficulty];
   const base = cfg.basePoints;
   const elapsedSec = params.elapsedMs / 1000;
 

@@ -1,7 +1,4 @@
-import {
-  WORLD_EXTREMES,
-  type WorldExtremeItem,
-} from '../../data/world/extremes';
+import type { WorldExtremeItem } from '../../data/world/extremes';
 import { getSharedEarth3DRenderer, type Earth3DRenderer } from './earth3d';
 
 interface HitMarker {
@@ -24,6 +21,7 @@ export class WorldGlobeController {
   private ctx: CanvasRenderingContext2D | null;
   private earth3D: Earth3DRenderer;
   private onSelectLandmark: (id: string) => void;
+  private extremes: readonly WorldExtremeItem[];
 
   private width = 0;
   private height = 0;
@@ -61,14 +59,15 @@ export class WorldGlobeController {
     canvas: HTMLCanvasElement,
     initialSelectedId: string,
     onSelectLandmark: (id: string) => void,
+    extremes: readonly WorldExtremeItem[],
   ) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.earth3D = getSharedEarth3DRenderer();
     this.onSelectLandmark = onSelectLandmark;
+    this.extremes = extremes;
 
-    const initial =
-      WORLD_EXTREMES.find((w) => w.id === initialSelectedId) ?? WORLD_EXTREMES[0]!;
+    const initial = extremes.find((w) => w.id === initialSelectedId) ?? extremes[0]!;
     this.selectedId = initial.id;
     this.spinRad = (initial.lon * Math.PI) / 180;
     this.pitchRad = Math.max(-1.05, Math.min(1.05, (initial.lat * Math.PI) / 180));
@@ -115,10 +114,10 @@ export class WorldGlobeController {
    * Smoothly flies the 3D globe camera to center on a World Extreme landmark!
    */
   flyToLandmark(id: string): void {
-    const next = WORLD_EXTREMES.find((w) => w.id === id);
+    const next = this.extremes.find((w) => w.id === id);
     if (!next) return;
 
-    const prev = WORLD_EXTREMES.find((w) => w.id === this.selectedId) ?? null;
+    const prev = this.extremes.find((w) => w.id === this.selectedId) ?? null;
     if (prev && prev.id !== next.id) {
       this.prevLandmark = prev;
       this.arcProgress = 0;
@@ -308,9 +307,7 @@ export class WorldGlobeController {
     for (let i = 0; i < 48; i++) {
       const sx = (((i * 223 + 17) % 1000) / 1000) * w;
       const sy = (((i * 389 + 53) % 1000) / 1000) * h;
-      const alpha = this.eyeCareMode
-        ? 0.28
-        : 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.0014 + i * 1.6));
+      const alpha = this.eyeCareMode ? 0.28 : 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.0014 + i * 1.6));
       ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
       ctx.beginPath();
       ctx.arc(sx, sy, i % 6 === 0 ? 1.6 : 1.0, 0, Math.PI * 2);
@@ -349,7 +346,7 @@ export class WorldGlobeController {
 
     // Draw golden 3D flight arc from previous landmark to newly selected landmark
     if (this.prevLandmark && this.arcProgress < 1) {
-      const target = WORLD_EXTREMES.find((item) => item.id === this.selectedId);
+      const target = this.extremes.find((item) => item.id === this.selectedId);
       if (target) {
         const p1 = this.earth3D.projectLatLon(this.prevLandmark.lat, this.prevLandmark.lon, sphereOpts);
         const p2 = this.earth3D.projectLatLon(target.lat, target.lon, sphereOpts);
@@ -371,10 +368,11 @@ export class WorldGlobeController {
 
     // Project all 12 World Extremes markers onto the 3D globe and sort back-to-front
     this.hitMarkers = [];
-    const projected = WORLD_EXTREMES.map((item) => ({
-      item,
-      proj: this.earth3D.projectLatLon(item.lat, item.lon, sphereOpts),
-    }))
+    const projected = this.extremes
+      .map((item) => ({
+        item,
+        proj: this.earth3D.projectLatLon(item.lat, item.lon, sphereOpts),
+      }))
       .filter((entry) => entry.proj.z > 0.04)
       .sort((a, b) => a.proj.z - b.proj.z);
 

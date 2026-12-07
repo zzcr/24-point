@@ -9,7 +9,7 @@ import {
   tallyShapes,
 } from '../core/puzzles/geometry';
 import { GRADE_META, PUZZLE_BANK } from '../data/puzzles/bank';
-import { getTriFigure } from '../data/puzzles/figures';
+import { getTriFigure, TRI_FIGURES } from '../data/puzzles/figures';
 import {
   solveArea,
   solveAverage,
@@ -173,7 +173,7 @@ describe('六年题库都能生成讲解', () => {
 
   it('每道题都能讲解，而且讲解里念得出答案', () => {
     for (const problem of PUZZLE_BANK) {
-      const steps = buildDemo(problem);
+      const steps = buildDemo(problem, Object.values(TRI_FIGURES));
       expect(steps.length).toBeGreaterThan(2);
       const spoken = steps.map((step) => step.say).join('');
       if (problem.kind === 'shape') {
@@ -253,7 +253,7 @@ describe('六年题库都能生成讲解', () => {
     for (const problem of PUZZLE_BANK.filter((item) => item.kind === 'remainder')) {
       const solved = solveRemainder(problem.totalItems, problem.groupSize);
       expect(solved).not.toBeNull();
-      const steps = buildDemo(problem);
+      const steps = buildDemo(problem, Object.values(TRI_FIGURES));
       const groupsStep = steps.find((item) => item.cue.type === 'remainder' && item.cue.phase === 'groups');
       expect(groupsStep?.cue).toMatchObject({ groupCount: solved?.groups });
     }

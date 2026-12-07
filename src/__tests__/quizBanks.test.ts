@@ -6,7 +6,7 @@ import {
   EARTH_QUESTION_BANK,
   EARTH_STARTER_QUESTIONS,
 } from '../data/science/questions';
-import { EARTH_QUIZ_TIERS } from '../data/science/quizTiers';
+import { EARTH_QUIZ_TIERS, EARTH_QUIZ_TIER_MAP } from '../data/science/quizTiers';
 import { WORLD_EXTREMES } from '../data/world/extremes';
 import {
   WORLD_MASTER_QUESTIONS,
@@ -14,7 +14,7 @@ import {
   WORLD_QUESTION_BANK,
   WORLD_STARTER_QUESTIONS,
 } from '../data/world/questions';
-import { WORLD_QUIZ_TIERS } from '../data/world/quizTiers';
+import { WORLD_QUIZ_TIERS, WORLD_QUIZ_TIER_MAP } from '../data/world/quizTiers';
 import { generateEarthQuizSession } from '../core/science/earthQuizBank';
 import { generateWorldQuizSession } from '../core/world/worldQuizBank';
 
@@ -62,7 +62,12 @@ describe('earth and world quiz banks', () => {
   it('generates configured session sizes without crossing tiers', () => {
     for (const tier of EARTH_QUIZ_TIERS) {
       for (const mode of ['training', 'competition'] as const) {
-        const session = generateEarthQuizSession({ mode, tier: tier.id });
+        const session = generateEarthQuizSession({
+          mode,
+          tier: tier.id,
+          bank: EARTH_QUESTION_BANK,
+          tierMap: EARTH_QUIZ_TIER_MAP,
+        });
         const expected = mode === 'training' ? tier.trainingCount : tier.competitionCount;
 
         expect(session.questions).toHaveLength(expected);
@@ -72,7 +77,12 @@ describe('earth and world quiz banks', () => {
 
     for (const tier of WORLD_QUIZ_TIERS) {
       for (const mode of ['training', 'competition'] as const) {
-        const session = generateWorldQuizSession({ mode, tier: tier.id });
+        const session = generateWorldQuizSession({
+          mode,
+          tier: tier.id,
+          bank: WORLD_QUESTION_BANK,
+          tierMap: WORLD_QUIZ_TIER_MAP,
+        });
         const expected = mode === 'training' ? tier.trainingCount : tier.competitionCount;
 
         expect(session.questions).toHaveLength(expected);

@@ -4,25 +4,28 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
-import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '@/core/math/difficulty';
+import type { DifficultyId } from '@/core/math/difficulty';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock } from '@/utils/format';
 
 const router = useRouter();
 const math24 = useMath24Store();
+const difficultyList = computed(() => contentCatalog.math24.difficultyList);
+const difficultyMap = computed(() => contentCatalog.math24.difficultyMap);
 
 const launchModalOpen = ref(false);
 const launchModalZIndex = useOverlayLayer(launchModalOpen).zIndex;
 
-const currentCfg = computed(() => DIFFICULTY_MAP[math24.selectedDifficulty]);
+const currentCfg = computed(() => difficultyMap.value[math24.selectedDifficulty]);
 const currentStats = computed(() => math24.difficultyStats.find((d) => d.difficulty === math24.selectedDifficulty));
 
 const resumeBanner = computed(() => {
   const s = math24.activeSession;
   if (!s || s.status === 'completed') return null;
-  const cfg = DIFFICULTY_MAP[s.difficulty];
+  const cfg = difficultyMap.value[s.difficulty];
   const modeLabel = s.mode === 'competition' ? '银河速算赛' : '星际训练营';
   const progressText =
     s.variant === 'endless' || s.variant === 'blitz'
@@ -134,7 +137,7 @@ onBeforeUnmount(() => {
 
     <div class="planet-grid">
       <button
-        v-for="cfg in DIFFICULTY_LIST"
+        v-for="cfg in difficultyList"
         :key="cfg.id"
         class="planet-card"
         :class="{ selected: cfg.id === math24.selectedDifficulty }"
@@ -220,7 +223,7 @@ onBeforeUnmount(() => {
           <!-- 快捷切换其他难度（不关弹窗也能切） -->
           <div class="launch-diff-switcher" role="tablist" aria-label="切换难度">
             <button
-              v-for="cfg in DIFFICULTY_LIST"
+              v-for="cfg in difficultyList"
               :key="cfg.id"
               class="launch-diff-chip"
               :class="{ active: cfg.id === math24.selectedDifficulty }"

@@ -3,29 +3,30 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
-import { ACHIEVEMENT_DEFS } from '@/core/game/achievements';
-import { DIFFICULTY_LIST, DIFFICULTY_MAP, type DifficultyId } from '@/core/math/difficulty';
+import { contentCatalog } from '@/application/contentCatalog';
+import type { DifficultyId } from '@/core/math/difficulty';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock, formatShortSec } from '@/utils/format';
 
 const router = useRouter();
 const math24 = useMath24Store();
+const difficultyList = computed(() => contentCatalog.math24.difficultyList);
+const difficultyMap = computed(() => contentCatalog.math24.difficultyMap);
+const achievementDefs = computed(() => contentCatalog.math24.achievements);
 
 const record = computed(() => math24.lastCompletedSession);
-const cfg = computed(() => (record.value ? DIFFICULTY_MAP[record.value.difficulty] : null));
+const cfg = computed(() => (record.value ? difficultyMap.value[record.value.difficulty] : null));
 const accuracy = computed(() =>
-  record.value
-    ? Math.round((record.value.solvedCount / Math.max(1, record.value.totalQuestions)) * 100)
-    : 0,
+  record.value ? Math.round((record.value.solvedCount / Math.max(1, record.value.totalQuestions)) * 100) : 0,
 );
 const nextDiff = computed(() => {
   if (!record.value) return null;
-  const idx = DIFFICULTY_LIST.findIndex((d) => d.id === record.value!.difficulty) + 1;
-  return DIFFICULTY_LIST[idx] ?? null;
+  const idx = difficultyList.value.findIndex((d) => d.id === record.value!.difficulty) + 1;
+  return difficultyList.value[idx] ?? null;
 });
 const unlockedBadges = computed(() =>
   math24.newlyUnlockedAchievementIds
-    .map((id) => ACHIEVEMENT_DEFS.find((a) => a.id === id))
+    .map((id) => achievementDefs.value.find((a) => a.id === id))
     .filter((a): a is NonNullable<typeof a> => Boolean(a)),
 );
 
@@ -50,28 +51,15 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
 
 <template>
   <template v-if="record && cfg">
-    <section
-      class="glass-panel"
-      style="text-align: center; display: flex; flex-direction: column; gap: 16px"
-    >
-      <div
-        style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap"
-      >
+    <section class="glass-panel" style="text-align: center; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap">
         <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">
           {{ record.mode === 'competition' ? '银河速算赛' : '星际训练营' }} · {{ cfg.label }}
         </span>
         <span style="font-weight: 800; color: var(--text-secondary)">{{ cfg.planetName }}</span>
       </div>
 
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 24px;
-          flex-wrap: wrap;
-        "
-      >
+      <div style="display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap">
         <div><PlanetSvg :difficulty="cfg.id" /></div>
         <div class="rank-medallion" :class="`rank-${record.rank}`">{{ record.rank }}</div>
         <div>
@@ -84,9 +72,7 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
               :class="{ 'star-inactive': n > record.starsEarned }"
             />
           </div>
-          <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
-            任务完成评级
-          </div>
+          <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">任务完成评级</div>
         </div>
       </div>
 
@@ -96,9 +82,7 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           <div class="stat-box-label">本局总分</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #34d399">
-            {{ record.solvedCount }}/{{ record.totalQuestions }}
-          </div>
+          <div class="stat-box-val" style="color: #34d399">{{ record.solvedCount }}/{{ record.totalQuestions }}</div>
           <div class="stat-box-label">答对题数 ({{ accuracy }}%)</div>
         </div>
         <div class="stat-box">
@@ -113,24 +97,12 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         </div>
       </div>
 
-      <div
-        style="
-          display: flex;
-          gap: 12px;
-          justify-content: center;
-          flex-wrap: wrap;
-          margin-top: 6px;
-        "
-      >
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px">
         <button class="btn-cosmic" @click="replaySame">
           <ControlIconSvg name="refresh" :size="16" />
           再来一局
         </button>
-        <button
-          v-if="nextDiff"
-          class="btn-cosmic btn-gold"
-          @click="playNextTier(nextDiff.id)"
-        >
+        <button v-if="nextDiff" class="btn-cosmic btn-gold" @click="playNextTier(nextDiff.id)">
           <ControlIconSvg name="rocket" :size="16" />
           挑战下一星：{{ nextDiff.label }}
         </button>
@@ -198,10 +170,7 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
             <ControlIconSvg name="hourglass" :size="14" />
             超时
           </span>
-          <span
-            v-else
-            style="display: inline-flex; align-items: center; gap: 4px; color: #fb923c; font-weight: 900"
-          >
+          <span v-else style="display: inline-flex; align-items: center; gap: 4px; color: #fb923c; font-weight: 900">
             <ControlIconSvg name="chevron-right" :size="14" />
             跳过
           </span>

@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import type { RankGrade } from '@/core/game/types';
 import {
   createDefaultEarthQuizStats,
-  EARTH_QUESTION_BANK,
   generateEarthQuizSession,
   gradeEarthQuiz,
   scoreEarthQuizAnswer,
@@ -12,6 +11,7 @@ import {
   type EarthQuizStatsRecord,
   type EarthQuizTier,
 } from '@/core/science/earthQuizBank';
+import { contentCatalog } from '@/application/contentCatalog';
 import type { EarthLabState } from '@/infrastructure/canvas/earthLabCanvas';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { sharedGameRepo } from './index';
@@ -135,6 +135,8 @@ export const useScienceStore = defineStore('science', () => {
     const session = generateEarthQuizSession({
       mode: quizMode.value,
       tier: quizTier.value,
+      bank: contentCatalog.science.questionBank,
+      tierMap: contentCatalog.science.quizTierMap,
     });
     persistStats({ ...quizStats.value, activeSession: session });
   }
@@ -145,6 +147,8 @@ export const useScienceStore = defineStore('science', () => {
       mode: 'training',
       tier: quizTier.value,
       reviewIds: quizStats.value.wrongQuestionIds,
+      bank: contentCatalog.science.questionBank,
+      tierMap: contentCatalog.science.quizTierMap,
     });
     persistStats({ ...quizStats.value, activeSession: session });
   }
@@ -177,6 +181,7 @@ export const useScienceStore = defineStore('science', () => {
       elapsedMs: sess.questionElapsedMs,
       comboAfter: nextCombo,
       usedHint: sess.showHint,
+      tierMap: contentCatalog.science.quizTierMap,
     });
 
     const rec: EarthQuizRecord = {
@@ -264,7 +269,7 @@ export const useScienceStore = defineStore('science', () => {
   }
 
   function verifyQuestionIn3D(questionId: string): boolean {
-    const q = EARTH_QUESTION_BANK.find((item) => item.id === questionId);
+    const q = contentCatalog.science.questionBank.find((item) => item.id === questionId);
     if (!q) return false;
     soundEngine.playOperator('+');
     const p = q.demoPreset;

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { contentCatalog } from '@/application/contentCatalog';
 import type { CardNode } from '@/core/game/types';
-import { DIFFICULTY_MAP } from '@/core/math/difficulty';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
@@ -63,7 +63,7 @@ function rectCenter(rect: DOMRect): Point {
 }
 
 const session = computed(() => math24.activeSession);
-const cfg = computed(() => (session.value ? DIFFICULTY_MAP[session.value.difficulty] : null));
+const cfg = computed(() => (session.value ? contentCatalog.math24.difficultyMap[session.value.difficulty] : null));
 const puzzle = computed(() => (session.value ? (session.value.puzzles[session.value.currentIndex] ?? null) : null));
 const board = computed(() => session.value?.board ?? null);
 

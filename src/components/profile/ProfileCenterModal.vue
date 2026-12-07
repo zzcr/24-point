@@ -3,10 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import type { AvatarId, ReviewPuzzleRecord } from '@/core/game/types';
-import { AVATAR_OPTIONS } from '@/data/site/avatars';
-import { DIFFICULTY_MAP } from '@/core/math/difficulty';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 type ProfileCenterTab = 'favorites' | 'profile' | 'archive';
@@ -22,6 +21,8 @@ const draftAvatarId = ref<AvatarId>(math24.profile.avatarId);
 
 const favoriteReviewRecords = computed(() => math24.reviewBank.filter((item) => item.reason === 'bookmark'));
 const favoriteCount = computed(() => favoriteReviewRecords.value.length);
+const difficultyMap = computed(() => contentCatalog.math24.difficultyMap);
+const avatarOptions = computed(() => contentCatalog.site.avatars);
 
 watch(
   () => math24.modal,
@@ -154,8 +155,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
           <ul v-else class="favorite-list">
             <li v-for="item in favoriteReviewRecords" :key="item.key" class="favorite-item">
               <div class="favorite-main">
-                <span class="planet-tier-pill" :style="{ background: DIFFICULTY_MAP[item.difficulty].badgeGradient }">
-                  {{ DIFFICULTY_MAP[item.difficulty].label }}
+                <span class="planet-tier-pill" :style="{ background: difficultyMap[item.difficulty].badgeGradient }">
+                  {{ difficultyMap[item.difficulty].label }}
                 </span>
                 <div class="mini-cards-row">
                   <span v-for="(n, idx) in item.numbers" :key="idx" class="mini-num-pill">
@@ -217,7 +218,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
               <div class="avatar-picker-title">选择太空形象</div>
               <div class="avatar-picker">
                 <label
-                  v-for="opt in AVATAR_OPTIONS"
+                  v-for="opt in avatarOptions"
                   :key="opt.id"
                   class="avatar-option"
                   :class="{ selected: draftAvatarId === opt.id }"

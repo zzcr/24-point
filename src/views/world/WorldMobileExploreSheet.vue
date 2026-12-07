@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
-import {
-  COMPARISON_GROUPS,
-  VERTICAL_MILESTONES,
-  type WorldCategory,
-  type WorldExtremeItem,
-} from '@/data/world/extremes';
+import type { WorldCategory, WorldExtremeItem } from '@/data/world/extremes';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { formatGps } from '@/utils/format';
 import { WORLD_GUIDE_CHAPTERS, type WorldGuideChapter } from '@/views/world/worldMobileGuide';
@@ -94,8 +90,10 @@ const currentChapter = computed(
   () => WORLD_GUIDE_CHAPTERS.find((chapter) => chapter.id === props.chapter) ?? WORLD_GUIDE_CHAPTERS[0]!,
 );
 
-const minMeters = Math.min(...VERTICAL_MILESTONES.map((milestone) => milestone.meters));
-const maxMeters = Math.max(...VERTICAL_MILESTONES.map((milestone) => milestone.meters));
+const verticalMilestones = contentCatalog.world.verticalMilestones;
+const comparisonGroups = contentCatalog.world.comparisonGroups;
+const minMeters = Math.min(...verticalMilestones.map((milestone) => milestone.meters));
+const maxMeters = Math.max(...verticalMilestones.map((milestone) => milestone.meters));
 
 const collapsedText = computed(() => {
   if (props.chapter === 'gallery') {
@@ -367,7 +365,7 @@ onBeforeUnmount(() => {
             <div class="depth-grid">
               <div class="depth-rail" aria-label="地球垂直刻度">
                 <button
-                  v-for="milestone in VERTICAL_MILESTONES"
+                  v-for="milestone in verticalMilestones"
                   :key="milestone.id"
                   type="button"
                   :class="{ active: milestone.id === activeMilestone.id }"
@@ -404,7 +402,7 @@ onBeforeUnmount(() => {
           <div v-else-if="chapter === 'compare'" class="compare-panel">
             <div class="category-row" role="group" aria-label="对比分组">
               <button
-                v-for="group in COMPARISON_GROUPS"
+                v-for="group in comparisonGroups"
                 :key="group.id"
                 type="button"
                 :class="{ active: group.id === activeComparison.id }"

@@ -293,3 +293,26 @@ p {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+.boot-error {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.boot-error strong {
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.boot-error span {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}

@@ -4,16 +4,9 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import QuizArenaPanel from '@/components/quiz/QuizArenaPanel.vue';
+import { contentCatalog } from '@/application/contentCatalog';
+import { COSMOS_QUIZ_KIND_LABELS, getCosmosQuizCopy, resolveCosmosInspectTarget } from '@/application/quizCopy';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
-import {
-  COSMOS_QUESTION_BANK,
-  COSMOS_QUIZ_COPY,
-  COSMOS_QUIZ_KIND_LABELS,
-  COSMOS_QUIZ_TIER_MAP,
-  COSMOS_QUIZ_TIERS,
-  resolveCosmosInspectTarget,
-} from '@/data/quiz/moduleQuizConfig';
-import { DEEP_SPACE_TOPICS, SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import type { DeepSpaceTopic } from '@/data/cosmos/solarBodies';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import SolarSystemStage from '@/views/cosmos/SolarSystemStage.vue';
@@ -21,8 +14,12 @@ import SolarSystemStage from '@/views/cosmos/SolarSystemStage.vue';
 const router = useRouter();
 const cosmos = useCosmosStore();
 const expandedTopics = ref(new Set<string>());
+const deepSpaceTopics = computed(() => contentCatalog.cosmos.deepSpaceTopics);
+const solarBodies = computed(() => contentCatalog.cosmos.solarBodies);
+const questionCount = computed(() => contentCatalog.cosmos.questionBank.length);
+const quizCopy = computed(() => getCosmosQuizCopy());
 const sortedPlanets = computed(() =>
-  SOLAR_BODIES.filter((b) => b.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
+  solarBodies.value.filter((b) => b.order > 0).sort((a, b) => b.diameterKm - a.diameterKm),
 );
 const maxPlanetKm = computed(() => Math.max(...sortedPlanets.value.map((p) => p.diameterKm), 1));
 
@@ -85,18 +82,10 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
       </p>
     </div>
     <div class="tab-bar cosmos-subtab-tabs" role="tablist">
-      <button
-        class="nav-pill"
-        :class="{ active: cosmos.subTab === 'explore' }"
-        @click="cosmos.setSubTab('explore')"
-      >
+      <button class="nav-pill" :class="{ active: cosmos.subTab === 'explore' }" @click="cosmos.setSubTab('explore')">
         <ControlIconSvg name="planet" :size="14" /> 交互太阳系 &amp; 宇宙百科
       </button>
-      <button
-        class="nav-pill"
-        :class="{ active: cosmos.subTab === 'arena' }"
-        @click="cosmos.setSubTab('arena')"
-      >
+      <button class="nav-pill" :class="{ active: cosmos.subTab === 'arena' }" @click="cosmos.setSubTab('arena')">
         <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集（训练/比赛）{{
           cosmos.quizStats.activeSession?.status === 'playing' ? ' ●' : ''
         }}
@@ -109,20 +98,14 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
       class="cosmos-desktop-section"
       mood="happy"
       text="快记口诀「水金地火，木土天海」！点击太阳系动画里的任意行星，看看谁最热、谁最大、谁能浮在水面上吧！"
-      :tag="`共 ${COSMOS_QUESTION_BANK.length} 道宇宙之最赛题`"
+      :tag="`共 ${questionCount} 道宇宙之最赛题`"
     />
 
     <!-- Section 1: 实时 3D 透视太阳系 + 行星聚光灯 -->
-    <SolarSystemStage
-      @go-arena="cosmos.setSubTab('arena')"
-      @start-quiz="handleMobileQuizStart"
-    />
+    <SolarSystemStage @go-arena="cosmos.setSubTab('arena')" @start-quiz="handleMobileQuizStart" />
 
     <!-- Section 2: 深空百科 -->
-    <section
-      class="glass-panel cosmos-desktop-section"
-      style="display: flex; flex-direction: column; gap: 14px"
-    >
+    <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
       <div>
         <h2 style="font-size: 1.18rem; font-weight: 900">
           <span class="section-title">
@@ -137,7 +120,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
 
       <div class="deep-space-grid">
         <article
-          v-for="topic in DEEP_SPACE_TOPICS"
+          v-for="topic in deepSpaceTopics"
           :key="topic.id"
           class="deep-space-card"
           :style="{ '--ds-accent': topic.accent }"
@@ -147,9 +130,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
               <ControlIconSvg :name="topic.icon" :size="26" />
             </span>
             <div>
-              <span class="world-badge" :style="{ background: topic.accent }">{{
-                topic.badge
-              }}</span>
+              <span class="world-badge" :style="{ background: topic.accent }">{{ topic.badge }}</span>
               <h3 style="font-size: 1.08rem; font-weight: 900; margin-top: 4px">
                 {{ topic.title }}
               </h3>
@@ -176,11 +157,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
               <ControlIconSvg name="chevron-down" :size="14" />
             </button>
             <Transition name="deep-space">
-              <div
-                v-if="expandedTopics.has(topic.id)"
-                :id="`deep-space-more-${topic.id}`"
-                class="deep-space-more"
-              >
+              <div v-if="expandedTopics.has(topic.id)" :id="`deep-space-more-${topic.id}`" class="deep-space-more">
                 <ul class="deep-space-list">
                   <li v-for="(item, idx) in topic.highlights.slice(1)" :key="idx">
                     {{ item }}
@@ -198,10 +175,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     </section>
 
     <!-- Section 3: 八大行星个头大 PK -->
-    <section
-      class="glass-panel cosmos-desktop-section"
-      style="display: flex; flex-direction: column; gap: 14px"
-    >
+    <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
       <div>
         <h2 class="section-title" style="font-size: 1.15rem">
           <ControlIconSvg name="chart" :size="16" /> 八大行星个头大 PK（真实直径比例）
@@ -235,14 +209,10 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     </section>
 
     <!-- Section 4: 引导进入宇宙之最赛题 -->
-    <section
-      class="resume-banner cosmos-desktop-section"
-      style="border-color: rgba(167, 139, 250, 0.6)"
-    >
+    <section class="resume-banner cosmos-desktop-section" style="border-color: rgba(167, 139, 250, 0.6)">
       <div>
         <div class="resume-badge" style="background: rgba(167, 139, 250, 0.25); color: #ddd6fe">
-          <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集 ·
-          {{ COSMOS_QUESTION_BANK.length }} 道分级赛题
+          <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集 · {{ questionCount }} 道分级赛题
         </div>
         <div style="font-size: 1.12rem; font-weight: 900">
           准备好当小小天文学家了吗？来挑战「宇宙之最」训练与速答赛！
@@ -262,14 +232,14 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
   <QuizArenaPanel
     v-else
     view-mode="lobby"
-    :total-bank-count="COSMOS_QUESTION_BANK.length"
-    :tiers="COSMOS_QUIZ_TIERS"
-    :tier-map="COSMOS_QUIZ_TIER_MAP"
+    :total-bank-count="questionCount"
+    :tiers="contentCatalog.cosmos.quizTiers"
+    :tier-map="contentCatalog.cosmos.quizTierMap"
     :selected-mode="cosmos.quizMode"
     :selected-tier="cosmos.quizTier"
     :stats="cosmos.quizStats"
     :kind-labels="COSMOS_QUIZ_KIND_LABELS"
-    :copy="COSMOS_QUIZ_COPY"
+    :copy="quizCopy"
     :resolve-inspect-target="resolveCosmosInspectTarget"
     @select-mode="cosmos.selectQuizMode"
     @select-tier="cosmos.selectQuizTier"

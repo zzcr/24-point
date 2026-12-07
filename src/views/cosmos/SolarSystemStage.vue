@@ -3,9 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import StageFullscreenButton from '@/components/common/StageFullscreenButton.vue';
 import StageLandscapeHint from '@/components/common/StageLandscapeHint.vue';
+import { contentCatalog } from '@/application/contentCatalog';
 import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
-import { SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { SolarSystemController } from '@/infrastructure/canvas/solarSystemCanvas';
 import { useCosmosStore } from '@/stores/useCosmosStore';
@@ -35,11 +35,13 @@ const { isLandscape } = useStageNativeFullscreen({
 });
 
 const activeBody = computed(() => cosmos.activeBody);
+const bodies = computed(() => contentCatalog.cosmos.solarBodies);
 
 const prevNextBodies = computed(() => {
-  const idx = SOLAR_BODIES.findIndex((b) => b.id === activeBody.value.id);
-  const prev = SOLAR_BODIES[(idx - 1 + SOLAR_BODIES.length) % SOLAR_BODIES.length]!;
-  const next = SOLAR_BODIES[(idx + 1) % SOLAR_BODIES.length]!;
+  const list = bodies.value;
+  const idx = list.findIndex((b) => b.id === activeBody.value.id);
+  const prev = list[(idx - 1 + list.length) % list.length]!;
+  const next = list[(idx + 1) % list.length]!;
   return { prev, next };
 });
 
@@ -126,11 +128,16 @@ onMounted(() => {
   mobileMediaQuery.addEventListener('change', handleMobileMediaQuery);
 
   if (canvasEl.value) {
-    ctrl = new SolarSystemController(canvasEl.value, cosmos.selectedBodyId, (bodyId) => {
-      soundEngine.playSelect();
-      cosmos.selectBody(bodyId, false);
-      openMobileBodyGuide();
-    });
+    ctrl = new SolarSystemController(
+      canvasEl.value,
+      cosmos.selectedBodyId,
+      (bodyId) => {
+        soundEngine.playSelect();
+        cosmos.selectBody(bodyId, false);
+        openMobileBodyGuide();
+      },
+      bodies.value,
+    );
     ctrl.setPlaying(cosmos.playing);
     ctrl.setSpeed(cosmos.speed);
     ctrl.setTopDown(cosmos.topDown);
@@ -157,7 +164,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="city-pills-row">
         <button
-          v-for="b in SOLAR_BODIES"
+          v-for="b in bodies"
           :key="b.id"
           class="city-pill"
           :class="{ active: b.id === activeBody.id }"
@@ -205,7 +212,7 @@ onBeforeUnmount(() => {
                 >
                 <div class="fs-city-strip">
                   <button
-                    v-for="b in SOLAR_BODIES"
+                    v-for="b in bodies"
                     :key="b.id"
                     class="city-pill"
                     :class="{ active: b.id === activeBody.id }"

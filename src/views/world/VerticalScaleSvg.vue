@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { VERTICAL_MILESTONES } from '@/data/world/extremes';
+import { contentCatalog } from '@/application/contentCatalog';
+
+const milestones = computed(() => contentCatalog.world.verticalMilestones);
 
 const props = defineProps<{
   activeMilestoneId: string;
@@ -29,18 +31,13 @@ function resolveDotX(meters: number): number {
 }
 
 const activeMilestone = computed(
-  () => VERTICAL_MILESTONES.find((m) => m.id === props.activeMilestoneId) ?? VERTICAL_MILESTONES[1]!,
+  () => milestones.value.find((m) => m.id === props.activeMilestoneId) ?? milestones.value[1]!,
 );
 const activeY = computed(() => metersToSvgY(activeMilestone.value.meters));
 </script>
 
 <template>
-  <svg
-    class="vertical-cross-svg"
-    viewBox="0 0 360 300"
-    role="img"
-    aria-label="地球从最高峰到最深海沟的垂直剖面图"
-  >
+  <svg class="vertical-cross-svg" viewBox="0 0 360 300" role="img" aria-label="地球从最高峰到最深海沟的垂直剖面图">
     <defs>
       <linearGradient id="skyLayer" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#0b1540" />
@@ -82,7 +79,7 @@ const activeY = computed(() => metersToSvgY(activeMilestone.value.meters));
     />
 
     <g
-      v-for="m in VERTICAL_MILESTONES"
+      v-for="m in milestones"
       :key="m.id"
       class="v-dot"
       :class="{ active: m.id === activeMilestone.id }"

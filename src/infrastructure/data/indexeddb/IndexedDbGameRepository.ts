@@ -1,3 +1,4 @@
+import { createDefaultProfile, createDefaultSettings } from '@/core/game/defaults';
 import type {
   ActiveSession,
   ReviewPuzzleRecord,
@@ -6,61 +7,15 @@ import type {
   UnlockedAchievement,
   UserProfile,
   UserSettings,
-} from '../../core/game/types';
-import {
-  createDefaultCosmosQuizStats,
-  type CosmosQuizStatsRecord,
-} from '../../core/cosmos/cosmosQuizBank';
-import {
-  createDefaultEarthQuizStats,
-  type EarthQuizStatsRecord,
-} from '../../core/science/earthQuizBank';
-import {
-  createDefaultWorldQuizStats,
-  type WorldQuizStatsRecord,
-} from '../../core/world/worldQuizBank';
-import { STORES, Star24Database } from './db';
+} from '@/core/game/types';
+import { createDefaultCosmosQuizStats, type CosmosQuizStatsRecord } from '@/core/cosmos/cosmosQuizBank';
+import { createDefaultEarthQuizStats, type EarthQuizStatsRecord } from '@/core/science/earthQuizBank';
+import { createDefaultWorldQuizStats, type WorldQuizStatsRecord } from '@/core/world/worldQuizBank';
+import type { GameRepositoryPort, HydratedData } from '@/core/ports/gameRepository';
+import { STORES, Star24Database } from '@/infrastructure/storage/db';
 
-export interface HydratedData {
-  profile: UserProfile;
-  settings: UserSettings;
-  activeSession: ActiveSession | null;
-  history: SessionHistoryRecord[];
-  solvedPuzzles: SolvedPuzzleRecord[];
-  reviewBank: ReviewPuzzleRecord[];
-  achievements: UnlockedAchievement[];
-}
-
-export function createDefaultProfile(): UserProfile {
-  const now = Date.now();
-  return {
-    id: 'default',
-    nickname: '星际小船长',
-    avatarId: 'astronaut',
-    xp: 0,
-    totalStars: 0,
-    totalSolved: 0,
-    totalMatches: 0,
-    bestCombo: 0,
-    fractionSolvedCount: 0,
-    fastestSolveMs: null,
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-export function createDefaultSettings(): UserSettings {
-  return {
-    id: 'default',
-    soundEnabled: true,
-    reducedMotion: false,
-    eyeCareMode: false,
-    showPokerLabels: false,
-    autoAdvance: false,
-  };
-}
-
-export class GameRepository {
+/** 基于 IndexedDB 的玩家权威数据仓库。 */
+export class IndexedDbGameRepository implements GameRepositoryPort {
   readonly db: Star24Database;
 
   constructor(db = new Star24Database()) {
@@ -68,23 +23,16 @@ export class GameRepository {
   }
 
   async hydrateAll(): Promise<HydratedData> {
-    const [
-      existingProfile,
-      existingSettings,
-      activeSession,
-      history,
-      solvedPuzzles,
-      reviewBank,
-      achievements,
-    ] = await Promise.all([
-      this.db.get<UserProfile>(STORES.PROFILE, 'default'),
-      this.db.get<UserSettings>(STORES.SETTINGS, 'default'),
-      this.db.get<ActiveSession>(STORES.ACTIVE_SESSION, 'current'),
-      this.db.getAll<SessionHistoryRecord>(STORES.SESSION_HISTORY),
-      this.db.getAll<SolvedPuzzleRecord>(STORES.SOLVED_PUZZLES),
-      this.db.getAll<ReviewPuzzleRecord>(STORES.REVIEW_BANK),
-      this.db.getAll<UnlockedAchievement>(STORES.ACHIEVEMENTS),
-    ]);
+    const [existingProfile, existingSettings, activeSession, history, solvedPuzzles, reviewBank, achievements] =
+      await Promise.all([
+        this.db.get<UserProfile>(STORES.PROFILE, 'default'),
+        this.db.get<UserSettings>(STORES.SETTINGS, 'default'),
+        this.db.get<ActiveSession>(STORES.ACTIVE_SESSION, 'current'),
+        this.db.getAll<SessionHistoryRecord>(STORES.SESSION_HISTORY),
+        this.db.getAll<SolvedPuzzleRecord>(STORES.SOLVED_PUZZLES),
+        this.db.getAll<ReviewPuzzleRecord>(STORES.REVIEW_BANK),
+        this.db.getAll<UnlockedAchievement>(STORES.ACHIEVEMENTS),
+      ]);
 
     let profile = existingProfile;
     if (!profile) {

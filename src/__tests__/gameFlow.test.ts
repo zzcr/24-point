@@ -6,7 +6,14 @@ import { createInitialBoard, selectCard, selectOperator, undoMove } from '../cor
 import { createSinglePuzzleFromNumbers } from '../core/math/puzzleGenerator';
 import type { ReviewPuzzleRecord } from '../core/game/types';
 import { Star24Database, STORES } from '../infrastructure/storage/db';
-import { GameRepository } from '../infrastructure/storage/repository';
+import { IndexedDbGameRepository } from '../infrastructure/data/indexeddb/IndexedDbGameRepository';
+import { LocalActivityCacheRepository } from '../infrastructure/data/local/LocalActivityCacheRepository';
+import { MockContentRepository } from '../infrastructure/data/mock/mockContentRepository';
+
+async function createGameStore(db: Star24Database): Promise<GameStore> {
+  const content = await new MockContentRepository().load();
+  return new GameStore(new IndexedDbGameRepository(db), new LocalActivityCacheRepository(), content.math24);
+}
 
 describe('Gameplay reducer & exact fraction merging', () => {
   it('merges [3, 3, 8, 8] step by step via fraction 8/3 to reach 24', () => {
@@ -51,8 +58,7 @@ describe('IndexedDB full persistence & refresh resume', () => {
   it('persists active session mid-move and resumes seamlessly after simulated page reload', async () => {
     const dbName = `star24_test_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const db1 = new Star24Database(dbName);
-    const repo1 = new GameRepository(db1);
-    const store1 = new GameStore(repo1);
+    const store1 = await createGameStore(db1);
 
     await store1.init();
     const customPuzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
@@ -79,8 +85,7 @@ describe('IndexedDB full persistence & refresh resume', () => {
 
     // Simulate a full browser reload with a brand-new DB connection and GameStore
     const db2 = new Star24Database(dbName);
-    const repo2 = new GameRepository(db2);
-    const store2 = new GameStore(repo2);
+    const store2 = await createGameStore(db2);
     await store2.init();
 
     const restored = store2.getState();
@@ -147,7 +152,7 @@ describe('IndexedDB full persistence & refresh resume', () => {
     });
 
     const db = new Star24Database(dbName);
-    const repo = new GameRepository(db);
+    const repo = new IndexedDbGameRepository(db);
     const earthStats = await repo.loadEarthQuizStats();
     const worldStats = await repo.loadWorldQuizStats();
     const cosmosStats = await repo.loadCosmosQuizStats();
@@ -164,7 +169,7 @@ describe('IndexedDB full persistence & refresh resume', () => {
     const puzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
 
     const db1 = new Star24Database(dbName);
-    const store1 = new GameStore(new GameRepository(db1));
+    const store1 = await createGameStore(db1);
     await store1.init();
     await store1.startNewSession({
       mode: 'training',
@@ -183,7 +188,7 @@ describe('IndexedDB full persistence & refresh resume', () => {
     await db1.close();
 
     const db2 = new Star24Database(dbName);
-    const store2 = new GameStore(new GameRepository(db2));
+    const store2 = await createGameStore(db2);
     await store2.init();
 
     expect(store2.getState().reviewBank).toHaveLength(1);
@@ -237,7 +242,7 @@ describe('IndexedDB full persistence & refresh resume', () => {
     const dbName = `star24_skip_bookmark_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const puzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
     const db = new Star24Database(dbName);
-    const store = new GameStore(new GameRepository(db));
+    const store = await createGameStore(db);
 
     await store.init();
     await store.startNewSession({
