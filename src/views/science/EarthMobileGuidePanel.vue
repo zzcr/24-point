@@ -791,8 +791,9 @@ onBeforeUnmount(() => {
   padding: 0 9px;
   overflow: hidden;
   border-radius: 14px;
-  color: #071023;
-  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+  color: #ffffff;
+  background: #0284c7;
+  box-shadow: var(--shadow-flat);
   font-size: 0.81rem;
   font-weight: 900;
   text-overflow: ellipsis;
@@ -800,71 +801,79 @@ onBeforeUnmount(() => {
 }
 
 .primary-btn:hover {
-  filter: brightness(1.05);
+  background: #0369a1;
+  box-shadow: var(--shadow-flat-hover);
 }
 
-:global(body.has-earth-fullscreen) {
+.primary-btn:active {
+  transform: scale(0.97);
+  box-shadow: var(--shadow-flat);
+}
+
+body.has-earth-fullscreen {
   overflow: hidden;
 }
 
-:global(body.has-earth-mobile-guide .back-to-top) {
+body.has-earth-mobile-guide .back-to-top {
   bottom: calc(var(--earth-guide-space, 112px) + env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 73;
 }
 
-:global(body.has-earth-fullscreen .back-to-top) {
+body.has-earth-fullscreen .back-to-top {
   display: none;
 }
 
-:global(body.eye-care-mode) .earth-mobile-guide {
+body.eye-care-mode .earth-mobile-guide {
   color: #28352c;
   background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
   border-color: rgba(47, 133, 90, 0.42);
   box-shadow: 0 -12px 34px rgba(45, 74, 52, 0.18);
 }
 
-:global(body.eye-care-mode) .step-title strong,
-:global(body.eye-care-mode) .primary-btn {
+body.eye-care-mode .step-title strong,
+body.eye-care-mode .primary-btn {
   color: #1f2e24;
+  background: rgba(47, 133, 90, 0.16);
+  box-shadow: none;
 }
 
-:global(body.eye-care-mode) .guide-main > p,
-:global(body.eye-care-mode) .control-block label {
+body.eye-care-mode .guide-main > p,
+body.eye-care-mode .control-block label {
   color: #4c6353;
 }
 
-:global(body.eye-care-mode) .guide-modes,
-:global(body.eye-care-mode) .city-row button,
-:global(body.eye-care-mode) .quick-grid button,
-:global(body.eye-care-mode) .control-block,
-:global(body.eye-care-mode) .icon-action {
+body.eye-care-mode .guide-modes,
+body.eye-care-mode .city-row button,
+body.eye-care-mode .quick-grid button,
+body.eye-care-mode .control-block,
+body.eye-care-mode .icon-action {
   color: #2b4534;
   border-color: rgba(94, 132, 102, 0.24);
   background: rgba(255, 255, 255, 0.68);
 }
 
-:global(body.eye-care-mode) .guide-step-card {
+body.eye-care-mode .guide-step-card {
   color: #344a3b;
   background: rgba(255, 255, 255, 0.72);
   border-color: rgba(94, 132, 102, 0.24);
 }
 
-:global(body.eye-care-mode) .guide-step-card strong {
+body.eye-care-mode .guide-step-card strong {
   color: #1f2e24;
 }
 
-:global(body.eye-care-mode) .guide-step-card > span,
-:global(body.eye-care-mode) .guide-step-card p {
+body.eye-care-mode .guide-step-card > span,
+body.eye-care-mode .guide-step-card p {
   color: #4c6353;
 }
 
-:global(body.eye-care-mode) .guide-modes button.active,
-:global(body.eye-care-mode) .city-row button.active {
+body.eye-care-mode .guide-modes button.active,
+body.eye-care-mode .city-row button.active {
   color: #143d26;
   background: #9bc4a4;
 }
 
-:global(body.eye-care-mode) .guide-readout {
+body.eye-care-mode .guide-readout {
   color: #3d3012;
   background: rgba(251, 191, 36, 0.18);
   border-color: rgba(183, 121, 31, 0.32);

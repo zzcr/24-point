@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
         aria-labelledby="launch-modal-title"
         @click.self="closeLaunchModal"
       >
-        <div class="launch-modal-sheet" :style="{ '--sheet-accent': currentCfg.accentColor }">
+        <div class="launch-modal-sheet">
           <!-- 顶部拖拽条（移动端视觉提示） -->
           <div class="launch-sheet-handle" aria-hidden="true"></div>
 

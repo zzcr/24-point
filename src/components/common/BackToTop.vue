@@ -18,8 +18,7 @@ function handleScroll(): void {
 }
 
 function scrollToTop(): void {
-  const reducedMotion =
-    math24.settings.reducedMotion || document.body.classList.contains('reduced-motion');
+  const reducedMotion = math24.settings.reducedMotion || document.body.classList.contains('reduced-motion');
   window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 
@@ -72,10 +71,9 @@ onBeforeUnmount(() => {
   justify-content: center;
   border-radius: var(--radius-pill);
   color: #ffffff;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.94), rgba(99, 102, 241, 0.96));
-  border: 1.5px solid rgba(255, 255, 255, 0.38);
-  box-shadow: 0 8px 24px rgba(5, 8, 28, 0.42), 0 0 18px rgba(56, 189, 248, 0.28);
-  backdrop-filter: blur(12px);
+  background: #4f46e5;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--shadow-flat);
 }
 
 .back-to-top svg {
@@ -84,17 +82,19 @@ onBeforeUnmount(() => {
 }
 
 .back-to-top:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(5, 8, 28, 0.46), 0 0 22px rgba(56, 189, 248, 0.36);
+  background: #4338ca;
+  box-shadow: var(--shadow-flat-hover);
 }
 
 .back-to-top:active {
-  transform: translateY(1px) scale(0.96);
+  transform: scale(0.96);
 }
 
 .back-to-top-enter-active,
 .back-to-top-leave-active {
-  transition: opacity 200ms ease, transform 200ms ease;
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
 }
 
 .back-to-top-enter-from,
@@ -103,15 +103,15 @@ onBeforeUnmount(() => {
   transform: translateY(10px) scale(0.94);
 }
 
-:global(body.eye-care-mode) .back-to-top {
+body.eye-care-mode .back-to-top {
   color: #1f2e24;
-  background: linear-gradient(135deg, rgba(248, 250, 241, 0.96), rgba(213, 229, 205, 0.96));
+  background: rgba(232, 241, 226, 0.96);
   border-color: rgba(47, 133, 90, 0.45);
-  box-shadow: 0 8px 22px rgba(45, 72, 52, 0.16);
+  box-shadow: var(--shadow-flat);
 }
 
-:global(body.reduced-motion) .back-to-top,
-:global(body.reduced-motion) .back-to-top:hover {
+body.reduced-motion .back-to-top,
+body.reduced-motion .back-to-top:hover {
   transition: none;
   transform: none;
 }

@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import { applyThemeToDocument, isLightTheme } from '@/composables/useTheme';
+import type { ThemeId } from '@/core/game/theme';
 import type { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import type { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
 import { useCosmosStore } from './useCosmosStore';
@@ -18,10 +20,11 @@ export const useAppStore = defineStore('app', () => {
     fxCtrl = fx;
   }
 
-  function syncVisualSettings(reducedMotion: boolean, eyeCareMode: boolean): void {
+  function syncVisualSettings(reducedMotion: boolean, themeId: ThemeId): void {
+    const eyeCareMode = isLightTheme(themeId);
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('reduced-motion', reducedMotion);
-      document.body.classList.toggle('eye-care-mode', eyeCareMode);
+      applyThemeToDocument(document, themeId);
     }
     starfieldCtrl?.setReducedMotion(reducedMotion);
     starfieldCtrl?.setEyeCareMode(eyeCareMode);
@@ -43,12 +46,7 @@ export const useAppStore = defineStore('app', () => {
     const world = useWorldStore();
     const cosmos = useCosmosStore();
 
-    await Promise.all([
-      math24.init(),
-      science.loadStats(),
-      world.loadStats(),
-      cosmos.loadStats(),
-    ]);
+    await Promise.all([math24.init(), science.loadStats(), world.loadStats(), cosmos.loadStats()]);
 
     ready.value = true;
     return {

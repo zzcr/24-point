@@ -73,6 +73,26 @@ flowchart TB
 
 数据引用约束：视图、store、composable 与 `src/core` 禁止运行时 `import` `src/data` 下的题库、图鉴和配置（仅允许 `import type`）。需要内容时读取 `contentCatalog`，需要玩家进度或缓存时调用 `GameRepositoryPort` / `ActivityCacheRepository`。当前只有 `infrastructure/data/mock` 允许引用 `src/data`。
 
+## 主题与样式架构
+
+样式按三层 Token 组织，业务样式只允许消费语义层：
+
+| 层级    | 文件                                      | 内容                                                 | 引用约束                |
+| ------- | ----------------------------------------- | ---------------------------------------------------- | ----------------------- |
+| L1 色板 | `src/styles/tokens.css` 的 `--ss-color-*` | 深空、护眼纸色、墨绿文本、品牌色与中性色阶           | 只允许 `theme.css` 引用 |
+| L2 刻度 | `src/styles/tokens.css` 的 `--ss-*`       | 字号、间距、圆角、阴影、动效与静态层级               | 业务样式可直接使用      |
+| L3 语义 | `src/styles/theme.css`                    | 文本、背景、表面、边框、强调色、按钮、状态与舞台道具 | 业务样式的唯一颜色来源  |
+
+- `main.ts` 按 `tokens -> theme -> base -> layout -> components -> puzzles` 的顺序引入样式，保证语义变量先于消费者解析。
+- 默认 `:root` 为星空深色基础主题；`:root[data-theme='eye-care'], :root[data-theme='sunset'], :root[data-theme='mint']` 共用浅色基础变量块。深色与浅色基础主题必须定义完全相同的变量名集合，只替换取值。
+- 语义变量只定义在 `:root[data-theme]` 上；`body.eye-care-mode` 仅作旧样式的兼容钩子，不得承载变量，否则会截断 `sunset` / `mint` 等强调主题从根节点继承的覆盖值。
+- 强调主题 `sunset` / `mint` / `ocean` 只覆盖已有语义变量（强调色、主按钮、弹窗描边、模块色与进度渐变），不得新增变量名。
+- `src/core/game/theme.ts` 定义 `ThemeId`、`isLightTheme()` 与 `nextToggleTheme()`；`src/composables/useTheme.ts` 导出 `applyThemeToDocument()` 与主题色板选项。`useAppStore.syncVisualSettings()` 统一写入 `data-theme`、`body.eye-care-mode` 与 `color-scheme`，并按明暗归一同步 Canvas 背景，组件不得各自切换主题。
+- 设置弹窗提供五套主题的色板选择器，持久化字段为 `settings.themeId`；`settings.eyeCareMode` 仅作旧存档兼容，由 `normalizeUserSettings()` 在仓库读取时补齐并同步。
+- 弹窗统一使用 `--surface-modal-*` / `--text-modal-*` / `--action-modal-*` 色板，`.modal-card` 与 `.launch-modal-sheet` 在自身作用域内重映射通用语义变量。
+- 新增主题只新增语义变量块；禁止在组件内新增 `body.xxx` / `[data-theme]` 逐条覆盖，禁止硬编码 hex / rgba 颜色。
+- 弹窗层级是唯一例外：`z-index` 由 `useOverlayLayer` 按打开顺序动态管理，不使用静态主题 token。
+
 ## 运行时主流程
 
 1. `main.ts` 先调用 `loadContentCatalog(dataServices.content)` 加载全量内容；失败时渲染中文错误提示，不挂载空白应用。
@@ -106,23 +126,25 @@ flowchart TB
 
 ## 测试架构
 
-| 测试类型     | 位置                          | 工具             | 覆盖对象                               |
-| ------------ | ----------------------------- | ---------------- | -------------------------------------- |
-| 单元测试     | `src/__tests__`、`tests/unit` | Vitest           | 纯函数、状态机、存储仓库、题库契约     |
-| Harness 测试 | `scripts/tests`               | Vitest           | 提交规则与 skill 同步脚本              |
-| 集成测试     | `tests/integration`           | Playwright       | 真实浏览器中的路由、渲染与关键用户流程 |
-| 类型与构建   | `pnpm run build`              | `vue-tsc` + Vite | 全量类型检查与生产构建                 |
+| 测试类型     | 位置                                                    | 工具             | 覆盖对象                                                                         |
+| ------------ | ------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| 单元测试     | `src/__tests__`、`tests/unit`                           | Vitest           | 纯函数、状态机、存储仓库、题库契约                                               |
+| 主题门禁     | `src/__tests__/themeTokens.test.ts`、`useTheme.test.ts` | Vitest           | 两套主题变量名一致、样式引用变量均有定义、全局壳无硬编码颜色、主题切换不残留状态 |
+| Harness 测试 | `scripts/tests`                                         | Vitest           | 提交规则与 skill 同步脚本                                                        |
+| 集成测试     | `tests/integration`                                     | Playwright       | 真实浏览器中的路由、渲染与关键用户流程                                           |
+| 类型与构建   | `pnpm run build`                                        | `vue-tsc` + Vite | 全量类型检查与生产构建                                                           |
 
 测试边界：单元测试不启动 Vite；集成测试不 mock Vue Router；涉及 IndexedDB 的单元测试使用 `fake-indexeddb` 并使用独立数据库名，避免测试间污染。
 
 ## 变更影响面
 
-| 改动                     | 必须验证                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| `src/core/**`            | 相关单元测试；题库变化必须更新数量与引用校验                                        |
-| 数据端口或数据适配器     | `contentRepository`、`dataServices`、`httpDataRepositories` 测试与 `pnpm run build` |
-| `src/stores/**` 或存储层 | 单元测试、集成冒烟、`pnpm run build`                                                |
-| 路由或 Focus Mode        | Playwright 路由流程；确认计时器启停                                                 |
-| Canvas / 3D              | 桌面与手机截图或手动验证；检查卸载清理                                              |
-| 全局样式                 | 普通模式、护眼模式、320px 与桌面视口                                                |
-| harness / skill          | `pnpm test`、`pnpm run skills:sync`                                                 |
+| 改动                       | 必须验证                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `src/core/**`              | 相关单元测试；题库变化必须更新数量与引用校验                                        |
+| 数据端口或数据适配器       | `contentRepository`、`dataServices`、`httpDataRepositories` 测试与 `pnpm run build` |
+| `src/stores/**` 或存储层   | 单元测试、集成冒烟、`pnpm run build`                                                |
+| `src/styles/**` 或主题相关 | `themeTokens` / `useTheme` 测试、深色与护眼截图、`pnpm run build`                   |
+| 路由或 Focus Mode          | Playwright 路由流程；确认计时器启停                                                 |
+| Canvas / 3D                | 桌面与手机截图或手动验证；检查卸载清理                                              |
+| 全局样式                   | 普通模式、护眼模式、320px 与桌面视口                                                |
+| harness / skill            | `pnpm test`、`pnpm run skills:sync`                                                 |

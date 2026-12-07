@@ -17,6 +17,7 @@ import AverageStage from '@/views/puzzles/stages/AverageStage.vue';
 import AreaStage from '@/views/puzzles/stages/AreaStage.vue';
 import RemainderStage from '@/views/puzzles/stages/RemainderStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
+import { nextToggleTheme } from '@/core/game/theme';
 import {
   isSolidRect,
   makeRect,
@@ -243,9 +244,9 @@ function backToExample(): void {
 }
 
 function toggleEyeCare(): void {
-  const next = !math24.settings.eyeCareMode;
-  void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式', 'success');
+  const next = nextToggleTheme(math24.settings.themeId);
+  void math24.setTheme(next);
+  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光）', 'success');
 }
 
 function toggleSound(): void {
@@ -371,14 +372,14 @@ onBeforeUnmount(() => {
         </button>
         <span
           class="world-badge focus-tier-badge focus-mobile-hide"
-          style="background: linear-gradient(135deg, #0ea5e9, #7c3aed)"
+          style="background: linear-gradient(135deg, var(--accent-cyan-deep), var(--accent-purple-deep))"
         >
           {{ problem.grade }} 年级 · {{ problem.topic }}
         </span>
         <span
           v-if="seen.includes(problem.id)"
           class="step-chip focus-mobile-hide"
-          style="border-color: var(--accent-emerald); color: #6ee7b7"
+          style="border-color: var(--accent-emerald); color: var(--accent-emerald-bright)"
         >
           <ControlIconSvg name="check" :size="13" />
           已听完

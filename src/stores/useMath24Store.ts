@@ -12,6 +12,7 @@ import type {
 import type { DifficultyId } from '@/core/math/difficulty';
 import type { Operator } from '@/core/math/fraction';
 import type { PuzzleItem } from '@/core/math/puzzleGenerator';
+import { isLightTheme, type ThemeId } from '@/core/game/theme';
 import { contentCatalog } from '@/application/contentCatalog';
 import { sharedActivityCache, sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
@@ -174,6 +175,10 @@ export const useMath24Store = defineStore('math24', () => {
     await engine.updateSettings(partial);
   }
 
+  async function setTheme(themeId: ThemeId): Promise<void> {
+    await engine.updateSettings({ themeId, eyeCareMode: isLightTheme(themeId) });
+  }
+
   async function resetAllProgress(): Promise<void> {
     await engine.resetAllProgress();
     await Promise.all([useScienceStore().loadStats(), useWorldStore().loadStats(), useCosmosStore().loadStats()]);
@@ -198,6 +203,7 @@ export const useMath24Store = defineStore('math24', () => {
     mascotMood,
     toast,
     newlyUnlockedAchievementIds,
+    setTheme,
     currentSolutions,
     activeHintBanner,
     showAllSolutions,

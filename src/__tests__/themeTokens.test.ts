@@ -1,0 +1,250 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const stylesDir = new URL('../styles/', import.meta.url);
+
+function readStyle(name: string): string {
+  return readFileSync(new URL(name, stylesDir), 'utf8');
+}
+
+function extractBlock(source: string, selector: string): string {
+  const start = source.indexOf(selector);
+  if (start < 0) throw new Error(`Missing selector: ${selector}`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1;
+    if (source[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(open + 1, i);
+    }
+  }
+  throw new Error(`Unclosed block: ${selector}`);
+}
+
+function variableNames(block: string): Set<string> {
+  return new Set([...block.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1] ?? ''));
+}
+
+function referencedVariables(source: string): Set<string> {
+  return new Set([...source.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1] ?? ''));
+}
+
+function countColorLiterals(source: string): number {
+  return (source.match(/#[\da-fA-F]{3,8}\b|rgba?\(/g) ?? []).length;
+}
+
+const tokens = readStyle('tokens.css');
+const theme = readStyle('theme.css');
+const base = readStyle('base.css');
+const layout = readStyle('layout.css');
+const components = readStyle('components.css');
+const puzzles = readStyle('puzzles.css');
+
+const cosmicBlock = extractBlock(theme, ':root {');
+const eyeCareBlock = extractBlock(theme, ":root[data-theme='eye-care']");
+const sunsetBlock = extractBlock(theme, ":root[data-theme='sunset'] {");
+const mintBlock = extractBlock(theme, ":root[data-theme='mint'] {");
+const oceanBlock = extractBlock(theme, ":root[data-theme='ocean'] {");
+
+describe('theme tokens', () => {
+  it('defines the L1 palette and L2 scales', () => {
+    const required = [
+      '--ss-color-space-900',
+      '--ss-color-paper-100',
+      '--ss-color-ink-900',
+      '--ss-color-indigo-600',
+      '--ss-color-cyan-400',
+      '--ss-color-gold-400',
+      '--ss-color-emerald-500',
+      '--ss-color-purple-500',
+      '--ss-color-pink-400',
+      '--ss-color-orange-500',
+      '--ss-color-rose-500',
+      '--ss-space-4',
+      '--ss-font-size-3xs',
+      '--ss-font-size-base',
+      '--ss-font-size-3xl',
+      '--ss-font-size-7xl',
+      '--ss-weight-black',
+      '--ss-leading-normal',
+      '--ss-radius-2xs',
+      '--ss-radius-pill',
+      '--ss-shadow-flat',
+      '--ss-duration-base',
+      '--ss-easing-bounce',
+      '--ss-z-toast',
+    ];
+
+    for (const name of required) {
+      expect(tokens, `${name} should exist`).toMatch(new RegExp(`${name}\\s*:`));
+    }
+  });
+
+  it('keeps the same semantic variable names in both themes', () => {
+    const cosmic = variableNames(cosmicBlock);
+    const eyeCare = variableNames(eyeCareBlock);
+    const semanticNames = [...cosmic].filter((name) => !name.startsWith('--ss-'));
+
+    expect(semanticNames.length).toBeGreaterThan(40);
+    expect([...eyeCare].sort()).toEqual(semanticNames.sort());
+
+    for (const name of [
+      '--text-primary',
+      '--bg-page-gradient',
+      '--surface-glass',
+      '--border-soft',
+      '--accent-cyan',
+      '--action-primary-bg',
+      '--status-success-text',
+      '--feedback-correct-bg',
+      '--module-math24-accent',
+    ]) {
+      expect(cosmic.has(name), `${name} should be semantic`).toBe(true);
+    }
+  });
+
+  it('defines the shared modal surface tokens in both base themes', () => {
+    const modalTokens = [
+      '--surface-modal-sheet',
+      '--surface-modal-border',
+      '--surface-modal-inset',
+      '--surface-modal-inset-strong',
+      '--surface-modal-option',
+      '--surface-modal-option-hover',
+      '--surface-modal-option-active',
+      '--surface-modal-option-active-border',
+      '--surface-modal-option-active-text',
+      '--surface-modal-highlight',
+      '--text-modal-primary',
+      '--text-modal-secondary',
+      '--text-modal-muted',
+      '--action-modal-primary-bg',
+      '--action-modal-primary-text',
+      '--action-modal-gold-bg',
+      '--action-modal-gold-text',
+      '--action-modal-accent-text',
+      '--modal-option-mix',
+      '--modal-action-mix',
+      '--modal-action-mix-hover',
+      '--modal-action-mix-active',
+      '--modal-action-mix-base',
+    ];
+
+    for (const name of modalTokens) {
+      expect(cosmicBlock, `${name} in cosmic`).toMatch(new RegExp(`${name}\\s*:`));
+      expect(eyeCareBlock, `${name} in light themes`).toMatch(new RegExp(`${name}\\s*:`));
+    }
+  });
+
+  it('keeps accent themes as partial overrides of the cosmic palette', () => {
+    const cosmic = variableNames(cosmicBlock);
+
+    for (const [label, block] of [
+      ['sunset', sunsetBlock],
+      ['mint', mintBlock],
+      ['ocean', oceanBlock],
+    ] as const) {
+      const names = variableNames(block);
+      expect(names.size, `${label} should override a meaningful subset`).toBeGreaterThan(10);
+      for (const name of names) {
+        expect(cosmic.has(name), `${label} defines ${name}`).toBe(true);
+      }
+      for (const required of [
+        '--accent-cyan',
+        '--action-primary-bg',
+        '--surface-modal-border',
+        '--surface-modal-sheet',
+        '--surface-modal-inset',
+        '--action-modal-primary-bg',
+        '--brand-title-gradient',
+      ]) {
+        expect(names.has(required), `${label} should override ${required}`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps accent theme variables on the root instead of the legacy body class', () => {
+    expect(theme).not.toMatch(/body\.eye-care-mode\s*[,{]/);
+    expect(theme).not.toMatch(/body\.eye-care-mode\s*\[/);
+  });
+
+  it('ships static swatches for every selectable theme', () => {
+    for (const id of ['cosmic', 'eye-care', 'sunset', 'mint', 'ocean']) {
+      expect(tokens).toMatch(new RegExp(`--ss-theme-${id}-bg\\s*:`));
+      expect(tokens).toMatch(new RegExp(`--ss-theme-${id}-accent\\s*:`));
+    }
+  });
+
+  it('defines every variable referenced by the global styles', () => {
+    const definitions = new Set<string>();
+    for (const source of [tokens, theme, base, layout, components, puzzles]) {
+      for (const name of variableNames(source)) definitions.add(name);
+    }
+
+    const locallyInjected = new Set([
+      '--tile-accent',
+      '--tile-icon-bg',
+      '--planet-accent',
+      '--planet-glow',
+      '--overlay-z-index',
+      '--fusion-flash',
+      '--core-bg',
+      '--core-glow',
+      '--reactor-color',
+      '--ghost-glow',
+      '--ds-accent',
+      '--sheet-accent',
+      '--world-accent',
+      '--wq-accent',
+      '--groups',
+      '--guess-ratio',
+      '--parts',
+    ]);
+    const missing = new Set<string>();
+
+    for (const source of [tokens, theme, base, layout, components, puzzles]) {
+      for (const name of referencedVariables(source)) {
+        if (!definitions.has(name) && !locallyInjected.has(name)) missing.add(name);
+      }
+    }
+
+    expect([...missing].sort()).toEqual([]);
+  });
+
+  it('removes hard-coded colors from all global styles', () => {
+    expect(countColorLiterals(base)).toBe(0);
+    expect(countColorLiterals(layout)).toBe(0);
+    expect(countColorLiterals(components)).toBe(0);
+    expect(countColorLiterals(puzzles)).toBe(0);
+  });
+
+  it('uses the shared type, radius and spacing scales in global styles', () => {
+    for (const source of [base, layout, components, puzzles]) {
+      expect(source.match(/font-size:\s*[\d.]+(rem|px)\s*;/g) ?? []).toEqual([]);
+      expect(source.match(/font-weight:\s*\d{3}\s*;/g) ?? []).toEqual([]);
+      expect(source.match(/border-radius:\s*[\d.]+px\s*;/g) ?? []).toEqual([]);
+    }
+  });
+
+  it('keeps inline template colors on semantic tokens', () => {
+    const vueFiles = readdirSync(new URL('../', import.meta.url), { recursive: true })
+      .filter((file): file is string => typeof file === 'string' && file.endsWith('.vue'))
+      .map((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+
+    const inlineColorLiterals = vueFiles.flatMap((source) =>
+      [...source.matchAll(/\s:?(?:style)="([^"]*)"/g)]
+        .map((match) => match[1] ?? '')
+        .filter((value) => /#[\da-fA-F]{3,8}\b|rgba?\(/.test(value)),
+    );
+
+    expect(inlineColorLiterals).toEqual([]);
+  });
+
+  it('keeps theme switching at the semantic token layer only', () => {
+    expect(components.match(/body\.eye-care-mode/g) ?? []).toEqual([]);
+    expect(puzzles.match(/body\.eye-care-mode/g) ?? []).toEqual([]);
+    expect(components.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
+    expect(puzzles.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
+  });
+});

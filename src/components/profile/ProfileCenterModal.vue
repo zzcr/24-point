@@ -302,7 +302,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   justify-content: space-between;
   gap: 14px;
   padding: 20px 22px 16px;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(167, 139, 250, 0.14));
+  background: var(--surface-modal-highlight);
   border-bottom: 1px solid var(--border-soft);
 }
 
@@ -321,9 +321,9 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(15, 23, 62, 0.72);
-  border: 2px solid rgba(251, 191, 36, 0.48);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+  background: var(--surface-modal-inset-strong);
+  border: 2px solid color-mix(in srgb, var(--accent-gold) 48%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent-cyan) 22%, transparent);
 }
 
 .profile-identity-text {
@@ -374,7 +374,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   padding: 8px 6px;
   border-radius: 14px;
   border: 1px solid var(--border-soft);
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--surface-modal-option);
   color: var(--text-secondary);
   font-size: 0.78rem;
   font-weight: 800;
@@ -386,7 +386,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 
 .profile-center-stats button:hover,
 .profile-center-stats button:focus-visible {
-  background: rgba(56, 189, 248, 0.14);
+  background: var(--surface-modal-highlight);
   color: var(--text-primary);
 }
 
@@ -402,7 +402,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   padding: 4px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-soft);
-  background: rgba(15, 23, 42, 0.46);
+  background: var(--surface-modal-option);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -433,8 +433,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 }
 
 .profile-center-tabs button.active {
-  background: rgba(56, 189, 248, 0.22);
-  color: #ffffff;
+  background: var(--surface-option-active);
+  color: var(--surface-option-active-text);
 }
 
 .profile-center-body {
@@ -512,7 +512,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   padding: 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-soft);
-  background: rgba(15, 23, 42, 0.36);
+  background: var(--surface-modal-option);
 }
 
 .favorite-main {
@@ -539,7 +539,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   min-height: 24px;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-modal-inset);
   color: var(--text-secondary);
   font-size: 0.72rem;
   font-weight: 900;
@@ -547,8 +547,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 }
 
 .favorite-status.is-fraction {
-  background: rgba(167, 139, 250, 0.16);
-  color: #c4b5fd;
+  background: color-mix(in srgb, var(--accent-purple) 16%, transparent);
+  color: var(--accent-purple-bright);
 }
 
 .favorite-solution {
@@ -615,7 +615,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   gap: 3px;
   padding: 11px 6px;
   border-radius: var(--radius-md);
-  background: rgba(15, 23, 42, 0.38);
+  background: var(--surface-modal-option);
   border: 1px solid var(--border-soft);
 }
 
@@ -634,35 +634,6 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
-}
-
-:global(body.eye-care-mode) .profile-center-head {
-  background: rgba(226, 239, 221, 0.86);
-}
-
-:global(body.eye-care-mode) .profile-center-card,
-:global(body.eye-care-mode) .favorite-item,
-:global(body.eye-care-mode) .archive-summary-item,
-:global(body.eye-care-mode) .profile-empty {
-  background: rgba(235, 243, 229, 0.88);
-  border-color: rgba(94, 132, 102, 0.28);
-}
-
-:global(body.eye-care-mode) .profile-center-stats button,
-:global(body.eye-care-mode) .profile-center-tabs,
-:global(body.eye-care-mode) .favorite-status {
-  background: rgba(226, 239, 221, 0.86);
-  border-color: rgba(94, 132, 102, 0.24);
-  color: var(--text-primary);
-}
-
-:global(body.eye-care-mode) .profile-center-tabs button.active {
-  background: rgba(47, 133, 90, 0.2);
-  color: #17452e;
-}
-
-:global(body.eye-care-mode) .favorite-status.is-fraction {
-  color: #6b5b95;
 }
 
 @media (max-width: 640px) {

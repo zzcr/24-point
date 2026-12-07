@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
+import { THEME_OPTIONS } from '@/composables/useTheme';
 import type { UserSettings } from '@/core/game/types';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -73,34 +74,34 @@ async function handleResetAll(): Promise<void> {
           "
         >
           <div class="list-row" style="display: block">
-            <strong style="color: #fbbf24">思维动画馆</strong>
+            <strong style="color: var(--accent-gold)">思维动画馆</strong>
             <div>
               顶部「思维动画」里有一到六年级的数图形、鸡兔同笼、植树、行程和工程题。点「播放讲解」会边画边讲，也可以自己圈长方形、拖滑块试腿数。
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong style="color: #38bdf8">第 1 步：两卡合一</strong>
+            <strong style="color: var(--accent-cyan)">第 1 步：两卡合一</strong>
             <div>
               每道题有 4 张数字能量卡，点击第 1 张卡片 → 点击运算符号（+ − × ÷）→ 点击第 2
               张卡片，两张卡就会神奇融合成新的结果卡！
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong style="color: #fde047">第 2 步：最终合成 24</strong>
+            <strong style="color: var(--accent-gold-bright)">第 2 步：最终合成 24</strong>
             <div>
               每个数字必须且只能用一次，经过 3 次融合后，如果最后一张卡片刚好等于
               <strong>24</strong>，就闯关成功啦！
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong style="color: #a78bfa">第 3 步：专业级分数魔术</strong>
+            <strong style="color: var(--accent-purple)">第 3 步：专业级分数魔术</strong>
             <div>
               在「专业」黑洞星系中，有些经典名题（比如 3, 3, 8, 8）需要先算出分数
               <strong>8/3</strong>，再用 <strong>8 ÷ (3 − 8/3) = 24</strong>！卡片会自动以漂亮的分数形式呈现哦~
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong class="modal-setting-title" style="color: #34d399">
+            <strong class="modal-setting-title" style="color: var(--accent-emerald)">
               <ControlIconSvg name="keyboard" :size="16" />
               键盘快捷键 & 自动存档
             </strong>
@@ -138,23 +139,29 @@ async function handleResetAll(): Promise<void> {
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px">
-          <div class="toggle-row">
+          <div class="toggle-row theme-setting-row">
             <div>
               <div class="modal-setting-title">
                 <ControlIconSvg name="leaf" :size="16" />
-                护眼模式（低蓝光柔和豆沙绿）
+                界面主题
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">
-                采用温暖米绿护眼配色，减弱光晕并关闭闪烁星空，保护视力
-              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">深色专注探索，浅色柔和护眼，可随时切换</div>
             </div>
-            <button
-              class="nav-pill"
-              :class="{ active: math24.settings.eyeCareMode }"
-              @click="toggleSetting('eyeCareMode')"
-            >
-              {{ math24.settings.eyeCareMode ? '已开启' : '已关闭' }}
-            </button>
+            <div class="theme-picker" role="group" aria-label="界面主题">
+              <button
+                v-for="option in THEME_OPTIONS"
+                :key="option.id"
+                type="button"
+                class="theme-option"
+                :class="{ active: math24.settings.themeId === option.id }"
+                :data-theme-option="option.id"
+                :aria-pressed="math24.settings.themeId === option.id"
+                @click="math24.setTheme(option.id)"
+              >
+                <span class="theme-option-swatch" aria-hidden="true"></span>
+                <span class="theme-option-label">{{ option.label }}</span>
+              </button>
+            </div>
           </div>
 
           <div class="toggle-row">

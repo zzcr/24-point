@@ -1,0 +1,1060 @@
+/**
+ * 语义 Token（L3）：业务样式唯一允许引用的颜色层
+ *
+ * - 默认块为「星空深色」基础主题；浅色基础块（eye-care / sunset / mint）覆盖为纸色主题。
+ *   深色与浅色基础块必须定义同一组变量名，只替换取值。
+ * - 变量只定义在 `:root[data-theme]` 上。`body.eye-care-mode` 仅作旧样式的兼容钩子，
+ *   不得承载变量，否则会截断 sunset / mint 等强调主题从根节点继承的覆盖值。
+ * - 强调主题 sunset / mint / ocean 只覆盖已有语义变量，不得新增变量名。
+ * - 取值只引用 tokens.css 的 L1 色板（--ss-color-*），不写业务色值。
+ * - 新增语义变量时必须两套主题同时补齐，并由 themeTokens.test.ts 守护。
+ * - 文件末尾保留旧变量名作为兼容别名，新代码请使用语义更明确的新名称。
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ========== 文本 ========== */
+  --text-primary: var(--ss-color-slate-50);
+  --text-secondary: var(--ss-color-slate-300);
+  --text-muted: var(--ss-color-slate-400);
+  --text-disabled: var(--ss-color-slate-500);
+  --text-inverse: var(--ss-color-space-900);
+  --text-on-brand: var(--ss-color-white);
+  --text-shadow-on-brand: 0 1px 2px var(--ss-color-black-30);
+  --text-link: var(--ss-color-sky-400);
+  --text-success: var(--ss-color-emerald-300);
+  --text-warning: var(--ss-color-orange-300);
+  --text-danger: var(--ss-color-rose-300);
+  --text-info: var(--ss-color-sky-300);
+  --text-on-tooltip: var(--ss-color-white-90);
+
+  /* ========== 页面背景 ========== */
+  --bg-page: var(--ss-color-space-900);
+  --bg-page-gradient: radial-gradient(
+    circle at 20% 15%,
+    var(--ss-color-space-500) 0%,
+    var(--ss-color-space-800) 45%,
+    var(--ss-color-space-950) 100%
+  );
+  --bg-deep: var(--ss-color-space-900);
+  --bg-mid: var(--ss-color-space-700);
+  --bg-nebula: var(--ss-color-space-500);
+
+  /* ========== 表面：玻璃与卡片 ========== */
+  --surface-glass: color-mix(in srgb, var(--ss-color-space-700) 76%, transparent);
+  --surface-glass-strong: color-mix(in srgb, var(--ss-color-space-800) 92%, transparent);
+  --surface-card: color-mix(in srgb, var(--ss-color-space-600) 72%, transparent);
+  --surface-hover: color-mix(in srgb, var(--ss-color-space-600) 85%, transparent);
+  --surface-sunken: color-mix(in srgb, var(--ss-color-space-800) 65%, transparent);
+  --surface-sunken-strong: color-mix(in srgb, var(--ss-color-space-800) 85%, transparent);
+  --surface-sunken-border: color-mix(in srgb, var(--ss-color-mist-400) 22%, transparent);
+  --surface-selected: color-mix(in srgb, var(--ss-color-space-600) 92%, transparent);
+
+  /* ========== 表面：选项与胶囊 ========== */
+  --surface-option: var(--ss-color-white-06);
+  --surface-option-hover: var(--ss-color-white-10);
+  --surface-option-border: var(--ss-color-white-12);
+  --surface-option-active: color-mix(in srgb, var(--ss-color-sky-400) 24%, transparent);
+  --surface-option-active-border: var(--accent-cyan);
+  --surface-option-active-text: var(--text-primary);
+  --surface-option-active-gold: color-mix(in srgb, var(--ss-color-gold-400) 18%, transparent);
+  --surface-option-active-gold-border: var(--accent-gold);
+  --surface-chip: color-mix(in srgb, var(--ss-color-indigo-500) 24%, transparent);
+  --surface-chip-border: color-mix(in srgb, var(--ss-color-mist-400) 32%, transparent);
+  --surface-chip-avatar: color-mix(in srgb, var(--ss-color-space-800) 80%, transparent);
+
+  /* ========== 表面：叠层（深色主题为白色透明，浅色主题为纸色透明） ========== */
+  --surface-inverse: var(--ss-color-white-08);
+  --surface-inverse-soft: var(--ss-color-white-05);
+  --surface-inverse-muted: var(--ss-color-white-04);
+  --surface-inverse-strong: var(--ss-color-white-18);
+  --surface-track: var(--ss-color-white-12);
+
+  /* ========== 表面：实体叠层与深色面板 ========== */
+  --surface-inverse-solid: var(--ss-color-white);
+  --scrim-solid: var(--ss-color-space-950);
+  --overlay-on-brand: var(--ss-color-white);
+  --border-on-brand: var(--ss-color-white-30);
+  --surface-panel-deep: color-mix(in srgb, var(--ss-color-space-800) 92%, transparent);
+  --surface-hero: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-space-600) 88%, transparent),
+    color-mix(in srgb, var(--ss-color-space-500) 84%, transparent),
+    color-mix(in srgb, var(--ss-color-space-800) 92%, transparent)
+  );
+  --accent-neutral: var(--ss-color-slate-400);
+  --accent-neutral-deep: var(--ss-color-slate-500);
+
+  /* ========== 表面：品牌强调面板与内嵌卡片 ========== */
+  --surface-brand: color-mix(in srgb, var(--accent-cyan-deep) 78%, var(--bg-deep));
+  --surface-brand-soft: color-mix(in srgb, var(--accent-cyan-deep) 68%, var(--bg-deep));
+  --surface-brand-border: color-mix(in srgb, var(--accent-cyan-bright) 32%, transparent);
+  --surface-brand-highlight: var(--accent-gold);
+  --surface-card-inset: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
+  --surface-inset: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
+  --surface-inset-strong: color-mix(in srgb, var(--surface-inverse-solid) 12%, transparent);
+  --surface-inset-border: color-mix(in srgb, var(--accent-cyan-bright) 16%, transparent);
+  /* ========== 弹窗：统一深海军蓝玻璃（所有弹窗共用） ========== */
+  --surface-modal-sheet: linear-gradient(170deg, var(--ss-color-navy-900) 0%, var(--ss-color-navy-950) 100%);
+  --surface-modal-border: color-mix(in srgb, var(--ss-color-sky-300) 44%, transparent);
+  --surface-modal-inset: color-mix(in srgb, var(--ss-color-navy-700) 48%, transparent);
+  --surface-modal-inset-strong: color-mix(in srgb, var(--ss-color-navy-600) 58%, transparent);
+  --surface-modal-option: color-mix(in srgb, var(--ss-color-navy-800) 62%, transparent);
+  --surface-modal-option-hover: color-mix(in srgb, var(--ss-color-navy-700) 72%, transparent);
+  --surface-modal-option-border: color-mix(in srgb, var(--ss-color-slate-400) 28%, transparent);
+  --surface-modal-option-active: color-mix(in srgb, var(--ss-color-sky-400) 16%, transparent);
+  --surface-modal-option-active-border: color-mix(in srgb, var(--ss-color-sky-400) 72%, transparent);
+  --surface-modal-option-active-text: var(--ss-color-white);
+  --surface-modal-highlight: color-mix(in srgb, var(--ss-color-sky-400) 14%, transparent);
+  --text-modal-primary: var(--ss-color-ice-100);
+  --text-modal-secondary: var(--ss-color-ice-200);
+  --text-modal-muted: var(--ss-color-ice-300);
+
+  /* ========== 思维动画馆：纸质工作台（深色主题下的浅色纸张） ========== */
+  --paper-bg: linear-gradient(180deg, var(--ss-color-worksheet-50) 0%, var(--ss-color-worksheet-sky-100) 100%);
+  --paper-bg-flat: var(--ss-color-worksheet-50);
+  --paper-surface: var(--ss-color-white);
+  --paper-text: var(--ss-color-worksheet-800);
+  --paper-text-strong: var(--ss-color-worksheet-900);
+  --paper-text-muted: var(--ss-color-worksheet-600);
+  --paper-border: var(--ss-color-worksheet-300);
+  --paper-border-soft: var(--ss-color-worksheet-blue-100);
+  --paper-blue-soft: var(--ss-color-worksheet-blue-100);
+  --paper-blue-pale: var(--ss-color-worksheet-blue-50);
+  --paper-blue: var(--ss-color-worksheet-blue-600);
+  --paper-blue-deep: var(--ss-color-worksheet-blue-700);
+  --paper-cyan-soft: var(--ss-color-worksheet-sky-100);
+  --paper-cyan-pale: var(--ss-color-worksheet-sky-50);
+  --paper-cyan: var(--ss-color-worksheet-sky-600);
+  --paper-cyan-deep: var(--ss-color-worksheet-sky-700);
+  --paper-green-soft: var(--ss-color-worksheet-green-100);
+  --paper-green-pale: var(--ss-color-worksheet-green-50);
+  --paper-green: var(--ss-color-worksheet-green-600);
+  --paper-green-deep: var(--ss-color-worksheet-green-700);
+  --paper-gold-soft: var(--ss-color-worksheet-gold-100);
+  --paper-gold-pale: var(--ss-color-worksheet-gold-50);
+  --paper-gold: var(--ss-color-worksheet-gold-500);
+  --paper-gold-deep: var(--ss-color-worksheet-gold-700);
+  --paper-orange-soft: var(--ss-color-worksheet-orange-100);
+  --paper-orange: var(--ss-color-worksheet-orange-500);
+  --paper-orange-deep: var(--ss-color-worksheet-orange-700);
+  --paper-rose-soft: var(--ss-color-worksheet-rose-100);
+  --paper-rose: var(--ss-color-worksheet-rose-600);
+  --paper-rose-deep: var(--ss-color-worksheet-rose-700);
+  --paper-purple-soft: var(--ss-color-worksheet-purple-100);
+  --paper-purple: var(--ss-color-worksheet-purple-700);
+  --paper-purple-deep: var(--ss-color-worksheet-purple-800);
+  --paper-slate-soft: var(--ss-color-worksheet-200);
+  --paper-slate: var(--ss-color-worksheet-500);
+  --paper-slate-deep: var(--ss-color-worksheet-700);
+  --paper-stone: var(--ss-color-worksheet-stone-500);
+  --paper-stone-deep: var(--ss-color-worksheet-stone-700);
+
+  /* ========== 表面：遮罩、提示与横幅 ========== */
+  --surface-backdrop: color-mix(in srgb, var(--ss-color-space-950) 72%, transparent);
+  --surface-overlay: color-mix(in srgb, var(--ss-color-space-950) 90%, transparent);
+  --surface-tooltip: color-mix(in srgb, var(--ss-color-space-800) 94%, transparent);
+  --surface-toast: color-mix(in srgb, var(--ss-color-space-800) 94%, transparent);
+  --surface-toast-border: var(--accent-cyan);
+  --surface-toast-text: var(--text-primary);
+  --surface-banner: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--ss-color-gold-400) 20%, transparent),
+    color-mix(in srgb, var(--ss-color-sky-400) 20%, transparent),
+    color-mix(in srgb, var(--ss-color-purple-500) 22%, transparent)
+  );
+  --surface-banner-border: color-mix(in srgb, var(--ss-color-gold-400) 55%, transparent);
+  --surface-banner-glow: 0 10px 28px color-mix(in srgb, var(--ss-color-gold-400) 18%, transparent);
+  --surface-highlight: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--ss-color-sky-400) 18%, transparent),
+    color-mix(in srgb, var(--ss-color-purple-400) 20%, transparent)
+  );
+
+  /* ========== 边框 ========== */
+  --border-soft: color-mix(in srgb, var(--ss-color-mist-400) 20%, transparent);
+  --border-strong: color-mix(in srgb, var(--ss-color-mist-400) 32%, transparent);
+  --border-glow: color-mix(in srgb, var(--ss-color-sky-300) 55%, transparent);
+  --border-focus: var(--accent-cyan);
+  --border-faint: color-mix(in srgb, var(--ss-color-mist-400) 14%, transparent);
+  --border-inverse-soft: var(--ss-color-white-14);
+  --border-inverse-strong: var(--ss-color-white-30);
+  --border-inverse-solid: var(--ss-color-white);
+
+  /* ========== 强调色（只用于表达语义，不做装饰性滥用） ========== */
+  --accent-cyan: var(--ss-color-sky-400);
+  --accent-gold: var(--ss-color-gold-400);
+  --accent-emerald: var(--ss-color-emerald-400);
+  --accent-purple: var(--ss-color-purple-400);
+  --accent-pink: var(--ss-color-pink-400);
+  --accent-orange: var(--ss-color-orange-400);
+  --accent-danger: var(--ss-color-rose-400);
+  --accent-cyan-soft: color-mix(in srgb, var(--ss-color-sky-400) 20%, transparent);
+  --accent-cyan-bright: var(--ss-color-sky-300);
+  --accent-cyan-deep: var(--ss-color-sky-600);
+  --accent-gold-soft: color-mix(in srgb, var(--ss-color-gold-400) 20%, transparent);
+  --accent-gold-bright: var(--ss-color-yellow-300);
+  --accent-gold-deep: var(--ss-color-gold-600);
+  --accent-emerald-soft: color-mix(in srgb, var(--ss-color-emerald-400) 20%, transparent);
+  --accent-emerald-bright: var(--ss-color-emerald-300);
+  --accent-emerald-deep: var(--ss-color-emerald-700);
+  --accent-purple-soft: color-mix(in srgb, var(--ss-color-purple-400) 20%, transparent);
+  --accent-purple-bright: var(--ss-color-purple-300);
+  --accent-purple-deep: var(--ss-color-purple-700);
+  --accent-pink-soft: color-mix(in srgb, var(--ss-color-pink-400) 20%, transparent);
+  --accent-pink-bright: var(--ss-color-pink-300);
+  --accent-pink-deep: var(--ss-color-pink-600);
+  --accent-orange-soft: color-mix(in srgb, var(--ss-color-orange-400) 20%, transparent);
+  --accent-orange-bright: var(--ss-color-orange-300);
+  --accent-orange-deep: var(--ss-color-orange-600);
+  --accent-danger-soft: color-mix(in srgb, var(--ss-color-rose-400) 20%, transparent);
+  --accent-danger-bright: var(--ss-color-rose-300);
+  --accent-danger-deep: var(--ss-color-rose-600);
+
+  /* ========== 操作：按钮 ========== */
+  --action-primary-bg: var(--ss-color-indigo-600);
+  --action-primary-bg-hover: var(--ss-color-indigo-700);
+  --action-primary-bg-active: var(--ss-color-indigo-800);
+  --action-primary-text: var(--ss-color-white);
+  --action-gold-bg: var(--ss-color-gold-500);
+  --action-gold-bg-hover: var(--ss-color-gold-600);
+  --action-gold-bg-active: var(--ss-color-gold-700);
+  --action-gold-text: var(--ss-color-cocoa-900);
+  --action-emerald-bg: var(--ss-color-emerald-700);
+  --action-emerald-bg-hover: var(--ss-color-emerald-800);
+  --action-emerald-bg-active: var(--ss-color-emerald-900);
+  --action-emerald-text: var(--ss-color-white);
+  --action-secondary-bg: var(--ss-color-white-08);
+  --action-secondary-bg-hover: var(--ss-color-white-16);
+  --action-secondary-bg-active: var(--ss-color-white-18);
+  --action-secondary-border: var(--ss-color-white-14);
+  --action-secondary-border-hover: var(--ss-color-white-30);
+  --action-secondary-text: var(--text-primary);
+  --action-secondary-active-bg: color-mix(in srgb, var(--ss-color-sky-400) 24%, transparent);
+  --action-secondary-active-border: var(--accent-cyan);
+  --action-secondary-active-text: var(--text-primary);
+  --action-danger-text: var(--ss-color-rose-300);
+  --action-danger-border: color-mix(in srgb, var(--ss-color-rose-400) 32%, transparent);
+  --action-danger-bg-hover: color-mix(in srgb, var(--ss-color-rose-400) 18%, transparent);
+  --action-modal-primary-bg: var(--ss-color-sky-400);
+  --action-modal-primary-bg-hover: var(--ss-color-sky-300);
+  --action-modal-primary-bg-active: var(--ss-color-sky-500);
+  --action-modal-primary-text: var(--ss-color-navy-950);
+  --action-modal-gold-bg: var(--ss-color-gold-400);
+  --action-modal-gold-bg-hover: var(--ss-color-gold-300);
+  --action-modal-gold-bg-active: var(--ss-color-gold-500);
+  --action-modal-gold-text: var(--ss-color-navy-950);
+  --action-modal-accent-text: var(--ss-color-navy-950);
+  --modal-option-mix: 16%;
+  --modal-action-mix: 92%;
+  --modal-action-mix-hover: 96%;
+  --modal-action-mix-active: 100%;
+  --modal-action-mix-base: var(--ss-color-white);
+
+  /* ========== 状态 ========== */
+  --status-success-text: var(--ss-color-emerald-300);
+  --status-success-bg: color-mix(in srgb, var(--ss-color-emerald-400) 14%, transparent);
+  --status-success-border: color-mix(in srgb, var(--ss-color-emerald-400) 35%, transparent);
+  --status-success-solid: var(--ss-color-emerald-500);
+  --status-warning-text: var(--ss-color-amber-200);
+  --status-warning-bg: color-mix(in srgb, var(--ss-color-gold-400) 14%, transparent);
+  --status-warning-border: color-mix(in srgb, var(--ss-color-gold-400) 35%, transparent);
+  --status-warning-solid: var(--ss-color-gold-500);
+  --status-danger-text: var(--ss-color-rose-300);
+  --status-danger-bg: color-mix(in srgb, var(--ss-color-rose-400) 14%, transparent);
+  --status-danger-border: color-mix(in srgb, var(--ss-color-rose-400) 35%, transparent);
+  --status-danger-solid: var(--ss-color-rose-500);
+  --status-info-text: var(--ss-color-sky-300);
+  --status-info-bg: color-mix(in srgb, var(--ss-color-sky-400) 14%, transparent);
+  --status-info-border: color-mix(in srgb, var(--ss-color-sky-400) 35%, transparent);
+  --status-info-solid: var(--ss-color-sky-500);
+
+  /* ========== 答题反馈 ========== */
+  --feedback-correct-bg: color-mix(in srgb, var(--ss-color-emerald-500) 18%, transparent);
+  --feedback-correct-border: color-mix(in srgb, var(--ss-color-emerald-400) 55%, transparent);
+  --feedback-correct-text: var(--text-success);
+  --feedback-wrong-bg: color-mix(in srgb, var(--ss-color-rose-400) 16%, transparent);
+  --feedback-wrong-border: color-mix(in srgb, var(--ss-color-rose-400) 50%, transparent);
+  --feedback-wrong-text: var(--text-warning);
+
+  /* ========== 光晕（护眼主题统一收敛为低强度阴影） ========== */
+  --glow-cyan: 0 0 16px color-mix(in srgb, var(--ss-color-sky-400) 25%, transparent);
+  --glow-gold: 0 0 22px color-mix(in srgb, var(--ss-color-gold-400) 24%, transparent);
+  --glow-emerald: 0 0 22px color-mix(in srgb, var(--ss-color-emerald-400) 24%, transparent);
+  --glow-purple: 0 0 22px color-mix(in srgb, var(--ss-color-purple-400) 24%, transparent);
+  --glow-pink: 0 0 22px color-mix(in srgb, var(--ss-color-pink-400) 24%, transparent);
+  --glow-danger: 0 0 16px color-mix(in srgb, var(--ss-color-rose-400) 25%, transparent);
+
+  /* ========== 舞台道具：数字卡渐变（游戏内容，允许保留糖果色） ========== */
+  --card-0-bg: linear-gradient(155deg, var(--ss-color-sky-400) 0%, var(--ss-color-blue-600) 100%);
+  --card-0-shadow: var(--ss-color-blue-700);
+  --card-1-bg: linear-gradient(155deg, var(--ss-color-orange-400) 0%, var(--ss-color-orange-600) 100%);
+  --card-1-shadow: var(--ss-color-orange-700);
+  --card-2-bg: linear-gradient(155deg, var(--ss-color-purple-400) 0%, var(--ss-color-purple-600) 100%);
+  --card-2-shadow: var(--ss-color-purple-800);
+  --card-3-bg: linear-gradient(155deg, var(--ss-color-emerald-400) 0%, var(--ss-color-emerald-600) 100%);
+  --card-3-shadow: var(--ss-color-emerald-700);
+  --card-merged-bg: linear-gradient(
+    155deg,
+    var(--ss-color-yellow-300) 0%,
+    var(--ss-color-gold-500) 60%,
+    var(--ss-color-orange-600) 100%
+  );
+  --card-merged-shadow: var(--ss-color-gold-700);
+
+  /* ========== 舞台道具：卡槽、反应堆、运算球（游戏内的实体感层次） ========== */
+  --stage-summary-text: var(--ss-color-slate-50);
+  --stage-panel-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-space-900) 86%, transparent),
+    color-mix(in srgb, var(--ss-color-space-500) 78%, transparent)
+  );
+  --stage-panel-border: color-mix(in srgb, var(--ss-color-cyan-300) 28%, transparent);
+  --stage-panel-shadow: inset 0 0 22px color-mix(in srgb, var(--ss-color-sky-400) 12%, transparent);
+  --stage-slot-bg: var(--ss-color-white-06);
+  --stage-slot-border: color-mix(in srgb, var(--ss-color-mist-400) 32%, transparent);
+  --stage-slot-filled-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-sky-400) 35%, transparent),
+    color-mix(in srgb, var(--ss-color-indigo-500) 42%, transparent)
+  );
+  --stage-slot-filled-border: var(--ss-color-sky-300);
+  --stage-slot-filled-text: var(--ss-color-white);
+  --stage-slot-filled-shadow: 0 0 18px color-mix(in srgb, var(--ss-color-sky-400) 45%, transparent);
+  --stage-solved-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-emerald-800) 72%, transparent),
+    color-mix(in srgb, var(--ss-color-space-900) 86%, transparent)
+  );
+  --stage-solved-border: color-mix(in srgb, var(--ss-color-emerald-400) 62%, transparent);
+  --stage-skipped-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-rust-700) 62%, transparent),
+    color-mix(in srgb, var(--ss-color-space-900) 86%, transparent)
+  );
+  --stage-skipped-border: color-mix(in srgb, var(--ss-color-orange-400) 56%, transparent);
+  --stage-beam-bg: var(--ss-color-white-14);
+  --slot-empty-bg: color-mix(in srgb, var(--ss-color-space-800) 28%, transparent);
+  --slot-empty-border: color-mix(in srgb, var(--ss-color-mist-400) 24%, transparent);
+  --slot-empty-text: color-mix(in srgb, var(--ss-color-periwinkle-300) 42%, transparent);
+  --slot-empty-shadow: inset 0 4px 16px color-mix(in srgb, var(--ss-color-space-950) 78%, transparent);
+  --slot-dot-bg: color-mix(in srgb, var(--ss-color-mist-400) 8%, transparent);
+  --card-selected-border: var(--ss-color-white);
+  --card-selected-ring: var(--ss-color-yellow-300);
+  --card-selected-glow-gold: 0 0 36px color-mix(in srgb, var(--ss-color-yellow-300) 92%, transparent);
+  --card-selected-glow-cyan: 0 0 68px color-mix(in srgb, var(--ss-color-sky-400) 58%, transparent);
+  --card-lock-frame-border: color-mix(in srgb, var(--ss-color-yellow-300) 92%, transparent);
+  --card-lock-frame-shadow:
+    inset 0 0 18px color-mix(in srgb, var(--ss-color-yellow-300) 35%, transparent),
+    0 0 22px color-mix(in srgb, var(--ss-color-yellow-300) 45%, transparent);
+  --card-selected-badge-bg: linear-gradient(135deg, var(--ss-color-yellow-300), var(--ss-color-gold-500));
+  --card-selected-badge-text: var(--ss-color-cocoa-900);
+  --card-selected-badge-border: var(--ss-color-white);
+  --card-selected-badge-shadow: 0 4px 14px color-mix(in srgb, var(--ss-color-yellow-300) 75%, transparent);
+  --op-orb-border: color-mix(in srgb, var(--ss-color-white) 72%, transparent);
+  --op-orb-inset: inset 0 -5px 10px var(--ss-color-black-30);
+  --op-orb-shine: linear-gradient(180deg, var(--ss-color-white-50), transparent);
+  --op-orb-icon-shadow: drop-shadow(0 3px 0 var(--ss-color-black-30));
+  --op-orb-active-ring: 0 0 14px var(--ss-color-white);
+
+  /* ========== 首页模块色（图标底色需比强调色更深，保证白色线形图标对比度） ========== */
+  --module-math24-bg: var(--ss-color-blue-600);
+  --module-math24-accent: var(--ss-color-sky-400);
+  --module-puzzles-bg: var(--ss-color-emerald-700);
+  --module-puzzles-accent: var(--ss-color-emerald-400);
+  --module-science-bg: var(--ss-color-sky-600);
+  --module-science-accent: var(--ss-color-blue-400);
+  --module-world-bg: var(--ss-color-gold-700);
+  --module-world-accent: var(--ss-color-gold-400);
+  --module-cosmos-bg: var(--ss-color-purple-700);
+  --module-cosmos-accent: var(--ss-color-mauve-400);
+
+  /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
+  --scrollbar-track: color-mix(in srgb, var(--ss-color-space-900) 50%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--ss-color-sky-300) 35%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ss-color-sky-300) 55%, transparent);
+  --focus-ring: var(--accent-cyan);
+  --stage-ready-border: color-mix(in srgb, var(--ss-color-yellow-300) 76%, transparent);
+  --stage-ready-border-active: var(--ss-color-white);
+  --stage-ready-glow: 0 0 20px color-mix(in srgb, var(--ss-color-yellow-300) 40%, transparent);
+  --stage-ready-glow-strong: 0 0 34px color-mix(in srgb, var(--ss-color-yellow-300) 78%, transparent);
+  --pulse-ring-start: 0 0 0 0 color-mix(in srgb, var(--ss-color-sky-400) 65%, transparent);
+  --pulse-ring-end: 0 0 0 14px transparent;
+  --fusion-flash: color-mix(in srgb, var(--ss-color-sky-300) 55%, transparent);
+  --brand-title-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-yellow-300),
+    var(--ss-color-sky-400),
+    var(--ss-color-pink-400)
+  );
+  --route-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-sky-400),
+    var(--ss-color-purple-400),
+    var(--ss-color-yellow-300)
+  );
+  --combo-pill-gradient: linear-gradient(135deg, var(--ss-color-orange-500), var(--ss-color-pink-500));
+  --hud-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-sky-400),
+    var(--ss-color-purple-400),
+    var(--ss-color-pink-400)
+  );
+  --focus-seen-text: var(--ss-color-emerald-400);
+
+  /* ========== 全局壳：阴影 ========== */
+  --shadow-glass: var(--ss-shadow-glass);
+  --shadow-pop: var(--ss-shadow-pop);
+  --shadow-modal: 0 24px 60px color-mix(in srgb, var(--ss-color-black-65) 100%, transparent);
+  --shadow-topbar: 0 4px 20px color-mix(in srgb, var(--ss-color-space-950) 60%, transparent);
+
+  /* ========== 全局壳：答题顶栏与底部操作坞 ========== */
+  --topbar-btn-bg: color-mix(in srgb, var(--ss-color-space-800) 56%, transparent);
+  --topbar-btn-bg-hover: color-mix(in srgb, var(--ss-color-space-700) 82%, transparent);
+  --topbar-btn-bg-active: color-mix(in srgb, var(--ss-color-space-800) 76%, transparent);
+  --topbar-btn-border: color-mix(in srgb, var(--ss-color-periwinkle-300) 22%, transparent);
+  --topbar-btn-border-hover: color-mix(in srgb, var(--ss-color-periwinkle-300) 44%, transparent);
+  --topbar-btn-text: var(--ss-color-slate-300);
+  --topbar-btn-text-hover: var(--ss-color-white);
+  --topbar-btn-inset: inset 0 1px 0 var(--ss-color-white-08);
+  --topbar-btn-active-bg: color-mix(in srgb, var(--ss-color-emerald-800) 72%, transparent);
+  --topbar-btn-active-border: color-mix(in srgb, var(--ss-color-emerald-400) 58%, transparent);
+  --topbar-btn-active-text: var(--ss-color-emerald-100);
+  --focus-status-strip-bg: var(--ss-color-white-06);
+  --focus-status-strip-border: color-mix(in srgb, var(--ss-color-mist-400) 16%, transparent);
+  --dock-correct-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-emerald-500) 24%, transparent),
+    color-mix(in srgb, var(--ss-color-sky-500) 20%, transparent)
+  );
+  --dock-correct-border: color-mix(in srgb, var(--ss-color-emerald-400) 72%, transparent);
+  --dock-wrong-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-orange-400) 22%, transparent),
+    color-mix(in srgb, var(--ss-color-pink-400) 18%, transparent)
+  );
+  --dock-wrong-border: color-mix(in srgb, var(--ss-color-orange-400) 72%, transparent);
+
+  /* ========== 全局壳：顶部菜单折叠按钮 ========== */
+  --menu-toggle-bg: var(--ss-color-white-10);
+  --menu-toggle-bg-hover: var(--ss-color-white-18);
+  --menu-toggle-border: color-mix(in srgb, var(--ss-color-mist-400) 28%, transparent);
+  --menu-toggle-border-hover: var(--accent-cyan);
+  --menu-toggle-text: var(--text-primary);
+  --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-sky-400) 22%, transparent);
+}
+
+:root[data-theme='eye-care'],
+:root[data-theme='sunset'],
+:root[data-theme='mint'] {
+  color-scheme: light;
+
+  /* ========== 文本 ========== */
+  --text-primary: var(--ss-color-ink-900);
+  --text-secondary: var(--ss-color-ink-600);
+  --text-muted: var(--ss-color-ink-400);
+  --text-disabled: var(--ss-color-ink-500);
+  --text-inverse: var(--ss-color-paper-50);
+  --text-on-brand: var(--ss-color-white);
+  --text-shadow-on-brand: none;
+  --text-link: var(--ss-color-teal-700);
+  --text-success: var(--ss-color-pine-600);
+  --text-warning: var(--ss-color-clay-700);
+  --text-danger: var(--ss-color-crimson-500);
+  --text-info: var(--ss-color-teal-600);
+  --text-on-tooltip: var(--ss-color-paper-50);
+
+  /* ========== 页面背景 ========== */
+  --bg-page: var(--ss-color-paper-300);
+  --bg-page-gradient: linear-gradient(
+    160deg,
+    var(--ss-color-paper-200) 0%,
+    var(--ss-color-paper-400) 55%,
+    var(--ss-color-paper-200) 100%
+  );
+  --bg-deep: var(--ss-color-paper-300);
+  --bg-mid: var(--ss-color-paper-400);
+  --bg-nebula: var(--ss-color-paper-200);
+
+  /* ========== 表面：玻璃与卡片 ========== */
+  --surface-glass: color-mix(in srgb, var(--ss-color-paper-50) 92%, transparent);
+  --surface-glass-strong: color-mix(in srgb, var(--ss-color-paper-50) 98%, transparent);
+  --surface-card: color-mix(in srgb, var(--ss-color-paper-200) 92%, transparent);
+  --surface-hover: color-mix(in srgb, var(--ss-color-paper-300) 96%, transparent);
+  --surface-sunken: color-mix(in srgb, var(--ss-color-paper-100) 92%, transparent);
+  --surface-sunken-strong: color-mix(in srgb, var(--ss-color-paper-50) 98%, transparent);
+  --surface-sunken-border: color-mix(in srgb, var(--ss-color-sage-700) 32%, transparent);
+  --surface-selected: linear-gradient(170deg, var(--ss-color-paper-50), var(--ss-color-paper-300));
+
+  /* ========== 表面：选项与胶囊 ========== */
+  --surface-option: color-mix(in srgb, var(--ss-color-paper-100) 85%, transparent);
+  --surface-option-hover: color-mix(in srgb, var(--ss-color-paper-200) 92%, transparent);
+  --surface-option-border: color-mix(in srgb, var(--ss-color-sage-600) 24%, transparent);
+  --surface-option-active: color-mix(in srgb, var(--ss-color-pine-500) 20%, transparent);
+  --surface-option-active-border: var(--accent-cyan);
+  --surface-option-active-text: var(--ss-color-pine-800);
+  --surface-option-active-gold: color-mix(in srgb, var(--ss-color-clay-500) 16%, transparent);
+  --surface-option-active-gold-border: var(--accent-gold);
+  --surface-chip: color-mix(in srgb, var(--ss-color-paper-200) 90%, transparent);
+  --surface-chip-border: color-mix(in srgb, var(--ss-color-sage-700) 35%, transparent);
+  --surface-chip-avatar: color-mix(in srgb, var(--ss-color-sage-500) 30%, transparent);
+
+  /* ========== 表面：叠层 ========== */
+  --surface-inverse: color-mix(in srgb, var(--ss-color-paper-100) 88%, transparent);
+  --surface-inverse-soft: color-mix(in srgb, var(--ss-color-paper-100) 80%, transparent);
+  --surface-inverse-muted: color-mix(in srgb, var(--ss-color-paper-100) 60%, transparent);
+  --surface-inverse-strong: color-mix(in srgb, var(--ss-color-paper-100) 95%, transparent);
+  --surface-track: color-mix(in srgb, var(--ss-color-sage-600) 20%, transparent);
+
+  /* ========== 表面：实体叠层与深色面板 ========== */
+  --surface-inverse-solid: var(--ss-color-paper-50);
+  --scrim-solid: var(--ss-color-ink-900);
+  --overlay-on-brand: var(--ss-color-white);
+  --border-on-brand: var(--ss-color-white-30);
+  --surface-panel-deep: color-mix(in srgb, var(--ss-color-paper-50) 94%, transparent);
+  --surface-hero: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-paper-100) 94%, transparent),
+    color-mix(in srgb, var(--ss-color-sage-300) 34%, var(--ss-color-paper-50))
+  );
+  --accent-neutral: var(--ss-color-ink-400);
+  --accent-neutral-deep: var(--ss-color-ink-600);
+
+  /* ========== 表面：品牌强调面板与内嵌卡片（护眼主题转为浅色纸面） ========== */
+  --surface-brand: color-mix(in srgb, var(--ss-color-paper-50) 94%, transparent);
+  --surface-brand-soft: color-mix(in srgb, var(--ss-color-paper-100) 92%, transparent);
+  --surface-brand-border: color-mix(in srgb, var(--ss-color-sage-700) 30%, transparent);
+  --surface-brand-highlight: var(--ss-color-clay-700);
+  --surface-card-inset: color-mix(in srgb, var(--ss-color-paper-50) 92%, transparent);
+  --surface-inset: color-mix(in srgb, var(--ss-color-sage-300) 38%, var(--ss-color-paper-50));
+  --surface-inset-strong: color-mix(in srgb, var(--ss-color-sage-300) 58%, var(--ss-color-paper-50));
+  --surface-inset-border: color-mix(in srgb, var(--ss-color-sage-700) 24%, transparent);
+  /* ========== 弹窗：统一浅色纸面玻璃（与深色弹窗同构） ========== */
+  --surface-modal-sheet: linear-gradient(170deg, var(--ss-color-paper-50) 0%, var(--ss-color-paper-200) 100%);
+  --surface-modal-border: color-mix(in srgb, var(--ss-color-sage-700) 42%, transparent);
+  --surface-modal-inset: color-mix(in srgb, var(--ss-color-paper-300) 72%, transparent);
+  --surface-modal-inset-strong: color-mix(in srgb, var(--ss-color-paper-400) 82%, transparent);
+  --surface-modal-option: color-mix(in srgb, var(--ss-color-white) 72%, transparent);
+  --surface-modal-option-hover: color-mix(in srgb, var(--ss-color-white) 94%, transparent);
+  --surface-modal-option-border: color-mix(in srgb, var(--ss-color-sage-700) 24%, transparent);
+  --surface-modal-option-active: color-mix(in srgb, var(--ss-color-pine-500) 16%, transparent);
+  --surface-modal-option-active-border: color-mix(in srgb, var(--ss-color-pine-500) 55%, transparent);
+  --surface-modal-option-active-text: var(--ss-color-pine-800);
+  --surface-modal-highlight: color-mix(in srgb, var(--ss-color-pine-500) 12%, transparent);
+  --text-modal-primary: var(--ss-color-ink-900);
+  --text-modal-secondary: var(--ss-color-ink-700);
+  --text-modal-muted: var(--ss-color-ink-500);
+
+  /* ========== 思维动画馆：纸质工作台（护眼主题使用低饱和纸色） ========== */
+  --paper-bg: linear-gradient(180deg, var(--ss-color-paper-50) 0%, var(--ss-color-paper-200) 100%);
+  --paper-bg-flat: var(--ss-color-paper-50);
+  --paper-surface: var(--ss-color-white);
+  --paper-text: var(--ss-color-ink-800);
+  --paper-text-strong: var(--ss-color-ink-900);
+  --paper-text-muted: var(--ss-color-ink-500);
+  --paper-border: var(--ss-color-sage-300);
+  --paper-border-soft: var(--ss-color-sage-400);
+  --paper-blue-soft: color-mix(in srgb, var(--ss-color-sea-500) 18%, var(--ss-color-paper-50));
+  --paper-blue-pale: color-mix(in srgb, var(--ss-color-sea-500) 10%, var(--ss-color-paper-50));
+  --paper-blue: var(--ss-color-sea-600);
+  --paper-blue-deep: var(--ss-color-teal-700);
+  --paper-cyan-soft: color-mix(in srgb, var(--ss-color-teal-600) 16%, var(--ss-color-paper-50));
+  --paper-cyan-pale: color-mix(in srgb, var(--ss-color-teal-600) 9%, var(--ss-color-paper-50));
+  --paper-cyan: var(--ss-color-teal-700);
+  --paper-cyan-deep: var(--ss-color-teal-700);
+  --paper-green-soft: color-mix(in srgb, var(--ss-color-pine-500) 16%, var(--ss-color-paper-50));
+  --paper-green-pale: color-mix(in srgb, var(--ss-color-pine-500) 9%, var(--ss-color-paper-50));
+  --paper-green: var(--ss-color-pine-600);
+  --paper-green-deep: var(--ss-color-pine-700);
+  --paper-gold-soft: color-mix(in srgb, var(--ss-color-clay-500) 18%, var(--ss-color-paper-50));
+  --paper-gold-pale: color-mix(in srgb, var(--ss-color-clay-500) 10%, var(--ss-color-paper-50));
+  --paper-gold: var(--ss-color-clay-600);
+  --paper-gold-deep: var(--ss-color-clay-700);
+  --paper-orange-soft: color-mix(in srgb, var(--ss-color-apricot-500) 16%, var(--ss-color-paper-50));
+  --paper-orange: var(--ss-color-apricot-600);
+  --paper-orange-deep: var(--ss-color-rust-600);
+  --paper-rose-soft: color-mix(in srgb, var(--ss-color-blush-500) 16%, var(--ss-color-paper-50));
+  --paper-rose: var(--ss-color-blush-500);
+  --paper-rose-deep: var(--ss-color-crimson-600);
+  --paper-purple-soft: color-mix(in srgb, var(--ss-color-plum-500) 16%, var(--ss-color-paper-50));
+  --paper-purple: var(--ss-color-plum-500);
+  --paper-purple-deep: var(--ss-color-plum-600);
+  --paper-slate-soft: var(--ss-color-sage-300);
+  --paper-slate: var(--ss-color-ink-400);
+  --paper-slate-deep: var(--ss-color-ink-600);
+  --paper-stone: var(--ss-color-ink-400);
+  --paper-stone-deep: var(--ss-color-ink-600);
+
+  /* ========== 表面：遮罩、提示与横幅 ========== */
+  --surface-backdrop: color-mix(in srgb, var(--ss-color-ink-800) 50%, transparent);
+  --surface-overlay: color-mix(in srgb, var(--ss-color-space-950) 88%, transparent);
+  --surface-tooltip: color-mix(in srgb, var(--ss-color-pine-800) 96%, transparent);
+  --surface-toast: var(--ss-color-pine-800);
+  --surface-toast-border: var(--ss-color-sage-500);
+  --surface-toast-text: var(--ss-color-paper-50);
+  --surface-banner: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--ss-color-sand-700) 28%, transparent),
+    color-mix(in srgb, var(--ss-color-sage-500) 28%, transparent)
+  );
+  --surface-banner-border: color-mix(in srgb, var(--ss-color-clay-500) 55%, transparent);
+  --surface-banner-glow: 0 4px 16px color-mix(in srgb, var(--ss-color-clay-500) 18%, transparent);
+  --surface-highlight: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--ss-color-sea-500) 18%, transparent),
+    color-mix(in srgb, var(--ss-color-plum-500) 20%, transparent)
+  );
+
+  /* ========== 边框 ========== */
+  --border-soft: color-mix(in srgb, var(--ss-color-sage-700) 28%, transparent);
+  --border-strong: color-mix(in srgb, var(--ss-color-sage-700) 40%, transparent);
+  --border-glow: color-mix(in srgb, var(--ss-color-pine-500) 55%, transparent);
+  --border-focus: var(--accent-cyan);
+  --border-faint: color-mix(in srgb, var(--ss-color-sage-700) 18%, transparent);
+  --border-inverse-soft: color-mix(in srgb, var(--ss-color-ink-800) 14%, transparent);
+  --border-inverse-strong: color-mix(in srgb, var(--ss-color-ink-800) 30%, transparent);
+  --border-inverse-solid: var(--ss-color-ink-900);
+
+  /* ========== 强调色（降低饱和度与明度，避免浅底刺眼） ========== */
+  --accent-cyan: var(--ss-color-teal-700);
+  --accent-gold: var(--ss-color-clay-500);
+  --accent-emerald: var(--ss-color-pine-500);
+  --accent-purple: var(--ss-color-plum-500);
+  --accent-pink: var(--ss-color-blush-500);
+  --accent-orange: var(--ss-color-apricot-500);
+  --accent-danger: var(--ss-color-crimson-500);
+  --accent-cyan-soft: color-mix(in srgb, var(--ss-color-pine-500) 16%, transparent);
+  --accent-cyan-bright: var(--ss-color-pine-500);
+  --accent-cyan-deep: var(--ss-color-pine-800);
+  --accent-gold-soft: color-mix(in srgb, var(--ss-color-clay-500) 16%, transparent);
+  --accent-gold-bright: var(--ss-color-clay-400);
+  --accent-gold-deep: var(--ss-color-clay-700);
+  --accent-emerald-soft: color-mix(in srgb, var(--ss-color-pine-500) 16%, transparent);
+  --accent-emerald-bright: var(--ss-color-pine-500);
+  --accent-emerald-deep: var(--ss-color-pine-800);
+  --accent-purple-soft: color-mix(in srgb, var(--ss-color-plum-500) 16%, transparent);
+  --accent-purple-bright: var(--ss-color-plum-500);
+  --accent-purple-deep: var(--ss-color-plum-600);
+  --accent-pink-soft: color-mix(in srgb, var(--ss-color-blush-500) 16%, transparent);
+  --accent-pink-bright: var(--ss-color-blush-500);
+  --accent-pink-deep: var(--ss-color-crimson-600);
+  --accent-orange-soft: color-mix(in srgb, var(--ss-color-apricot-500) 16%, transparent);
+  --accent-orange-bright: var(--ss-color-apricot-500);
+  --accent-orange-deep: var(--ss-color-rust-600);
+  --accent-danger-soft: color-mix(in srgb, var(--ss-color-crimson-500) 16%, transparent);
+  --accent-danger-bright: var(--ss-color-crimson-500);
+  --accent-danger-deep: var(--ss-color-crimson-600);
+
+  /* ========== 操作：按钮 ========== */
+  --action-primary-bg: var(--ss-color-pine-600);
+  --action-primary-bg-hover: var(--ss-color-pine-700);
+  --action-primary-bg-active: var(--ss-color-pine-800);
+  --action-primary-text: var(--ss-color-white);
+  --action-gold-bg: var(--ss-color-clay-500);
+  --action-gold-bg-hover: var(--ss-color-clay-600);
+  --action-gold-bg-active: var(--ss-color-clay-700);
+  --action-gold-text: var(--ss-color-cocoa-900);
+  --action-emerald-bg: var(--ss-color-pine-600);
+  --action-emerald-bg-hover: var(--ss-color-pine-700);
+  --action-emerald-bg-active: var(--ss-color-pine-800);
+  --action-emerald-text: var(--ss-color-white);
+  --action-secondary-bg: color-mix(in srgb, var(--ss-color-sage-600) 12%, transparent);
+  --action-secondary-bg-hover: color-mix(in srgb, var(--ss-color-sage-600) 20%, transparent);
+  --action-secondary-bg-active: color-mix(in srgb, var(--ss-color-sage-600) 22%, transparent);
+  --action-secondary-border: color-mix(in srgb, var(--ss-color-sage-600) 28%, transparent);
+  --action-secondary-border-hover: color-mix(in srgb, var(--ss-color-sage-700) 45%, transparent);
+  --action-secondary-text: var(--ss-color-ink-900);
+  --action-secondary-active-bg: color-mix(in srgb, var(--ss-color-pine-500) 20%, transparent);
+  --action-secondary-active-border: var(--accent-cyan);
+  --action-secondary-active-text: var(--ss-color-pine-800);
+  --action-danger-text: var(--ss-color-crimson-500);
+  --action-danger-border: color-mix(in srgb, var(--ss-color-crimson-500) 35%, transparent);
+  --action-danger-bg-hover: color-mix(in srgb, var(--ss-color-crimson-500) 16%, transparent);
+  --action-modal-primary-bg: var(--ss-color-pine-600);
+  --action-modal-primary-bg-hover: var(--ss-color-pine-700);
+  --action-modal-primary-bg-active: var(--ss-color-pine-800);
+  --action-modal-primary-text: var(--ss-color-white);
+  --action-modal-gold-bg: var(--ss-color-clay-500);
+  --action-modal-gold-bg-hover: var(--ss-color-clay-600);
+  --action-modal-gold-bg-active: var(--ss-color-clay-700);
+  --action-modal-gold-text: var(--ss-color-cocoa-900);
+  --action-modal-accent-text: var(--ss-color-ink-900);
+  --modal-option-mix: 22%;
+  --modal-action-mix: 30%;
+  --modal-action-mix-hover: 38%;
+  --modal-action-mix-active: 46%;
+  --modal-action-mix-base: var(--ss-color-paper-50);
+
+  /* ========== 状态 ========== */
+  --status-success-text: var(--ss-color-pine-700);
+  --status-success-bg: color-mix(in srgb, var(--ss-color-pine-500) 12%, transparent);
+  --status-success-border: color-mix(in srgb, var(--ss-color-pine-500) 40%, transparent);
+  --status-success-solid: var(--ss-color-pine-500);
+  --status-warning-text: var(--ss-color-clay-700);
+  --status-warning-bg: color-mix(in srgb, var(--ss-color-clay-500) 14%, transparent);
+  --status-warning-border: color-mix(in srgb, var(--ss-color-clay-500) 40%, transparent);
+  --status-warning-solid: var(--ss-color-clay-500);
+  --status-danger-text: var(--ss-color-crimson-500);
+  --status-danger-bg: color-mix(in srgb, var(--ss-color-crimson-500) 12%, transparent);
+  --status-danger-border: color-mix(in srgb, var(--ss-color-crimson-500) 40%, transparent);
+  --status-danger-solid: var(--ss-color-crimson-500);
+  --status-info-text: var(--ss-color-teal-700);
+  --status-info-bg: color-mix(in srgb, var(--ss-color-teal-700) 12%, transparent);
+  --status-info-border: color-mix(in srgb, var(--ss-color-teal-700) 40%, transparent);
+  --status-info-solid: var(--ss-color-teal-600);
+
+  /* ========== 答题反馈 ========== */
+  --feedback-correct-bg: color-mix(in srgb, var(--ss-color-pine-500) 14%, transparent);
+  --feedback-correct-border: color-mix(in srgb, var(--ss-color-pine-500) 55%, transparent);
+  --feedback-correct-text: var(--text-success);
+  --feedback-wrong-bg: color-mix(in srgb, var(--ss-color-crimson-500) 12%, transparent);
+  --feedback-wrong-border: color-mix(in srgb, var(--ss-color-crimson-500) 50%, transparent);
+  --feedback-wrong-text: var(--text-warning);
+
+  /* ========== 光晕（护眼主题不使用彩色光晕，改为低对比细阴影） ========== */
+  --glow-cyan: 0 2px 10px color-mix(in srgb, var(--ss-color-pine-500) 18%, transparent);
+  --glow-gold: 0 2px 10px color-mix(in srgb, var(--ss-color-clay-500) 18%, transparent);
+  --glow-emerald: 0 2px 10px color-mix(in srgb, var(--ss-color-pine-500) 18%, transparent);
+  --glow-purple: 0 2px 10px color-mix(in srgb, var(--ss-color-plum-500) 18%, transparent);
+  --glow-pink: 0 2px 10px color-mix(in srgb, var(--ss-color-blush-500) 18%, transparent);
+  --glow-danger: 0 2px 10px color-mix(in srgb, var(--ss-color-crimson-500) 18%, transparent);
+
+  /* ========== 舞台道具：数字卡渐变（护眼主题改为低饱和粉彩） ========== */
+  --card-0-bg: linear-gradient(155deg, var(--ss-color-sea-400) 0%, var(--ss-color-sea-500) 100%);
+  --card-0-shadow: var(--ss-color-sea-600);
+  --card-1-bg: linear-gradient(155deg, var(--ss-color-apricot-400) 0%, var(--ss-color-apricot-600) 100%);
+  --card-1-shadow: var(--ss-color-clay-700);
+  --card-2-bg: linear-gradient(155deg, var(--ss-color-lilac-400) 0%, var(--ss-color-lilac-500) 100%);
+  --card-2-shadow: var(--ss-color-lilac-600);
+  --card-3-bg: linear-gradient(155deg, var(--ss-color-emerald-500) 0%, var(--ss-color-pine-500) 100%);
+  --card-3-shadow: var(--ss-color-pine-600);
+  --card-merged-bg: linear-gradient(155deg, var(--ss-color-sand-300) 0%, var(--ss-color-sand-700) 100%);
+  --card-merged-shadow: var(--ss-color-sand-800);
+
+  /* ========== 舞台道具：护眼主题改为低饱和纸面与松绿实体感 ========== */
+  --stage-summary-text: var(--ss-color-ink-800);
+  --stage-panel-bg: color-mix(in srgb, var(--ss-color-paper-200) 92%, transparent);
+  --stage-panel-border: color-mix(in srgb, var(--ss-color-sage-700) 32%, transparent);
+  --stage-panel-shadow: none;
+  --stage-slot-bg: color-mix(in srgb, var(--ss-color-paper-50) 72%, transparent);
+  --stage-slot-border: color-mix(in srgb, var(--ss-color-sage-700) 30%, transparent);
+  --stage-slot-filled-bg: var(--ss-color-pine-500);
+  --stage-slot-filled-border: var(--ss-color-pine-700);
+  --stage-slot-filled-text: var(--ss-color-white);
+  --stage-slot-filled-shadow: none;
+  --stage-solved-bg: color-mix(in srgb, var(--ss-color-pine-500) 14%, transparent);
+  --stage-solved-border: color-mix(in srgb, var(--ss-color-pine-500) 45%, transparent);
+  --stage-skipped-bg: color-mix(in srgb, var(--ss-color-clay-500) 14%, transparent);
+  --stage-skipped-border: color-mix(in srgb, var(--ss-color-clay-500) 42%, transparent);
+  --stage-beam-bg: color-mix(in srgb, var(--ss-color-sage-600) 25%, transparent);
+  --slot-empty-bg: color-mix(in srgb, var(--ss-color-sage-300) 42%, transparent);
+  --slot-empty-border: color-mix(in srgb, var(--ss-color-sage-700) 28%, transparent);
+  --slot-empty-text: color-mix(in srgb, var(--ss-color-pine-700) 56%, transparent);
+  --slot-empty-shadow: inset 0 2px 10px color-mix(in srgb, var(--ss-color-pine-800) 8%, transparent);
+  --slot-dot-bg: color-mix(in srgb, var(--ss-color-sage-700) 10%, transparent);
+  --card-selected-border: var(--ss-color-clay-400);
+  --card-selected-ring: var(--ss-color-clay-400);
+  --card-selected-glow-gold: 0 0 0 0 transparent;
+  --card-selected-glow-cyan: 0 12px 22px color-mix(in srgb, var(--ss-color-pine-500) 28%, transparent);
+  --card-lock-frame-border: var(--ss-color-clay-400);
+  --card-lock-frame-shadow: none;
+  --card-selected-badge-bg: linear-gradient(135deg, var(--ss-color-sand-300), var(--ss-color-clay-500));
+  --card-selected-badge-text: var(--ss-color-cocoa-900);
+  --card-selected-badge-border: var(--ss-color-paper-50);
+  --card-selected-badge-shadow: 0 4px 14px color-mix(in srgb, var(--ss-color-clay-500) 35%, transparent);
+  --op-orb-border: color-mix(in srgb, var(--ss-color-white) 72%, transparent);
+  --op-orb-inset: inset 0 -5px 10px var(--ss-color-black-30);
+  --op-orb-shine: linear-gradient(180deg, var(--ss-color-white-50), transparent);
+  --op-orb-icon-shadow: drop-shadow(0 3px 0 var(--ss-color-black-30));
+  --op-orb-active-ring: 0 0 0 3px var(--ss-color-clay-400);
+
+  /* ========== 首页模块色 ========== */
+  --module-math24-bg: var(--ss-color-sea-600);
+  --module-math24-accent: var(--ss-color-sea-500);
+  --module-puzzles-bg: var(--ss-color-pine-600);
+  --module-puzzles-accent: var(--ss-color-pine-500);
+  --module-science-bg: var(--ss-color-teal-700);
+  --module-science-accent: var(--ss-color-teal-600);
+  --module-world-bg: var(--ss-color-clay-600);
+  --module-world-accent: var(--ss-color-clay-500);
+  --module-cosmos-bg: var(--ss-color-plum-600);
+  --module-cosmos-accent: var(--ss-color-plum-500);
+
+  /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
+  --scrollbar-track: color-mix(in srgb, var(--ss-color-sage-500) 30%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--ss-color-sage-600) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ss-color-sage-700) 65%, transparent);
+  --focus-ring: var(--accent-cyan);
+  --stage-ready-border: color-mix(in srgb, var(--ss-color-clay-400) 80%, transparent);
+  --stage-ready-border-active: var(--ss-color-paper-50);
+  --stage-ready-glow: 0 0 16px color-mix(in srgb, var(--ss-color-clay-400) 35%, transparent);
+  --stage-ready-glow-strong: 0 0 22px color-mix(in srgb, var(--ss-color-clay-400) 55%, transparent);
+  --pulse-ring-start: 0 0 0 0 color-mix(in srgb, var(--ss-color-pine-500) 55%, transparent);
+  --pulse-ring-end: 0 0 0 14px transparent;
+  --fusion-flash: color-mix(in srgb, var(--ss-color-pine-500) 55%, transparent);
+  --brand-title-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-pine-600),
+    var(--ss-color-teal-700),
+    var(--ss-color-clay-600)
+  );
+  --route-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-teal-600),
+    var(--ss-color-plum-500),
+    var(--ss-color-clay-500)
+  );
+  --combo-pill-gradient: linear-gradient(135deg, var(--ss-color-apricot-500), var(--ss-color-blush-500));
+  --hud-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-teal-600),
+    var(--ss-color-plum-500),
+    var(--ss-color-blush-500)
+  );
+  --focus-seen-text: var(--ss-color-pine-600);
+
+  /* ========== 全局壳：阴影 ========== */
+  --shadow-glass:
+    0 6px 20px color-mix(in srgb, var(--ss-color-ink-800) 10%, transparent), inset 0 1px 0 var(--ss-color-white-75);
+  --shadow-pop: 0 8px 20px color-mix(in srgb, var(--ss-color-ink-800) 12%, transparent);
+  --shadow-modal: 0 24px 60px color-mix(in srgb, var(--ss-color-ink-800) 35%, transparent);
+  --shadow-topbar: 0 4px 16px color-mix(in srgb, var(--ss-color-ink-800) 8%, transparent);
+
+  /* ========== 全局壳：答题顶栏与底部操作坞 ========== */
+  --topbar-btn-bg: color-mix(in srgb, var(--ss-color-paper-100) 92%, transparent);
+  --topbar-btn-bg-hover: color-mix(in srgb, var(--ss-color-paper-200) 96%, transparent);
+  --topbar-btn-bg-active: color-mix(in srgb, var(--ss-color-paper-50) 98%, transparent);
+  --topbar-btn-border: color-mix(in srgb, var(--ss-color-sage-700) 34%, transparent);
+  --topbar-btn-border-hover: color-mix(in srgb, var(--ss-color-sage-600) 50%, transparent);
+  --topbar-btn-text: var(--ss-color-ink-900);
+  --topbar-btn-text-hover: var(--ss-color-ink-800);
+  --topbar-btn-inset: inset 0 1px 0 var(--ss-color-white-75);
+  --topbar-btn-active-bg: color-mix(in srgb, var(--ss-color-pine-500) 24%, transparent);
+  --topbar-btn-active-border: color-mix(in srgb, var(--ss-color-pine-500) 55%, transparent);
+  --topbar-btn-active-text: var(--ss-color-pine-800);
+  --focus-status-strip-bg: color-mix(in srgb, var(--ss-color-sage-600) 10%, transparent);
+  --focus-status-strip-border: color-mix(in srgb, var(--ss-color-sage-600) 22%, transparent);
+  --dock-correct-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-pine-400) 28%, transparent),
+    color-mix(in srgb, var(--ss-color-sea-500) 22%, transparent)
+  );
+  --dock-correct-border: var(--ss-color-pine-500);
+  --dock-wrong-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ss-color-clay-500) 24%, transparent),
+    color-mix(in srgb, var(--ss-color-blush-500) 18%, transparent)
+  );
+  --dock-wrong-border: var(--ss-color-clay-600);
+
+  /* ========== 全局壳：顶部菜单折叠按钮 ========== */
+  --menu-toggle-bg: color-mix(in srgb, var(--ss-color-paper-100) 92%, transparent);
+  --menu-toggle-bg-hover: color-mix(in srgb, var(--ss-color-paper-200) 96%, transparent);
+  --menu-toggle-border: color-mix(in srgb, var(--ss-color-sage-700) 30%, transparent);
+  --menu-toggle-border-hover: var(--accent-cyan);
+  --menu-toggle-text: var(--ss-color-ink-800);
+  --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-pine-500) 18%, transparent);
+}
+
+/* ========== 暖阳：继承护眼底色，替换为陶土橙强调 ========== */
+:root[data-theme='sunset'] {
+  --bg-page: color-mix(in srgb, var(--ss-color-paper-50) 88%, var(--ss-color-apricot-400));
+  --bg-page-gradient: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--ss-color-paper-50) 90%, var(--ss-color-apricot-400)) 0%,
+    color-mix(in srgb, var(--ss-color-paper-200) 78%, var(--ss-color-apricot-400)) 55%,
+    color-mix(in srgb, var(--ss-color-paper-50) 94%, var(--ss-color-apricot-400)) 100%
+  );
+  --text-link: var(--ss-color-rust-600);
+  --accent-cyan: var(--ss-color-rust-500);
+  --accent-cyan-soft: color-mix(in srgb, var(--ss-color-rust-500) 16%, transparent);
+  --accent-cyan-bright: var(--ss-color-apricot-500);
+  --accent-cyan-deep: var(--ss-color-rust-600);
+  --accent-gold: var(--ss-color-gold-500);
+  --accent-gold-bright: var(--ss-color-gold-400);
+  --accent-gold-deep: var(--ss-color-gold-700);
+  --action-primary-bg: var(--ss-color-rust-500);
+  --action-primary-bg-hover: var(--ss-color-rust-600);
+  --action-primary-bg-active: var(--ss-color-rust-700);
+  --surface-option-active: color-mix(in srgb, var(--ss-color-rust-500) 18%, transparent);
+  --surface-option-active-border: var(--accent-cyan);
+  --surface-option-active-text: var(--ss-color-rust-700);
+  --border-focus: var(--accent-cyan);
+  --focus-ring: var(--accent-cyan);
+  --surface-modal-border: color-mix(in srgb, var(--ss-color-rust-500) 40%, transparent);
+  --surface-modal-option-active: color-mix(in srgb, var(--ss-color-rust-500) 18%, transparent);
+  --surface-modal-option-active-border: color-mix(in srgb, var(--ss-color-rust-500) 55%, transparent);
+  --surface-modal-option-active-text: var(--ss-color-rust-700);
+  --surface-modal-highlight: color-mix(in srgb, var(--ss-color-rust-500) 14%, transparent);
+  --surface-modal-sheet: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--ss-color-paper-50) 94%, var(--ss-color-apricot-400)) 0%,
+    color-mix(in srgb, var(--ss-color-paper-200) 80%, var(--ss-color-apricot-400)) 100%
+  );
+  --surface-modal-inset: color-mix(in srgb, var(--ss-color-paper-300) 80%, var(--ss-color-apricot-400));
+  --action-modal-primary-bg: var(--ss-color-rust-500);
+  --action-modal-primary-bg-hover: var(--ss-color-rust-600);
+  --action-modal-primary-bg-active: var(--ss-color-rust-700);
+  --module-math24-bg: var(--ss-color-rust-600);
+  --module-math24-accent: var(--ss-color-apricot-500);
+  --module-science-bg: var(--ss-color-teal-700);
+  --module-science-accent: var(--ss-color-teal-600);
+  --module-world-bg: var(--ss-color-clay-600);
+  --module-world-accent: var(--ss-color-gold-400);
+  --brand-title-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-rust-500),
+    var(--ss-color-apricot-500),
+    var(--ss-color-gold-400)
+  );
+  --route-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-rust-500),
+    var(--ss-color-apricot-500),
+    var(--ss-color-gold-400)
+  );
+  --hud-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-rust-500),
+    var(--ss-color-apricot-500),
+    var(--ss-color-gold-400)
+  );
+  --scrollbar-thumb: color-mix(in srgb, var(--ss-color-rust-600) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ss-color-rust-600) 65%, transparent);
+  --topbar-btn-active-bg: color-mix(in srgb, var(--ss-color-rust-500) 22%, transparent);
+  --topbar-btn-active-border: color-mix(in srgb, var(--ss-color-rust-500) 55%, transparent);
+  --topbar-btn-active-text: var(--ss-color-rust-700);
+  --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-rust-500) 18%, transparent);
+}
+
+/* ========== 薄荷：继承护眼底色，替换为青绿强调 ========== */
+:root[data-theme='mint'] {
+  --bg-page: color-mix(in srgb, var(--ss-color-paper-50) 86%, var(--ss-color-teal-500));
+  --bg-page-gradient: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--ss-color-paper-50) 88%, var(--ss-color-teal-500)) 0%,
+    color-mix(in srgb, var(--ss-color-paper-200) 74%, var(--ss-color-teal-500)) 55%,
+    color-mix(in srgb, var(--ss-color-paper-50) 92%, var(--ss-color-teal-500)) 100%
+  );
+  --text-link: var(--ss-color-teal-700);
+  --accent-cyan: var(--ss-color-teal-600);
+  --accent-cyan-soft: color-mix(in srgb, var(--ss-color-teal-500) 16%, transparent);
+  --accent-cyan-bright: var(--ss-color-teal-500);
+  --accent-cyan-deep: var(--ss-color-teal-700);
+  --action-primary-bg: var(--ss-color-teal-700);
+  --action-primary-bg-hover: var(--ss-color-pine-700);
+  --action-primary-bg-active: var(--ss-color-pine-800);
+  --surface-option-active: color-mix(in srgb, var(--ss-color-teal-500) 18%, transparent);
+  --surface-option-active-border: var(--accent-cyan);
+  --surface-option-active-text: var(--ss-color-teal-700);
+  --border-focus: var(--accent-cyan);
+  --focus-ring: var(--accent-cyan);
+  --surface-modal-border: color-mix(in srgb, var(--ss-color-teal-600) 40%, transparent);
+  --surface-modal-option-active: color-mix(in srgb, var(--ss-color-teal-500) 18%, transparent);
+  --surface-modal-option-active-border: color-mix(in srgb, var(--ss-color-teal-500) 55%, transparent);
+  --surface-modal-option-active-text: var(--ss-color-teal-700);
+  --surface-modal-highlight: color-mix(in srgb, var(--ss-color-teal-500) 14%, transparent);
+  --surface-modal-sheet: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--ss-color-paper-50) 94%, var(--ss-color-teal-500)) 0%,
+    color-mix(in srgb, var(--ss-color-paper-200) 82%, var(--ss-color-teal-500)) 100%
+  );
+  --surface-modal-inset: color-mix(in srgb, var(--ss-color-paper-300) 82%, var(--ss-color-teal-500));
+  --action-modal-primary-bg: var(--ss-color-teal-700);
+  --action-modal-primary-bg-hover: var(--ss-color-pine-700);
+  --action-modal-primary-bg-active: var(--ss-color-pine-800);
+  --module-math24-bg: var(--ss-color-teal-700);
+  --module-math24-accent: var(--ss-color-teal-500);
+  --module-puzzles-bg: var(--ss-color-pine-600);
+  --module-puzzles-accent: var(--ss-color-emerald-500);
+  --module-science-bg: var(--ss-color-sea-600);
+  --module-science-accent: var(--ss-color-sea-400);
+  --brand-title-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-teal-600),
+    var(--ss-color-pine-500),
+    var(--ss-color-sea-500)
+  );
+  --route-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-teal-500),
+    var(--ss-color-pine-500),
+    var(--ss-color-sea-500)
+  );
+  --hud-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-teal-500),
+    var(--ss-color-pine-500),
+    var(--ss-color-sea-500)
+  );
+  --scrollbar-thumb: color-mix(in srgb, var(--ss-color-teal-600) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ss-color-teal-700) 65%, transparent);
+  --topbar-btn-active-bg: color-mix(in srgb, var(--ss-color-teal-500) 22%, transparent);
+  --topbar-btn-active-border: color-mix(in srgb, var(--ss-color-teal-500) 55%, transparent);
+  --topbar-btn-active-text: var(--ss-color-teal-700);
+  --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-teal-500) 18%, transparent);
+}
+
+/* ========== 深海：继承星空深色，替换为冷青强调 ========== */
+:root[data-theme='ocean'] {
+  --bg-page: color-mix(in srgb, var(--ss-color-space-900) 72%, var(--ss-color-teal-700));
+  --bg-page-gradient: radial-gradient(
+    circle at 20% 15%,
+    color-mix(in srgb, var(--ss-color-space-600) 62%, var(--ss-color-teal-600)) 0%,
+    color-mix(in srgb, var(--ss-color-space-800) 82%, var(--ss-color-teal-700)) 45%,
+    var(--ss-color-space-950) 100%
+  );
+  --text-link: var(--ss-color-cyan-300);
+  --accent-cyan: var(--ss-color-cyan-400);
+  --accent-cyan-soft: color-mix(in srgb, var(--ss-color-cyan-400) 20%, transparent);
+  --accent-cyan-bright: var(--ss-color-cyan-300);
+  --accent-cyan-deep: var(--ss-color-cyan-600);
+  --action-primary-bg: var(--ss-color-sky-600);
+  --action-primary-bg-hover: var(--ss-color-sky-700);
+  --action-primary-bg-active: var(--ss-color-sky-800);
+  --surface-option-active: color-mix(in srgb, var(--ss-color-cyan-400) 20%, transparent);
+  --surface-option-active-border: var(--accent-cyan);
+  --surface-modal-sheet: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--ss-color-navy-800) 68%, var(--ss-color-teal-700)) 0%,
+    var(--ss-color-navy-950) 100%
+  );
+  --surface-modal-border: color-mix(in srgb, var(--ss-color-cyan-300) 46%, transparent);
+  --surface-modal-option-active: color-mix(in srgb, var(--ss-color-cyan-400) 18%, transparent);
+  --surface-modal-option-active-border: color-mix(in srgb, var(--ss-color-cyan-400) 72%, transparent);
+  --surface-modal-highlight: color-mix(in srgb, var(--ss-color-cyan-400) 16%, transparent);
+  --surface-modal-inset: color-mix(in srgb, var(--ss-color-navy-700) 52%, var(--ss-color-cyan-500));
+  --surface-modal-inset-strong: color-mix(in srgb, var(--ss-color-navy-700) 62%, var(--ss-color-cyan-500));
+  --action-modal-primary-bg: var(--ss-color-cyan-400);
+  --action-modal-primary-bg-hover: var(--ss-color-cyan-300);
+  --action-modal-primary-bg-active: var(--ss-color-cyan-500);
+  --module-science-bg: var(--ss-color-teal-700);
+  --module-science-accent: var(--ss-color-cyan-400);
+  --module-cosmos-bg: var(--ss-color-indigo-700);
+  --module-cosmos-accent: var(--ss-color-blue-300);
+  --brand-title-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-cyan-300),
+    var(--ss-color-sky-400),
+    var(--ss-color-teal-500)
+  );
+  --route-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-cyan-400),
+    var(--ss-color-sky-400),
+    var(--ss-color-teal-500)
+  );
+  --hud-progress-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-cyan-400),
+    var(--ss-color-sky-400),
+    var(--ss-color-teal-500)
+  );
+  --scrollbar-thumb: color-mix(in srgb, var(--ss-color-cyan-300) 38%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ss-color-cyan-300) 58%, transparent);
+  --topbar-btn-active-bg: color-mix(in srgb, var(--ss-color-cyan-400) 22%, transparent);
+  --topbar-btn-active-border: color-mix(in srgb, var(--ss-color-cyan-400) 58%, transparent);
+  --topbar-btn-active-text: var(--ss-color-cyan-300);
+  --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-cyan-400) 22%, transparent);
+}

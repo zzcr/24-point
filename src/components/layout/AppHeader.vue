@@ -5,6 +5,7 @@ import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
+import { nextToggleTheme } from '@/core/game/theme';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute } from '@/router/prefetch';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -16,9 +17,7 @@ const math24 = useMath24Store();
 const mobileMenuOpen = ref(false);
 const desktopMenuCollapsed = ref(false);
 
-const isMathActive = computed(
-  () => route.name === 'math24' || route.name === 'game' || route.name === 'summary',
-);
+const isMathActive = computed(() => route.name === 'math24' || route.name === 'game' || route.name === 'summary');
 
 const currentNavLabel = computed(() => {
   if (route.name === 'home') return '首页';
@@ -31,9 +30,7 @@ const currentNavLabel = computed(() => {
   return '菜单';
 });
 
-const favoriteCount = computed(
-  () => math24.reviewBank.filter((item) => item.reason === 'bookmark').length,
-);
+const favoriteCount = computed(() => math24.reviewBank.filter((item) => item.reason === 'bookmark').length);
 
 watch(
   () => route.fullPath,
@@ -59,12 +56,9 @@ function toggleDesktopMenu(): void {
 }
 
 function toggleEyeCare(): void {
-  const next = !math24.settings.eyeCareMode;
-  void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(
-    next ? '已开启护眼模式（豆沙绿低蓝光 · 柔光防闪烁）' : '已切换回深空宇宙模式',
-    'success',
-  );
+  const next = nextToggleTheme(math24.settings.themeId);
+  void math24.setTheme(next);
+  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光 · 柔光防闪烁）', 'success');
 }
 
 function toggleSound(): void {
@@ -101,10 +95,10 @@ function toggleSound(): void {
           <ControlIconSvg name="leaf" :size="18" />
         </button>
         <button class="icon-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg
-            :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'"
-            :size="18"
-          />
+          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
+        </button>
+        <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
+          <ControlIconSvg name="settings" :size="18" />
         </button>
         <button
           class="profile-chip mobile-only-profile"
@@ -196,9 +190,7 @@ function toggleSound(): void {
           @click="go('archive', false)"
         >
           <ModuleIconSvg name="archive" :size="16" /><span class="nav-label-full"
-            >成长档案{{
-              math24.unmasteredReviewCount > 0 ? ` (${math24.unmasteredReviewCount})` : ''
-            }}</span
+            >成长档案{{ math24.unmasteredReviewCount > 0 ? ` (${math24.unmasteredReviewCount})` : '' }}</span
           ><span class="nav-label-short">档案</span>
         </button>
       </div>
@@ -217,22 +209,13 @@ function toggleSound(): void {
         <button
           class="icon-btn"
           :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          :title="
-            math24.settings.eyeCareMode
-              ? '关闭护眼模式（切回深空）'
-              : '开启护眼模式（柔和低蓝光）'
-          "
+          :title="math24.settings.eyeCareMode ? '关闭护眼模式（切回深空）' : '开启护眼模式（柔和低蓝光）'"
           aria-label="切换护眼模式"
           @click="toggleEyeCare"
         >
           <ControlIconSvg name="leaf" :size="18" />
         </button>
-        <button
-          class="icon-btn"
-          title="玩法与平台指南"
-          aria-label="玩法说明"
-          @click="math24.openModal('tutorial')"
-        >
+        <button class="icon-btn" title="玩法与平台指南" aria-label="玩法说明" @click="math24.openModal('tutorial')">
           <ControlIconSvg name="help" :size="18" />
         </button>
         <button
@@ -241,17 +224,9 @@ function toggleSound(): void {
           aria-label="切换音效"
           @click="toggleSound"
         >
-          <ControlIconSvg
-            :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'"
-            :size="18"
-          />
+          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
         </button>
-        <button
-          class="icon-btn"
-          title="系统设置"
-          aria-label="系统设置"
-          @click="math24.openModal('settings')"
-        >
+        <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
           <ControlIconSvg name="settings" :size="18" />
         </button>
         <button

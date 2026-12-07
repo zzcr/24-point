@@ -172,7 +172,12 @@ onBeforeUnmount(() => {
       </div>
       <button
         class="btn-soft"
-        style="border-color: var(--accent-gold); color: #fde047; padding: 6px 12px; font-size: 0.82rem"
+        style="
+          border-color: var(--accent-gold);
+          color: var(--accent-gold-bright);
+          padding: 6px 12px;
+          font-size: 0.82rem;
+        "
         @click="science.setSubTab('arena')"
       >
         <ControlIconSvg name="trophy" :size="14" /> 去做天文赛题 ({{ questionCount }}题)
@@ -183,7 +188,7 @@ onBeforeUnmount(() => {
     <div class="city-picker-bar" aria-label="选择中国城市定位">
       <div class="city-picker-label">
         <span><ControlIconSvg name="map-pin" :size="13" /> 小朋友定位（中国）：</span>
-        <strong style="color: #fde047">{{ city.name }}</strong>
+        <strong style="color: var(--accent-gold-bright)">{{ city.name }}</strong>
         <span class="city-coord-tag"
           >北纬 {{ city.lat.toFixed(1) }}° · 东经 {{ city.lon.toFixed(1) }}° · {{ city.tag }}</span
         >
@@ -322,7 +327,7 @@ onBeforeUnmount(() => {
                   </button>
                   <button
                     class="btn-soft"
-                    style="border-color: #a78bfa"
+                    style="border-color: var(--accent-purple)"
                     @click="science.setTilt(lab.tiltDeg < 2 ? 23.5 : 0)"
                   >
                     <ControlIconSvg :name="lab.tiltDeg < 2 ? 'globe' : 'flask'" :size="13" />
@@ -397,7 +402,9 @@ onBeforeUnmount(() => {
             "
           >
             <span><ControlIconSvg name="clock" :size="13" /> 拨动北京时间（自转 1 圈 = 24 小时）</span>
-            <span style="color: #fde047; font-family: var(--font-number)">{{ info.beijingTimeText }}</span>
+            <span style="color: var(--accent-gold-bright); font-family: var(--font-number)">{{
+              info.beijingTimeText
+            }}</span>
           </div>
           <input
             class="cosmic-range"
@@ -444,7 +451,7 @@ onBeforeUnmount(() => {
               {{ info.northSeason }}
             </div>
             <div class="season-hemi-sub">约 {{ info.cityTempC }}°C · 白昼 {{ info.cityDaylightHours }}h</div>
-            <div class="season-hemi-sub" style="margin-top: 2px; color: #fde68a">
+            <div class="season-hemi-sub" style="margin-top: 2px; color: var(--accent-gold-bright)">
               日出 {{ info.sunriseText }} · 日落 {{ info.sunsetText }}
             </div>
           </div>
@@ -455,7 +462,7 @@ onBeforeUnmount(() => {
               {{ info.southSeason }}
             </div>
             <div class="season-hemi-sub">与北半球季节完全相反</div>
-            <div class="season-hemi-sub" style="margin-top: 2px; color: #bae6fd">
+            <div class="season-hemi-sub" style="margin-top: 2px; color: var(--accent-cyan-bright)">
               {{ city.name }}正午太阳高度 {{ info.noonElevationDeg }}°
             </div>
           </div>
@@ -479,7 +486,7 @@ onBeforeUnmount(() => {
             "
           >
             <span><ControlIconSvg name="globe" :size="13" /> 拖动 3D 公转轨道（公转 1 圈 = 1 年）</span>
-            <span style="color: #38bdf8">{{ info.monthLabel }}</span>
+            <span style="color: var(--accent-cyan)">{{ info.monthLabel }}</span>
           </div>
           <input
             class="cosmic-range"
@@ -520,7 +527,7 @@ onBeforeUnmount(() => {
           >
             <span>
               <ControlIconSvg name="flask" :size="13" /> 趣味实验：地轴倾角
-              <strong style="color: #fde047">{{ lab.tiltDeg.toFixed(1) }}°</strong>
+              <strong style="color: var(--accent-gold-bright)">{{ lab.tiltDeg.toFixed(1) }}°</strong>
             </span>
             <div style="display: flex; gap: 6px">
               <button class="btn-soft" style="padding: 4px 9px; font-size: 0.76rem" @click="science.setTilt(0)">
@@ -528,7 +535,7 @@ onBeforeUnmount(() => {
               </button>
               <button
                 class="btn-soft"
-                style="padding: 4px 9px; font-size: 0.76rem; border-color: #38bdf8"
+                style="padding: 4px 9px; font-size: 0.76rem; border-color: var(--accent-cyan)"
                 @click="science.setTilt(23.5)"
               >
                 真实 23.5°
@@ -573,9 +580,12 @@ onBeforeUnmount(() => {
     :tag="`中国·${city.name}`"
   />
 
-  <section class="resume-banner science-desktop-section" style="border-color: rgba(52, 211, 153, 0.55)">
+  <section
+    class="resume-banner science-desktop-section"
+    style="border-color: color-mix(in srgb, var(--accent-emerald) 55%, transparent)"
+  >
     <div>
-      <div class="resume-badge" style="background: rgba(52, 211, 153, 0.22); color: #6ee7b7">
+      <div class="resume-badge" style="background: var(--accent-emerald-soft); color: var(--accent-emerald-bright)">
         <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 · {{ questionCount }} 道分级赛题
       </div>
       <div style="font-size: 1.1rem; font-weight: 900">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>

@@ -108,9 +108,14 @@ interface ModuleTile {
   title: string;
   subtitle: string;
   statText: string;
-  gradient: string;
-  accent: string;
   onOpen: () => void;
+}
+
+function moduleTileVars(id: ModuleIconId): Record<string, string> {
+  return {
+    '--tile-accent': `var(--module-${id}-accent)`,
+    '--tile-icon-bg': `var(--module-${id}-bg)`,
+  };
 }
 
 const modules = computed<ModuleTile[]>(() => [
@@ -120,8 +125,6 @@ const modules = computed<ModuleTile[]>(() => [
     title: '速算 24 点',
     subtitle: '5 档难度星球 · 能量合成 24',
     statText: `已破 ${math24.profile.totalSolved} 题`,
-    gradient: 'linear-gradient(135deg, #38bdf8 0%, #6366f1 100%)',
-    accent: '#38bdf8',
     onOpen: () => {
       soundEngine.playSelect();
       void router.push({ name: 'math24' });
@@ -133,8 +136,6 @@ const modules = computed<ModuleTile[]>(() => [
     title: '思维动画馆',
     subtitle: '1~6 年级《举一反三》互动讲解',
     statText: `共 ${contentCatalog.puzzles.bank.length} 题`,
-    gradient: 'linear-gradient(135deg, #10b981 0%, #0ea5e9 100%)',
-    accent: '#34d399',
     onOpen: () => {
       soundEngine.playSelect();
       void router.push({ name: 'puzzles' });
@@ -146,8 +147,6 @@ const modules = computed<ModuleTile[]>(() => [
     title: '地球课堂',
     subtitle: '3D 昼夜四季实验 · 天文赛题',
     statText: `${contentCatalog.science.questionBank.length} 道赛题`,
-    gradient: 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)',
-    accent: '#60a5fa',
     onOpen: () => {
       soundEngine.playSelect();
       science.setSubTab('lab');
@@ -160,8 +159,6 @@ const modules = computed<ModuleTile[]>(() => [
     title: '世界之最',
     subtitle: '3D 地球仪 · 12 大奇观与赛题',
     statText: `${contentCatalog.world.questionBank.length} 道赛题`,
-    gradient: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
-    accent: '#fbbf24',
     onOpen: () => {
       soundEngine.playSelect();
       world.setSubTab('explore');
@@ -174,8 +171,6 @@ const modules = computed<ModuleTile[]>(() => [
     title: '宇宙科普',
     subtitle: '3D 太阳系 · 银河黑洞与赛题',
     statText: `${contentCatalog.cosmos.questionBank.length} 道赛题`,
-    gradient: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
-    accent: '#c084fc',
     onOpen: () => {
       soundEngine.playSelect();
       cosmos.setSubTab('explore');
@@ -251,11 +246,11 @@ function openArchive(): void {
           v-for="mod in modules"
           :key="mod.id"
           class="portal-tile"
-          :style="{ '--tile-accent': mod.accent }"
+          :style="moduleTileVars(mod.id)"
           @pointerenter="prefetchRoute(mod.prefetchKey)"
           @click="mod.onOpen()"
         >
-          <div class="portal-tile-icon" :style="{ background: mod.gradient }">
+          <div class="portal-tile-icon">
             <ModuleIconSvg :name="mod.id" :size="28" />
           </div>
           <div class="portal-tile-body">
@@ -324,8 +319,8 @@ function openArchive(): void {
   line-height: 1;
   padding: 7px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(165, 195, 255, 0.2);
+  background: var(--surface-option);
+  border: 1px solid var(--surface-option-border);
   color: var(--text-primary);
   font-size: 0.86rem;
   transition:
@@ -337,7 +332,7 @@ function openArchive(): void {
 .portal-mini-stat:hover {
   transform: translateY(-2px);
   border-color: var(--accent-gold);
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--surface-option-hover);
 }
 
 .mini-stat-svg {
@@ -347,13 +342,13 @@ function openArchive(): void {
   flex-shrink: 0;
 }
 .mini-stat-svg.gold {
-  color: #fde047;
+  color: var(--accent-gold-bright);
 }
 .mini-stat-svg.cyan {
-  color: #38bdf8;
+  color: var(--accent-cyan-bright);
 }
 .mini-stat-svg.emerald {
-  color: #34d399;
+  color: var(--accent-emerald-bright);
 }
 
 .portal-mini-stat strong {
@@ -390,8 +385,8 @@ function openArchive(): void {
   gap: 12px;
   padding: 11px 16px;
   border-radius: 18px;
-  background: linear-gradient(125deg, rgba(251, 191, 36, 0.16), rgba(56, 189, 248, 0.14));
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  background: var(--surface-banner);
+  border: 1.5px solid var(--surface-banner-border);
 }
 
 .portal-resume-info {
@@ -409,8 +404,8 @@ function openArchive(): void {
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.22);
-  color: #fde047;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold-bright);
   font-size: 0.74rem;
   font-weight: 900;
   white-space: nowrap;
@@ -465,7 +460,7 @@ function openArchive(): void {
 .portal-tile:hover {
   transform: translateY(-3px);
   border-color: var(--tile-accent, var(--accent-cyan));
-  box-shadow: 0 12px 28px rgba(4, 10, 32, 0.35);
+  box-shadow: var(--shadow-soft);
 }
 
 .portal-tile:active {
@@ -475,13 +470,14 @@ function openArchive(): void {
 .portal-tile-icon {
   width: 52px;
   height: 52px;
-  border-radius: 15px;
+  border-radius: 14px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24);
+  background: var(--tile-icon-bg, var(--accent-cyan));
+  color: var(--text-on-brand);
+  box-shadow: var(--shadow-flat);
 }
 
 .portal-tile-body {
@@ -533,21 +529,6 @@ function openArchive(): void {
 .portal-tile:hover .portal-tile-arrow {
   transform: translateX(3px);
   color: var(--tile-accent, var(--accent-cyan));
-}
-
-:global(body.eye-care-mode) .portal-mini-stat {
-  background: rgba(235, 244, 230, 0.92);
-  border-color: rgba(94, 132, 102, 0.26);
-}
-
-:global(body.eye-care-mode) .portal-resume-row {
-  background: rgba(246, 236, 198, 0.72);
-  border-color: rgba(180, 128, 30, 0.45);
-}
-
-:global(body.eye-care-mode) .portal-resume-badge {
-  background: rgba(180, 128, 30, 0.16);
-  color: #7c4d04;
 }
 
 @media (max-width: 960px) {
@@ -637,7 +618,7 @@ function openArchive(): void {
   .portal-tile-icon {
     width: 44px;
     height: 44px;
-    border-radius: 13px;
+    border-radius: 12px;
   }
 
   .portal-tile-head {

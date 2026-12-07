@@ -1,106 +1,394 @@
+/**
+ * 设计 Token（L1 色板 + L2 刻度）
+ *
+ * 本文件与主题无关：星空深色与护眼浅色共用同一组刻度。
+ * - L1 `--ss-color-*`：原始色板，只允许 theme.css 引用，业务样式不得直接使用。
+ * - L2 `--ss-*`：字号、间距、圆角、阴影、动效、层级等与配色无关的刻度，业务样式可直接使用。
+ * - 文件末尾的 `--radius-*` / `--font-*` / `--shadow-flat*` / `--transition-*` 为旧变量别名，
+ *   取值保持不变并指向新刻度，仅供尚未迁移的样式使用，新代码请直接使用 `--ss-*`。
+ * 按主题切换的语义变量（文字、背景、边框、强调色、按钮、状态）见 theme.css。
+ */
+
 :root {
-  /* Cosmic Background Palette */
-  --bg-deep: #0b102c;
-  --bg-mid: #161d4a;
-  --bg-nebula: #231955;
+  /* ========== L1 色板：深空背景 ========== */
+  --ss-color-space-950: #090d24;
+  --ss-color-space-900: #0b102c;
+  --ss-color-space-800: #12183f;
+  --ss-color-space-700: #161d4a;
+  --ss-color-space-600: #1e2a63;
+  --ss-color-space-500: #241b5e;
+  --ss-color-space-400: #2c3a80;
 
-  /* Glass Surfaces */
-  --surface-glass: rgba(24, 32, 78, 0.76);
-  --surface-glass-strong: rgba(20, 27, 68, 0.92);
-  --surface-card: rgba(34, 46, 106, 0.72);
-  --surface-hover: rgba(48, 64, 140, 0.85);
+  /* ========== L1 色板：护眼纸色 ========== */
+  --ss-color-paper-50: #fbfcf5;
+  --ss-color-paper-100: #f8faf1;
+  --ss-color-paper-200: #f0f5ea;
+  --ss-color-paper-300: #e4eee0;
+  --ss-color-paper-400: #dde9d8;
+  --ss-color-paper-500: #cddcc6;
 
-  /* Borders */
-  --border-soft: rgba(165, 195, 255, 0.2);
-  --border-glow: rgba(125, 211, 252, 0.55);
+  /* ========== L1 色板：墨绿文本（护眼主题） ========== */
+  --ss-color-ink-900: #1f2e24;
+  --ss-color-ink-800: #213829;
+  --ss-color-ink-700: #2b4232;
+  --ss-color-ink-600: #3b5244;
+  --ss-color-ink-500: #4f6657;
+  --ss-color-ink-400: #5f7868;
 
-  /* Text */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5f5;
-  --text-muted: #8fa2d8;
+  /* ========== L1 色板：蓝 / 靛蓝（主操作、链接、信息） ========== */
+  --ss-color-blue-300: #93c5fd;
+  --ss-color-blue-400: #60a5fa;
+  --ss-color-blue-500: #3b82f6;
+  --ss-color-blue-600: #2563eb;
+  --ss-color-blue-700: #1d4ed8;
+  --ss-color-blue-800: #1e40af;
+  --ss-color-indigo-300: #a5b4fc;
+  --ss-color-indigo-400: #818cf8;
+  --ss-color-indigo-500: #6366f1;
+  --ss-color-indigo-600: #4f46e5;
+  --ss-color-indigo-700: #4338ca;
+  --ss-color-indigo-800: #3730a3;
 
-  /* Brand Cosmic Accents */
-  --accent-cyan: #38bdf8;
-  --accent-gold: #fbbf24;
-  --accent-pink: #f472b6;
-  --accent-emerald: #34d399;
-  --accent-purple: #a78bfa;
-  --accent-orange: #fb923c;
-  --accent-danger: #fb7185;
+  /* ========== L1 色板：青 / 天蓝 / 水鸭（品牌强调） ========== */
+  --ss-color-cyan-300: #67e8f9;
+  --ss-color-cyan-400: #22d3ee;
+  --ss-color-cyan-500: #06b6d4;
+  --ss-color-cyan-600: #0891b2;
+  --ss-color-sky-300: #7dd3fc;
+  --ss-color-sky-400: #38bdf8;
+  --ss-color-sky-500: #0ea5e9;
+  --ss-color-sky-600: #0284c7;
+  --ss-color-sky-700: #0369a1;
+  --ss-color-sky-800: #075985;
+  --ss-color-teal-500: #14b8a6;
+  --ss-color-teal-600: #0d9488;
+  --ss-color-teal-700: #0f766e;
 
-  /* Number Card Gradients (4 joyful candy-space variants) */
-  --card-0-bg: linear-gradient(155deg, #38bdf8 0%, #2563eb 100%);
-  --card-0-shadow: #1d4ed8;
-  --card-1-bg: linear-gradient(155deg, #fb923c 0%, #ea580c 100%);
-  --card-1-shadow: #c2410c;
-  --card-2-bg: linear-gradient(155deg, #a78bfa 0%, #7c3aed 100%);
-  --card-2-shadow: #5b21b6;
-  --card-3-bg: linear-gradient(155deg, #34d399 0%, #059669 100%);
-  --card-3-shadow: #047857;
+  /* ========== L1 色板：金 / 琥珀 / 黄（奖励、强调） ========== */
+  --ss-color-yellow-300: #fde047;
+  --ss-color-yellow-400: #facc15;
+  --ss-color-gold-300: #fcd34d;
+  --ss-color-gold-400: #fbbf24;
+  --ss-color-gold-500: #f59e0b;
+  --ss-color-gold-600: #d97706;
+  --ss-color-gold-700: #b45309;
+  --ss-color-amber-200: #fde68a;
+  --ss-color-amber-700: #b7791f;
+  --ss-color-amber-800: #92400e;
 
-  /* Merged Result Card Special Gradient */
-  --card-merged-bg: linear-gradient(155deg, #fde047 0%, #f59e0b 60%, #ea580c 100%);
-  --card-merged-shadow: #b45309;
+  /* ========== L1 色板：翠绿 / 松绿 / 鼠尾草（成功、护眼强调） ========== */
+  --ss-color-emerald-100: #d1fae5;
+  --ss-color-emerald-300: #6ee7b7;
+  --ss-color-emerald-400: #34d399;
+  --ss-color-emerald-500: #10b981;
+  --ss-color-emerald-600: #059669;
+  --ss-color-emerald-700: #047857;
+  --ss-color-emerald-800: #065f46;
+  --ss-color-emerald-900: #064e3b;
+  --ss-color-pine-400: #48bb78;
+  --ss-color-pine-500: #2f855a;
+  --ss-color-pine-600: #276749;
+  --ss-color-pine-700: #22543d;
+  --ss-color-pine-800: #1c4532;
+  --ss-color-sage-300: #c7d7c0;
+  --ss-color-sage-400: #a7bfa2;
+  --ss-color-sage-500: #7d9c7d;
+  --ss-color-sage-600: #5e8466;
+  --ss-color-sage-700: #446c54;
 
-  /* Typography */
-  --font-display: 'PingFang SC', 'Hiragino Maru Gothic ProN', 'Microsoft YaHei', 'Nunito', 'Rounded Mplus 1c', system-ui, -apple-system, sans-serif;
-  --font-number: 'Trebuchet MS', 'Segoe UI', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  /* ========== L1 色板：紫 / 李子 / 藕荷（辅助强调） ========== */
+  --ss-color-purple-300: #c4b5fd;
+  --ss-color-purple-400: #a78bfa;
+  --ss-color-purple-500: #8b5cf6;
+  --ss-color-purple-600: #7c3aed;
+  --ss-color-purple-700: #6d28d9;
+  --ss-color-purple-800: #5b21b6;
+  --ss-color-plum-500: #6b5b95;
+  --ss-color-plum-600: #5a4b82;
+  --ss-color-mauve-300: #d8b4fe;
+  --ss-color-mauve-400: #c084fc;
 
-  /* Radii & Shadows */
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 26px;
-  --radius-xl: 32px;
-  --radius-pill: 9999px;
+  /* ========== L1 色板：粉 / 玫红 / 绯红 / 铁锈红（错误、危险、对比） ========== */
+  --ss-color-pink-300: #f9a8d4;
+  --ss-color-pink-400: #f472b6;
+  --ss-color-pink-500: #ec4899;
+  --ss-color-pink-600: #db2777;
+  --ss-color-blush-500: #b85c7e;
+  --ss-color-rose-300: #fda4af;
+  --ss-color-rose-400: #fb7185;
+  --ss-color-rose-500: #f43f5e;
+  --ss-color-rose-600: #e11d48;
+  --ss-color-crimson-500: #b8324a;
+  --ss-color-crimson-600: #9f1239;
+  --ss-color-rust-500: #c05621;
+  --ss-color-rust-600: #9a3412;
+  --ss-color-rust-700: #7c2d12;
 
-  --shadow-glass: 0 12px 32px rgba(5, 8, 28, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --shadow-pop: 0 10px 24px rgba(0, 0, 0, 0.35);
+  /* ========== L1 色板：橙 / 陶土 / 沙色（警示、提示） ========== */
+  --ss-color-orange-300: #fdba74;
+  --ss-color-orange-400: #fb923c;
+  --ss-color-orange-500: #f97316;
+  --ss-color-orange-600: #ea580c;
+  --ss-color-orange-700: #c2410c;
+  --ss-color-apricot-400: #e0915a;
+  --ss-color-apricot-500: #c06c30;
+  --ss-color-apricot-600: #c46f3b;
+  --ss-color-clay-400: #d69e2e;
+  --ss-color-clay-500: #b7791f;
+  --ss-color-clay-600: #975a16;
+  --ss-color-clay-700: #8c5a12;
+  --ss-color-clay-800: #7c4d04;
+  --ss-color-sand-200: #fef3c7;
+  --ss-color-sand-300: #fde68a;
+  --ss-color-sand-700: #d49b38;
+  --ss-color-sand-800: #9b6d1f;
+  --ss-color-cocoa-900: #291300;
 
-  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-bounce: 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
+  /* ========== L1 色板：冷中性色（深色主题下的次要文字与分割） ========== */
+  --ss-color-slate-300: #cbd5f5;
+  --ss-color-slate-400: #8fa2d8;
+  --ss-color-slate-500: #7c8db5;
+  --ss-color-slate-50: #f8fafc;
+  --ss-color-mist-400: #a5c3ff;
+  --ss-color-periwinkle-300: #b4c6ff;
 
-/* ==========================================================================
-   Eye-Care Mode (护眼模式: Warm Sage Paper · Low Blue Light · Zero Glare)
-   ========================================================================== */
-body.eye-care-mode {
-  --bg-deep: #e4eee0;
-  --bg-mid: #dde9d8;
-  --bg-nebula: #edf2e3;
+  /* ========== L1 色板：白色 / 黑色透明阶（玻璃、遮罩、分割线） ========== */
+  --ss-color-white: #ffffff;
+  --ss-color-white-04: rgba(255, 255, 255, 0.04);
+  --ss-color-white-05: rgba(255, 255, 255, 0.05);
+  --ss-color-white-06: rgba(255, 255, 255, 0.06);
+  --ss-color-white-08: rgba(255, 255, 255, 0.08);
+  --ss-color-white-10: rgba(255, 255, 255, 0.1);
+  --ss-color-white-12: rgba(255, 255, 255, 0.12);
+  --ss-color-white-14: rgba(255, 255, 255, 0.14);
+  --ss-color-white-16: rgba(255, 255, 255, 0.16);
+  --ss-color-white-18: rgba(255, 255, 255, 0.18);
+  --ss-color-white-20: rgba(255, 255, 255, 0.2);
+  --ss-color-white-25: rgba(255, 255, 255, 0.25);
+  --ss-color-white-30: rgba(255, 255, 255, 0.3);
+  --ss-color-white-40: rgba(255, 255, 255, 0.4);
+  --ss-color-white-50: rgba(255, 255, 255, 0.5);
+  --ss-color-white-65: rgba(255, 255, 255, 0.65);
+  --ss-color-white-75: rgba(255, 255, 255, 0.75);
+  --ss-color-white-85: rgba(255, 255, 255, 0.85);
+  --ss-color-white-90: rgba(255, 255, 255, 0.9);
+  --ss-color-black-04: rgba(0, 0, 0, 0.04);
+  --ss-color-black-08: rgba(0, 0, 0, 0.08);
+  --ss-color-black-12: rgba(0, 0, 0, 0.12);
+  --ss-color-black-18: rgba(0, 0, 0, 0.18);
+  --ss-color-black-22: rgba(0, 0, 0, 0.22);
+  --ss-color-black-30: rgba(0, 0, 0, 0.3);
+  --ss-color-black-36: rgba(0, 0, 0, 0.36);
+  --ss-color-black-45: rgba(0, 0, 0, 0.45);
+  --ss-color-black-55: rgba(0, 0, 0, 0.55);
+  --ss-color-black-65: rgba(0, 0, 0, 0.65);
 
-  --surface-glass: rgba(248, 250, 241, 0.92);
-  --surface-glass-strong: rgba(251, 252, 245, 0.98);
-  --surface-card: rgba(238, 245, 232, 0.92);
-  --surface-hover: rgba(227, 238, 220, 0.96);
+  /* ========== L1 色板：舞台专用（游戏道具与卡片渐变端点） ========== */
+  --ss-color-sea-400: #5da7b8;
+  --ss-color-sea-500: #3d7d91;
+  --ss-color-sea-600: #2b5c6b;
+  --ss-color-lilac-400: #9582bd;
+  --ss-color-lilac-500: #715e9c;
+  --ss-color-lilac-600: #4f4070;
 
-  --border-soft: rgba(94, 132, 102, 0.28);
-  --border-glow: rgba(56, 128, 86, 0.55);
+  /* ========== L1 色板：思维动画馆纸质工作台（仅 theme.css 引用） ========== */
+  --ss-color-worksheet-50: #f8fafc;
+  --ss-color-worksheet-100: #f1f5f9;
+  --ss-color-worksheet-200: #e2e8f0;
+  --ss-color-worksheet-300: #cbd5e1;
+  --ss-color-worksheet-400: #94a3b8;
+  --ss-color-worksheet-500: #64748b;
+  --ss-color-worksheet-600: #475569;
+  --ss-color-worksheet-700: #334155;
+  --ss-color-worksheet-800: #1e293b;
+  --ss-color-worksheet-900: #0f172a;
+  --ss-color-worksheet-stone-400: #a8a29e;
+  --ss-color-worksheet-stone-500: #78716c;
+  --ss-color-worksheet-stone-600: #57534e;
+  --ss-color-worksheet-stone-700: #44403c;
+  --ss-color-worksheet-stone-800: #292524;
+  --ss-color-worksheet-blue-50: #eff6ff;
+  --ss-color-worksheet-blue-100: #dbeafe;
+  --ss-color-worksheet-blue-200: #bfdbfe;
+  --ss-color-worksheet-blue-500: #3b82f6;
+  --ss-color-worksheet-blue-600: #2563eb;
+  --ss-color-worksheet-blue-700: #1d4ed8;
+  --ss-color-worksheet-blue-800: #1e40af;
+  --ss-color-worksheet-blue-900: #1e3a8a;
+  --ss-color-worksheet-sky-50: #f0f9ff;
+  --ss-color-worksheet-sky-100: #e0f2fe;
+  --ss-color-worksheet-sky-200: #bae6fd;
+  --ss-color-worksheet-sky-300: #7dd3fc;
+  --ss-color-worksheet-sky-400: #38bdf8;
+  --ss-color-worksheet-sky-500: #0ea5e9;
+  --ss-color-worksheet-sky-600: #0284c7;
+  --ss-color-worksheet-sky-700: #0369a1;
+  --ss-color-worksheet-sky-800: #075985;
+  --ss-color-worksheet-green-50: #f0fdf4;
+  --ss-color-worksheet-green-100: #dcfce7;
+  --ss-color-worksheet-green-200: #bbf7d0;
+  --ss-color-worksheet-green-300: #86efac;
+  --ss-color-worksheet-green-400: #4ade80;
+  --ss-color-worksheet-green-500: #22c55e;
+  --ss-color-worksheet-green-600: #16a34a;
+  --ss-color-worksheet-green-700: #15803d;
+  --ss-color-worksheet-green-800: #166534;
+  --ss-color-worksheet-green-900: #14532d;
+  --ss-color-worksheet-gold-50: #fffbeb;
+  --ss-color-worksheet-gold-100: #fef3c7;
+  --ss-color-worksheet-gold-200: #fde68a;
+  --ss-color-worksheet-gold-300: #fcd34d;
+  --ss-color-worksheet-gold-400: #fbbf24;
+  --ss-color-worksheet-gold-500: #f59e0b;
+  --ss-color-worksheet-gold-600: #d97706;
+  --ss-color-worksheet-gold-700: #b45309;
+  --ss-color-worksheet-gold-800: #92400e;
+  --ss-color-worksheet-gold-900: #78350f;
+  --ss-color-worksheet-orange-50: #fff7ed;
+  --ss-color-worksheet-orange-100: #ffedd5;
+  --ss-color-worksheet-orange-200: #fed7aa;
+  --ss-color-worksheet-orange-400: #fb923c;
+  --ss-color-worksheet-orange-500: #f97316;
+  --ss-color-worksheet-orange-600: #ea580c;
+  --ss-color-worksheet-orange-700: #c2410c;
+  --ss-color-worksheet-orange-800: #9a3412;
+  --ss-color-worksheet-rose-50: #fff1f2;
+  --ss-color-worksheet-rose-100: #ffe4e6;
+  --ss-color-worksheet-rose-200: #fecdd3;
+  --ss-color-worksheet-rose-300: #fda4af;
+  --ss-color-worksheet-rose-400: #fb7185;
+  --ss-color-worksheet-rose-500: #f43f5e;
+  --ss-color-worksheet-rose-600: #e11d48;
+  --ss-color-worksheet-rose-700: #be123c;
+  --ss-color-worksheet-rose-800: #9f1239;
+  --ss-color-worksheet-rose-900: #881337;
+  --ss-color-worksheet-purple-50: #faf5ff;
+  --ss-color-worksheet-purple-100: #f3e8ff;
+  --ss-color-worksheet-purple-200: #e9d5ff;
+  --ss-color-worksheet-purple-400: #c084fc;
+  --ss-color-worksheet-purple-500: #a855f7;
+  --ss-color-worksheet-purple-600: #9333ea;
+  --ss-color-worksheet-purple-700: #7c3aed;
+  --ss-color-worksheet-purple-800: #6d28d9;
+  --ss-color-worksheet-purple-900: #4c1d95;
 
-  --text-primary: #1f2e24;
-  --text-secondary: #3b5244;
-  --text-muted: #5f7868;
+  /* ========== L1 色板：弹窗深海军蓝玻璃（仅 theme.css 引用） ========== */
+  --ss-color-navy-950: #060a1c;
+  --ss-color-navy-900: #0b1233;
+  --ss-color-navy-800: #121b45;
+  --ss-color-navy-700: #1e2950;
+  --ss-color-navy-600: #2a3a6e;
+  --ss-color-ice-100: #dbeafe;
+  --ss-color-ice-200: #c7d2fe;
+  --ss-color-ice-300: #a5b8d8;
 
-  --accent-cyan: #2b7a78;
-  --accent-gold: #b7791f;
-  --accent-pink: #b85c7e;
-  --accent-emerald: #2f855a;
-  --accent-purple: #6b5b95;
-  --accent-orange: #c06c30;
+  /* ========== 主题色板：仅供设置面板的主题预览使用，不随当前主题变化 ========== */
+  --ss-theme-cosmic-bg: linear-gradient(135deg, #0b102c 0%, #241b5e 100%);
+  --ss-theme-cosmic-accent: #38bdf8;
+  --ss-theme-eye-care-bg: linear-gradient(135deg, #fbfcf5 0%, #e4eee0 100%);
+  --ss-theme-eye-care-accent: #2f855a;
+  --ss-theme-sunset-bg: linear-gradient(135deg, #fffaf3 0%, #ffe4cd 100%);
+  --ss-theme-sunset-accent: #c2410c;
+  --ss-theme-mint-bg: linear-gradient(135deg, #f4fdf8 0%, #d8f0e6 100%);
+  --ss-theme-mint-accent: #0d9488;
+  --ss-theme-ocean-bg: linear-gradient(135deg, #04121f 0%, #0b2e4a 100%);
+  --ss-theme-ocean-accent: #22d3ee;
 
-  /* Gentle Pastel Matte Card Palettes (Zero Neon Strain) */
-  --card-0-bg: linear-gradient(155deg, #5da7b8 0%, #3d7d91 100%);
-  --card-0-shadow: #2b5c6b;
-  --card-1-bg: linear-gradient(155deg, #e0915a 0%, #c46f3b 100%);
-  --card-1-shadow: #914e25;
-  --card-2-bg: linear-gradient(155deg, #9582bd 0%, #715e9c 100%);
-  --card-2-shadow: #4f4070;
-  --card-3-bg: linear-gradient(155deg, #5da87a 0%, #3d8259 100%);
-  --card-3-shadow: #295c3e;
+  /* ========== L2 刻度：字体族 ========== */
+  --ss-font-family-display:
+    'PingFang SC', 'Hiragino Maru Gothic ProN', 'Microsoft YaHei', 'Nunito', 'Rounded Mplus 1c', system-ui,
+    -apple-system, sans-serif;
+  --ss-font-family-number: 'Trebuchet MS', 'Segoe UI', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --ss-font-family-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 
-  --card-merged-bg: linear-gradient(155deg, #e9c46a 0%, #d49b38 100%);
-  --card-merged-shadow: #9b6d1f;
+  /* ========== L2 刻度：字号（正文 14px） ========== */
+  --ss-font-size-3xs: 9px;
+  --ss-font-size-2xs: 11px;
+  --ss-font-size-xs: 12px;
+  --ss-font-size-sm: 13px;
+  --ss-font-size-base: 14px;
+  --ss-font-size-md: 15px;
+  --ss-font-size-lg: 16px;
+  --ss-font-size-xl: 18px;
+  --ss-font-size-2xl: 20px;
+  --ss-font-size-3xl: 24px;
+  --ss-font-size-4xl: 32px;
+  --ss-font-size-5xl: 40px;
+  --ss-font-size-6xl: 48px;
+  --ss-font-size-7xl: 56px;
 
-  --shadow-glass: 0 6px 20px rgba(45, 72, 52, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  background: linear-gradient(160deg, #e6efe1 0%, #dce8d6 55%, #e8eedc 100%) !important;
-  color: var(--text-primary);
+  /* ========== L2 刻度：行高与字重 ========== */
+  --ss-leading-tight: 1.2;
+  --ss-leading-snug: 1.35;
+  --ss-leading-normal: 1.5;
+  --ss-leading-relaxed: 1.65;
+  --ss-weight-regular: 400;
+  --ss-weight-medium: 500;
+  --ss-weight-semibold: 600;
+  --ss-weight-bold: 700;
+  --ss-weight-extrabold: 800;
+  --ss-weight-black: 900;
+
+  /* ========== L2 刻度：间距（4px 基准） ========== */
+  --ss-space-1: 4px;
+  --ss-space-2: 8px;
+  --ss-space-3: 12px;
+  --ss-space-4: 16px;
+  --ss-space-5: 20px;
+  --ss-space-6: 24px;
+  --ss-space-7: 28px;
+  --ss-space-8: 32px;
+  --ss-space-9: 36px;
+  --ss-space-10: 40px;
+  --ss-space-11: 44px;
+  --ss-space-12: 48px;
+
+  /* ========== L2 刻度：圆角 ========== */
+  --ss-radius-2xs: 4px;
+  --ss-radius-xs: 6px;
+  --ss-radius-sm: 8px;
+  --ss-radius-md: 12px;
+  --ss-radius-lg: 18px;
+  --ss-radius-xl: 22px;
+  --ss-radius-2xl: 26px;
+  --ss-radius-3xl: 32px;
+  --ss-radius-pill: 9999px;
+
+  /* ========== L2 刻度：阴影（与配色无关的扁平层次） ========== */
+  --ss-shadow-flat: 0 1px 2px var(--ss-color-black-22);
+  --ss-shadow-flat-hover: 0 3px 8px var(--ss-color-black-30);
+  --ss-shadow-soft: 0 6px 18px var(--ss-color-black-22);
+  --ss-shadow-glass: 0 12px 32px var(--ss-color-black-45), inset 0 1px 0 var(--ss-color-white-14);
+  --ss-shadow-pop: 0 10px 24px var(--ss-color-black-36);
+
+  /* ========== L2 刻度：动效 ========== */
+  --ss-duration-fast: 120ms;
+  --ss-duration-base: 180ms;
+  --ss-duration-slow: 280ms;
+  --ss-easing-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ss-easing-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ss-easing-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ========== L2 刻度：静态层级（弹窗层级由 useOverlayLayer 动态管理，不在此列） ========== */
+  --ss-z-canvas: 0;
+  --ss-z-app: 1;
+  --ss-z-header: 10;
+  --ss-z-dock: 10;
+  --ss-z-confetti: 60;
+  --ss-z-toast: 70;
+  --ss-z-flying-card: 65;
+  --ss-z-route-progress: 9999;
+
+  /* ========== 旧刻度别名：取值不变，指向新刻度，新代码勿用 ========== */
+  --radius-sm: var(--ss-radius-md);
+  --radius-md: var(--ss-radius-lg);
+  --radius-lg: var(--ss-radius-2xl);
+  --radius-xl: var(--ss-radius-3xl);
+  --radius-pill: var(--ss-radius-pill);
+  --font-display: var(--ss-font-family-display);
+  --font-number: var(--ss-font-family-number);
+  --shadow-flat: var(--ss-shadow-flat);
+  --shadow-flat-hover: var(--ss-shadow-flat-hover);
+  --transition-fast: var(--ss-duration-fast) var(--ss-easing-standard);
+  --transition-bounce: var(--ss-duration-base) var(--ss-easing-bounce);
 }

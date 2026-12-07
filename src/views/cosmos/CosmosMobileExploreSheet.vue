@@ -757,10 +757,21 @@ onBeforeUnmount(() => {
   padding: 0 10px;
   border-radius: 13px;
   color: #fff;
-  background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+  background: #7c3aed;
+  box-shadow: var(--shadow-flat);
   font-size: 0.78rem;
   font-weight: 900;
   white-space: nowrap;
+}
+
+.primary-btn:hover {
+  background: #6d28d9;
+  box-shadow: var(--shadow-flat-hover);
+}
+
+.primary-btn:active {
+  transform: scale(0.97);
+  box-shadow: var(--shadow-flat);
 }
 
 .bodies-grid {
@@ -1073,76 +1084,81 @@ onBeforeUnmount(() => {
   transform: translateY(28px);
 }
 
-:global(body.has-cosmos-mobile-guide .back-to-top) {
+body.has-cosmos-mobile-guide .back-to-top {
   bottom: calc(var(--cosmos-guide-space, 112px) + env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 73;
 }
 
-:global(body.has-cosmos-fullscreen) {
+body.has-cosmos-fullscreen {
   overflow: hidden;
 }
 
-:global(body.has-cosmos-fullscreen .back-to-top) {
+body.has-cosmos-fullscreen .back-to-top {
   display: none;
 }
 
-:global(body.eye-care-mode) .cosmos-mobile-sheet {
+body.eye-care-mode .cosmos-mobile-sheet {
   color: #28352c;
   background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
   border-color: rgba(47, 133, 90, 0.42);
   box-shadow: 0 -12px 34px rgba(45, 74, 52, 0.18);
 }
 
-:global(body.eye-care-mode) .spot-head h3,
-:global(body.eye-care-mode) .bodies-grid strong,
-:global(body.eye-care-mode) .deep-title strong,
-:global(body.eye-care-mode) .arena-actions strong,
-:global(body.eye-care-mode) .primary-btn,
-:global(body.eye-care-mode) .chapter-tabs button.active,
-:global(body.eye-care-mode) .topic-row button.active {
+body.eye-care-mode .spot-head h3,
+body.eye-care-mode .bodies-grid strong,
+body.eye-care-mode .deep-title strong,
+body.eye-care-mode .arena-actions strong,
+body.eye-care-mode .primary-btn,
+body.eye-care-mode .chapter-tabs button.active,
+body.eye-care-mode .topic-row button.active {
   color: #1f2e24;
 }
 
-:global(body.eye-care-mode) .spot-head p,
-:global(body.eye-care-mode) .sheet-collapsed,
-:global(body.eye-care-mode) .bodies-grid span,
-:global(body.eye-care-mode) .deep-detail > p,
-:global(body.eye-care-mode) .arena-actions span {
+body.eye-care-mode .primary-btn {
+  background: rgba(47, 133, 90, 0.16);
+  box-shadow: none;
+}
+
+body.eye-care-mode .spot-head p,
+body.eye-care-mode .sheet-collapsed,
+body.eye-care-mode .bodies-grid span,
+body.eye-care-mode .deep-detail > p,
+body.eye-care-mode .arena-actions span {
   color: #4c6353;
 }
 
-:global(body.eye-care-mode) .chapter-tabs,
-:global(body.eye-care-mode) .topic-row button,
-:global(body.eye-care-mode) .bodies-grid button,
-:global(body.eye-care-mode) .deep-detail,
-:global(body.eye-care-mode) .sheet-fact,
-:global(body.eye-care-mode) .body-preview {
+body.eye-care-mode .chapter-tabs,
+body.eye-care-mode .topic-row button,
+body.eye-care-mode .bodies-grid button,
+body.eye-care-mode .deep-detail,
+body.eye-care-mode .sheet-fact,
+body.eye-care-mode .body-preview {
   color: #344a3b;
   background: rgba(255, 255, 255, 0.72);
   border-color: rgba(94, 132, 102, 0.24);
 }
 
-:global(body.eye-care-mode) .sheet-fact h4,
-:global(body.eye-care-mode) .sheet-metric,
-:global(body.eye-care-mode) .deep-title span,
-:global(body.eye-care-mode) .deep-highlight span,
-:global(body.eye-care-mode) .deep-fact,
-:global(body.eye-care-mode) .arena-summary {
+body.eye-care-mode .sheet-fact h4,
+body.eye-care-mode .sheet-metric,
+body.eye-care-mode .deep-title span,
+body.eye-care-mode .deep-highlight span,
+body.eye-care-mode .deep-fact,
+body.eye-care-mode .arena-summary {
   color: #8c5a12;
 }
 
-:global(body.eye-care-mode) .deep-highlight,
-:global(body.eye-care-mode) .arena-link,
-:global(body.eye-care-mode) .arena-actions button {
+body.eye-care-mode .deep-highlight,
+body.eye-care-mode .arena-link,
+body.eye-care-mode .arena-actions button {
   color: #344a3b;
   background: rgba(47, 133, 90, 0.1);
   border-color: rgba(47, 133, 90, 0.24);
 }
 
-:global(body.reduced-motion) .cosmos-mobile-sheet,
-:global(body.reduced-motion) .cosmos-mobile-sheet-enter-active,
-:global(body.reduced-motion) .cosmos-mobile-sheet-leave-active,
-:global(body.reduced-motion) .compare-fill {
+body.reduced-motion .cosmos-mobile-sheet,
+body.reduced-motion .cosmos-mobile-sheet-enter-active,
+body.reduced-motion .cosmos-mobile-sheet-leave-active,
+body.reduced-motion .compare-fill {
   transition: none;
 }
 

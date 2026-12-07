@@ -78,21 +78,23 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
 
       <div class="stats-cards-grid">
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #fde047">{{ record.score }}</div>
+          <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ record.score }}</div>
           <div class="stat-box-label">本局总分</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #34d399">{{ record.solvedCount }}/{{ record.totalQuestions }}</div>
+          <div class="stat-box-val" style="color: var(--accent-emerald)">
+            {{ record.solvedCount }}/{{ record.totalQuestions }}
+          </div>
           <div class="stat-box-label">答对题数 ({{ accuracy }}%)</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #38bdf8">
+          <div class="stat-box-val" style="color: var(--accent-cyan)">
             {{ formatClock(record.totalElapsedMs) }}
           </div>
           <div class="stat-box-label">总用时</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #f472b6">{{ record.maxCombo }}</div>
+          <div class="stat-box-val" style="color: var(--accent-pink)">{{ record.maxCombo }}</div>
           <div class="stat-box-label">最高连击</div>
         </div>
       </div>
@@ -120,9 +122,9 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
     <div
       v-if="unlockedBadges.length > 0"
       class="glass-panel"
-      style="border-color: var(--accent-gold); background: rgba(251, 191, 36, 0.12)"
+      style="border-color: var(--accent-gold); background: var(--accent-gold-soft)"
     >
-      <h3 style="font-size: 1rem; font-weight: 900; color: #fde047; margin-bottom: 10px">
+      <h3 style="font-size: 1rem; font-weight: 900; color: var(--accent-gold-bright); margin-bottom: 10px">
         <ControlIconSvg name="medal" :size="16" />
         本局新解锁宇宙勋章！
       </h3>
@@ -131,7 +133,11 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           v-for="badge in unlockedBadges"
           :key="badge.id"
           class="step-chip"
-          style="background: rgba(251, 191, 36, 0.2); border-color: #fde047; color: #fff"
+          style="
+            background: var(--accent-gold-soft);
+            border-color: var(--accent-gold-bright);
+            color: var(--text-on-brand);
+          "
         >
           {{ badge.title }}
         </span>
@@ -161,16 +167,19 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           <span style="color: var(--text-muted)">{{ formatShortSec(r.elapsedMs) }}</span>
           <span
             v-if="r.outcome === 'solved'"
-            style="display: inline-flex; align-items: center; gap: 4px; color: #34d399; font-weight: 900"
+            style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent-emerald); font-weight: 900"
           >
             <ControlIconSvg name="check" :size="14" />
             +{{ r.pointsEarned }}分
           </span>
-          <span v-else-if="r.outcome === 'timeout'" style="color: #fb7185; font-weight: 900">
+          <span v-else-if="r.outcome === 'timeout'" style="color: var(--accent-danger); font-weight: 900">
             <ControlIconSvg name="hourglass" :size="14" />
             超时
           </span>
-          <span v-else style="display: inline-flex; align-items: center; gap: 4px; color: #fb923c; font-weight: 900">
+          <span
+            v-else
+            style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent-orange); font-weight: 900"
+          >
             <ControlIconSvg name="chevron-right" :size="14" />
             跳过
           </span>

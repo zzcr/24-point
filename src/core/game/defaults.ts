@@ -1,3 +1,4 @@
+import { isLightTheme, isThemeId, resolveTheme } from './theme';
 import type { UserProfile, UserSettings } from './types';
 
 /** 新玩家默认档案，供任意数据源适配器复用。 */
@@ -25,8 +26,28 @@ export function createDefaultSettings(): UserSettings {
     id: 'default',
     soundEnabled: true,
     reducedMotion: false,
+    themeId: 'cosmic',
     eyeCareMode: false,
     showPokerLabels: false,
     autoAdvance: false,
+  };
+}
+
+/**
+ * 归一化设置：补齐缺失字段，并让 themeId 与 eyeCareMode 始终一致。
+ *
+ * 旧存档只有 eyeCareMode，按它推导主题；新存档以 themeId 为准。
+ */
+export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserSettings {
+  const defaults = createDefaultSettings();
+  const source = raw ?? {};
+  const themeId = isThemeId(source.themeId) ? source.themeId : resolveTheme(Boolean(source.eyeCareMode));
+
+  return {
+    ...defaults,
+    ...source,
+    id: defaults.id,
+    themeId,
+    eyeCareMode: isLightTheme(themeId),
   };
 }

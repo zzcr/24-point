@@ -134,7 +134,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
               <h3 style="font-size: 1.08rem; font-weight: 900; margin-top: 4px">
                 {{ topic.title }}
               </h3>
-              <div style="font-size: 0.76rem; color: #fde047; font-weight: 800">
+              <div style="font-size: 0.76rem; color: var(--accent-gold-bright); font-weight: 800">
                 <ControlIconSvg name="ruler" :size="13" /> {{ topic.scaleText }}
               </div>
             </div>
@@ -209,9 +209,12 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     </section>
 
     <!-- Section 4: 引导进入宇宙之最赛题 -->
-    <section class="resume-banner cosmos-desktop-section" style="border-color: rgba(167, 139, 250, 0.6)">
+    <section
+      class="resume-banner cosmos-desktop-section"
+      style="border-color: color-mix(in srgb, var(--accent-purple) 60%, transparent)"
+    >
       <div>
-        <div class="resume-badge" style="background: rgba(167, 139, 250, 0.25); color: #ddd6fe">
+        <div class="resume-badge" style="background: var(--accent-purple-soft); color: var(--accent-purple-bright)">
           <ControlIconSvg name="trophy" :size="14" /> 宇宙之最赛题集 · {{ questionCount }} 道分级赛题
         </div>
         <div style="font-size: 1.12rem; font-weight: 900">

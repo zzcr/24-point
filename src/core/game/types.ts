@@ -1,6 +1,7 @@
 import type { DifficultyId } from '../math/difficulty';
 import type { FractionData, Operator } from '../math/fraction';
 import type { PuzzleItem } from '../math/puzzleGenerator';
+import type { ThemeId } from './theme';
 
 export type GameMode = 'training' | 'competition';
 export type TrainingVariant = 'mission' | 'endless';
@@ -108,6 +109,8 @@ export interface UserSettings {
   id: 'default';
   soundEnabled: boolean;
   reducedMotion: boolean;
+  /** 当前主题，eyeCareMode 仅为旧存档兼容字段，二者必须保持同步。 */
+  themeId: ThemeId;
   eyeCareMode: boolean;
   showPokerLabels: boolean;
   autoAdvance: boolean;

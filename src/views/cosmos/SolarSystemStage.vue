@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="glass-panel cosmos-stage-shell" style="display: flex; flex-direction: column; gap: 14px">
-    <div class="city-picker-bar" style="border-color: rgba(167, 139, 250, 0.38)">
+    <div class="city-picker-bar" style="border-color: color-mix(in srgb, var(--accent-purple) 38%, transparent)">
       <div class="city-picker-label">
         <span class="section-title"> <ControlIconSvg name="planet" :size="15" /> 选择太阳系天体（由近到远）： </span>
       </div>
@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
             <StageLandscapeHint :visible="!isLandscape" />
             <div class="fs-top-hud">
               <div class="fs-top-left">
-                <span style="font-weight: 900; font-size: 0.88rem; color: #fde047; padding: 0 6px"
+                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 6px"
                   ><ControlIconSvg name="planet" :size="14" /> 太阳系全屏影院</span
                 >
                 <div class="fs-city-strip">
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
                 {{ activeBody.enName }}
               </span>
             </h3>
-            <div style="font-size: 0.84rem; color: #fde047; font-weight: 900; margin-top: 3px">
+            <div style="font-size: 0.84rem; color: var(--accent-gold-bright); font-weight: 900; margin-top: 3px">
               <ControlIconSvg name="trophy" :size="13" /> {{ activeBody.superlative }}
             </div>
           </div>
@@ -370,7 +370,11 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="bolt" :size="14" /> 极速公转
         </button>
       </div>
-      <button class="btn-soft" style="border-color: var(--accent-gold); color: #fde047" @click="emit('go-arena')">
+      <button
+        class="btn-soft"
+        style="border-color: var(--accent-gold); color: var(--accent-gold-bright)"
+        @click="emit('go-arena')"
+      >
         <ControlIconSvg name="trophy" :size="14" /> 挑战「宇宙之最」赛题
       </button>
     </div>

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import type { CardNode } from '@/core/game/types';
+import { nextToggleTheme } from '@/core/game/theme';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
@@ -335,9 +336,9 @@ function goHome(): void {
 }
 
 function toggleEyeCare(): void {
-  const next = !math24.settings.eyeCareMode;
-  void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式', 'success');
+  const next = nextToggleTheme(math24.settings.themeId);
+  void math24.setTheme(next);
+  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光）', 'success');
 }
 
 function toggleSound(): void {
@@ -426,7 +427,11 @@ onBeforeUnmount(() => {
         <span
           v-if="puzzle?.requiresFraction"
           class="step-chip"
-          style="background: rgba(167, 139, 250, 0.28); border-color: #a78bfa; color: #ede9fe"
+          style="
+            background: var(--accent-purple-soft);
+            border-color: var(--accent-purple);
+            color: var(--accent-purple-bright);
+          "
         >
           <ControlIconSvg name="infinity" :size="14" />
           分数题

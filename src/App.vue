@@ -52,7 +52,7 @@ onMounted(async () => {
 });
 
 watchEffect(() => {
-  appStore.syncVisualSettings(math24.settings.reducedMotion, math24.settings.eyeCareMode);
+  appStore.syncVisualSettings(math24.settings.reducedMotion, math24.settings.themeId);
 });
 
 onBeforeUnmount(() => {

@@ -1,4 +1,4 @@
-import { createDefaultProfile, createDefaultSettings } from '@/core/game/defaults';
+import { createDefaultProfile, normalizeUserSettings } from '@/core/game/defaults';
 import type {
   ActiveSession,
   ReviewPuzzleRecord,
@@ -26,7 +26,7 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
     const [existingProfile, existingSettings, activeSession, history, solvedPuzzles, reviewBank, achievements] =
       await Promise.all([
         this.db.get<UserProfile>(STORES.PROFILE, 'default'),
-        this.db.get<UserSettings>(STORES.SETTINGS, 'default'),
+        this.db.get<Partial<UserSettings>>(STORES.SETTINGS, 'default'),
         this.db.get<ActiveSession>(STORES.ACTIVE_SESSION, 'current'),
         this.db.getAll<SessionHistoryRecord>(STORES.SESSION_HISTORY),
         this.db.getAll<SolvedPuzzleRecord>(STORES.SOLVED_PUZZLES),
@@ -40,12 +40,8 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
       await this.db.put(STORES.PROFILE, profile);
     }
 
-    let settings = existingSettings;
-    if (!settings) {
-      settings = createDefaultSettings();
-      await this.db.put(STORES.SETTINGS, settings);
-    } else if (settings.eyeCareMode === undefined) {
-      settings = { ...createDefaultSettings(), ...settings };
+    const settings = normalizeUserSettings(existingSettings);
+    if (!existingSettings || existingSettings.themeId === undefined || existingSettings.eyeCareMode === undefined) {
       await this.db.put(STORES.SETTINGS, settings);
     }
 

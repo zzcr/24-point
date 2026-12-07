@@ -161,22 +161,22 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   <template v-if="activeTab === 'overview'">
     <div class="stats-cards-grid">
       <div class="stat-box">
-        <div class="stat-box-val" style="color: #38bdf8">{{ math24.profile.totalSolved }}</div>
+        <div class="stat-box-val" style="color: var(--accent-cyan)">{{ math24.profile.totalSolved }}</div>
         <div class="stat-box-label">累计破题总数</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box-val" style="color: #fde047">
+        <div class="stat-box-val" style="color: var(--accent-gold-bright)">
           <ControlIconSvg name="star" :size="16" />
           {{ math24.profile.totalStars }}
         </div>
         <div class="stat-box-label">累计获得星星</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box-val" style="color: #f472b6">{{ math24.profile.bestCombo }}</div>
+        <div class="stat-box-val" style="color: var(--accent-pink)">{{ math24.profile.bestCombo }}</div>
         <div class="stat-box-label">历史最高连击</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box-val" style="color: #a78bfa">
+        <div class="stat-box-val" style="color: var(--accent-purple)">
           {{ math24.profile.fractionSolvedCount }}
         </div>
         <div class="stat-box-label">攻克分数神题</div>
@@ -205,16 +205,20 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </div>
         <div style="display: flex; gap: 16px; font-size: 0.86rem; flex-wrap: wrap">
           <span>
-            已破题：<strong style="color: #34d399">{{ getDiffStat(cfg.id)?.uniqueSolved ?? 0 }}</strong>
+            已破题：<strong style="color: var(--accent-emerald)">{{ getDiffStat(cfg.id)?.uniqueSolved ?? 0 }}</strong>
           </span>
           <span>
             完成场次：<strong>{{ getDiffStat(cfg.id)?.completedSessions ?? 0 }}</strong>
           </span>
           <span>
-            赛场最高：<strong style="color: #fde047">{{ getDiffStat(cfg.id)?.bestCompetitionScore ?? 0 }}</strong>
+            赛场最高：<strong style="color: var(--accent-gold-bright)">{{
+              getDiffStat(cfg.id)?.bestCompetitionScore ?? 0
+            }}</strong>
           </span>
           <span>
-            最佳赛评：<strong style="color: #38bdf8">{{ getDiffStat(cfg.id)?.bestCompetitionRank ?? '—' }}</strong>
+            最佳赛评：<strong style="color: var(--accent-cyan)">{{
+              getDiffStat(cfg.id)?.bestCompetitionRank ?? '—'
+            }}</strong>
           </span>
         </div>
       </div>
@@ -238,10 +242,12 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </div>
         <div style="display: flex; gap: 16px; font-size: 0.85rem">
           <span>
-            最高得分：<strong style="color: #fde047">{{ science.quizStats.bestScores[t.id] ?? 0 }}</strong>
+            最高得分：<strong style="color: var(--accent-gold-bright)">{{
+              science.quizStats.bestScores[t.id] ?? 0
+            }}</strong>
           </span>
           <span>
-            最佳评级：<strong style="color: #38bdf8">{{ science.quizStats.bestRanks[t.id] ?? '—' }}</strong>
+            最佳评级：<strong style="color: var(--accent-cyan)">{{ science.quizStats.bestRanks[t.id] ?? '—' }}</strong>
           </span>
         </div>
       </div>
@@ -265,10 +271,12 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </div>
         <div style="display: flex; gap: 16px; font-size: 0.85rem">
           <span>
-            最高得分：<strong style="color: #fde047">{{ cosmos.quizStats.bestScores[t.id] ?? 0 }}</strong>
+            最高得分：<strong style="color: var(--accent-gold-bright)">{{
+              cosmos.quizStats.bestScores[t.id] ?? 0
+            }}</strong>
           </span>
           <span>
-            最佳评级：<strong style="color: #38bdf8">{{ cosmos.quizStats.bestRanks[t.id] ?? '—' }}</strong>
+            最佳评级：<strong style="color: var(--accent-cyan)">{{ cosmos.quizStats.bestRanks[t.id] ?? '—' }}</strong>
           </span>
         </div>
       </div>
@@ -292,10 +300,12 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </div>
         <div style="display: flex; gap: 16px; font-size: 0.85rem">
           <span>
-            最高得分：<strong style="color: #fde047">{{ world.quizStats.bestScores[t.id] ?? 0 }}</strong>
+            最高得分：<strong style="color: var(--accent-gold-bright)">{{
+              world.quizStats.bestScores[t.id] ?? 0
+            }}</strong>
           </span>
           <span>
-            最佳评级：<strong style="color: #38bdf8">{{ world.quizStats.bestRanks[t.id] ?? '—' }}</strong>
+            最佳评级：<strong style="color: var(--accent-cyan)">{{ world.quizStats.bestRanks[t.id] ?? '—' }}</strong>
           </span>
         </div>
       </div>
@@ -400,7 +410,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </span>
       </div>
       <div style="display: flex; align-items: center; gap: 14px; font-size: 0.84rem">
-        <strong style="color: #fde047">{{ h.score }} 分</strong>
+        <strong style="color: var(--accent-gold-bright)">{{ h.score }} 分</strong>
         <span style="color: var(--text-muted)">
           <ControlIconSvg name="timer" :size="13" />
           {{ formatClock(h.totalElapsedMs) }}
@@ -432,7 +442,7 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
         </div>
         <div
           style="font-size: 0.74rem; font-weight: 800"
-          :style="{ color: unlockedSet.has(def.id) ? '#34d399' : 'var(--text-muted)' }"
+          :style="{ color: unlockedSet.has(def.id) ? 'var(--accent-emerald)' : 'var(--text-muted)' }"
         >
           <ControlIconSvg :name="unlockedSet.has(def.id) ? 'sparkle' : 'lock'" :size="13" />
           {{ unlockedSet.has(def.id) ? '已点亮' : '未解锁' }}
@@ -596,35 +606,35 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   flex-shrink: 0;
 }
 
-:global(body.eye-care-mode) .review-filter,
-:global(body.eye-care-mode) .review-empty,
-:global(body.eye-care-mode) .review-tag {
+body.eye-care-mode .review-filter,
+body.eye-care-mode .review-empty,
+body.eye-care-mode .review-tag {
   background: rgba(235, 243, 229, 0.86);
   border-color: rgba(94, 132, 102, 0.24);
 }
 
-:global(body.eye-care-mode) .review-filter-btn.active {
+body.eye-care-mode .review-filter-btn.active {
   background: rgba(56, 128, 86, 0.16);
   color: #2f855a;
 }
 
-:global(body.eye-care-mode) .review-tag.is-favorite {
+body.eye-care-mode .review-tag.is-favorite {
   color: #b7791f;
 }
 
-:global(body.eye-care-mode) .review-tag.is-wrong {
+body.eye-care-mode .review-tag.is-wrong {
   color: #b85c7e;
 }
 
-:global(body.eye-care-mode) .review-tag.is-mastered {
+body.eye-care-mode .review-tag.is-mastered {
   color: #2f855a;
 }
 
-:global(body.eye-care-mode) .review-tag.is-pending {
+body.eye-care-mode .review-tag.is-pending {
   color: #c06c30;
 }
 
-:global(body.eye-care-mode) .review-tag.is-fraction {
+body.eye-care-mode .review-tag.is-fraction {
   color: #6b5b95;
 }
 

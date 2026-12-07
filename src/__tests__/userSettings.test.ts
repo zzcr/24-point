@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { createDefaultSettings, normalizeUserSettings } from '@/core/game/defaults';
+
+describe('normalizeUserSettings', () => {
+  it('fills a missing record with the cosmic defaults', () => {
+    expect(normalizeUserSettings(null)).toEqual(createDefaultSettings());
+  });
+
+  it('derives the theme from the legacy eye-care flag', () => {
+    const settings = normalizeUserSettings({ eyeCareMode: true });
+
+    expect(settings.themeId).toBe('eye-care');
+    expect(settings.eyeCareMode).toBe(true);
+  });
+
+  it('keeps the stored theme id and syncs the legacy flag', () => {
+    const sunset = normalizeUserSettings({ themeId: 'sunset' });
+    const ocean = normalizeUserSettings({ themeId: 'ocean' });
+
+    expect(sunset.themeId).toBe('sunset');
+    expect(sunset.eyeCareMode).toBe(true);
+    expect(ocean.themeId).toBe('ocean');
+    expect(ocean.eyeCareMode).toBe(false);
+  });
+
+  it('falls back to a valid theme when the stored value is unknown', () => {
+    const settings = normalizeUserSettings({ themeId: 'neon' as never, eyeCareMode: false });
+
+    expect(settings.themeId).toBe('cosmic');
+    expect(settings.eyeCareMode).toBe(false);
+  });
+
+  it('preserves unrelated preferences', () => {
+    const settings = normalizeUserSettings({
+      soundEnabled: false,
+      reducedMotion: true,
+      showPokerLabels: true,
+      autoAdvance: true,
+      themeId: 'mint',
+    });
+
+    expect(settings).toMatchObject({
+      soundEnabled: false,
+      reducedMotion: true,
+      showPokerLabels: true,
+      autoAdvance: true,
+      themeId: 'mint',
+      eyeCareMode: true,
+    });
+  });
+});

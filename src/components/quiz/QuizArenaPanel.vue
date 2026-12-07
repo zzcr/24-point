@@ -5,6 +5,7 @@ import type { QuizArenaCopy } from '@/application/quizCopy';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
+import { nextToggleTheme } from '@/core/game/theme';
 import {
   gradeQuiz,
   type BaseQuizQuestion,
@@ -143,9 +144,9 @@ function optionClass(idx: number): string[] {
 }
 
 function toggleEyeCare(): void {
-  const next = !math24.settings.eyeCareMode;
-  void math24.updateSettings({ eyeCareMode: next });
-  math24.showToast(next ? '已开启护眼模式（豆沙绿低蓝光）' : '已切换回深空宇宙模式', 'success');
+  const next = nextToggleTheme(math24.settings.themeId);
+  void math24.setTheme(next);
+  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光）', 'success');
 }
 
 function toggleSound(): void {
@@ -454,23 +455,23 @@ onBeforeUnmount(() => {
 
         <div class="stats-cards-grid">
           <div class="stat-box">
-            <div class="stat-box-val" style="color: #fde047">{{ session.score }}</div>
+            <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ session.score }}</div>
             <div class="stat-box-label">本局得分</div>
           </div>
           <div class="stat-box">
-            <div class="stat-box-val" style="color: #34d399">
+            <div class="stat-box-val" style="color: var(--accent-emerald)">
               {{ summaryStats.correctCount }}/{{ summaryStats.total }}
             </div>
             <div class="stat-box-label">答对题数 ({{ summaryStats.acc }}%)</div>
           </div>
           <div class="stat-box">
-            <div class="stat-box-val" style="color: #38bdf8">
+            <div class="stat-box-val" style="color: var(--accent-cyan)">
               {{ formatClock(session.totalElapsedMs) }}
             </div>
             <div class="stat-box-label">总用时</div>
           </div>
           <div class="stat-box">
-            <div class="stat-box-val" style="color: #f472b6">{{ session.maxCombo }}</div>
+            <div class="stat-box-val" style="color: var(--accent-pink)">{{ session.maxCombo }}</div>
             <div class="stat-box-label">最高连击</div>
           </div>
         </div>
@@ -483,7 +484,7 @@ onBeforeUnmount(() => {
           <button
             v-if="wrongCount > 0"
             class="btn-soft"
-            style="border-color: #fb7185; color: #fda4af"
+            style="border-color: var(--accent-danger); color: var(--accent-danger-bright)"
             @click="emit('start-review')"
           >
             <ControlIconSvg name="book" :size="16" />
@@ -510,7 +511,7 @@ onBeforeUnmount(() => {
             <div style="font-weight: 800; font-size: 0.9rem">
               <span
                 style="margin-right: 6px"
-                :style="{ color: session.results[idx]?.isCorrect ? '#34d399' : '#fb7185' }"
+                :style="{ color: session.results[idx]?.isCorrect ? 'var(--accent-emerald)' : 'var(--accent-danger)' }"
               >
                 <ControlIconSvg :name="session.results[idx]?.isCorrect ? 'check' : 'close'" :size="14" />
               </span>
@@ -584,15 +585,15 @@ onBeforeUnmount(() => {
           <div class="stat-box-label">{{ copy.totalLabel }}</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #34d399">{{ stats.totalCorrect }}</div>
+          <div class="stat-box-val" style="color: var(--accent-emerald)">{{ stats.totalCorrect }}</div>
           <div class="stat-box-label">累计答对题数</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #fde047">{{ accuracy }}%</div>
+          <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ accuracy }}%</div>
           <div class="stat-box-label">历史正确率</div>
         </div>
         <div class="stat-box">
-          <div class="stat-box-val" style="color: #fb7185">{{ wrongCount }}</div>
+          <div class="stat-box-val" style="color: var(--accent-danger)">{{ wrongCount }}</div>
           <div class="stat-box-label">待巩固错题</div>
         </div>
       </div>
@@ -615,7 +616,12 @@ onBeforeUnmount(() => {
           <button
             v-if="wrongCount > 0"
             class="btn-soft"
-            style="padding: 6px 12px; font-size: 0.8rem; border-color: #fb7185; color: #fda4af"
+            style="
+              padding: 6px 12px;
+              font-size: 0.8rem;
+              border-color: var(--accent-danger);
+              color: var(--accent-danger-bright);
+            "
             @click="emit('start-review')"
           >
             <ControlIconSvg name="book" :size="16" />
@@ -633,7 +639,7 @@ onBeforeUnmount(() => {
           >
             <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
               <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
-              <span v-if="stats.bestRanks[t.id]" style="font-weight: 900; color: #fde047">
+              <span v-if="stats.bestRanks[t.id]" style="font-weight: 900; color: var(--accent-gold-bright)">
                 最佳 {{ stats.bestRanks[t.id] }} 级
               </span>
             </div>
@@ -678,7 +684,7 @@ onBeforeUnmount(() => {
           aria-modal="true"
           @click.self="closeTierModal"
         >
-          <div class="launch-modal-sheet" :style="{ '--sheet-accent': currentTierCfg.color }">
+          <div class="launch-modal-sheet">
             <div class="launch-sheet-handle" aria-hidden="true"></div>
 
             <div class="launch-modal-head">
@@ -759,7 +765,11 @@ onBeforeUnmount(() => {
               <button
                 v-if="wrongCount > 0"
                 class="btn-soft"
-                style="width: 100%; border-color: rgba(251, 113, 133, 0.5); color: #fda4af"
+                style="
+                  width: 100%;
+                  border-color: color-mix(in srgb, var(--accent-danger) 50%, transparent);
+                  color: var(--accent-danger-bright);
+                "
                 @click="handleModalReview"
               >
                 <ControlIconSvg name="book" :size="16" />

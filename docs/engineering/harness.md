@@ -11,7 +11,7 @@
 | 需求模板       | `docs/specs-template/requirements.md`      | 定义用户价值、契约、范围与验收标准              |
 | 设计模板       | `docs/specs-template/design.md`            | 记录模块交互、关键取舍和风险                    |
 | Issue 模板     | `.github/ISSUE_TEMPLATE`                   | 需求与 bug 的信息输入标准                       |
-| 项目 skills    | `skills/`                                  | 新功能、bug 修复、PR 描述的可复用流程           |
+| 项目 skills    | `skills/`                                  | 新功能、bug 修复、PR 描述、主题样式的可复用流程 |
 | 第三方 skills  | `skills-lock.json`                         | 锁定外部 skill 的来源、提交与哈希               |
 | skill 同步     | `scripts/sync-agent-skills.mjs`            | 从权威源生成分发目录                            |
 | 提交校验       | `.github/scripts/check-commit-subject.mjs` | 本地 commit 与 PR 标题统一 Conventional Commits |

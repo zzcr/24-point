@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
           <template v-else>
             <div class="fs-top-hud">
               <div class="fs-top-left">
-                <span style="font-weight: 900; font-size: 0.88rem; color: #fde047; padding: 0 6px"
+                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 6px"
                   ><ControlIconSvg name="globe" :size="14" /> 3D 世界之最</span
                 >
                 <div class="fs-city-strip">
@@ -235,9 +235,11 @@ onBeforeUnmount(() => {
                   <strong style="font-size: 1rem"
                     ><ControlIconSvg :name="activeItem.icon" :size="14" /> {{ activeItem.title }}</strong
                   >
-                  <span style="color: #fde047; font-weight: 900; font-size: 0.88rem">{{ activeItem.metric }}</span>
+                  <span style="color: var(--accent-gold-bright); font-weight: 900; font-size: 0.88rem">{{
+                    activeItem.metric
+                  }}</span>
                 </div>
-                <div style="font-size: 0.78rem; color: #cbd5f5; margin-top: 4px; line-height: 1.45">
+                <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.45">
                   {{ activeItem.kidMetaphor }}
                 </div>
               </div>

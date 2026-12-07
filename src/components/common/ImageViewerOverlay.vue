@@ -515,29 +515,29 @@ onBeforeUnmount(() => {
   transform: scale(0.98);
 }
 
-:global(body.eye-care-mode) .image-viewer-backdrop {
+body.eye-care-mode .image-viewer-backdrop {
   background: rgba(25, 36, 28, 0.9);
 }
 
-:global(body.eye-care-mode) .image-viewer-shell {
+body.eye-care-mode .image-viewer-shell {
   border-color: rgba(94, 132, 102, 0.35);
   background: rgba(248, 250, 241, 0.97);
 }
 
-:global(body.eye-care-mode) .image-viewer-icon-btn,
-:global(body.eye-care-mode) .image-viewer-nav,
-:global(body.eye-care-mode) .image-viewer-reset {
+body.eye-care-mode .image-viewer-icon-btn,
+body.eye-care-mode .image-viewer-nav,
+body.eye-care-mode .image-viewer-reset {
   color: var(--text-primary);
   border-color: rgba(47, 133, 90, 0.32);
   background: rgba(213, 229, 205, 0.92);
 }
 
-:global(body.reduced-motion) .image-viewer-enter-active,
-:global(body.reduced-motion) .image-viewer-leave-active,
-:global(body.reduced-motion) .image-viewer-icon-btn,
-:global(body.reduced-motion) .image-viewer-nav,
-:global(body.reduced-motion) .image-viewer-reset,
-:global(body.reduced-motion) .image-viewer-image {
+body.reduced-motion .image-viewer-enter-active,
+body.reduced-motion .image-viewer-leave-active,
+body.reduced-motion .image-viewer-icon-btn,
+body.reduced-motion .image-viewer-nav,
+body.reduced-motion .image-viewer-reset,
+body.reduced-motion .image-viewer-image {
   transition: none;
   transform: none;
 }
