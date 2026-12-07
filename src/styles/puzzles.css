@@ -667,6 +667,7 @@ body.reduced-motion .zoo-animal {
 }
 
 .focus-puzzle-dock {
+  position: relative;
   padding: 10px 20px 12px;
 }
 
@@ -1702,12 +1703,61 @@ body.eye-care-mode .puzzle-seen-pill {
   .remainder-items i {
     font-size: 0.68rem;
   }
+
+  .puzzle-variant-popover {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: calc(100vw - 20px);
+  }
+
+  .focus-variant-btn {
+    flex: 0 0 40px;
+    width: 40px;
+    padding: 0;
+  }
+
+  .focus-variant-btn-text {
+    display: none;
+  }
+
+  .mini-player-bar {
+    gap: 6px;
+  }
+
+  .mini-player-bar .mini-ctrl-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .mini-play-btn {
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 0.84rem;
+  }
 }
 
 @media (max-width: 360px) {
   .focus-puzzle-paper {
     padding: 7px;
   }
+
+  .mini-player-bar {
+    gap: 5px;
+  }
+
+  .mini-player-bar .mini-ctrl-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mini-play-btn {
+    min-width: 84px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 0.8rem;
+  }
+
   .puzzle-q p {
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -1943,6 +1993,7 @@ body.reduced-motion .remainder-rest {
   height: 38px;
   padding: 0 16px;
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .mini-more-wrap {
@@ -1992,6 +2043,29 @@ body.eye-care-mode .mini-more-popover {
   background: rgba(244, 249, 240, 0.98);
   border-color: rgba(47, 133, 90, 0.4);
   box-shadow: 0 12px 28px rgba(33, 56, 41, 0.2);
+}
+
+/* 举一反三：例题变式与随机参数练习入口 */
+.puzzle-variant-popover {
+  right: 20px;
+  bottom: calc(100% + 10px);
+  width: min(380px, calc(100vw - 24px));
+}
+
+.puzzle-variant-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.focus-variant-btn {
+  flex-shrink: 0;
+}
+
+body.eye-care-mode .puzzle-variant-hint {
+  color: #4c6353;
 }
 
 /* Grade Planet Grid for PuzzleLabView Lobby */
@@ -2068,11 +2142,9 @@ body.eye-care-mode .mini-more-popover {
 
 .grade-modal-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  text-align: left;
-  padding: 11px 13px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px 8px 13px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(165, 195, 255, 0.18);
@@ -2084,6 +2156,48 @@ body.eye-care-mode .mini-more-popover {
 .grade-modal-item:hover {
   background: rgba(56, 189, 248, 0.16);
   border-color: var(--accent-cyan);
+}
+
+.grade-modal-item-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.grade-modal-item-main:hover .grade-modal-item-title {
+  color: var(--accent-cyan);
+}
+
+.grade-modal-item-variants {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 2px;
+}
+
+.grade-variant-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.5;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.grade-variant-chip:hover {
+  background: rgba(56, 189, 248, 0.26);
+  border-color: var(--accent-cyan);
+  transform: translateY(-1px);
 }
 
 .grade-modal-item-title {
@@ -2103,6 +2217,12 @@ body.eye-care-mode .grade-planet-card,
 body.eye-care-mode .grade-modal-item {
   background: rgba(235, 244, 230, 0.9);
   border-color: rgba(94, 132, 102, 0.26);
+}
+
+body.eye-care-mode .grade-variant-chip {
+  background: rgba(47, 133, 90, 0.12);
+  border-color: rgba(47, 133, 90, 0.3);
+  color: #23684a;
 }
 
 @media (max-width: 780px) {

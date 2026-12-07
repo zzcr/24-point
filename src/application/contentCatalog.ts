@@ -1,4 +1,5 @@
-import type { GradeId } from '../core/puzzles/types';
+import type { GradeId, PuzzleProblem } from '../core/puzzles/types';
+import { buildRandomVariant, buildVariant, parseVariantId } from '../core/puzzles/variants';
 import type { AppContent, ContentRepository } from '../core/ports/contentRepository';
 
 let loadedContent: AppContent | null = null;
@@ -44,6 +45,19 @@ export const contentCatalog = {
   },
   problemsByGrade(grade: GradeId) {
     return requireContent().puzzles.bank.filter((problem) => problem.grade === grade);
+  },
+  /** 按例题 ID 或变式 ID 取题；变式在读取时即时生成，不写入题库与 IndexedDB。 */
+  puzzleById(id: string): PuzzleProblem | null {
+    const content = requireContent();
+    const example = content.puzzles.bank.find((item) => item.id === id);
+    if (example) return example;
+    const parsed = parseVariantId(id);
+    if (!parsed) return null;
+    const base = content.puzzles.bank.find((item) => item.id === parsed.baseId);
+    if (!base) return null;
+    return parsed.index === 0
+      ? buildRandomVariant(base, parsed.seed ?? 1, content.puzzles.figures)
+      : buildVariant(base, parsed.index, content.puzzles.figures);
   },
   triFigure(id: string) {
     const figure = requireContent().puzzles.figures.find((item) => item.id === id);

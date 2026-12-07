@@ -31,6 +31,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { sharedActivityCache } from '@/stores';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
+import { variantId } from '@/core/puzzles/variants';
 
 const props = defineProps<{
   id: string;
@@ -42,6 +43,7 @@ const math24 = useMath24Store();
 const seen = ref<string[]>([]);
 const guided = ref(false);
 const moreMenuOpen = ref(false);
+const variantMenuOpen = ref(false);
 const anchor = ref<GridCell | null>(null);
 const hover = ref<GridCell | null>(null);
 const foundKeys = ref<string[]>([]);
@@ -52,17 +54,23 @@ const voiceHint = ref('');
 let flashTimer = 0;
 
 const problem = computed(() => {
-  const bank = contentCatalog.puzzles.bank;
-  const found = bank.find((item) => item.id === props.id) ?? bank[0];
+  const found = contentCatalog.puzzleById(props.id) ?? contentCatalog.puzzles.bank[0];
   if (!found) throw new Error('思维题库是空的');
   return found;
 });
 
+const exampleId = computed(() => problem.value.variantOf ?? problem.value.id);
+const variantLabel = computed(() => {
+  if (problem.value.variantNo === 1) return ' · 变式一';
+  if (problem.value.variantNo === 2) return ' · 变式二';
+  if (problem.value.variantNo === 0) return ' · 随机变式';
+  return '';
+});
 const gradeProblems = computed(() => contentCatalog.problemsByGrade(problem.value.grade));
 const currentGradeIndex = computed(() =>
   Math.max(
     0,
-    gradeProblems.value.findIndex((item) => item.id === problem.value.id),
+    gradeProblems.value.findIndex((item) => item.id === exampleId.value),
   ),
 );
 const prevProblem = computed(() =>
@@ -128,6 +136,7 @@ watch(
   () => {
     guided.value = false;
     moreMenuOpen.value = false;
+    variantMenuOpen.value = false;
     anchor.value = null;
     hover.value = null;
     foundKeys.value = [];
@@ -160,8 +169,19 @@ function resetToThink(): void {
   if (player.playing.value) player.toggle();
   player.go(0);
   moreMenuOpen.value = false;
+  variantMenuOpen.value = false;
   guided.value = false;
   soundEngine.playUndo();
+}
+
+function toggleMoreMenu(): void {
+  moreMenuOpen.value = !moreMenuOpen.value;
+  if (moreMenuOpen.value) variantMenuOpen.value = false;
+}
+
+function toggleVariantMenu(): void {
+  variantMenuOpen.value = !variantMenuOpen.value;
+  if (variantMenuOpen.value) moreMenuOpen.value = false;
 }
 
 function jumpToStep(index: number): void {
@@ -204,6 +224,22 @@ function goHome(): void {
 function goProblem(id: string): void {
   soundEngine.playSelect();
   void router.replace({ name: 'puzzle-play', params: { id } });
+}
+
+function openVariant(index: 1 | 2): void {
+  variantMenuOpen.value = false;
+  goProblem(variantId(exampleId.value, index));
+}
+
+function randomVariant(): void {
+  variantMenuOpen.value = false;
+  const seed = Date.now() % 1000000000 || 1;
+  goProblem(variantId(exampleId.value, 0, seed));
+}
+
+function backToExample(): void {
+  variantMenuOpen.value = false;
+  goProblem(exampleId.value);
 }
 
 function toggleEyeCare(): void {
@@ -408,7 +444,7 @@ onBeforeUnmount(() => {
     <div class="focus-arena-main">
       <div class="puzzle-paper focus-puzzle-paper">
         <div class="puzzle-q">
-          <span>{{ problem.grade }} 年级 · {{ problem.topic }}</span>
+          <span>{{ problem.grade }} 年级 · {{ problem.topic }}{{ variantLabel }}</span>
           <h2>{{ problem.title }}</h2>
           <p>{{ problem.question }}</p>
         </div>
@@ -562,6 +598,16 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <div class="focus-feedback-actions">
+          <button
+            class="btn-soft focus-step-btn focus-variant-btn"
+            :class="{ active: variantMenuOpen }"
+            title="举一反三：换个数字再练"
+            aria-label="举一反三：换个数字再练"
+            @click="toggleVariantMenu"
+          >
+            <ControlIconSvg name="book" :size="15" />
+            <span class="focus-variant-btn-text">换个数字</span>
+          </button>
           <button class="btn-soft focus-step-btn" @click="startGuided(false)">
             <ControlIconSvg name="footprints" :size="15" />
             一步步看
@@ -666,7 +712,7 @@ onBeforeUnmount(() => {
               :class="{ active: moreMenuOpen }"
               title="步骤目录与语音设置"
               aria-label="更多设置"
-              @click="moreMenuOpen = !moreMenuOpen"
+              @click="toggleMoreMenu"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -720,6 +766,45 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
+
+          <button
+            class="mini-ctrl-btn"
+            :class="{ active: variantMenuOpen }"
+            title="举一反三：换个数字再练"
+            aria-label="举一反三：换个数字再练"
+            @click="toggleVariantMenu"
+          >
+            <ControlIconSvg name="book" :size="18" />
+          </button>
+        </div>
+      </div>
+
+      <!-- 举一反三：同一思路的固定变式与随机参数练习 -->
+      <div v-if="variantMenuOpen" class="mini-more-popover puzzle-variant-popover">
+        <p class="puzzle-variant-hint">同一道例题，换个数字再练一遍。</p>
+        <div class="mini-popover-row">
+          <button v-if="problem.variantOf" class="btn-soft mini-pop-chip" @click="backToExample">
+            <ControlIconSvg name="arrow-left" :size="14" />
+            回到例题
+          </button>
+          <button
+            class="btn-soft mini-pop-chip"
+            :class="{ 'active-chip': problem.variantNo === 1 }"
+            @click="openVariant(1)"
+          >
+            变式 1
+          </button>
+          <button
+            class="btn-soft mini-pop-chip"
+            :class="{ 'active-chip': problem.variantNo === 2 }"
+            @click="openVariant(2)"
+          >
+            变式 2
+          </button>
+          <button class="btn-soft mini-pop-chip" @click="randomVariant">
+            <ControlIconSvg name="dice" :size="14" />
+            换一组数字
+          </button>
         </div>
       </div>
     </footer>

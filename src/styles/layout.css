@@ -1088,8 +1088,7 @@ body.eye-care-mode .menu-toggle-btn.open {
 
   .focus-think-dock .focus-feedback-actions {
     width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1.45fr;
+    display: flex;
     gap: 8px;
   }
 
@@ -1098,6 +1097,16 @@ body.eye-care-mode .menu-toggle-btn.open {
     padding: 9px 10px;
     font-size: 0.86rem;
     white-space: nowrap;
+  }
+
+  .focus-think-dock .focus-play-btn {
+    flex: 1 1 auto;
+  }
+
+  .focus-think-dock .focus-variant-btn {
+    flex: 0 0 40px;
+    width: 40px;
+    padding: 0;
   }
 }
 

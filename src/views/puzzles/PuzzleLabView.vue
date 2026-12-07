@@ -6,6 +6,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
+import { variantId } from '@/core/puzzles/variants';
 import { sharedActivityCache } from '@/stores';
 
 const route = useRoute();
@@ -23,6 +24,9 @@ const modalOpen = ref(false);
 const modalZIndex = useOverlayLayer(modalOpen).zIndex;
 const seen = ref<string[]>([]);
 const totalPuzzleCount = computed(() => contentCatalog.puzzles.bank.length);
+const seenExampleCount = computed(
+  () => contentCatalog.puzzles.bank.filter((item) => seen.value.includes(item.id)).length,
+);
 const gradeMeta = computed(() => contentCatalog.puzzles.gradeMeta);
 
 watch(
@@ -81,6 +85,14 @@ function openProblem(id: string): void {
   void router.push({ name: 'puzzle-play', params: { id } });
 }
 
+function randomPractice(): void {
+  const pool = filteredProblems.value.length > 0 ? filteredProblems.value : contentCatalog.puzzles.bank;
+  const base = pool[Math.floor(Math.random() * pool.length)];
+  if (!base) return;
+  const seed = Math.floor(Math.random() * 999999999) + 1;
+  openProblem(variantId(base.id, 0, seed));
+}
+
 function handleKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && modalOpen.value) {
     e.preventDefault();
@@ -109,7 +121,7 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <div class="puzzle-progress">
-        <b>{{ seen.length }}</b>
+        <b>{{ seenExampleCount }}</b>
         <span>题已听完 / 共 {{ totalPuzzleCount }} 题</span>
       </div>
     </header>
@@ -204,29 +216,34 @@ onBeforeUnmount(() => {
 
             <!-- 精简题目列表 -->
             <div class="grade-modal-list">
-              <button
-                v-for="(item, idx) in filteredProblems"
-                :key="item.id"
-                class="grade-modal-item"
-                @click="openProblem(item.id)"
-              >
-                <div style="min-width: 0">
-                  <div style="display: flex; align-items: center; gap: 6px">
-                    <span class="item-topic">{{ item.topic }}</span>
-                    <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">
-                      <ControlIconSvg name="check" :size="11" /> 已听完
-                    </span>
+              <div v-for="(item, idx) in filteredProblems" :key="item.id" class="grade-modal-item">
+                <button class="grade-modal-item-main" @click="openProblem(item.id)">
+                  <div style="min-width: 0">
+                    <div style="display: flex; align-items: center; gap: 6px">
+                      <span class="item-topic">{{ item.topic }}</span>
+                      <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">
+                        <ControlIconSvg name="check" :size="11" /> 已听完
+                      </span>
+                    </div>
+                    <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
                   </div>
-                  <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
+                  <span class="grade-modal-item-go"> 进入 <ControlIconSvg name="arrow-right" :size="12" /> </span>
+                </button>
+                <div class="grade-modal-item-variants">
+                  <button class="grade-variant-chip" @click="openProblem(variantId(item.id, 1))">变式 1</button>
+                  <button class="grade-variant-chip" @click="openProblem(variantId(item.id, 2))">变式 2</button>
                 </div>
-                <span class="grade-modal-item-go"> 进入 <ControlIconSvg name="arrow-right" :size="12" /> </span>
-              </button>
+              </div>
             </div>
 
             <div v-if="filteredProblems[0]" class="launch-modal-footer">
               <button class="btn-cosmic btn-gold launch-start-btn" @click="openProblem(filteredProblems[0].id)">
                 <ControlIconSvg name="play" :size="14" />
                 开始「{{ grade }}年级 · {{ activeTopic }}」第 1 题
+              </button>
+              <button class="btn-soft launch-random-btn" @click="randomPractice">
+                <ControlIconSvg name="dice" :size="14" />
+                随机一题
               </button>
             </div>
           </div>

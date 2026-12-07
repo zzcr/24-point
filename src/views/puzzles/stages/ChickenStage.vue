@@ -22,34 +22,21 @@ const revealed = ref(0);
 const manualBCount = ref<number | null>(null);
 
 const solved = computed(() =>
-  solveByAssumption(
-    props.problem.heads,
-    props.problem.legs,
-    props.problem.animalA.legs,
-    props.problem.animalB.legs,
-  ),
+  solveByAssumption(props.problem.heads, props.problem.legs, props.problem.animalA.legs, props.problem.animalB.legs),
 );
 
 const phase = computed(() => (props.step?.cue.type === 'chicken' ? props.step.cue.phase : 'think'));
-const showFormula = computed(
-  () => matched.value || phase.value === 'swap' || phase.value === 'answer',
-);
+const showFormula = computed(() => matched.value || phase.value === 'swap' || phase.value === 'answer');
 const indexes = computed(() => Array.from({ length: props.problem.heads }, (_, index) => index));
 
-const shownBCount = computed(() =>
-  manualBCount.value !== null ? manualBCount.value : revealed.value,
-);
+const shownBCount = computed(() => (manualBCount.value !== null ? manualBCount.value : revealed.value));
 const shownACount = computed(() => props.problem.heads - shownBCount.value);
 const currentLegs = computed(
-  () =>
-    shownACount.value * props.problem.animalA.legs +
-    shownBCount.value * props.problem.animalB.legs,
+  () => shownACount.value * props.problem.animalA.legs + shownBCount.value * props.problem.animalB.legs,
 );
 const legDiff = computed(() => props.problem.legs - currentLegs.value);
 const matched = computed(() => currentLegs.value === props.problem.legs);
-const meterPct = computed(() =>
-  Math.min(100, Math.round((currentLegs.value / Math.max(1, props.problem.legs)) * 100)),
-);
+const meterPct = computed(() => Math.min(100, Math.round((currentLegs.value / Math.max(1, props.problem.legs)) * 100)));
 
 watch(
   () => [props.step?.id, props.playing, props.pace] as const,
@@ -102,8 +89,7 @@ function toggleAnimal(index: number): void {
   const next = isCurrentlyB ? Math.max(0, cur - 1) : Math.min(props.problem.heads, cur + 1);
   manualBCount.value = next;
   hop(index);
-  const nextLegs =
-    (props.problem.heads - next) * props.problem.animalA.legs + next * props.problem.animalB.legs;
+  const nextLegs = (props.problem.heads - next) * props.problem.animalA.legs + next * props.problem.animalB.legs;
   if (nextLegs === props.problem.legs) soundEngine.playSolved();
   else soundEngine.playMerge('+');
 }
@@ -122,8 +108,8 @@ const isCompact = computed(() => props.problem.heads > 14);
     <div class="chicken-meter-card" :class="{ matched }">
       <div class="chicken-meter-head">
         <span>
-          {{ problem.animalA.emoji }} {{ problem.animalA.name }} <b>{{ shownACount }}</b> ·
-          {{ problem.animalB.emoji }} {{ problem.animalB.name }} <b>{{ shownBCount }}</b>
+          {{ problem.animalA.emoji }} {{ problem.animalA.name }} <b>{{ shownACount }}</b> · {{ problem.animalB.emoji }}
+          {{ problem.animalB.name }} <b>{{ shownBCount }}</b>
         </span>
         <span class="chicken-meter-val">
           当前 <b>{{ currentLegs }}</b> / 目标 <b>{{ problem.legs }}</b>
@@ -168,9 +154,9 @@ const isCompact = computed(() => props.problem.heads > 14);
     <!-- 互动滑块 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        <ControlIconSvg name="footprints" :size="12" /> 直接点上方卡片变身，或拖动滑块调整{{ problem.animalB.name }}数量（每多 1 个，总数 +{{
-          problem.animalB.legs - problem.animalA.legs
-        }}）
+        <ControlIconSvg name="footprints" :size="12" /> 直接点上方卡片变身，或拖动滑块调整{{
+          problem.animalB.name
+        }}数量（每多 1 {{ problem.countUnit ?? '只' }}，总数 +{{ problem.animalB.legs - problem.animalA.legs }}）
       </div>
       <input
         :value="shownBCount"
@@ -187,22 +173,25 @@ const isCompact = computed(() => props.problem.heads > 14);
     <div v-if="solved && showFormula" class="iq-formula-box highlight">
       <span class="iq-formula-tag"><ControlIconSvg name="flask" :size="13" /> 假设法</span>
       <strong>
-        ({{ problem.legs }} − {{ problem.heads }}×{{ problem.animalA.legs }}) ÷ ({{
-          problem.animalB.legs
-        }}
-        − {{ problem.animalA.legs }}) = {{ solved.countB }}（{{ problem.animalB.name }}），{{
-          problem.animalA.name
-        }}
-        = {{ solved.countA }}
+        ({{ problem.legs }} − {{ problem.heads }}×{{ problem.animalA.legs }}) ÷ ({{ problem.animalB.legs }} −
+        {{ problem.animalA.legs }}) = {{ solved.countB }}（{{ problem.animalB.name }}），{{ problem.animalA.name }} =
+        {{ solved.countA }}
       </strong>
     </div>
     <div v-else-if="solved && phase === 'assume'" class="iq-formula-box">
       <span class="iq-formula-tag"><ControlIconSvg name="lightbulb" :size="13" /> 第 1 步</span>
-      <strong>假设全是{{ problem.animalA.name }}：{{ problem.heads }} × {{ problem.animalA.legs }} = {{ solved.assumedLegs }}</strong>
+      <strong
+        >假设全是{{ problem.animalA.name }}：{{ problem.heads }} × {{ problem.animalA.legs }} =
+        {{ solved.assumedLegs }}</strong
+      >
     </div>
     <div v-else-if="solved && phase === 'extra'" class="iq-formula-box">
       <span class="iq-formula-tag"><ControlIconSvg name="lightbulb" :size="13" /> 第 2 步</span>
-      <strong>比题目少了：{{ problem.legs }} − {{ solved.assumedLegs }} = {{ solved.extraLegs }}（想想该换几只{{ problem.animalB.name }}？）</strong>
+      <strong
+        >比题目少了：{{ problem.legs }} − {{ solved.assumedLegs }} = {{ solved.extraLegs }}（想想该换几{{
+          problem.countUnit ?? '只'
+        }}{{ problem.animalB.name }}？）</strong
+      >
     </div>
   </div>
 </template>

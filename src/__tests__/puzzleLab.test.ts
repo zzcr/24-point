@@ -187,7 +187,7 @@ describe('六年题库都能生成讲解', () => {
       if (problem.kind === 'chicken') {
         const solved = solveByAssumption(problem.heads, problem.legs, problem.animalA.legs, problem.animalB.legs);
         expect(solved).not.toBeNull();
-        expect(spoken).toContain(`有 ${solved?.countB} 只`);
+        expect(spoken).toContain(`有 ${solved?.countB} ${problem.countUnit ?? '只'}`);
       }
       if (problem.kind === 'trees') {
         const segments = treeSegments(problem.lengthMeters, problem.gapMeters);

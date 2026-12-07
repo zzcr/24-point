@@ -21,6 +21,10 @@ export interface ProblemBase {
   formula?: string;
   /** 讲完后补在口诀里的一句提醒 */
   insight?: string;
+  /** 变式题指向的例题 ID；例题本身没有这个字段 */
+  variantOf?: string;
+  /** 1 / 2 表示固定变式，0 表示随机变式；例题本身没有这个字段 */
+  variantNo?: number;
 }
 
 export interface ShapeProblem extends ProblemBase {
@@ -35,6 +39,14 @@ export interface ChickenProblem extends ProblemBase {
   legs: number;
   animalA: { name: string; legs: number; emoji: string };
   animalB: { name: string; legs: number; emoji: string };
+  /** 头的量词与名称，车辆题可配置为「辆 / 车」 */
+  headUnit?: string;
+  headNoun?: string;
+  /** 腿的量词与名称，车辆题可配置为「个 / 轮子」 */
+  legUnit?: string;
+  legNoun?: string;
+  /** 动物或车辆本身的量词，默认「只」 */
+  countUnit?: string;
 }
 
 export interface TreeProblem extends ProblemBase {

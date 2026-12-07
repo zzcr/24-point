@@ -29,6 +29,32 @@ test('remainder puzzle adds bags one by one during guidance', async ({ page }) =
   await expect(page.locator('.remainder-bag')).toHaveCount(8);
 });
 
+test('puzzle lobby opens fixed and random variants', async ({ page }) => {
+  await page.goto('/#/puzzles');
+  await page.locator('.grade-planet-card').first().click();
+  await page.getByRole('button', { name: '变式 1' }).first().click();
+
+  await expect(page).toHaveURL(/~v1$/);
+  await expect(page.locator('.puzzle-q')).toContainText('变式一');
+
+  await page.goto('/#/puzzles');
+  await page.locator('.grade-planet-card').first().click();
+  await page.getByRole('button', { name: '随机一题' }).click();
+
+  await expect(page).toHaveURL(/~r\d+$/);
+  await expect(page.locator('.puzzle-q')).toContainText('随机变式');
+});
+
+test('focus view switches to another variant from the practice menu', async ({ page }) => {
+  await page.goto('/#/puzzles/g3-chicken');
+
+  await page.getByRole('button', { name: /举一反三/ }).click();
+  await page.getByRole('button', { name: '变式 2' }).click();
+
+  await expect(page).toHaveURL(/~v2$/);
+  await expect(page.locator('.puzzle-q')).toContainText('变式二');
+});
+
 test.describe('mobile puzzle stage', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
@@ -39,6 +65,7 @@ test.describe('mobile puzzle stage', () => {
       'g6-average-fundraising',
       'g6-area-park',
       'g6-remainder-boxes',
+      'g6-remainder-boxes~v1',
     ];
 
     for (const id of cases) {

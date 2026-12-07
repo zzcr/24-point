@@ -109,39 +109,44 @@ function buildChicken(problem: Extract<PuzzleProblem, { kind: 'chicken' }>): Dem
   const solved = solveByAssumption(problem.heads, problem.legs, problem.animalA.legs, problem.animalB.legs);
   if (!solved) throw new Error(`鸡兔类题目无解：${problem.id}`);
   const { animalA: a, animalB: b } = problem;
+  const headUnit = problem.headUnit ?? '个';
+  const headNoun = problem.headNoun ?? '头';
+  const legUnit = problem.legUnit ?? '条';
+  const legNoun = problem.legNoun ?? '腿';
+  const countUnit = problem.countUnit ?? '只';
   return [
     step({
       id: 'intro',
       title: '读题',
-      say: `有 ${problem.heads} 个头，${problem.legs} 条腿。${a.name}有 ${a.legs} 条腿，${b.name}有 ${b.legs} 条腿。头数混在一起，我们用假设法。`,
+      say: `有 ${problem.heads} ${headUnit}${headNoun}，${problem.legs} ${legUnit}${legNoun}。${a.name}每${countUnit}有 ${a.legs} ${legUnit}${legNoun}，${b.name}每${countUnit}有 ${b.legs} ${legUnit}${legNoun}。${headNoun}数混在一起，我们用假设法。`,
       motionMs: 600,
       cue: { type: 'chicken', phase: 'intro' },
     }),
     step({
       id: 'assume',
       title: `先假装全是${a.name}`,
-      say: `假如 ${problem.heads} 只全是${a.name}，腿一共是 ${problem.heads} 乘 ${a.legs}，等于 ${solved.assumedLegs} 条。`,
+      say: `假如 ${problem.heads} ${countUnit}全是${a.name}，${legNoun}一共是 ${problem.heads} 乘 ${a.legs}，等于 ${solved.assumedLegs} ${legUnit}。`,
       motionMs: 800,
       cue: { type: 'chicken', phase: 'assume' },
     }),
     step({
       id: 'extra',
-      title: '多出来的腿',
-      say: `实际有 ${problem.legs} 条腿，比假设多了 ${solved.extraLegs} 条。多出来的腿，是因为有些其实是${b.name}。`,
+      title: `多出来的${legNoun}`,
+      say: `实际有 ${problem.legs} ${legUnit}${legNoun}，比假设多了 ${solved.extraLegs} ${legUnit}。多出来的${legNoun}，是因为有些其实是${b.name}。`,
       motionMs: 800,
       cue: { type: 'chicken', phase: 'extra' },
     }),
     step({
       id: 'swap',
       title: `换成${b.name}`,
-      say: `每把 1 只${a.name}换成${b.name}，腿就多 ${solved.extraPerSwap} 条。${solved.extraLegs} 除以 ${solved.extraPerSwap} 等于 ${solved.countB}。所以${b.name}有 ${solved.countB} 只。看，它们正在一只一只变过去。`,
+      say: `每把 1 ${countUnit}${a.name}换成${b.name}，${legNoun}就多 ${solved.extraPerSwap} ${legUnit}。${solved.extraLegs} 除以 ${solved.extraPerSwap} 等于 ${solved.countB}。所以${b.name}有 ${solved.countB} ${countUnit}。看，它们正在逐个变过去。`,
       motionMs: Math.min(3200, Math.max(900, solved.countB * 110 + 400)),
       cue: { type: 'chicken', phase: 'swap' },
     }),
     step({
       id: 'answer',
       title: '验算',
-      say: `${b.name} ${solved.countB} 只，${a.name} ${solved.countA} 只。验算：${solved.countB} 乘 ${b.legs} 加 ${solved.countA} 乘 ${a.legs} 等于 ${problem.legs}。刚刚好。下面可以拖动滑块，自己试不同的只数。`,
+      say: `${b.name} ${solved.countB} ${countUnit}，${a.name} ${solved.countA} ${countUnit}。验算：${solved.countB} 乘 ${b.legs} 加 ${solved.countA} 乘 ${a.legs} 等于 ${problem.legs}。刚刚好。下面可以拖动滑块，自己试不同的${countUnit}数。`,
       motionMs: 700,
       cue: { type: 'chicken', phase: 'answer' },
     }),
