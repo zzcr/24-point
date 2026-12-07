@@ -20,6 +20,20 @@ async function mergeFirstTwoCards(page: Page): Promise<void> {
   const cards = page.locator('.num-card');
   await cards.nth(0).click();
   await page.locator('.op-orb.op-add').click();
+  await page.waitForTimeout(250);
+  const readyCardBoxBefore = await cards.nth(1).boundingBox();
+  await page.waitForTimeout(400);
+  const readyCardBoxAfter = await cards.nth(1).boundingBox();
+  expect(readyCardBoxBefore).not.toBeNull();
+  expect(readyCardBoxAfter).not.toBeNull();
+  expect(
+    Math.max(
+      Math.abs(readyCardBoxAfter!.x - readyCardBoxBefore!.x),
+      Math.abs(readyCardBoxAfter!.y - readyCardBoxBefore!.y),
+      Math.abs(readyCardBoxAfter!.width - readyCardBoxBefore!.width),
+      Math.abs(readyCardBoxAfter!.height - readyCardBoxBefore!.height),
+    ),
+  ).toBeLessThanOrEqual(0.5);
   await cards.nth(1).click();
   // 等待融合动画结束并变成 3 张卡
   await expect(page.locator('.num-card')).toHaveCount(3);

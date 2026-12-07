@@ -557,7 +557,7 @@
   box-shadow:
     0 8px 0 var(--card-shadow),
     0 0 24px rgba(253, 224, 71, 0.48);
-  animation: magneticInvite 1.35s ease-in-out infinite;
+  animation: readyInvite 1.35s ease-in-out infinite;
 }
 .num-card.ready-target:hover:not(:disabled) {
   transform: translateY(-10px) scale(1.08);
