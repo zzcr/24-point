@@ -4,6 +4,56 @@ export interface Vec3 {
   z: number;
 }
 
+export interface UnitSpherePoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * Projects a geographic coordinate onto the unit sphere in screen space:
+ * +x is screen-right (EAST), -y is screen-up (NORTH), +z points toward the viewer.
+ * The longitude facing the viewer is `spinRad`.
+ */
+export function projectLatLonToUnitSphere(
+  latDeg: number,
+  lonDeg: number,
+  spinRad: number,
+  pitchRad = 0,
+  tiltRad = 0,
+): UnitSpherePoint {
+  const latRad = (latDeg * Math.PI) / 180;
+  const lonRad = (lonDeg * Math.PI) / 180;
+
+  const cosLat = Math.cos(latRad);
+  const x1 = cosLat * Math.sin(lonRad - spinRad);
+  const y1 = -Math.sin(latRad);
+  const z1 = cosLat * Math.cos(lonRad - spinRad);
+
+  const cosP = Math.cos(pitchRad);
+  const sinP = Math.sin(pitchRad);
+  const y2 = y1 * cosP + z1 * sinP;
+  const z2 = -y1 * sinP + z1 * cosP;
+
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+
+  return {
+    x: x1 * cosT - y2 * sinT,
+    y: x1 * sinT + y2 * cosT,
+    z: z2,
+  };
+}
+
+/**
+ * Earth rotates west -> east (counterclockwise seen from above the North Pole).
+ * Screen-right is EAST and `spinRad` is the longitude facing the viewer, so a prograde
+ * spin must DECREASE `spinRad`: the surface then drifts left -> right on screen.
+ */
+export function spinEarthPrograde(spinRad: number, dtSec: number, radPerSec: number): number {
+  return spinRad - dtSec * radPerSec;
+}
+
 export interface SphereRenderOptions {
   /** Radius in CSS pixels to draw onto target canvas */
   radius: number;
@@ -87,11 +137,7 @@ export class Earth3DRenderer {
     });
   }
 
-  private rasterizeToBuffer(
-    img: HTMLImageElement,
-    w: number,
-    h: number,
-  ): Uint8ClampedArray {
+  private rasterizeToBuffer(img: HTMLImageElement, w: number, h: number): Uint8ClampedArray {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -116,9 +162,7 @@ export class Earth3DRenderer {
     const w = 1024;
     const h = 512;
     const dayData = this.rasterizeToBuffer(dayImg, w, h);
-    const nightData = nightImg
-      ? this.rasterizeToBuffer(nightImg, w, h)
-      : new Uint8ClampedArray(w * h * 4);
+    const nightData = nightImg ? this.rasterizeToBuffer(nightImg, w, h) : new Uint8ClampedArray(w * h * 4);
     const topoData = topoImg ? this.rasterizeToBuffer(topoImg, w, h) : null;
 
     // Vivid color tuning + smart ocean mask detection from NASA Blue Marble Bathymetry
@@ -292,31 +336,13 @@ export class Earth3DRenderer {
     lonDeg: number,
     opts: Pick<SphereRenderOptions, 'cx' | 'cy' | 'radius' | 'tiltRad' | 'spinRad' | 'pitchRad'>,
   ): { x: number; y: number; z: number; visible: boolean } {
-    const latRad = (latDeg * Math.PI) / 180;
-    const lonRad = (lonDeg * Math.PI) / 180;
-
-    const cosLat = Math.cos(latRad);
-    const x1 = cosLat * Math.sin(lonRad - opts.spinRad);
-    const y1 = -Math.sin(latRad);
-    const z1 = cosLat * Math.cos(lonRad - opts.spinRad);
-
-    const pitch = opts.pitchRad ?? 0;
-    const cosP = Math.cos(pitch);
-    const sinP = Math.sin(pitch);
-    const y2 = y1 * cosP + z1 * sinP;
-    const z2 = -y1 * sinP + z1 * cosP;
-
-    const cosT = Math.cos(opts.tiltRad);
-    const sinT = Math.sin(opts.tiltRad);
-    const sx = x1 * cosT - y2 * sinT;
-    const sy = x1 * sinT + y2 * cosT;
-    const sz = z2;
+    const p = projectLatLonToUnitSphere(latDeg, lonDeg, opts.spinRad, opts.pitchRad ?? 0, opts.tiltRad);
 
     return {
-      x: opts.cx + sx * opts.radius,
-      y: opts.cy + sy * opts.radius,
-      z: sz,
-      visible: sz > -0.05,
+      x: opts.cx + p.x * opts.radius,
+      y: opts.cy + p.y * opts.radius,
+      z: p.z,
+      visible: p.z > -0.05,
     };
   }
 
@@ -394,7 +420,7 @@ export class Earth3DRenderer {
       // Spherical UV (continuous floating coordinates for smooth bilinear filtering)
       const lat = Math.asin(Math.max(-1, Math.min(1, -ly)));
       let lon = Math.atan2(lx, lz) + spinRad;
-      lon = ((lon + Math.PI) % twoPi + twoPi) % twoPi;
+      lon = (((lon + Math.PI) % twoPi) + twoPi) % twoPi;
 
       const uf = lon * invTwoPi * texW;
       const vf = Math.min(texHm1, Math.max(0, (0.5 - lat * invPi) * texHm1));
@@ -418,23 +444,14 @@ export class Earth3DRenderer {
       const i11 = (v1 * texW + u1) * 4;
 
       // Bilinear sampled high-res satellite day color
-      const baseR =
-        dayTex[i00]! * w00 + dayTex[i10]! * w10 + dayTex[i01]! * w01 + dayTex[i11]! * w11;
-      const baseG =
-        dayTex[i00 + 1]! * w00 +
-        dayTex[i10 + 1]! * w10 +
-        dayTex[i01 + 1]! * w01 +
-        dayTex[i11 + 1]! * w11;
-      const baseB =
-        dayTex[i00 + 2]! * w00 +
-        dayTex[i10 + 2]! * w10 +
-        dayTex[i01 + 2]! * w01 +
-        dayTex[i11 + 2]! * w11;
+      const baseR = dayTex[i00]! * w00 + dayTex[i10]! * w10 + dayTex[i01]! * w01 + dayTex[i11]! * w11;
+      const baseG = dayTex[i00 + 1]! * w00 + dayTex[i10 + 1]! * w10 + dayTex[i01 + 1]! * w01 + dayTex[i11 + 1]! * w11;
+      const baseB = dayTex[i00 + 2]! * w00 + dayTex[i10 + 2]! * w10 + dayTex[i01 + 2]! * w01 + dayTex[i11 + 2]! * w11;
 
       const texIdx = v0 * texW + u0;
 
       // Cloud sample (delicate 3D wispy layer)
-      const cu = Math.floor((((lon + cloudOffset) % twoPi) * invTwoPi) * texW) % texW;
+      const cu = Math.floor(((lon + cloudOffset) % twoPi) * invTwoPi * texW) % texW;
       const cloudAlpha = (cloudTex[v0 * texW + cu]! / 255) * 0.48;
 
       const surfR = baseR * (1 - cloudAlpha) + 248 * cloudAlpha;
@@ -475,21 +492,10 @@ export class Earth3DRenderer {
       const cityG = nightTex[i00 + 1]!;
       const cityB = nightTex[i00 + 2]!;
 
-      let r =
-        surfR * diffuse * dayFactor +
-        (surfR * 0.085 + cityR * 1.15) * nightStrength +
-        twilight * 56 +
-        spec;
+      let r = surfR * diffuse * dayFactor + (surfR * 0.085 + cityR * 1.15) * nightStrength + twilight * 56 + spec;
       let g =
-        surfG * diffuse * dayFactor +
-        (surfG * 0.115 + cityG * 0.96) * nightStrength +
-        twilight * 22 +
-        spec * 0.96;
-      let b =
-        surfB * diffuse * dayFactor +
-        (surfB * 0.21 + cityB * 0.58) * nightStrength +
-        twilight * 9 +
-        spec * 0.9;
+        surfG * diffuse * dayFactor + (surfG * 0.115 + cityG * 0.96) * nightStrength + twilight * 22 + spec * 0.96;
+      let b = surfB * diffuse * dayFactor + (surfB * 0.21 + cityB * 0.58) * nightStrength + twilight * 9 + spec * 0.9;
 
       // NASA Apollo Fresnel blue atmospheric limb scattering
       const limbLight = 0.24 + Math.max(0, geoNdotl + 0.25) * 0.92;

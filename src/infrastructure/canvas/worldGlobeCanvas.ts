@@ -1,5 +1,14 @@
 import type { WorldExtremeItem } from '../../data/world/extremes';
-import { getSharedEarth3DRenderer, type Earth3DRenderer } from './earth3d';
+import { getSharedEarth3DRenderer, spinEarthPrograde, type Earth3DRenderer } from './earth3d';
+
+const AUTO_SPIN_RAD_PER_SEC = 0.24;
+// Clouds ride along with the prograde spin and drift slightly faster eastward (westerlies).
+const CLOUD_DRIFT_RAD_PER_SEC = 0.055;
+
+/** Advances the viewer-facing longitude by one auto-rotate frame (west -> east). */
+export function advanceAutoSpin(spinRad: number, dtSec: number): number {
+  return spinEarthPrograde(spinRad, dtSec, AUTO_SPIN_RAD_PER_SEC);
+}
 
 interface HitMarker {
   id: string;
@@ -244,7 +253,8 @@ export class WorldGlobeController {
       this.lastFrameMs = now;
 
       if (!this.reducedMotion) {
-        this.cloudAngle = (this.cloudAngle + dt * 0.055) % (Math.PI * 2);
+        this.cloudAngle =
+          (((this.cloudAngle - dt * CLOUD_DRIFT_RAD_PER_SEC) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       }
 
       if (this.arcProgress < 1) {
@@ -266,7 +276,7 @@ export class WorldGlobeController {
             this.targetPitchRad = null;
           }
         } else if (this.autoRotate && !this.reducedMotion) {
-          this.spinRad += dt * 0.24;
+          this.spinRad = advanceAutoSpin(this.spinRad, dt);
         } else if (Math.abs(this.velSpin) > 0.0005 || Math.abs(this.velPitch) > 0.0005) {
           this.spinRad += this.velSpin;
           this.pitchRad = Math.max(-1.12, Math.min(1.12, this.pitchRad + this.velPitch));

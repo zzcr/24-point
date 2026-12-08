@@ -724,13 +724,14 @@ export class EarthLabController {
         ctx.restore();
       }
 
-      // Orbiting 3D Earth (always facing China slightly toward front so kids recognize it)
+      // Orbiting 3D Earth (always facing China slightly toward front so kids recognize it).
+      // Decreasing spinRad = prograde west -> east spin (screen-right is east in this renderer).
       const orbOpts = {
         cx: ex,
         cy: ey,
         radius: er,
         tiltRad,
-        spinRad: ((city.lon - 20) * Math.PI) / 180 + now * 0.0007,
+        spinRad: ((city.lon - 20) * Math.PI) / 180 - now * 0.0007,
         sunDir: sunDirFromEarth,
         cloudOffsetRad: this.cloudAngle,
         bufferSize: 128,
