@@ -196,6 +196,7 @@ describe('theme tokens', () => {
       '--ds-accent',
       '--sheet-accent',
       '--world-accent',
+      '--tier-accent',
       '--wq-accent',
       '--groups',
       '--guess-ratio',
@@ -261,6 +262,23 @@ describe('theme tokens', () => {
       /\.num-card\.is-merged\s+\.num-card-(?:expr|hotkey|poker)\s*\{([^}]*)\}/g,
     )) {
       expect(match[1], '合成态不应把小标签改回深棕文字色').not.toMatch(/color:\s*var\(--action-gold-text\)/);
+    }
+  });
+
+  it('当答题顶栏展示难度标签时，应该使用中性软底而不是难度色实心底', async () => {
+    const files = [
+      '../components/quiz/QuizArenaPanel.vue',
+      '../views/math24/Math24PlayView.vue',
+      '../views/puzzles/PuzzleFocusView.vue',
+    ];
+
+    for (const file of files) {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+      const badgeTags = [...source.matchAll(/<span[^>]*focus-tier-badge[^>]*>/g)].map((m) => m[0]);
+      expect(badgeTags.length, `${file} 应有难度标签`).toBeGreaterThan(0);
+      for (const tag of badgeTags) {
+        expect(tag, `${file} 难度标签不应实底铺色`).not.toMatch(/background:/);
+      }
     }
   });
 });

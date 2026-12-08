@@ -639,14 +639,16 @@
   border-radius: var(--ss-radius-md);
 }
 
-.focus-tier-badge {
+.focus-topbar .focus-tier-badge,
+.launch-title-row .focus-tier-badge {
   display: inline-flex;
   align-items: center;
   height: 36px;
   padding: 0 10px;
   border-radius: var(--ss-radius-md);
-  border: 1px solid var(--border-soft);
-  color: var(--text-primary);
+  background: var(--surface-option);
+  border: 1px solid color-mix(in srgb, var(--tier-accent, var(--accent-cyan)) 55%, transparent);
+  color: color-mix(in srgb, var(--tier-accent, var(--accent-cyan)) 55%, var(--text-primary));
   white-space: nowrap;
 }
 

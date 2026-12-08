@@ -420,7 +420,7 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="arrow-left" :size="20" />
         </button>
-        <span class="planet-tier-pill focus-tier-badge" :style="{ background: cfg.badgeGradient }">
+        <span class="planet-tier-pill focus-tier-badge" :style="{ '--tier-accent': cfg.accentColor }">
           <ControlIconSvg :name="session.mode === 'competition' ? 'trophy' : 'target'" :size="14" />
           {{ session.mode === 'competition' ? '赛' : '练' }} · {{ cfg.label }}
         </span>

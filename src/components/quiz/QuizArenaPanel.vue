@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="arrow-left" :size="20" />
         </button>
-        <span class="world-badge focus-tier-badge" :style="{ background: activeTierCfg.color }">
+        <span class="world-badge focus-tier-badge" :style="{ '--tier-accent': activeTierCfg.color }">
           {{
             session.isReviewRound
               ? '错题专攻'
@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="arrow-left" />
           <span>返回赛题大厅</span>
         </button>
-        <span class="world-badge focus-tier-badge" :style="{ background: activeTierCfg.color }">
+        <span class="world-badge focus-tier-badge" :style="{ '--tier-accent': activeTierCfg.color }">
           <ControlIconSvg :name="session.mode === 'competition' ? 'trophy' : 'target'" :size="14" />
           {{ session.mode === 'competition' ? copy.summaryCompBadge : copy.summaryTrainBadge }} ·
           {{ activeTierCfg.label }}
@@ -690,7 +690,7 @@ onBeforeUnmount(() => {
             <div class="launch-modal-head">
               <div>
                 <div class="launch-title-row">
-                  <span class="world-badge" :style="{ background: currentTierCfg.color }">
+                  <span class="world-badge focus-tier-badge" :style="{ '--tier-accent': currentTierCfg.color }">
                     {{ currentTierCfg.badge }}
                   </span>
                   <h3 class="launch-planet-name">{{ currentTierCfg.label }}</h3>

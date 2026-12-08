@@ -370,10 +370,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="arrow-left" />
           <span class="focus-label-full">返回题库</span><span class="focus-label-short">返回</span>
         </button>
-        <span
-          class="world-badge focus-tier-badge focus-mobile-hide"
-          style="background: linear-gradient(135deg, var(--accent-cyan-deep), var(--accent-purple-deep))"
-        >
+        <span class="world-badge focus-tier-badge focus-mobile-hide">
           {{ problem.grade }} 年级 · {{ problem.topic }}
         </span>
         <span
