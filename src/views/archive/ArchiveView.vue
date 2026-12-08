@@ -510,8 +510,8 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 }
 
 .review-filter-btn.active {
-  background: rgba(56, 189, 248, 0.2);
-  color: #7dd3fc;
+  background: var(--surface-option-active);
+  color: var(--accent-cyan-bright);
 }
 
 .review-helper {
@@ -568,17 +568,17 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 }
 
 .review-tag.is-favorite {
-  background: rgba(251, 191, 36, 0.16);
+  background: var(--accent-gold-soft);
   color: var(--accent-gold);
 }
 
 .review-tag.is-wrong {
-  background: rgba(251, 113, 133, 0.16);
+  background: var(--accent-danger-soft);
   color: var(--accent-danger);
 }
 
 .review-tag.is-mastered {
-  background: rgba(52, 211, 153, 0.16);
+  background: var(--accent-emerald-soft);
   color: var(--accent-emerald);
 }
 

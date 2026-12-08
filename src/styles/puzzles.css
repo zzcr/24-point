@@ -1945,7 +1945,7 @@ body.reduced-motion .remainder-rest {
   width: min(310px, calc(100vw - 24px));
   padding: var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
-  background: color-mix(in srgb, var(--accent-cyan-deep) 97%, var(--bg-deep));
+  background: var(--surface-glass-strong);
   border: 1.5px solid color-mix(in srgb, var(--accent-cyan-bright) 42%, transparent);
   box-shadow: 0 16px 36px color-mix(in srgb, var(--scrim-solid) 48%, transparent);
   display: flex;

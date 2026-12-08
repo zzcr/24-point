@@ -87,9 +87,9 @@
   --accent-neutral-deep: var(--ss-color-slate-500);
 
   /* ========== 表面：品牌强调面板与内嵌卡片 ========== */
-  --surface-brand: color-mix(in srgb, var(--accent-cyan-deep) 78%, var(--bg-deep));
-  --surface-brand-soft: color-mix(in srgb, var(--accent-cyan-deep) 68%, var(--bg-deep));
-  --surface-brand-border: color-mix(in srgb, var(--accent-cyan-bright) 32%, transparent);
+  --surface-brand: color-mix(in srgb, var(--ss-color-space-800) 88%, transparent);
+  --surface-brand-soft: color-mix(in srgb, var(--ss-color-space-700) 62%, transparent);
+  --surface-brand-border: color-mix(in srgb, var(--accent-cyan-bright) 28%, transparent);
   --surface-brand-highlight: var(--accent-gold);
   --surface-card-inset: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
   --surface-inset: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);

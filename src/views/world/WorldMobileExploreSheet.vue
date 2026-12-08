@@ -551,8 +551,8 @@ onBeforeUnmount(() => {
 }
 
 .chapter-tabs button.active {
-  color: #071023;
-  background: #38bdf8;
+  color: var(--accent-cyan-bright);
+  background: var(--surface-option-active);
 }
 
 .chapter-tabs span {
@@ -581,7 +581,7 @@ onBeforeUnmount(() => {
 .station-btn:hover {
   color: #ffffff;
   border-color: var(--world-sheet-accent, #38bdf8);
-  background: rgba(56, 189, 248, 0.22);
+  background: var(--surface-option-active);
 }
 
 .sheet-icon-btn {
@@ -672,8 +672,9 @@ onBeforeUnmount(() => {
   max-width: 100%;
   border-radius: 999px;
   padding: 3px 8px;
-  color: #ffffff;
-  background: color-mix(in srgb, var(--world-sheet-accent, #38bdf8) 82%, #0f172e);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 38%, transparent);
   font-size: 0.68rem;
   font-weight: 900;
   line-height: 1.2;
@@ -701,7 +702,7 @@ onBeforeUnmount(() => {
 .sheet-steps button.active {
   color: #ffffff;
   border-color: var(--world-sheet-accent, #38bdf8);
-  background: rgba(56, 189, 248, 0.22);
+  background: var(--surface-option-active);
 }
 
 .sheet-body {
@@ -859,9 +860,9 @@ onBeforeUnmount(() => {
 }
 
 .category-row button.active {
-  color: #071023;
-  border-color: transparent;
-  background: #38bdf8;
+  color: var(--accent-cyan-bright);
+  border-color: var(--accent-cyan);
+  background: var(--surface-option-active);
 }
 
 .gallery-grid {
@@ -890,7 +891,7 @@ onBeforeUnmount(() => {
 
 .gallery-tile.active {
   border-color: var(--world-sheet-accent, #38bdf8);
-  background: rgba(56, 189, 248, 0.18);
+  background: var(--surface-option-active);
 }
 
 .gallery-tile strong {

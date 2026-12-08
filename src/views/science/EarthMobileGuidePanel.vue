@@ -528,8 +528,8 @@ onBeforeUnmount(() => {
 }
 
 .guide-modes button.active {
-  color: #071023;
-  background: #38bdf8;
+  color: var(--accent-cyan-bright);
+  background: var(--surface-option-active);
 }
 
 .guide-head-actions {
@@ -552,8 +552,8 @@ onBeforeUnmount(() => {
 
 .icon-action:hover:not(:disabled) {
   color: #ffffff;
-  border-color: #38bdf8;
-  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent-cyan);
+  background: var(--surface-option-active);
 }
 
 .guide-main {
@@ -588,16 +588,16 @@ onBeforeUnmount(() => {
 }
 
 .guide-step-card.active {
-  border-color: rgba(56, 189, 248, 0.72);
-  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--accent-cyan);
+  background: var(--surface-option-active);
 }
 
 .guide-step-card > span {
   align-self: flex-start;
   padding: 2px 7px;
   border-radius: 999px;
-  color: #7dd3fc;
-  background: rgba(56, 189, 248, 0.14);
+  color: var(--accent-cyan-bright);
+  background: var(--accent-cyan-soft);
   font-size: 0.66rem;
   font-weight: 900;
 }
@@ -624,8 +624,8 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 0 9px;
   border-radius: 999px;
-  color: #071023;
-  background: rgba(125, 211, 252, 0.92);
+  color: var(--accent-cyan-bright);
+  background: var(--surface-option-active);
   font-size: 0.7rem;
   font-weight: 900;
 }
@@ -695,9 +695,9 @@ onBeforeUnmount(() => {
 }
 
 .city-row button.active {
-  color: #071023;
-  border-color: #38bdf8;
-  background: #38bdf8;
+  color: var(--accent-cyan-bright);
+  border-color: var(--accent-cyan);
+  background: var(--surface-option-active);
 }
 
 .guide-readout {
@@ -709,8 +709,8 @@ onBeforeUnmount(() => {
   overflow: hidden;
   border-radius: 12px;
   color: #e0f2fe;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: var(--accent-cyan-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
   font-size: 0.72rem;
   font-weight: 800;
   text-overflow: ellipsis;
@@ -764,8 +764,8 @@ onBeforeUnmount(() => {
 
 .quick-grid button:hover {
   color: #ffffff;
-  border-color: #38bdf8;
-  background: rgba(56, 189, 248, 0.2);
+  border-color: var(--accent-cyan);
+  background: var(--surface-option-active);
 }
 
 .tilt-row {
@@ -791,8 +791,8 @@ onBeforeUnmount(() => {
   padding: 0 9px;
   overflow: hidden;
   border-radius: 14px;
-  color: #ffffff;
-  background: #0284c7;
+  color: var(--action-primary-text);
+  background: var(--action-primary-bg);
   box-shadow: var(--shadow-flat);
   font-size: 0.81rem;
   font-weight: 900;
@@ -801,7 +801,7 @@ onBeforeUnmount(() => {
 }
 
 .primary-btn:hover {
-  background: #0369a1;
+  background: var(--action-primary-bg-hover);
   box-shadow: var(--shadow-flat-hover);
 }
 

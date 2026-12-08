@@ -428,7 +428,7 @@ onBeforeUnmount(() => {
 .image-viewer-reset:hover {
   transform: translateY(-1px);
   border-color: var(--accent-cyan);
-  background: rgba(56, 189, 248, 0.22);
+  background: var(--surface-option-active);
 }
 
 .image-viewer-stage {

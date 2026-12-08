@@ -158,7 +158,11 @@ async function handleResetAll(): Promise<void> {
                 :aria-pressed="math24.settings.themeId === option.id"
                 @click="math24.setTheme(option.id)"
               >
-                <span class="theme-option-swatch" aria-hidden="true"></span>
+                <span class="theme-option-swatch" aria-hidden="true">
+                  <span v-if="math24.settings.themeId === option.id" class="theme-option-check" aria-hidden="true">
+                    <ControlIconSvg name="check" :size="9" />
+                  </span>
+                </span>
                 <span class="theme-option-label">{{ option.label }}</span>
               </button>
             </div>

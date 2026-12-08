@@ -5,7 +5,6 @@ import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
-import { nextToggleTheme } from '@/core/game/theme';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute } from '@/router/prefetch';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -55,12 +54,6 @@ function toggleDesktopMenu(): void {
   desktopMenuCollapsed.value = !desktopMenuCollapsed.value;
 }
 
-function toggleEyeCare(): void {
-  const next = nextToggleTheme(math24.settings.themeId);
-  void math24.setTheme(next);
-  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光 · 柔光防闪烁）', 'success');
-}
-
 function toggleSound(): void {
   void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
 }
@@ -85,15 +78,6 @@ function toggleSound(): void {
       </button>
 
       <div class="mobile-top-right">
-        <button
-          class="icon-btn"
-          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          title="护眼模式"
-          aria-label="切换护眼模式"
-          @click="toggleEyeCare"
-        >
-          <ControlIconSvg name="leaf" :size="18" />
-        </button>
         <button class="icon-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
         </button>
@@ -205,15 +189,6 @@ function toggleSound(): void {
         >
           <ControlIconSvg :name="desktopMenuCollapsed ? 'menu' : 'chevron-up'" :size="16" />
           <span>{{ desktopMenuCollapsed ? currentNavLabel : '收起' }}</span>
-        </button>
-        <button
-          class="icon-btn"
-          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          :title="math24.settings.eyeCareMode ? '关闭护眼模式（切回深空）' : '开启护眼模式（柔和低蓝光）'"
-          aria-label="切换护眼模式"
-          @click="toggleEyeCare"
-        >
-          <ControlIconSvg name="leaf" :size="18" />
         </button>
         <button class="icon-btn" title="玩法与平台指南" aria-label="玩法说明" @click="math24.openModal('tutorial')">
           <ControlIconSvg name="help" :size="18" />

@@ -15,23 +15,23 @@ import { formatClock, formatPokerLabel } from '@/utils/format';
 const OPERATOR_META: Record<Operator, { cls: string; coreBg: string; coreGlow: string }> = {
   '+': {
     cls: 'op-add',
-    coreBg: 'linear-gradient(135deg, #34d399, #059669)',
-    coreGlow: 'rgba(52, 211, 153, 0.8)',
+    coreBg: 'linear-gradient(135deg, var(--accent-emerald), var(--accent-emerald-deep))',
+    coreGlow: 'color-mix(in srgb, var(--accent-emerald) 80%, transparent)',
   },
   '-': {
     cls: 'op-sub',
-    coreBg: 'linear-gradient(135deg, #38bdf8, #2563eb)',
-    coreGlow: 'rgba(56, 189, 248, 0.85)',
+    coreBg: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-cyan-deep))',
+    coreGlow: 'color-mix(in srgb, var(--accent-cyan) 85%, transparent)',
   },
   '*': {
     cls: 'op-mul',
-    coreBg: 'linear-gradient(135deg, #f472b6, #9333ea)',
-    coreGlow: 'rgba(244, 114, 182, 0.85)',
+    coreBg: 'linear-gradient(135deg, var(--accent-pink), var(--accent-purple-deep))',
+    coreGlow: 'color-mix(in srgb, var(--accent-pink) 85%, transparent)',
   },
   '/': {
     cls: 'op-div',
-    coreBg: 'linear-gradient(135deg, #fbbf24, #ea580c)',
-    coreGlow: 'rgba(251, 191, 36, 0.85)',
+    coreBg: 'linear-gradient(135deg, var(--accent-gold), var(--accent-orange-deep))',
+    coreGlow: 'color-mix(in srgb, var(--accent-gold) 85%, transparent)',
   },
 };
 
