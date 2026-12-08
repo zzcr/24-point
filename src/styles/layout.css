@@ -483,6 +483,7 @@
     grid-template-columns: repeat(4, 1fr);
     justify-items: center;
     gap: var(--ss-space-2);
+    margin-top: var(--ss-space-2);
   }
 
   .tools-row {

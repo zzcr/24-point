@@ -908,20 +908,14 @@
     0 6px 14px var(--op-glow);
 }
 .op-orb.active {
+  transform: translateY(4px) scale(1.04);
   border-color: var(--border-inverse-solid);
-  transform: translateY(-6px) scale(1.13);
   box-shadow:
-    0 8px 0 var(--op-shadow),
-    0 0 34px var(--op-glow),
-    var(--op-orb-active-ring);
-}
-.op-orb.active::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border-radius: var(--ss-radius-3xl);
-  border: 3px dashed color-mix(in srgb, var(--border-on-brand) 90%, transparent);
-  pointer-events: none;
+    0 2px 0 var(--op-shadow),
+    0 0 0 3px var(--surface-glass-strong),
+    0 0 0 6px var(--op-orb-active-ring),
+    0 0 22px var(--op-orb-active-ring-soft),
+    0 6px 18px var(--op-glow);
 }
 
 /* Step Trail & Hint Banner */
@@ -2188,8 +2182,8 @@
   }
 
   .op-orb {
-    width: 62px;
-    height: 62px;
+    width: 70px;
+    height: 70px;
     border-radius: var(--ss-radius-lg);
     border-width: 3px;
     box-shadow:
@@ -2197,8 +2191,8 @@
       0 8px 14px var(--op-glow);
   }
   .op-orb-svg {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
   }
 
   .timer-pill {
@@ -2236,13 +2230,13 @@
     display: none;
   }
   .op-orb {
-    width: 62px;
-    height: 62px;
+    width: 66px;
+    height: 66px;
     border-radius: var(--ss-radius-lg);
   }
   .op-orb-svg {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 }
 

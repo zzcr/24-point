@@ -357,7 +357,8 @@
   --op-orb-inset: inset 0 -5px 10px var(--ss-color-black-30);
   --op-orb-shine: linear-gradient(180deg, var(--ss-color-white-50), transparent);
   --op-orb-icon-shadow: drop-shadow(0 3px 0 var(--ss-color-black-30));
-  --op-orb-active-ring: 0 0 14px var(--ss-color-white);
+  --op-orb-active-ring: var(--ss-color-yellow-300);
+  --op-orb-active-ring-soft: color-mix(in srgb, var(--ss-color-yellow-300) 55%, transparent);
 
   /* ========== 首页模块色（图标底色需比强调色更深，保证白色线形图标对比度） ========== */
   --module-math24-bg: var(--ss-color-blue-600);
@@ -769,7 +770,8 @@
   --op-orb-inset: inset 0 -5px 10px var(--ss-color-black-30);
   --op-orb-shine: linear-gradient(180deg, var(--ss-color-white-50), transparent);
   --op-orb-icon-shadow: drop-shadow(0 3px 0 var(--ss-color-black-30));
-  --op-orb-active-ring: 0 0 0 3px var(--ss-color-clay-400);
+  --op-orb-active-ring: var(--ss-color-clay-500);
+  --op-orb-active-ring-soft: color-mix(in srgb, var(--ss-color-clay-500) 45%, transparent);
 
   /* ========== 首页模块色 ========== */
   --module-math24-bg: var(--ss-color-sea-600);
