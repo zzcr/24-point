@@ -762,6 +762,7 @@
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
   opacity: 0.75;
+  color: var(--text-on-card-label);
   background: color-mix(in srgb, var(--scrim-solid) 22%, transparent);
   padding: 2px 7px;
   border-radius: var(--ss-radius-pill);
@@ -772,6 +773,7 @@
   right: 12px;
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
+  color: var(--text-on-card-label);
   background: color-mix(in srgb, var(--surface-inverse-solid) 24%, transparent);
   padding: 2px 7px;
   border-radius: var(--ss-radius-pill);
@@ -820,6 +822,7 @@
   font-weight: var(--ss-weight-extrabold);
   padding: 3px 10px;
   border-radius: var(--ss-radius-pill);
+  color: var(--text-on-card-label);
   background: color-mix(in srgb, var(--scrim-solid) 22%, transparent);
   max-width: 88%;
   white-space: nowrap;

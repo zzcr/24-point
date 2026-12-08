@@ -21,37 +21,38 @@
 
 配色参考 Duolingo、Khan Academy Kids、ABCmouse 等儿童教育产品的共同做法：一个高识别度主色承担品牌与主操作，少量辅助色只用于学科区分、奖励和状态，内容区保持低饱和中性底，避免每张卡片各自发明一种颜色。本工程对应为：深空蓝紫作为品牌底，青色作为主强调，金色只用于奖励与选中，翠绿/玫红只用于正误与危险，其余页面通过 `--surface-*` 中性层次区分，而不是新增色相。
 
-| 要表达的                           | 使用                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| 标题、正文                         | `--text-primary`                                                                          |
-| 说明、辅助、占位                   | `--text-secondary`；更弱一级用 `--text-muted`                                             |
-| 禁用文字                           | `--text-disabled`                                                                         |
-| 链接、选中强调                     | `--text-link` / `--border-focus` / `--accent-cyan`                                        |
-| 页面底 / 卡片底                    | `--bg-page` / `--surface-card`                                                            |
-| 玻璃面板 / 强化面板                | `--surface-glass` / `--surface-glass-strong`                                              |
-| hover / 凹陷底 / 选中底            | `--surface-hover` / `--surface-sunken` / `--surface-selected`                             |
-| 选项卡（答题选项）                 | `--surface-option`、`--surface-option-hover`、`--surface-option-border`                   |
-| 选中选项                           | `--surface-option-active` + `--surface-option-active-border`                              |
-| 分割线、描边                       | `--border-soft`；强调描边 `--border-strong`；聚焦描边 `--border-focus`                    |
-| 主按钮                             | `--action-primary-bg(-hover/-active)` + `--action-primary-text`                           |
-| 奖励 / 金色按钮                    | `--action-gold-bg(-hover/-active)` + `--action-gold-text`                                 |
-| 次要按钮                           | `--action-secondary-*`                                                                    |
-| 危险操作                           | `--action-danger-*`                                                                       |
-| 成功 / 警告 / 危险 / 信息          | `--status-{success,warning,danger,info}-{text,bg,border,solid}`                           |
-| 答题正误反馈                       | `--feedback-correct-*` / `--feedback-wrong-*`                                             |
-| 强调色（青/金/翠绿/紫/粉/橙/危险） | `--accent-{cyan,gold,emerald,purple,pink,orange,danger}`                                  |
-| 强调色的弱底 / 亮色 / 深色         | `--accent-*-soft` / `--accent-*-bright` / `--accent-*-deep`                               |
-| 白字叠在品牌底上                   | `--text-on-brand`；反转文字 `--text-inverse`                                              |
-| 遮罩 / 弹层 / 提示 / Toast         | `--surface-backdrop` / `--surface-overlay` / `--surface-tooltip` / `--surface-toast`      |
-| 滚动条                             | 滑块 `--scrollbar-thumb`，悬停 `--scrollbar-thumb-hover`                                  |
-| 光晕                               | `--glow-{cyan,gold,emerald,purple,pink,danger}`                                           |
-| 首页五模块                         | `--module-{math24,puzzles,science,world,cosmos}-{bg,accent}`                              |
-| 纸质思维工作台                     | `--paper-*`                                                                               |
-| 弹窗底 / 描边 / 内嵌底             | `--surface-modal-sheet` / `--surface-modal-border` / `--surface-modal-inset(-strong)`     |
-| 弹窗文字                           | `--text-modal-primary` / `--text-modal-secondary` / `--text-modal-muted`                  |
-| 弹窗选项与选中态                   | `--surface-modal-option(-hover/-border)` / `--surface-modal-option-active(-border/-text)` |
-| 弹窗主按钮 / 金色按钮              | `--action-modal-primary-*` / `--action-modal-gold-*`                                      |
-| 弹窗主按钮强调混合比例             | `--modal-action-mix(-hover/-active)` / `--modal-action-mix-base`                          |
+| 要表达的                                   | 使用                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 标题、正文                                 | `--text-primary`                                                                          |
+| 说明、辅助、占位                           | `--text-secondary`；更弱一级用 `--text-muted`                                             |
+| 禁用文字                                   | `--text-disabled`                                                                         |
+| 链接、选中强调                             | `--text-link` / `--border-focus` / `--accent-cyan`                                        |
+| 页面底 / 卡片底                            | `--bg-page` / `--surface-card`                                                            |
+| 玻璃面板 / 强化面板                        | `--surface-glass` / `--surface-glass-strong`                                              |
+| hover / 凹陷底 / 选中底                    | `--surface-hover` / `--surface-sunken` / `--surface-selected`                             |
+| 选项卡（答题选项）                         | `--surface-option`、`--surface-option-hover`、`--surface-option-border`                   |
+| 选中选项                                   | `--surface-option-active` + `--surface-option-active-border`                              |
+| 分割线、描边                               | `--border-soft`；强调描边 `--border-strong`；聚焦描边 `--border-focus`                    |
+| 主按钮                                     | `--action-primary-bg(-hover/-active)` + `--action-primary-text`                           |
+| 奖励 / 金色按钮                            | `--action-gold-bg(-hover/-active)` + `--action-gold-text`                                 |
+| 次要按钮                                   | `--action-secondary-*`                                                                    |
+| 危险操作                                   | `--action-danger-*`                                                                       |
+| 成功 / 警告 / 危险 / 信息                  | `--status-{success,warning,danger,info}-{text,bg,border,solid}`                           |
+| 答题正误反馈                               | `--feedback-correct-*` / `--feedback-wrong-*`                                             |
+| 强调色（青/金/翠绿/紫/粉/橙/危险）         | `--accent-{cyan,gold,emerald,purple,pink,orange,danger}`                                  |
+| 强调色的弱底 / 亮色 / 深色                 | `--accent-*-soft` / `--accent-*-bright` / `--accent-*-deep`                               |
+| 白字叠在品牌底上                           | `--text-on-brand`；反转文字 `--text-inverse`                                              |
+| 数字卡小标签（槽位号 / 扑克 / 表达式）文字 | `--text-on-card-label`（深色底浅字、浅色底深字，随主题翻转）                              |
+| 遮罩 / 弹层 / 提示 / Toast                 | `--surface-backdrop` / `--surface-overlay` / `--surface-tooltip` / `--surface-toast`      |
+| 滚动条                                     | 滑块 `--scrollbar-thumb`，悬停 `--scrollbar-thumb-hover`                                  |
+| 光晕                                       | `--glow-{cyan,gold,emerald,purple,pink,danger}`                                           |
+| 首页五模块                                 | `--module-{math24,puzzles,science,world,cosmos}-{bg,accent}`                              |
+| 纸质思维工作台                             | `--paper-*`                                                                               |
+| 弹窗底 / 描边 / 内嵌底                     | `--surface-modal-sheet` / `--surface-modal-border` / `--surface-modal-inset(-strong)`     |
+| 弹窗文字                                   | `--text-modal-primary` / `--text-modal-secondary` / `--text-modal-muted`                  |
+| 弹窗选项与选中态                           | `--surface-modal-option(-hover/-border)` / `--surface-modal-option-active(-border/-text)` |
+| 弹窗主按钮 / 金色按钮                      | `--action-modal-primary-*` / `--action-modal-gold-*`                                      |
+| 弹窗主按钮强调混合比例                     | `--modal-action-mix(-hover/-active)` / `--modal-action-mix-base`                          |
 
 业务需要新颜色时，先在语义层新增变量（深色与浅色基础主题同时补齐），命名沿用 `--<类别>-<语义>`，禁止把 L1 色板直接写进组件。
 

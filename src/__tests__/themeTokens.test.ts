@@ -247,4 +247,20 @@ describe('theme tokens', () => {
     expect(components.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
     expect(puzzles.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
   });
+
+  it('当数字卡处于合成态时，小标签文字应使用随主题翻转的文字色而不是继承深棕色', () => {
+    const mergedCard = extractBlock(components, '.num-card.is-merged {');
+    expect(mergedCard).toMatch(/color:\s*var\(--action-gold-text\)/);
+
+    for (const selector of ['.num-card-expr', '.num-card-hotkey', '.num-card-poker']) {
+      const block = extractBlock(components, `${selector} {`);
+      expect(block, `${selector} 应显式声明标签文字色`).toMatch(/color:\s*var\(--text-on-card-label\)/);
+    }
+
+    for (const match of components.matchAll(
+      /\.num-card\.is-merged\s+\.num-card-(?:expr|hotkey|poker)\s*\{([^}]*)\}/g,
+    )) {
+      expect(match[1], '合成态不应把小标签改回深棕文字色').not.toMatch(/color:\s*var\(--action-gold-text\)/);
+    }
+  });
 });
