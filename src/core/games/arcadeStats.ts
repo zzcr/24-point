@@ -39,6 +39,16 @@ export function createDefaultArcadeStats(): ArcadeStatsRecord {
   return { id: 'default', games, updatedAt: 0 };
 }
 
+/** 补齐新增游戏键，兼容旧存档。 */
+export function normalizeArcadeStats(record: ArcadeStatsRecord): ArcadeStatsRecord {
+  const games = { ...createDefaultArcadeStats().games };
+  for (const id of ARCADE_GAME_IDS) {
+    const existing = record.games[id];
+    if (existing) games[id] = existing;
+  }
+  return { id: 'default', games, updatedAt: record.updatedAt ?? 0 };
+}
+
 export function recordArcadeResult(
   record: ArcadeStatsRecord,
   gameId: ArcadeGameId,

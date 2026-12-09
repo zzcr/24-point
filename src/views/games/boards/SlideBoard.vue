@@ -1,0 +1,431 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import {
+  createSlideGame,
+  moveSlideBlank,
+  slideTileAt,
+  type SlideDifficulty,
+  type SlideDirection,
+  type SlideState,
+} from '@/core/games/slide';
+
+const SWIPE_MOVE_THRESHOLD = 24;
+const SWIPE_FLICK_THRESHOLD = 14;
+const DRAG_PREVIEW_FACTOR = 0.24;
+const DRAG_PREVIEW_MAX = 6;
+
+const emit = defineEmits<{
+  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
+  result: [result: { won: boolean; moves?: number }];
+  'new-game': [];
+  leave: [];
+}>();
+
+const DIFFICULTY_OPTIONS: readonly {
+  id: SlideDifficulty;
+  label: string;
+  sizeLabel: string;
+  hint: string;
+  icon: ControlIconId;
+}[] = [
+  { id: 'easy', label: '简单', sizeLabel: '3×3', hint: '八数码入门', icon: 'sparkle' },
+  { id: 'medium', label: '中等', sizeLabel: '4×4', hint: '经典十五数码', icon: 'target' },
+  { id: 'hard', label: '困难', sizeLabel: '5×5', hint: '更大棋盘挑战', icon: 'flame' },
+];
+
+/** 手指 / 方向键按「数字往该方向滑」理解：空白往相反方向移。 */
+const KEY_BLANK_MOVE: Record<string, SlideDirection> = {
+  ArrowUp: 'down',
+  ArrowDown: 'up',
+  ArrowLeft: 'right',
+  ArrowRight: 'left',
+  w: 'down',
+  W: 'down',
+  s: 'up',
+  S: 'up',
+  a: 'right',
+  A: 'right',
+  d: 'left',
+  D: 'left',
+};
+
+const started = ref(false);
+const difficulty = ref<SlideDifficulty>('easy');
+const state = ref<SlideState>(createSlideGame(Date.now(), 'easy'));
+const history = ref<SlideState[]>([]);
+const overlay = ref(false);
+const resultEmitted = ref(false);
+const dpadExpanded = ref(false);
+const denied = ref(false);
+const boardEl = ref<HTMLElement | null>(null);
+const boardDrag = ref<{ x: number; y: number } | null>(null);
+
+let swipeStart: { x: number; y: number; tileIndex: number | null } | null = null;
+let swipePointerId: number | null = null;
+let swipeConsumed = false;
+let deniedTimer = 0;
+
+const difficultyLabel = computed(
+  () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
+);
+const boardStyle = computed(() => ({
+  '--slide-size': String(state.value.size),
+  '--board-drag-x': `${boardDrag.value ? boardDrag.value.x : 0}px`,
+  '--board-drag-y': `${boardDrag.value ? boardDrag.value.y : 0}px`,
+}));
+
+function cloneState(value: SlideState): SlideState {
+  return { ...value, tiles: [...value.tiles] };
+}
+
+function emitStatus(playing: boolean): void {
+  emit('status', {
+    moves: state.value.moves,
+    playing,
+    label: started.value ? `${difficultyLabel.value} · ${state.value.size}×${state.value.size}` : '按顺序排好数字',
+  });
+}
+
+function clearSwipe(): void {
+  swipeStart = null;
+  swipePointerId = null;
+  swipeConsumed = false;
+  boardDrag.value = null;
+}
+
+function startGame(nextDifficulty: SlideDifficulty, notify: boolean): void {
+  if (deniedTimer) window.clearTimeout(deniedTimer);
+  deniedTimer = 0;
+  denied.value = false;
+  clearSwipe();
+  difficulty.value = nextDifficulty;
+  state.value = createSlideGame(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
+  history.value = [];
+  overlay.value = false;
+  resultEmitted.value = false;
+  started.value = true;
+  if (notify) emit('new-game');
+  emitStatus(true);
+}
+
+function changeDifficulty(): void {
+  clearSwipe();
+  started.value = false;
+  overlay.value = false;
+  resultEmitted.value = false;
+  history.value = [];
+  emitStatus(false);
+}
+
+function restart(): void {
+  if (!started.value) return;
+  startGame(difficulty.value, true);
+}
+
+function finishIfWon(next: SlideState): void {
+  if (!next.won || resultEmitted.value) return;
+  resultEmitted.value = true;
+  overlay.value = true;
+  emitStatus(false);
+  emit('result', { won: true, moves: next.moves });
+}
+
+function nudgeBoard(): void {
+  if (denied.value) return;
+  denied.value = true;
+  deniedTimer = window.setTimeout(() => {
+    denied.value = false;
+    deniedTimer = 0;
+  }, 280);
+}
+
+function applyBlankMove(direction: SlideDirection): boolean {
+  if (!started.value || overlay.value || state.value.won) return false;
+  const result = moveSlideBlank(state.value, direction);
+  if (!result.moved) {
+    soundEngine.playWrong();
+    nudgeBoard();
+    return false;
+  }
+  history.value = [...history.value, cloneState(state.value)].slice(-40);
+  state.value = result.state;
+  soundEngine.playSelect();
+  emitStatus(true);
+  finishIfWon(result.state);
+  return true;
+}
+
+function applyTileTap(index: number): void {
+  if (!started.value || overlay.value || state.value.won) return;
+  const result = slideTileAt(state.value, index);
+  if (!result.moved) {
+    soundEngine.playWrong();
+    nudgeBoard();
+    return;
+  }
+  history.value = [...history.value, cloneState(state.value)].slice(-40);
+  state.value = result.state;
+  soundEngine.playSelect();
+  emitStatus(true);
+  finishIfWon(result.state);
+}
+
+function undo(): void {
+  const previous = history.value[history.value.length - 1];
+  if (!previous || overlay.value) return;
+  history.value = history.value.slice(0, -1);
+  state.value = previous;
+  soundEngine.playUndo();
+  emitStatus(true);
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  if (!started.value || overlay.value) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const direction = KEY_BLANK_MOVE[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  applyBlankMove(direction);
+}
+
+function clampPreview(delta: number): number {
+  const scaled = delta * DRAG_PREVIEW_FACTOR;
+  return Math.max(-DRAG_PREVIEW_MAX, Math.min(DRAG_PREVIEW_MAX, scaled));
+}
+
+/** 手指滑动方向 → 空白移动方向（与方向键一致）。 */
+function resolveBlankDirection(deltaX: number, deltaY: number): SlideDirection {
+  if (Math.abs(deltaX) > Math.abs(deltaY)) {
+    return deltaX > 0 ? 'left' : 'right';
+  }
+  return deltaY > 0 ? 'up' : 'down';
+}
+
+function tileIndexFromPoint(clientX: number, clientY: number): number | null {
+  const board = boardEl.value;
+  if (!board) return null;
+  const rect = board.getBoundingClientRect();
+  if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+    return null;
+  }
+  const size = state.value.size;
+  const col = Math.min(size - 1, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * size)));
+  const row = Math.min(size - 1, Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * size)));
+  return row * size + col;
+}
+
+function onPointerDown(event: PointerEvent): void {
+  if (!started.value || overlay.value || state.value.won) return;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (swipePointerId !== null) return;
+  swipePointerId = event.pointerId;
+  swipeStart = {
+    x: event.clientX,
+    y: event.clientY,
+    tileIndex: tileIndexFromPoint(event.clientX, event.clientY),
+  };
+  swipeConsumed = false;
+  boardDrag.value = { x: 0, y: 0 };
+  boardEl.value?.setPointerCapture(event.pointerId);
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (event.pointerId !== swipePointerId || !swipeStart || swipeConsumed) return;
+  const deltaX = event.clientX - swipeStart.x;
+  const deltaY = event.clientY - swipeStart.y;
+  const maxDelta = Math.max(Math.abs(deltaX), Math.abs(deltaY));
+
+  if (maxDelta >= SWIPE_MOVE_THRESHOLD) {
+    swipeConsumed = true;
+    boardDrag.value = null;
+    applyBlankMove(resolveBlankDirection(deltaX, deltaY));
+    return;
+  }
+
+  if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+    boardDrag.value = { x: clampPreview(deltaX), y: 0 };
+  } else {
+    boardDrag.value = { x: 0, y: clampPreview(deltaY) };
+  }
+}
+
+function onPointerUp(event: PointerEvent): void {
+  if (event.pointerId !== swipePointerId || !swipeStart) return;
+  const deltaX = event.clientX - swipeStart.x;
+  const deltaY = event.clientY - swipeStart.y;
+  const tapIndex = swipeStart.tileIndex;
+  const consumed = swipeConsumed;
+  clearSwipe();
+
+  if (consumed) return;
+  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= SWIPE_FLICK_THRESHOLD) {
+    applyBlankMove(resolveBlankDirection(deltaX, deltaY));
+    return;
+  }
+  if (tapIndex !== null && state.value.tiles[tapIndex] !== 0) {
+    applyTileTap(tapIndex);
+  }
+}
+
+function onPointerCancel(event: PointerEvent): void {
+  if (event.pointerId !== swipePointerId) return;
+  clearSwipe();
+}
+
+defineExpose({ restart });
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeyDown);
+  if (deniedTimer) window.clearTimeout(deniedTimer);
+});
+</script>
+
+<template>
+  <div class="focus-arena-main game-arena">
+    <div class="game-board-card" :class="{ 'is-setup': !started }">
+      <div v-if="!started" class="sudoku-start">
+        <div class="sudoku-start-brand">
+          <div class="sudoku-start-copy">
+            <p class="sudoku-start-kicker">益智游戏馆</p>
+            <h2>数字华容道</h2>
+            <p>滑动数字，把它们按顺序排整齐，空格留在右下角。</p>
+          </div>
+        </div>
+
+        <div class="sudoku-difficulty-grid" role="group" aria-label="选择难度">
+          <button
+            v-for="option in DIFFICULTY_OPTIONS"
+            :key="option.id"
+            class="sudoku-difficulty-card"
+            :class="`difficulty-${option.id}`"
+            @click="startGame(option.id, true)"
+          >
+            <span class="sudoku-difficulty-icon" aria-hidden="true">
+              <ControlIconSvg :name="option.icon" :size="18" />
+            </span>
+            <span class="sudoku-difficulty-body">
+              <strong>{{ option.label }}</strong>
+              <em>{{ option.hint }}</em>
+            </span>
+            <span class="sudoku-difficulty-clues">
+              <b>{{ option.sizeLabel }}</b>
+              <i>棋盘</i>
+            </span>
+            <ControlIconSvg class="sudoku-difficulty-arrow" name="chevron-right" :size="16" />
+          </button>
+        </div>
+      </div>
+
+      <template v-else>
+        <div class="game-board-head">
+          <div>
+            <h2>数字华容道</h2>
+            <p>{{ difficultyLabel }} · {{ state.size }}×{{ state.size }}</p>
+          </div>
+          <div class="sudoku-head-chips">
+            <span class="game-best-chip">
+              <ControlIconSvg name="footprints" :size="12" />
+              已走 {{ state.moves }} 步
+            </span>
+          </div>
+        </div>
+
+        <div class="game-board-stage">
+          <div
+            ref="boardEl"
+            class="slide-board"
+            :class="{ 'is-dragging': boardDrag !== null, 'is-denied': denied }"
+            role="application"
+            aria-label="数字华容道棋盘，使用方向键或滑动操作"
+            :style="boardStyle"
+            @pointerdown="onPointerDown"
+            @pointermove="onPointerMove"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerCancel"
+          >
+            <div
+              v-for="(value, index) in state.tiles"
+              :key="`${state.size}-${index}-${value}`"
+              class="slide-tile"
+              :class="{ 'is-blank': value === 0, 'is-home': value > 0 && value === index + 1 }"
+              role="gridcell"
+              :aria-label="value === 0 ? '空格' : `数字 ${value}`"
+            >
+              <span v-if="value">{{ value }}</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-hint-line">点邻格或在棋盘上滑动；空格留在右下角即通关</p>
+      </template>
+
+      <div v-if="overlay" class="game-overlay">
+        <div class="game-overlay-card">
+          <span class="game-overlay-icon">
+            <ControlIconSvg name="trophy" :size="26" />
+          </span>
+          <h3 class="game-overlay-title">排好啦！</h3>
+          <p class="game-overlay-text">
+            {{ difficultyLabel }} {{ state.size }}×{{ state.size }} · 用了 {{ state.moves }} 步。
+          </p>
+          <div class="game-overlay-actions">
+            <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
+            <button class="btn-soft" @click="changeDifficulty">换难度</button>
+            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer v-if="started && !overlay" class="focus-bottom-dock game-dock" :class="{ 'is-dpad-open': dpadExpanded }">
+    <div class="game-dock-inner">
+      <div class="game-dpad" role="group" aria-label="方向控制">
+        <button class="game-dpad-btn dpad-up" aria-label="向上滑动" @click="applyBlankMove('down')">
+          <ControlIconSvg name="chevron-up" :size="18" />
+        </button>
+        <button class="game-dpad-btn dpad-left" aria-label="向左滑动" @click="applyBlankMove('right')">
+          <ControlIconSvg name="chevron-left" :size="18" />
+        </button>
+        <button class="game-dpad-btn dpad-down" aria-label="向下滑动" @click="applyBlankMove('up')">
+          <ControlIconSvg name="chevron-down" :size="18" />
+        </button>
+        <button class="game-dpad-btn dpad-right" aria-label="向右滑动" @click="applyBlankMove('left')">
+          <ControlIconSvg name="chevron-right" :size="18" />
+        </button>
+      </div>
+      <div class="game-dock-side">
+        <p class="game-dock-tip">{{ difficultyLabel }} · 把数字按顺序排好</p>
+        <div class="game-dock-actions">
+          <button class="btn-soft" :disabled="history.length === 0" @click="undo">
+            <ControlIconSvg name="arrow-left" :size="14" />
+            撤销
+          </button>
+          <button class="btn-soft" @click="restart">
+            <ControlIconSvg name="refresh" :size="14" />
+            重开
+          </button>
+          <button class="btn-soft" @click="changeDifficulty">
+            <ControlIconSvg name="refresh" :size="14" />
+            难度
+          </button>
+          <button
+            class="btn-soft game-dpad-toggle"
+            :class="{ 'is-active': dpadExpanded }"
+            :aria-expanded="dpadExpanded"
+            aria-label="展开或收起方向按键"
+            @click="dpadExpanded = !dpadExpanded"
+          >
+            <ControlIconSvg :name="dpadExpanded ? 'chevron-down' : 'keyboard'" :size="14" />
+            {{ dpadExpanded ? '收起按键' : '方向键' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+</template>

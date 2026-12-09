@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import {
   createDefaultArcadeStats,
+  normalizeArcadeStats,
   recordArcadeResult,
   type ArcadeResult,
   type ArcadeStatsRecord,
@@ -15,7 +16,7 @@ export const useArcadeStore = defineStore('arcade', () => {
   const ready = ref(false);
 
   async function loadStats(): Promise<void> {
-    stats.value = await sharedGameRepo.loadArcadeStats();
+    stats.value = normalizeArcadeStats(await sharedGameRepo.loadArcadeStats());
     ready.value = true;
   }
 

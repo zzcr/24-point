@@ -70,11 +70,10 @@ onMounted(() => {
   <section class="game-lobby">
     <header class="game-lobby-intro">
       <div class="game-lobby-copy">
-        <p class="game-kicker">2048 · 数独 · 华容道 · 随时来一局</p>
+        <p class="game-kicker">2048 · 数独 · 华容道 · 记忆翻牌 · 数字华容道</p>
         <h1>益智游戏馆</h1>
         <p>
-          三款规则轻、单局短的经典益智游戏。滑动合并数字、从 4×4 练到 9×9
-          数独、华容道名局由易到难，在玩的过程中练数感、逻辑与空间规划。
+          五款规则轻、单局短的经典益智游戏。滑动合并、数独赛题、华容道名局、记忆配对与数字滑块，在玩的过程中练数感、逻辑、记忆与空间规划。
         </p>
       </div>
       <div class="game-lobby-progress">
@@ -120,7 +119,7 @@ onMounted(() => {
               <span>8</span>
             </div>
 
-            <div v-else class="mini-board mini-klotski">
+            <div v-else-if="game.id === 'klotski'" class="mini-board mini-klotski">
               <span class="mk-general mk-left"></span>
               <span class="mk-hero"></span>
               <span class="mk-general mk-right"></span>
@@ -131,6 +130,27 @@ onMounted(() => {
               <span class="mk-soldier mk-soldier-2"></span>
               <span class="mk-soldier mk-soldier-3"></span>
               <span class="mk-soldier mk-soldier-4"></span>
+            </div>
+
+            <div v-else-if="game.id === 'memory'" class="mini-board mini-memory">
+              <span class="is-up">星</span>
+              <span>?</span>
+              <span class="is-up">月</span>
+              <span>?</span>
+              <span>?</span>
+              <span class="is-up">星</span>
+            </div>
+
+            <div v-else class="mini-board mini-slide">
+              <span>1</span>
+              <span>2</span>
+              <span>3</span>
+              <span>4</span>
+              <span>5</span>
+              <span>6</span>
+              <span>7</span>
+              <span>8</span>
+              <i></i>
             </div>
           </div>
 

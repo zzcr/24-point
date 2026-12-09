@@ -12,6 +12,21 @@ import {
 } from '@/core/games/klotski';
 import { KLOTSKI_LAYOUTS } from '@/core/games/klotskiLayouts.generated';
 import {
+  createMemoryGame,
+  flipMemoryCard,
+  getMemoryShape,
+  isMemoryCardFaceUp,
+  resolveMemoryMismatch,
+} from '@/core/games/memory';
+import {
+  canSlideTile,
+  createSlideGame,
+  createSolvedSlideBoard,
+  isSlideSolved,
+  moveSlideBlank,
+  slideTileAt,
+} from '@/core/games/slide';
+import {
   countSudokuSolutions,
   createSudokuSeed,
   findSudokuConflicts,
@@ -330,5 +345,134 @@ describe('klotski engine', () => {
     const invalid = slideKlotskiPiece(initial, 'soldier-3', 'right', 3);
     expect(invalid.moved).toBe(false);
     expect(invalid.state).toBe(initial);
+  });
+});
+
+describe('memory engine', () => {
+  it('creates a deterministic board sized by difficulty', () => {
+    const easy = createMemoryGame(42, 'easy');
+    const again = createMemoryGame(42, 'easy');
+    const hard = createMemoryGame(7, 'hard');
+
+    expect(easy).toEqual(again);
+    expect(easy.cards).toHaveLength(getMemoryShape('easy').pairCount * 2);
+    expect(easy.rows).toBe(3);
+    expect(easy.cols).toBe(4);
+    expect(hard.cards).toHaveLength(20);
+    expect(hard.rows).toBe(4);
+    expect(hard.cols).toBe(5);
+
+    const counts = new Map<string, number>();
+    for (const card of easy.cards) {
+      counts.set(card.symbol, (counts.get(card.symbol) ?? 0) + 1);
+    }
+    expect([...counts.values()].every((count) => count === 2)).toBe(true);
+  });
+
+  it('matches identical pairs and ignores already matched cards', () => {
+    let state = createMemoryGame(1, 'easy');
+    const symbol = state.cards[0]!.symbol;
+    const twin = state.cards.findIndex((card, index) => index > 0 && card.symbol === symbol);
+    expect(twin).toBeGreaterThan(0);
+
+    const first = flipMemoryCard(state, 0);
+    expect(first.kind).toBe('flip');
+    state = first.kind === 'flip' ? first.state : state;
+
+    const matched = flipMemoryCard(state, twin);
+    expect(matched.kind).toBe('match');
+    if (matched.kind !== 'match') return;
+    state = matched.state;
+    expect(state.matchedPairs).toBe(1);
+    expect(state.moves).toBe(1);
+    expect(isMemoryCardFaceUp(state, 0)).toBe(true);
+    expect(flipMemoryCard(state, 0).kind).toBe('ignored');
+  });
+
+  it('locks on mismatch until resolved, then can win by clearing the board', () => {
+    let state = createMemoryGame(99, 'easy');
+    const firstSymbol = state.cards[0]!.symbol;
+    const mismatchIndex = state.cards.findIndex((card) => card.symbol !== firstSymbol);
+    expect(mismatchIndex).toBeGreaterThan(0);
+
+    const firstFlip = flipMemoryCard(state, 0);
+    expect(firstFlip.kind).toBe('flip');
+    if (firstFlip.kind !== 'flip') return;
+    state = firstFlip.state;
+
+    const mismatch = flipMemoryCard(state, mismatchIndex);
+    expect(mismatch.kind).toBe('mismatch');
+    if (mismatch.kind !== 'mismatch') return;
+    expect(mismatch.state.locked).toBe(true);
+    expect(flipMemoryCard(mismatch.state, 2).kind).toBe('ignored');
+
+    state = resolveMemoryMismatch(mismatch.state);
+    expect(state.locked).toBe(false);
+    expect(state.flipped).toEqual([]);
+
+    const pair = createMemoryGame(3, 'easy');
+    const symbol = pair.cards[0]!.symbol;
+    const twin = pair.cards.findIndex((card, index) => index > 0 && card.symbol === symbol);
+    const almost = {
+      ...pair,
+      cards: pair.cards.map((card, index) => ({
+        ...card,
+        matched: index !== 0 && index !== twin,
+      })),
+      matchedPairs: getMemoryShape('easy').pairCount - 1,
+      flipped: [] as number[],
+      moves: 5,
+      locked: false,
+      won: false,
+    };
+    const open = flipMemoryCard(almost, 0);
+    expect(open.kind).toBe('flip');
+    if (open.kind !== 'flip') return;
+    const won = flipMemoryCard(open.state, twin);
+    expect(won.kind).toBe('won');
+    if (won.kind !== 'won') return;
+    expect(won.state.won).toBe(true);
+  });
+});
+
+describe('slide engine', () => {
+  it('creates solvable boards sized by difficulty and keeps seed stable', () => {
+    const first = createSlideGame(21, 'easy');
+    const second = createSlideGame(21, 'easy');
+    const hard = createSlideGame(8, 'hard');
+
+    expect(first).toEqual(second);
+    expect(first.size).toBe(3);
+    expect(first.tiles).toHaveLength(9);
+    expect(hard.size).toBe(5);
+    expect(hard.tiles).toHaveLength(25);
+    expect(isSlideSolved(first.tiles, first.size)).toBe(false);
+    expect(first.tiles.filter((value) => value === 0)).toHaveLength(1);
+  });
+
+  it('only slides tiles adjacent to the blank and marks a solved board', () => {
+    const solved = createSolvedSlideBoard(3);
+    expect(isSlideSolved(solved, 3)).toBe(true);
+
+    const state = {
+      difficulty: 'easy' as const,
+      size: 3,
+      tiles: [1, 2, 3, 4, 5, 6, 7, 0, 8],
+      moves: 0,
+      won: false,
+    };
+
+    expect(canSlideTile(state, 8)).toBe(true);
+    expect(canSlideTile(state, 5)).toBe(false);
+
+    const moved = slideTileAt(state, 8);
+    expect(moved.moved).toBe(true);
+    expect(moved.state.tiles).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 0]);
+    expect(moved.state.won).toBe(true);
+    expect(moved.state.moves).toBe(1);
+
+    const byBlank = moveSlideBlank(state, 'right');
+    expect(byBlank.moved).toBe(true);
+    expect(byBlank.state.tiles).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 0]);
   });
 });

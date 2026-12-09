@@ -1,6 +1,11 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { createDefaultArcadeStats, recordArcadeResult, type ArcadeStatsRecord } from '@/core/games/arcadeStats';
+import {
+  createDefaultArcadeStats,
+  normalizeArcadeStats,
+  recordArcadeResult,
+  type ArcadeStatsRecord,
+} from '@/core/games/arcadeStats';
 import { IndexedDbGameRepository } from '@/infrastructure/data/indexeddb/IndexedDbGameRepository';
 import { Star24Database } from '@/infrastructure/storage/db';
 
@@ -8,7 +13,7 @@ describe('arcade stats reducer', () => {
   it('creates zeroed stats for every arcade game', () => {
     const stats = createDefaultArcadeStats();
 
-    expect(Object.keys(stats.games).sort()).toEqual(['2048', 'klotski', 'sudoku']);
+    expect(Object.keys(stats.games).sort()).toEqual(['2048', 'klotski', 'memory', 'slide', 'sudoku']);
     for (const game of Object.values(stats.games)) {
       expect(game).toEqual({
         plays: 0,
@@ -18,6 +23,29 @@ describe('arcade stats reducer', () => {
         bestMoves: null,
       });
     }
+  });
+
+  it('fills missing memory and slide keys when loading legacy arcade saves', () => {
+    const legacy = {
+      id: 'default' as const,
+      updatedAt: 1,
+      games: {
+        '2048': { plays: 2, wins: 1, bestScore: 512, bestTimeSeconds: 90, bestMoves: 40 },
+        sudoku: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
+        klotski: { plays: 1, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: 12 },
+      },
+    };
+
+    const normalized = normalizeArcadeStats(legacy as ArcadeStatsRecord);
+    expect(normalized.games['2048'].bestScore).toBe(512);
+    expect(normalized.games.memory).toEqual({
+      plays: 0,
+      wins: 0,
+      bestScore: 0,
+      bestTimeSeconds: null,
+      bestMoves: null,
+    });
+    expect(normalized.games.slide.plays).toBe(0);
   });
 
   it('records wins and keeps only the best score, time and move count', () => {

@@ -9,6 +9,8 @@ import { useArcadeStore } from '@/stores/useArcadeStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import Game2048Board from './boards/Game2048Board.vue';
 import KlotskiBoard from './boards/KlotskiBoard.vue';
+import MemoryBoard from './boards/MemoryBoard.vue';
+import SlideBoard from './boards/SlideBoard.vue';
 import SudokuBoard from './boards/SudokuBoard.vue';
 
 interface BoardStatus {
@@ -33,6 +35,8 @@ const board = computed(() => {
   if (gameId.value === '2048') return Game2048Board;
   if (gameId.value === 'sudoku') return SudokuBoard;
   if (gameId.value === 'klotski') return KlotskiBoard;
+  if (gameId.value === 'memory') return MemoryBoard;
+  if (gameId.value === 'slide') return SlideBoard;
   return null;
 });
 
@@ -53,6 +57,8 @@ const goalText = computed(() => {
   if (gameId.value === '2048') return '目标 2048';
   if (gameId.value === 'sudoku') return '赛题闯关';
   if (gameId.value === 'klotski') return '曹操抵达出口';
+  if (gameId.value === 'memory') return '翻开两张配对';
+  if (gameId.value === 'slide') return '按顺序排好数字';
   return '';
 });
 const bestText = computed(() => {

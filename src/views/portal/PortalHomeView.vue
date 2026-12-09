@@ -183,7 +183,7 @@ const modules = computed<ModuleTile[]>(() => [
     id: 'games',
     prefetchKey: 'games',
     title: '益智游戏馆',
-    subtitle: '2048 · 数独 · 华容道',
+    subtitle: '五款经典 · 随时来一局',
     statText: `已玩 ${Object.values(arcade.stats.games).reduce((total, game) => total + game.plays, 0)} 局`,
     onOpen: () => {
       soundEngine.playSelect();

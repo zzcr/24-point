@@ -58,6 +58,8 @@ describe('HTTP data adapters', () => {
         '2048': { plays: 1, wins: 1, bestScore: 2048, bestTimeSeconds: 300, bestMoves: 120 },
         sudoku: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
         klotski: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
+        memory: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
+        slide: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
       },
       updatedAt: 1,
     };

@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('game lobby opens from home and lists all three games', async ({ page }) => {
+test('game lobby opens from home and lists all five games', async ({ page }) => {
   await page.goto('/#/');
   await page.getByRole('button', { name: /益智游戏馆/ }).click();
 
   await expect(page).toHaveURL(/\/#\/games$/);
   await expect(page.getByRole('heading', { name: '益智游戏馆' })).toBeVisible();
-  await expect(page.locator('.game-card')).toHaveCount(3);
-  await expect(page.locator('.game-card').filter({ hasText: '2048' })).toBeVisible();
-  await expect(page.locator('.game-card').filter({ hasText: '数独' })).toBeVisible();
-  await expect(page.locator('.game-card').filter({ hasText: '华容道' })).toBeVisible();
+  await expect(page.locator('.game-card')).toHaveCount(5);
+  await expect(page.locator('.game-card h3', { hasText: '2048' })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: '数独' })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: /^华容道$/ })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: '记忆翻牌' })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: '数字华容道' })).toBeVisible();
 });
 
 test('2048 board reacts to keyboard moves', async ({ page }) => {
@@ -134,6 +136,72 @@ test('sudoku run can skip to the next puzzle and finish the round', async ({ pag
   await expect(page.getByRole('button', { name: /再来一轮/ })).toBeVisible();
 });
 
+test('memory flips cards after choosing a difficulty', async ({ page }) => {
+  await page.goto('/#/games/memory');
+
+  await expect(page.locator('.sudoku-difficulty-card')).toHaveCount(3);
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  await expect(page.locator('.memory-card')).toHaveCount(12);
+  await page.locator('.memory-card').nth(0).click();
+  await expect(page.locator('.memory-card.is-face-up')).toHaveCount(1);
+  await page.locator('.memory-card').nth(1).click();
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('1 步');
+});
+
+test('slide board starts from difficulty and moves with keyboard', async ({ page }) => {
+  await page.goto('/#/games/slide');
+
+  await expect(page.locator('.sudoku-difficulty-card')).toHaveCount(3);
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  await expect(page.locator('.slide-tile')).toHaveCount(9);
+  const before = await page.locator('.slide-board').innerText();
+  for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
+    await page.keyboard.press(key);
+  }
+  await expect.poll(() => page.locator('.slide-board').innerText()).not.toBe(before);
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+});
+
+test('当数字华容道棋盘被手指滑动时应该记一步并带拖拽预览', async ({ page }) => {
+  await page.goto('/#/games/slide');
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  const board = page.locator('.slide-board');
+  await expect(board).toBeVisible();
+  const box = await board.boundingBox();
+  expect(box).not.toBeNull();
+
+  const startX = box!.x + box!.width / 2;
+  const startY = box!.y + box!.height / 2;
+  const drags: Array<[number, number]> = [
+    [-90, 0],
+    [90, 0],
+    [0, -90],
+    [0, 90],
+  ];
+
+  let moved = false;
+  for (const [dx, dy] of drags) {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + dx * 0.2, startY + dy * 0.2, { steps: 2 });
+    const dragging = await board.evaluate((element) => element.classList.contains('is-dragging'));
+    expect(dragging).toBe(true);
+    await page.mouse.move(startX + dx, startY + dy, { steps: 4 });
+    const chipText = await page.locator('.game-hud-chip').filter({ hasText: '步' }).innerText();
+    await page.mouse.up();
+    if (!chipText.includes('0 步')) {
+      moved = true;
+      break;
+    }
+  }
+
+  expect(moved).toBe(true);
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+});
+
 test('klotski starts a difficulty run and can skip layouts', async ({ page }) => {
   await page.goto('/#/games/klotski');
 
@@ -252,7 +320,7 @@ test('sudoku number pad can switch to a larger grid layout', async ({ page }) =>
 test.describe('mobile game layout', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
-  for (const path of ['/games', '/games/2048', '/games/sudoku', '/games/klotski']) {
+  for (const path of ['/games', '/games/2048', '/games/sudoku', '/games/klotski', '/games/memory', '/games/slide']) {
     test(`${path} has no horizontal overflow or dock overlap`, async ({ page }) => {
       await page.goto(`/#${path}`);
       await expect(page.locator('.game-lobby, .focus-arena-shell').first()).toBeVisible();
@@ -278,10 +346,10 @@ test.describe('mobile game layout', () => {
     });
   }
 
-  for (const path of ['/games/2048', '/games/klotski']) {
+  for (const path of ['/games/2048', '/games/klotski', '/games/slide']) {
     test(`${path} collapses d-pad by default on mobile while keeping undo and restart visible`, async ({ page }) => {
       await page.goto(`/#${path}`);
-      if (path === '/games/klotski') {
+      if (path === '/games/klotski' || path === '/games/slide') {
         await page.getByRole('button', { name: /简单/ }).click();
       }
 
