@@ -19,6 +19,7 @@
     "test:all": "pnpm test && pnpm run test:integration",
     "preinstall": "node scripts/verify-package-manager.mjs",
     "skills:sync": "node scripts/sync-agent-skills.mjs",
+    "audio:generate": "node scripts/generate-narration-audio.mjs",
     "format": "prettier --write .",
     "format:staged": "lint-staged",
     "prepare": "husky && node scripts/sync-agent-skills.mjs"

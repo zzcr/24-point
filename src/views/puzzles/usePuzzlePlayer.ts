@@ -106,7 +106,7 @@ export function usePuzzlePlayer(
     stop();
     const my = runId;
     playing.value = true;
-    narrator.setRate(slow.value ? 0.82 : 0.96);
+    narrator.setRateScale(slow.value ? 0.85 : 1);
     narrator.setEnabled(voiceAllowed.value && voiceOn.value);
     while (playing.value && my === runId) {
       const step = steps.value[stepIndex.value];
@@ -149,6 +149,14 @@ export function usePuzzlePlayer(
       const on = voiceAllowed.value && voiceOn.value;
       narrator.setEnabled(on);
       if (!on) narrator.cancel();
+    },
+    { immediate: true },
+  );
+
+  watch(
+    slow,
+    (value) => {
+      narrator.setRateScale(value ? 0.85 : 1);
     },
     { immediate: true },
   );

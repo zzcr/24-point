@@ -4,32 +4,59 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
 import { THEME_OPTIONS } from '@/composables/useTheme';
+import { NARRATION_PREVIEW_LINE } from '@/core/game/narrationAudio';
+import { NARRATION_STYLE_OPTIONS, type NarrationStyleId } from '@/core/game/narrationStyle';
 import type { UserSettings } from '@/core/game/types';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
+import { narrator } from '@/infrastructure/audio/narrator';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
 const math24 = useMath24Store();
 
 const confirmResetArmed = ref(false);
+const previewingStyle = ref(false);
 const tutorialZIndex = useOverlayLayer(() => math24.modal === 'tutorial').zIndex;
 const settingsZIndex = useOverlayLayer(() => math24.modal === 'settings').zIndex;
+
+const PREVIEW_LINE = NARRATION_PREVIEW_LINE;
 
 watch(
   () => math24.modal,
   () => {
     confirmResetArmed.value = false;
+    if (math24.modal !== 'settings') narrator.cancel();
   },
 );
 
 function closeModal(): void {
   confirmResetArmed.value = false;
+  narrator.cancel();
   math24.openModal('none');
 }
 
 function toggleSetting(key: keyof Omit<UserSettings, 'id'>): void {
   const cur = math24.settings[key];
+  if (typeof cur !== 'boolean') return;
   void math24.updateSettings({ [key]: !cur });
+}
+
+function selectNarrationStyle(styleId: NarrationStyleId): void {
+  void math24.updateSettings({ narrationStyle: styleId });
+}
+
+async function previewNarrationStyle(styleId: NarrationStyleId): Promise<void> {
+  if (previewingStyle.value) {
+    narrator.cancel();
+    previewingStyle.value = false;
+    return;
+  }
+  previewingStyle.value = true;
+  try {
+    await narrator.preview(PREVIEW_LINE, styleId);
+  } finally {
+    previewingStyle.value = false;
+  }
 }
 
 async function handleResetAll(): Promise<void> {
@@ -182,6 +209,39 @@ async function handleResetAll(): Promise<void> {
               @click="toggleSetting('soundEnabled')"
             >
               {{ math24.settings.soundEnabled ? '已开启' : '已关闭' }}
+            </button>
+          </div>
+
+          <div class="narration-style-block">
+            <div class="modal-setting-title">
+              <ControlIconSvg name="sparkle" :size="16" />
+              讲解语气
+            </div>
+            <p class="narration-style-copy">
+              优先播放预生成或神经语音，未命中时自动切换为本机自然断句语音。用于思维动画分步讲解。
+            </p>
+            <div class="narration-style-grid" role="radiogroup" aria-label="讲解语气">
+              <button
+                v-for="option in NARRATION_STYLE_OPTIONS"
+                :key="option.id"
+                type="button"
+                class="narration-style-card"
+                :class="{ active: math24.settings.narrationStyle === option.id }"
+                role="radio"
+                :aria-checked="math24.settings.narrationStyle === option.id"
+                @click="selectNarrationStyle(option.id)"
+              >
+                <strong>{{ option.label }}</strong>
+                <span>{{ option.hint }}</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              class="btn-soft narration-preview-btn"
+              @click="previewNarrationStyle(math24.settings.narrationStyle)"
+            >
+              <ControlIconSvg :name="previewingStyle ? 'pause' : 'play'" :size="14" />
+              {{ previewingStyle ? '停止试听' : '试听当前语气' }}
             </button>
           </div>
 

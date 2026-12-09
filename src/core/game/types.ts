@@ -1,8 +1,10 @@
 import type { DifficultyId } from '../math/difficulty';
 import type { FractionData, Operator } from '../math/fraction';
 import type { PuzzleItem } from '../math/puzzleGenerator';
+import type { NarrationStyleId } from './narrationStyle';
 import type { ThemeId } from './theme';
 
+export type { NarrationStyleId };
 export type GameMode = 'training' | 'competition';
 export type TrainingVariant = 'mission' | 'endless';
 export type CompetitionVariant = 'standard' | 'blitz';
@@ -114,6 +116,8 @@ export interface UserSettings {
   eyeCareMode: boolean;
   showPokerLabels: boolean;
   autoAdvance: boolean;
+  /** 思维动画讲解语气风格（本机 SpeechSynthesis 预设）。 */
+  narrationStyle: NarrationStyleId;
 }
 
 export interface SolvedPuzzleRecord {

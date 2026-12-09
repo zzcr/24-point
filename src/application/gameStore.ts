@@ -29,6 +29,7 @@ import type { DifficultyId } from '../core/math/difficulty';
 import type { Operator } from '../core/math/fraction';
 import { createSinglePuzzleFromNumbers, generatePuzzleBatch, type PuzzleItem } from '../core/math/puzzleGenerator';
 import { buildProgressiveHint, solve24, type SolutionDetail } from '../core/math/solver';
+import { narrator } from '../infrastructure/audio/narrator';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
 import type { Math24Content } from '../core/ports/contentRepository';
@@ -164,6 +165,7 @@ export class GameStore {
   async init(): Promise<void> {
     const hydrated = await this.repo.hydrateAll();
     soundEngine.setEnabled(hydrated.settings.soundEnabled);
+    narrator.setStyle(hydrated.settings.narrationStyle);
 
     const active = hydrated.activeSession;
     let initialView: AppView = 'home';
@@ -982,6 +984,7 @@ export class GameStore {
       ...partial,
     };
     soundEngine.setEnabled(updated.soundEnabled);
+    narrator.setStyle(updated.narrationStyle);
     await this.repo.saveSettings(updated);
     this.patch({ settings: updated });
   }
@@ -992,6 +995,7 @@ export class GameStore {
     await this.cache.clearRecentPuzzleKeys();
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
+    narrator.setStyle(fresh.settings.narrationStyle);
     this.patch({
       view: 'home',
       modal: 'none',

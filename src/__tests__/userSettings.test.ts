@@ -37,6 +37,7 @@ describe('normalizeUserSettings', () => {
       showPokerLabels: true,
       autoAdvance: true,
       themeId: 'mint',
+      narrationStyle: 'soft',
     });
 
     expect(settings).toMatchObject({
@@ -46,6 +47,13 @@ describe('normalizeUserSettings', () => {
       autoAdvance: true,
       themeId: 'mint',
       eyeCareMode: true,
+      narrationStyle: 'soft',
     });
+  });
+
+  it('当讲解语气缺失或非法时应该回退到亲切老师', () => {
+    expect(normalizeUserSettings(null).narrationStyle).toBe('teacher');
+    expect(normalizeUserSettings({ narrationStyle: 'robot' as never }).narrationStyle).toBe('teacher');
+    expect(normalizeUserSettings({ narrationStyle: 'lively' }).narrationStyle).toBe('lively');
   });
 });

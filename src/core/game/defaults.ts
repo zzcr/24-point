@@ -1,3 +1,4 @@
+import { isNarrationStyleId } from './narrationStyle';
 import { isLightTheme, isThemeId, resolveTheme } from './theme';
 import type { UserProfile, UserSettings } from './types';
 
@@ -30,6 +31,7 @@ export function createDefaultSettings(): UserSettings {
     eyeCareMode: false,
     showPokerLabels: false,
     autoAdvance: false,
+    narrationStyle: 'teacher',
   };
 }
 
@@ -43,11 +45,14 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
   const source = raw ?? {};
   const themeId = isThemeId(source.themeId) ? source.themeId : resolveTheme(Boolean(source.eyeCareMode));
 
+  const narrationStyle = isNarrationStyleId(source.narrationStyle) ? source.narrationStyle : defaults.narrationStyle;
+
   return {
     ...defaults,
     ...source,
     id: defaults.id,
     themeId,
     eyeCareMode: isLightTheme(themeId),
+    narrationStyle,
   };
 }
