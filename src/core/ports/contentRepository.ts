@@ -9,6 +9,7 @@ import type { WorldQuestion, WorldQuizTier, WorldQuizTierConfig } from '../../da
 import type { ComparisonGroup, VerticalMilestone, WorldExtremeItem } from '../../data/world/extremes';
 import type { CosmosQuestion, CosmosQuizTier, CosmosQuizTierConfig } from '../../data/cosmos/quizTiers';
 import type { DeepSpaceTopic, SolarBody } from '../../data/cosmos/solarBodies';
+import type { ArcadeContent } from '../games/types';
 
 export interface GradeMeta {
   id: GradeId;
@@ -65,6 +66,7 @@ export interface AppContent {
   world: WorldContent;
   cosmos: CosmosContent;
   site: SiteContent;
+  arcade: ArcadeContent;
 }
 
 /** 内容数据访问端口，mock / IndexedDB / HTTP 实现必须遵循同一契约。 */

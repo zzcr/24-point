@@ -1,7 +1,7 @@
 import { toRaw } from 'vue';
 
 const DB_NAME = 'star24_cosmos_db';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export const STORES = {
   PROFILE: 'profile',
@@ -12,6 +12,7 @@ export const STORES = {
   REVIEW_BANK: 'review_bank',
   ACHIEVEMENTS: 'achievements',
   WORLD_QUIZ: 'world_quiz',
+  ARCADE_STATS: 'arcade_stats',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -73,6 +74,9 @@ function ensureStores(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains(STORES.WORLD_QUIZ)) {
     db.createObjectStore(STORES.WORLD_QUIZ, { keyPath: 'id' });
   }
+  if (!db.objectStoreNames.contains(STORES.ARCADE_STATS)) {
+    db.createObjectStore(STORES.ARCADE_STATS, { keyPath: 'id' });
+  }
 }
 
 function hasMissingStores(db: IDBDatabase): boolean {
@@ -89,10 +93,7 @@ export class Star24Database {
 
   private openRaw(version?: number): Promise<IDBDatabase> {
     return new Promise<IDBDatabase>((resolve, reject) => {
-      const request =
-        version !== undefined
-          ? indexedDB.open(this.dbName, version)
-          : indexedDB.open(this.dbName);
+      const request = version !== undefined ? indexedDB.open(this.dbName, version) : indexedDB.open(this.dbName);
 
       request.onupgradeneeded = () => {
         ensureStores(request.result);

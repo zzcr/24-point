@@ -6,12 +6,13 @@
 
 ## 1. 项目概览与技术栈
 
-- **产品定位**：面向小学生的交互式科普与数学思维训练平台，包含五大核心模块：
+- **产品定位**：面向小学生的交互式科普与数学思维训练平台，包含六大核心模块：
   1. **速算 24 点**（`/math24` → `/math24/play`）：5 档难度星球、训练/比赛、分数精确运算、能量融合动效。
   2. **思维动画馆**（`/puzzles` → `/puzzles/:id`）：参考《小学奥数举一反三》1~6 年级 96 道原创例题，每题配 2 道固定变式与参数化随机变式；14 大可交互可视化舞台与中文语音讲解。
   3. **地球课堂**（`/science` → `/science/quiz`）：3D 地球昼夜与四季实验室 + 天文分级赛题。
   4. **世界之最**（`/world` → `/world/quiz`）：3D 交互地球仪实景图鉴 + 地理分级赛题。
   5. **宇宙科普**（`/cosmos` → `/cosmos/quiz`）：3D 太阳系八大行星与深空百科 + 宇宙之最赛题。
+  6. **益智游戏馆**（`/games` → `/games/:gameId`）：2048、数独、华容道三款轻量益智游戏；纯 TypeScript 棋局引擎 + Vue DOM 棋盘，最佳成绩通过 `GameRepositoryPort` 持久化。
 - **技术栈**：Vue 3 (`<script setup lang="ts">`) + TypeScript + Pinia + Vue Router (Hash History) + Vite + Vitest + anime.js + IndexedDB + ofetch + Web Audio / SpeechSynthesis。
 - **核心命令**：
   - `pnpm run dev`：本地开发服务器
@@ -133,6 +134,7 @@ src/
 │   ├── math/        # 24点精确分数运算、求解器、5档难度生成器
 │   ├── game/        # 24点状态机 reducer、积分、成就
 │   ├── puzzles/     # 思维题类型、几何枚举、应用题求解器、分步脚本生成
+│   ├── games/       # 益智游戏纯逻辑（2048、数独生成与校验、华容道、成绩统计）
 │   └── quiz/        # 通用问答引擎（地球/世界/宇宙复用）
 ├── application/     # 应用服务（contentCatalog 同步内容目录、GameStore、赛题文案）
 ├── data/            # mock 静态内容源（题库、图鉴、城市与配置，仅 mock 适配器可引用）
@@ -140,8 +142,8 @@ src/
 │   └── data/        # createDataServices 装配入口 + mock / indexeddb / local / http 实现
 ├── stores/          # Pinia 状态管理（useAppStore / useMath24Store / useScienceStore / ...）
 ├── components/      # 通用组件（AppHeader / QuizArenaPanel / MascotBar 等）
-├── views/           # 路由页面（portal / math24 / puzzles / science / world / cosmos / quiz）
-├── styles/          # 全局样式（tokens 色板与刻度 / theme 语义主题 / base / layout / components / puzzles）
+├── views/           # 路由页面（portal / math24 / puzzles / games / science / world / cosmos / quiz）
+├── styles/          # 全局样式（tokens 色板与刻度 / theme 语义主题 / base / layout / components / puzzles / games）
 └── __tests__/       # Vitest 单元测试
 ```
 
@@ -216,3 +218,4 @@ src/
 | **运算符选中态不明显** | 24 点选中 `+ - × ÷` 后，运算球只是略微放大并加一圈白边和虚线环；而未选中的球本身就带白边，导致选中态和 hover 几乎无法区分，护眼主题下更弱。 | 选中态改为「按下的实体键」语言：`translateY(4px)` 压下、缩短底边阴影，并用 `--op-orb-active-ring` 画实心强调环，环与球之间留一圈面板底色间隙避免被白边吞掉；去掉虚线环。两套主题的 ring token 统一为强调色（深空黄、护眼 clay）。 | 「选中」必须有别于 hover 的位移方向或阴影结构，不能只靠白边 / 放大 / 低对比虚线；强调环要用实心语义色并与元素本身描边留出间隙。 |
 | **手机端运算球偏小且贴着数字区** | 手机端运算球只有 62px，和上方数字卡之间几乎没有留白，选中放大后还会顶到卡片。 | 运算球在 ≤640px 放大到 70px（≤380px 为 66px），图标同步放大；`.operators-row` 增加 `margin-top: var(--ss-space-2)`，与数字区拉开间距。 | 手机端四个并排的主要操作控件宽度不低于 70px，并与相邻区域保留至少 `--ss-space-2` 的间距；放大后需在 360px 视口验证无横向溢出。 |
 | **答题顶栏难度标签实底铺色显脏（二次复发）** | 世界之最 / 地球课堂 / 宇宙科普 / 24 点答题顶栏的「赛 · 入门启蒙」等难度标签，直接把难度数据里的 `color`（`#34d399` 亮绿、`#38bdf8` 亮蓝、`#a78bfa` 亮紫）或 `badgeGradient` 实底铺满整个胶囊，叠在深蓝顶栏上就是一块发闷的亮色；上次「亮蓝铺底」清理只覆盖了世界之最 HUD 和面板，漏了答题顶栏和启动弹窗。 | `.focus-tier-badge` 统一改为中性软底：`--surface-option` 底 + 难度色 55% 描边 + 难度色与 `--text-primary` 混合的文字色（深空偏亮、护眼偏深，两套主题自动可读）；模板只注入 `--tier-accent`，不再写 `background`。同步覆盖 `QuizArenaPanel` 的进行中 / 结算顶栏、启动弹窗徽章、24 点顶栏和思维题顶栏。`themeTokens.test.ts` 新增断言，禁止 `focus-tier-badge` 再出现 `background:` 内联。 | 难度 / 分类色只能用于描边、文字与图标强调，不得作为胶囊或标签的实心底色；业务模板给标签传色一律走 `--tier-accent` 这类局部变量，由全局样式决定底与文字的对比策略；新增「带语义色的标签」时要在两套主题下截图核对。 |
+| **益智游戏移动端手感与动画反馈不足** | 2048 每次移动都重建全部方块，所有数字一起「弹出」，孩子看不出滑动方向和合并过程；数独数字键在 320px 下偏小，华容道必须先点棋子再按方向键，手机上要两次精准操作。 | 2048 引擎返回移动轨迹与生成位置，视图用稳定 tile id + `transform` 位移过渡，只有新块与合并块播放弹跳，合并值在滑动结束后写入；手势统一改用 Pointer Events + 指针捕获 + 阈值判定，非法移动抖动，触觉反馈能力检测后静默降级；数独数字键提升到 44px 以上，华容道支持在棋子上滑动单步移动并用 `TransitionGroup` FLIP 吸附。 | 位移类动画必须保持元素身份，只对新出现 / 合并的元素加弹跳；移动端滑动交互统一使用 Pointer Events、指针捕获与明确阈值，禁止只依赖 click 或裸 touch 事件；动画轨迹由纯逻辑引擎返回，不在视图层猜测。 |

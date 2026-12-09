@@ -14,6 +14,7 @@ import { COSMOS_QUESTION_BANK } from '@/data/cosmos/questions';
 import { COSMOS_QUIZ_TIERS, COSMOS_QUIZ_TIER_MAP } from '@/data/cosmos/quizTiers';
 import { DEEP_SPACE_TOPICS, SOLAR_BODIES } from '@/data/cosmos/solarBodies';
 import { AVATAR_OPTIONS } from '@/data/site/avatars';
+import { ARCADE_GAMES } from '@/data/games/arcadeGames';
 
 function createMockContent(): AppContent {
   return {
@@ -51,6 +52,9 @@ function createMockContent(): AppContent {
     },
     site: {
       avatars: AVATAR_OPTIONS,
+    },
+    arcade: {
+      games: ARCADE_GAMES,
     },
   };
 }

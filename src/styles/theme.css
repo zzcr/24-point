@@ -371,6 +371,8 @@
   --module-world-accent: var(--ss-color-gold-400);
   --module-cosmos-bg: var(--ss-color-purple-700);
   --module-cosmos-accent: var(--ss-color-mauve-400);
+  --module-games-bg: var(--ss-color-pink-600);
+  --module-games-accent: var(--ss-color-pink-300);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-space-900) 50%, transparent);
@@ -784,6 +786,8 @@
   --module-world-accent: var(--ss-color-clay-500);
   --module-cosmos-bg: var(--ss-color-plum-600);
   --module-cosmos-accent: var(--ss-color-plum-500);
+  --module-games-bg: var(--ss-color-pink-600);
+  --module-games-accent: var(--ss-color-pink-300);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-sage-500) 30%, transparent);

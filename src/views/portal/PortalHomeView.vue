@@ -10,12 +10,14 @@ import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { useArcadeStore } from '@/stores/useArcadeStore';
 
 const router = useRouter();
 const math24 = useMath24Store();
 const science = useScienceStore();
 const world = useWorldStore();
 const cosmos = useCosmosStore();
+const arcade = useArcadeStore();
 
 const activeMath = computed(() =>
   math24.activeSession && math24.activeSession.status !== 'completed' ? math24.activeSession : null,
@@ -177,6 +179,17 @@ const modules = computed<ModuleTile[]>(() => [
       void router.push({ name: 'cosmos' });
     },
   },
+  {
+    id: 'games',
+    prefetchKey: 'games',
+    title: '益智游戏馆',
+    subtitle: '2048 · 数独 · 华容道',
+    statText: `已玩 ${Object.values(arcade.stats.games).reduce((total, game) => total + game.plays, 0)} 局`,
+    onOpen: () => {
+      soundEngine.playSelect();
+      void router.push({ name: 'games' });
+    },
+  },
 ]);
 
 function openArchive(): void {
@@ -239,7 +252,7 @@ function openArchive(): void {
       </div>
     </section>
 
-    <!-- 3. 极简五大模块启动器（手机一屏全览，PC 精致卡片） -->
+    <!-- 3. 极简六大模块启动器（手机一屏全览，PC 精致卡片） -->
     <section class="portal-launcher-section" aria-label="选择探索模块">
       <div class="portal-launcher-grid">
         <button
@@ -608,13 +621,6 @@ function openArchive(): void {
     border-radius: 18px;
   }
 
-  .portal-tile:nth-child(5) {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    padding: 13px 14px;
-  }
-
   .portal-tile-icon {
     width: 44px;
     height: 44px;
@@ -627,12 +633,6 @@ function openArchive(): void {
     gap: 2px;
   }
 
-  .portal-tile:nth-child(5) .portal-tile-head {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-  }
-
   .portal-tile-head h2 {
     font-size: 0.96rem;
   }
@@ -643,10 +643,6 @@ function openArchive(): void {
 
   .portal-tile-arrow {
     display: none;
-  }
-
-  .portal-tile:nth-child(5) .portal-tile-arrow {
-    display: block;
   }
 }
 </style>

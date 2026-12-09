@@ -10,6 +10,7 @@ import type {
 import type { CosmosQuizStatsRecord } from '@/core/cosmos/cosmosQuizBank';
 import type { EarthQuizStatsRecord } from '@/core/science/earthQuizBank';
 import type { WorldQuizStatsRecord } from '@/core/world/worldQuizBank';
+import type { ArcadeStatsRecord } from '@/core/games/arcadeStats';
 import type { GameRepositoryPort, HydratedData } from '@/core/ports/gameRepository';
 import { request, type RequestFn } from './request';
 
@@ -92,6 +93,14 @@ export class HttpGameRepository implements GameRepositoryPort {
 
   saveCosmosQuizStats(record: CosmosQuizStatsRecord): Promise<void> {
     return this.requestFn(`${this.baseUrl}/game/quiz/cosmos`, { method: 'PUT', body: record });
+  }
+
+  loadArcadeStats(): Promise<ArcadeStatsRecord> {
+    return this.requestFn<ArcadeStatsRecord>(`${this.baseUrl}/game/arcade`);
+  }
+
+  saveArcadeStats(record: ArcadeStatsRecord): Promise<void> {
+    return this.requestFn(`${this.baseUrl}/game/arcade`, { method: 'PUT', body: record });
   }
 
   resetAllData(): Promise<HydratedData> {

@@ -40,6 +40,9 @@ export const contentCatalog = {
   get site() {
     return requireContent().site;
   },
+  get arcade() {
+    return requireContent().arcade;
+  },
   get content(): AppContent {
     return requireContent();
   },

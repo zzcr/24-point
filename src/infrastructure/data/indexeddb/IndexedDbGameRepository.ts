@@ -11,6 +11,7 @@ import type {
 import { createDefaultCosmosQuizStats, type CosmosQuizStatsRecord } from '@/core/cosmos/cosmosQuizBank';
 import { createDefaultEarthQuizStats, type EarthQuizStatsRecord } from '@/core/science/earthQuizBank';
 import { createDefaultWorldQuizStats, type WorldQuizStatsRecord } from '@/core/world/worldQuizBank';
+import { createDefaultArcadeStats, type ArcadeStatsRecord } from '@/core/games/arcadeStats';
 import type { GameRepositoryPort, HydratedData } from '@/core/ports/gameRepository';
 import { STORES, Star24Database } from '@/infrastructure/storage/db';
 
@@ -131,6 +132,18 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
     return this.db.put(STORES.WORLD_QUIZ, record);
   }
 
+  async loadArcadeStats(): Promise<ArcadeStatsRecord> {
+    const existing = await this.db.get<ArcadeStatsRecord>(STORES.ARCADE_STATS, 'default');
+    if (existing) return existing;
+    const fresh = createDefaultArcadeStats();
+    await this.db.put(STORES.ARCADE_STATS, fresh);
+    return fresh;
+  }
+
+  saveArcadeStats(record: ArcadeStatsRecord): Promise<void> {
+    return this.db.put(STORES.ARCADE_STATS, record);
+  }
+
   async resetAllData(): Promise<HydratedData> {
     await Promise.all([
       this.db.clear(STORES.PROFILE),
@@ -141,6 +154,7 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
       this.db.clear(STORES.REVIEW_BANK),
       this.db.clear(STORES.ACHIEVEMENTS),
       this.db.clear(STORES.WORLD_QUIZ),
+      this.db.clear(STORES.ARCADE_STATS),
     ]);
     return this.hydrateAll();
   }

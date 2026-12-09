@@ -40,6 +40,7 @@ const base = readStyle('base.css');
 const layout = readStyle('layout.css');
 const components = readStyle('components.css');
 const puzzles = readStyle('puzzles.css');
+const games = readStyle('games.css');
 
 const cosmicBlock = extractBlock(theme, ':root {');
 const eyeCareBlock = extractBlock(theme, ":root[data-theme='eye-care']");
@@ -178,7 +179,7 @@ describe('theme tokens', () => {
 
   it('defines every variable referenced by the global styles', () => {
     const definitions = new Set<string>();
-    for (const source of [tokens, theme, base, layout, components, puzzles]) {
+    for (const source of [tokens, theme, base, layout, components, puzzles, games]) {
       for (const name of variableNames(source)) definitions.add(name);
     }
 
@@ -201,10 +202,13 @@ describe('theme tokens', () => {
       '--groups',
       '--guess-ratio',
       '--parts',
+      '--game-accent',
+      '--tile-x',
+      '--tile-y',
     ]);
     const missing = new Set<string>();
 
-    for (const source of [tokens, theme, base, layout, components, puzzles]) {
+    for (const source of [tokens, theme, base, layout, components, puzzles, games]) {
       for (const name of referencedVariables(source)) {
         if (!definitions.has(name) && !locallyInjected.has(name)) missing.add(name);
       }
@@ -218,10 +222,11 @@ describe('theme tokens', () => {
     expect(countColorLiterals(layout)).toBe(0);
     expect(countColorLiterals(components)).toBe(0);
     expect(countColorLiterals(puzzles)).toBe(0);
+    expect(countColorLiterals(games)).toBe(0);
   });
 
   it('uses the shared type, radius and spacing scales in global styles', () => {
-    for (const source of [base, layout, components, puzzles]) {
+    for (const source of [base, layout, components, puzzles, games]) {
       expect(source.match(/font-size:\s*[\d.]+(rem|px)\s*;/g) ?? []).toEqual([]);
       expect(source.match(/font-weight:\s*\d{3}\s*;/g) ?? []).toEqual([]);
       expect(source.match(/border-radius:\s*[\d.]+px\s*;/g) ?? []).toEqual([]);
@@ -245,8 +250,10 @@ describe('theme tokens', () => {
   it('keeps theme switching at the semantic token layer only', () => {
     expect(components.match(/body\.eye-care-mode/g) ?? []).toEqual([]);
     expect(puzzles.match(/body\.eye-care-mode/g) ?? []).toEqual([]);
+    expect(games.match(/body\.eye-care-mode/g) ?? []).toEqual([]);
     expect(components.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
     expect(puzzles.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
+    expect(games.match(/\[data-theme=['"]/g) ?? []).toEqual([]);
   });
 
   it('当数字卡处于合成态时，小标签文字应使用随主题翻转的文字色而不是继承深棕色', () => {

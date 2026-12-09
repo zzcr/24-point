@@ -4,6 +4,7 @@ import '@/styles/base.css';
 import '@/styles/layout.css';
 import '@/styles/components.css';
 import '@/styles/puzzles.css';
+import '@/styles/games.css';
 
 import { createApp } from 'vue';
 import App from '@/App.vue';

@@ -25,6 +25,7 @@ const currentNavLabel = computed(() => {
   if (route.name === 'science' || route.name === 'science-quiz') return '地球';
   if (route.name === 'world' || route.name === 'world-quiz') return '世界';
   if (route.name === 'cosmos' || route.name === 'cosmos-quiz') return '宇宙';
+  if (route.name === 'games' || route.name === 'arcade-play') return '益智';
   if (route.name === 'archive') return '档案';
   return '菜单';
 });
@@ -166,6 +167,15 @@ function toggleSound(): void {
         >
           <ModuleIconSvg name="cosmos" :size="16" /><span class="nav-label-full">宇宙科普</span
           ><span class="nav-label-short">宇宙</span>
+        </button>
+        <button
+          class="nav-pill"
+          :class="{ active: route.name === 'games' || route.name === 'arcade-play' }"
+          @pointerenter="prefetchRoute('games')"
+          @click="go('games')"
+        >
+          <ModuleIconSvg name="games" :size="16" /><span class="nav-label-full">益智游戏</span
+          ><span class="nav-label-short">益智</span>
         </button>
         <button
           class="nav-pill"

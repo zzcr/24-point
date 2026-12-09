@@ -1,0 +1,421 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import type { ArcadeResult } from '@/core/games/arcadeStats';
+import {
+  create2048Game,
+  highest2048Tile,
+  move2048,
+  type Direction2048,
+  type Game2048State,
+  type Move2048Result,
+  type TileTransition2048,
+} from '@/core/games/game2048';
+
+const SIZE = 4;
+const SWIPE_THRESHOLD = 20;
+const SLIDE_DURATION = 120;
+
+type TilePhase = 'idle' | 'new' | 'merged' | 'ghost';
+
+interface TileVm {
+  id: number;
+  value: number;
+  row: number;
+  col: number;
+  phase: TilePhase;
+  pendingValue?: number;
+}
+
+const emit = defineEmits<{
+  status: [payload: { score?: number; moves?: number; playing?: boolean }];
+  result: [result: ArcadeResult];
+  'new-game': [];
+  leave: [];
+}>();
+
+const KEY_DIRECTIONS: Record<string, Direction2048> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  w: 'up',
+  W: 'up',
+  s: 'down',
+  S: 'down',
+  a: 'left',
+  A: 'left',
+  d: 'right',
+  D: 'right',
+};
+
+const state = ref<Game2048State>(create2048Game(Date.now()));
+const tiles = ref<TileVm[]>([]);
+const overlay = ref<'win' | 'over' | null>(null);
+const continued = ref(false);
+const resultEmitted = ref(false);
+const denied = ref(false);
+const roundEnding = ref(false);
+const boardEl = ref<HTMLElement | null>(null);
+
+let nextTileId = 0;
+let pendingSpawn: TileVm | null = null;
+let animationTimer = 0;
+let deniedTimer = 0;
+let swipeStart: { x: number; y: number } | null = null;
+let swipePointerId: number | null = null;
+
+const highest = computed(() => highest2048Tile(state.value.board));
+
+function makeTile(index: number, value: number, phase: TilePhase = 'idle'): TileVm {
+  return {
+    id: nextTileId++,
+    value,
+    row: Math.floor(index / SIZE),
+    col: index % SIZE,
+    phase,
+  };
+}
+
+function syncTilesFromBoard(nextState: Game2048State, phase: TilePhase = 'idle'): void {
+  tiles.value = nextState.board
+    .map((value, index) => (value ? makeTile(index, value, phase) : null))
+    .filter((tile): tile is TileVm => tile !== null);
+}
+
+function tileClass(tile: TileVm): Record<string, boolean> {
+  return {
+    'is-new': tile.phase === 'new',
+    'is-merged': tile.phase === 'merged',
+    'is-ghost': tile.phase === 'ghost',
+    [tile.value > 2048 ? 'tile-super' : `tile-${tile.value}`]: true,
+  };
+}
+
+function tileStyle(tile: TileVm): Record<string, string> {
+  return {
+    '--tile-x': `calc(${tile.col} * (100% + var(--board-gap)))`,
+    '--tile-y': `calc(${tile.row} * (100% + var(--board-gap)))`,
+  };
+}
+
+function emitStatus(playing: boolean): void {
+  emit('status', {
+    score: state.value.score,
+    moves: state.value.moves,
+    playing,
+  });
+}
+
+function emitResult(won: boolean): void {
+  if (resultEmitted.value) return;
+  resultEmitted.value = true;
+  emit('result', { won, score: state.value.score, moves: state.value.moves });
+}
+
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
+}
+
+function finalizeMove(): void {
+  if (animationTimer) {
+    window.clearTimeout(animationTimer);
+    animationTimer = 0;
+  }
+
+  tiles.value = tiles.value
+    .filter((tile) => tile.phase !== 'ghost')
+    .map((tile) => {
+      if (tile.pendingValue === undefined) return tile;
+      return {
+        ...tile,
+        value: tile.pendingValue,
+        pendingValue: undefined,
+        phase: 'merged' as const,
+      };
+    });
+
+  if (pendingSpawn) {
+    tiles.value = [...tiles.value, pendingSpawn];
+    pendingSpawn = null;
+  }
+}
+
+function syncTilesAfterMove(result: Move2048Result): void {
+  const transitionsByFrom = new Map<number, TileTransition2048>();
+  for (const transition of result.transitions) {
+    transitionsByFrom.set(transition.from, transition);
+  }
+
+  const nextTiles: TileVm[] = [];
+  for (const tile of tiles.value) {
+    if (tile.phase === 'ghost') continue;
+
+    const transition = transitionsByFrom.get(tile.row * SIZE + tile.col);
+    if (!transition) {
+      nextTiles.push(tile);
+      continue;
+    }
+
+    const row = Math.floor(transition.to / SIZE);
+    const col = transition.to % SIZE;
+    if (transition.removed) {
+      nextTiles.push({ ...tile, row, col, phase: 'ghost' });
+    } else if (transition.merged) {
+      nextTiles.push({
+        ...tile,
+        row,
+        col,
+        phase: 'idle',
+        pendingValue: result.state.board[transition.to] ?? tile.value,
+      });
+    } else {
+      nextTiles.push({ ...tile, row, col });
+    }
+  }
+
+  tiles.value = nextTiles;
+  pendingSpawn = result.spawn
+    ? {
+        id: nextTileId++,
+        value: result.spawn.value,
+        row: Math.floor(result.spawn.index / SIZE),
+        col: result.spawn.index % SIZE,
+        phase: 'new',
+      }
+    : null;
+}
+
+function nudgeBoard(): void {
+  if (denied.value) return;
+  denied.value = true;
+  vibrate(6);
+  deniedTimer = window.setTimeout(() => {
+    denied.value = false;
+    deniedTimer = 0;
+  }, 280);
+}
+
+function applyMove(direction: Direction2048): void {
+  if (overlay.value || roundEnding.value) return;
+  finalizeMove();
+
+  const result = move2048(state.value, direction);
+  if (!result.moved) {
+    soundEngine.playWrong();
+    nudgeBoard();
+    return;
+  }
+
+  state.value = result.state;
+  syncTilesAfterMove(result);
+
+  if (result.gained > 0) {
+    soundEngine.playMerge('+');
+    vibrate(8);
+  } else {
+    soundEngine.playSelect();
+  }
+
+  const ended = state.value.won && !continued.value ? 'win' : state.value.over ? 'over' : null;
+  if (ended) {
+    roundEnding.value = true;
+    emitStatus(false);
+    if (ended === 'win') {
+      vibrate([12, 40, 12]);
+      emitResult(true);
+    } else {
+      emitResult(state.value.won);
+    }
+    animationTimer = window.setTimeout(() => {
+      finalizeMove();
+      overlay.value = ended;
+    }, SLIDE_DURATION + 60);
+    return;
+  }
+
+  emitStatus(true);
+  animationTimer = window.setTimeout(finalizeMove, SLIDE_DURATION);
+}
+
+function continueGame(): void {
+  continued.value = true;
+  overlay.value = null;
+  roundEnding.value = false;
+  if (state.value.over) {
+    roundEnding.value = true;
+    overlay.value = 'over';
+    emitStatus(false);
+    return;
+  }
+  emitStatus(true);
+}
+
+function newGame(notify = true): void {
+  if (animationTimer) window.clearTimeout(animationTimer);
+  if (deniedTimer) window.clearTimeout(deniedTimer);
+  animationTimer = 0;
+  deniedTimer = 0;
+  pendingSpawn = null;
+  denied.value = false;
+  roundEnding.value = false;
+
+  state.value = create2048Game(Date.now());
+  overlay.value = null;
+  continued.value = false;
+  resultEmitted.value = false;
+  syncTilesFromBoard(state.value, 'new');
+
+  if (notify) emit('new-game');
+  emitStatus(true);
+}
+
+function handleKey(event: KeyboardEvent): void {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const direction = KEY_DIRECTIONS[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  applyMove(direction);
+}
+
+function onPointerDown(event: PointerEvent): void {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (swipePointerId !== null) return;
+  swipePointerId = event.pointerId;
+  swipeStart = { x: event.clientX, y: event.clientY };
+  boardEl.value?.setPointerCapture(event.pointerId);
+}
+
+function onPointerUp(event: PointerEvent): void {
+  if (event.pointerId !== swipePointerId || !swipeStart) return;
+  const deltaX = event.clientX - swipeStart.x;
+  const deltaY = event.clientY - swipeStart.y;
+  swipeStart = null;
+  swipePointerId = null;
+
+  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_THRESHOLD) return;
+  if (Math.abs(deltaX) > Math.abs(deltaY)) {
+    applyMove(deltaX > 0 ? 'right' : 'left');
+  } else {
+    applyMove(deltaY > 0 ? 'down' : 'up');
+  }
+}
+
+function onPointerCancel(event: PointerEvent): void {
+  if (event.pointerId !== swipePointerId) return;
+  swipeStart = null;
+  swipePointerId = null;
+}
+
+syncTilesFromBoard(state.value, 'new');
+
+defineExpose({ restart: () => newGame(false) });
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKey);
+  emitStatus(true);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKey);
+  if (animationTimer) window.clearTimeout(animationTimer);
+  if (deniedTimer) window.clearTimeout(deniedTimer);
+});
+</script>
+
+<template>
+  <div class="focus-arena-main game-arena">
+    <div class="game-board-card">
+      <div class="game-board-head">
+        <div>
+          <h2>2048</h2>
+          <p>相同数字碰撞合并，看看能走多远</p>
+        </div>
+        <span class="game-best-chip">
+          <ControlIconSvg name="star" :size="12" />
+          最高 {{ highest }}
+        </span>
+      </div>
+
+      <div class="game-board-stage">
+        <div
+          ref="boardEl"
+          class="board-2048"
+          :class="{ 'is-denied': denied }"
+          role="application"
+          aria-label="2048 棋盘，使用方向键或滑动操作"
+          @pointerdown="onPointerDown"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerCancel"
+        >
+          <div class="board-2048-cells" aria-hidden="true">
+            <div v-for="index in 16" :key="index" class="board-2048-cell"></div>
+          </div>
+          <div class="board-2048-tiles">
+            <span
+              v-for="tile in tiles"
+              :key="tile.id"
+              class="game-tile"
+              :class="tileClass(tile)"
+              :style="tileStyle(tile)"
+              @animationend="tile.phase = 'idle'"
+            >
+              {{ tile.value }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p class="game-hint-line">方向键 / WASD / 在棋盘上滑动 · 每次有效移动都会出现新数字</p>
+
+      <div v-if="overlay" class="game-overlay">
+        <div class="game-overlay-card">
+          <span class="game-overlay-icon">
+            <ControlIconSvg :name="overlay === 'win' ? 'trophy' : 'hourglass'" :size="26" />
+          </span>
+          <h3 class="game-overlay-title">
+            {{ overlay === 'win' ? '合成 2048！' : '没有可移动的数字了' }}
+          </h3>
+          <p class="game-overlay-text">
+            本局得分 {{ state.score }} · 共走 {{ state.moves }} 步
+            <template v-if="overlay === 'win'">，成绩已记录到游戏馆。</template>
+          </p>
+          <div class="game-overlay-actions">
+            <button v-if="overlay === 'win'" class="btn-cosmic btn-gold" @click="continueGame">继续挑战</button>
+            <button v-else class="btn-cosmic btn-gold" @click="newGame()">再来一局</button>
+            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="focus-bottom-dock game-dock">
+    <div class="game-dock-inner">
+      <div class="game-dpad" role="group" aria-label="方向控制">
+        <button class="game-dpad-btn dpad-up" aria-label="向上移动" @click="applyMove('up')">
+          <ControlIconSvg name="chevron-up" :size="18" />
+        </button>
+        <button class="game-dpad-btn dpad-left" aria-label="向左移动" @click="applyMove('left')">
+          <ControlIconSvg name="chevron-left" :size="18" />
+        </button>
+        <button class="game-dpad-btn dpad-down" aria-label="向下移动" @click="applyMove('down')">
+          <ControlIconSvg name="chevron-down" :size="18" />
+        </button>
+        <button class="game-dpad-btn dpad-right" aria-label="向右移动" @click="applyMove('right')">
+          <ControlIconSvg name="chevron-right" :size="18" />
+        </button>
+      </div>
+      <div class="game-dock-side">
+        <p class="game-dock-tip">把大数字集中在角落，冲向 2048</p>
+        <button class="btn-soft" @click="newGame()">
+          <ControlIconSvg name="refresh" :size="14" />
+          新开一局
+        </button>
+      </div>
+    </div>
+  </footer>
+</template>

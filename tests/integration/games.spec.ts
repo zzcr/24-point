@@ -1,0 +1,169 @@
+import { expect, test } from '@playwright/test';
+
+test('game lobby opens from home and lists all three games', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /益智游戏馆/ }).click();
+
+  await expect(page).toHaveURL(/\/#\/games$/);
+  await expect(page.getByRole('heading', { name: '益智游戏馆' })).toBeVisible();
+  await expect(page.locator('.game-card')).toHaveCount(3);
+  await expect(page.locator('.game-card').filter({ hasText: '2048' })).toBeVisible();
+  await expect(page.locator('.game-card').filter({ hasText: '数独' })).toBeVisible();
+  await expect(page.locator('.game-card').filter({ hasText: '华容道' })).toBeVisible();
+});
+
+test('2048 board reacts to keyboard moves', async ({ page }) => {
+  await page.goto('/#/games/2048');
+
+  await expect(page.locator('.board-2048')).toBeVisible();
+  await expect(page.locator('.game-tile')).toHaveCount(2);
+
+  const before = await page.locator('.board-2048').innerText();
+  for (const key of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']) {
+    await page.keyboard.press(key);
+  }
+
+  await expect.poll(() => page.locator('.board-2048').innerText()).not.toBe(before);
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+});
+
+test('2048 board reacts to swipe gestures with transform animation', async ({ page }) => {
+  await page.goto('/#/games/2048');
+
+  const board = page.locator('.board-2048');
+  const box = await board.boundingBox();
+  expect(box).not.toBeNull();
+
+  const startX = box!.x + box!.width / 2;
+  const startY = box!.y + box!.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX - 90, startY, { steps: 4 });
+  await page.mouse.up();
+
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+  await expect(page.locator('.game-tile')).toHaveCount(3);
+
+  const transition = await page
+    .locator('.game-tile')
+    .first()
+    .evaluate((element) => getComputedStyle(element).transitionProperty);
+  expect(transition).toContain('transform');
+});
+
+test('sudoku starts a puzzle and accepts number input', async ({ page }) => {
+  await page.goto('/#/games/sudoku');
+
+  await expect(page.locator('.sudoku-difficulty-card')).toHaveCount(3);
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  await expect(page.locator('.sudoku-board')).toBeVisible();
+  await expect(page.locator('.sudoku-cell')).toHaveCount(81);
+  await expect(page.locator('.sudoku-cell.is-clue')).toHaveCount(38);
+
+  await page.locator('.sudoku-cell:not(.is-clue)').first().click();
+  await page.getByRole('button', { name: '1', exact: true }).click();
+  await expect(page.locator('.sudoku-cell.is-selected .sudoku-value')).toHaveText('1');
+
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('.sudoku-cell.is-selected .sudoku-value')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /提示/ }).click();
+  await expect(page.locator('.game-best-chip')).toContainText('剩余提示 2');
+});
+
+test('klotski moves and undoes a soldier', async ({ page }) => {
+  await page.goto('/#/games/klotski');
+
+  await expect(page.locator('.klotski-piece')).toHaveCount(10);
+  await page.locator('.klotski-piece').nth(6).click();
+  await page.keyboard.press('ArrowDown');
+
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('1 步');
+
+  await page.getByRole('button', { name: /撤销/ }).click();
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('0 步');
+});
+
+test('klotski supports swipe moves on a piece', async ({ page }) => {
+  await page.goto('/#/games/klotski');
+
+  const piece = page.locator('.klotski-piece').nth(6);
+  const box = await piece.boundingBox();
+  expect(box).not.toBeNull();
+
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2 + 48, { steps: 4 });
+  await page.mouse.up();
+
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('1 步');
+});
+
+test('sudoku number pad uses large touch targets', async ({ page }) => {
+  await page.goto('/#/games/sudoku');
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  const firstKey = page.locator('.sudoku-number-btn').first();
+  const box = await firstKey.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+
+  const fontSize = await firstKey.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(18);
+});
+
+test.describe('mobile game layout', () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  for (const path of ['/games', '/games/2048', '/games/sudoku', '/games/klotski']) {
+    test(`${path} has no horizontal overflow or dock overlap`, async ({ page }) => {
+      await page.goto(`/#${path}`);
+      await expect(page.locator('.game-lobby, .focus-arena-shell').first()).toBeVisible();
+
+      const layout = await page.evaluate(() => {
+        const topbar = document.querySelector('.focus-topbar')?.getBoundingClientRect();
+        const dock = document.querySelector('.focus-bottom-dock')?.getBoundingClientRect();
+        const card = document.querySelector('.game-board-card')?.getBoundingClientRect();
+        const arena = document.querySelector('.focus-arena-main');
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          dockBelowTopbar: !topbar || !dock || dock.top >= topbar.bottom - 1,
+          cardAboveDock: !card || !dock || card.bottom <= dock.top + 1,
+          arenaFits: !arena || arena.scrollHeight <= arena.clientHeight + 1,
+        };
+      });
+
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
+      expect(layout.dockBelowTopbar).toBe(true);
+      expect(layout.cardAboveDock).toBe(true);
+      expect(layout.arenaFits).toBe(true);
+    });
+  }
+
+  test('sudoku number pad stays large on a 320px viewport', async ({ page }) => {
+    await page.goto('/#/games/sudoku');
+    await page.getByRole('button', { name: /简单/ }).click();
+
+    const keys = page.locator('.sudoku-number-btn');
+    await expect(keys).toHaveCount(9);
+
+    const sizes = await keys.evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          height: rect.height,
+          width: rect.width,
+          fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+        };
+      }),
+    );
+
+    for (const size of sizes) {
+      expect(size.height).toBeGreaterThanOrEqual(44);
+      expect(size.fontSize).toBeGreaterThanOrEqual(18);
+      expect(size.width).toBeGreaterThan(0);
+    }
+  });
+});

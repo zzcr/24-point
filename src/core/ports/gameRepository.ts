@@ -11,6 +11,7 @@ import type {
 import type { CosmosQuizStatsRecord } from '../cosmos/cosmosQuizBank';
 import type { EarthQuizStatsRecord } from '../science/earthQuizBank';
 import type { WorldQuizStatsRecord } from '../world/worldQuizBank';
+import type { ArcadeStatsRecord } from '../games/arcadeStats';
 
 export type RecentPuzzleMap = Record<DifficultyId, string[]>;
 
@@ -42,6 +43,8 @@ export interface GameRepositoryPort {
   saveEarthQuizStats(record: EarthQuizStatsRecord): Promise<void>;
   loadCosmosQuizStats(): Promise<CosmosQuizStatsRecord>;
   saveCosmosQuizStats(record: CosmosQuizStatsRecord): Promise<void>;
+  loadArcadeStats(): Promise<ArcadeStatsRecord>;
+  saveArcadeStats(record: ArcadeStatsRecord): Promise<void>;
   resetAllData(): Promise<HydratedData>;
 }
 

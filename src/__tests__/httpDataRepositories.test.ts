@@ -44,6 +44,30 @@ describe('HTTP data adapters', () => {
     expect(fn).toHaveBeenLastCalledWith('https://example.com/api/game/reset', { method: 'POST' });
   });
 
+  it('maps arcade stats to the agreed endpoint', async () => {
+    const { fn, request } = createRequestMock();
+    const repo = new HttpGameRepository({ baseUrl: 'https://example.com/api', requestFn: request });
+    fn.mockResolvedValue(undefined);
+
+    await repo.loadArcadeStats();
+    expect(fn).toHaveBeenLastCalledWith('https://example.com/api/game/arcade');
+
+    const stats = {
+      id: 'default' as const,
+      games: {
+        '2048': { plays: 1, wins: 1, bestScore: 2048, bestTimeSeconds: 300, bestMoves: 120 },
+        sudoku: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
+        klotski: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
+      },
+      updatedAt: 1,
+    };
+    await repo.saveArcadeStats(stats);
+    expect(fn).toHaveBeenLastCalledWith('https://example.com/api/game/arcade', {
+      method: 'PUT',
+      body: stats,
+    });
+  });
+
   it('maps activity cache methods to the agreed endpoints', async () => {
     const { fn, request } = createRequestMock();
     fn.mockResolvedValue(undefined);

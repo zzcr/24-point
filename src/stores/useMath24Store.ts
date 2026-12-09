@@ -16,6 +16,7 @@ import { isLightTheme, type ThemeId } from '@/core/game/theme';
 import { contentCatalog } from '@/application/contentCatalog';
 import { sharedActivityCache, sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
+import { useArcadeStore } from './useArcadeStore';
 import { useCosmosStore } from './useCosmosStore';
 import { useScienceStore } from './useScienceStore';
 import { useWorldStore } from './useWorldStore';
@@ -181,7 +182,12 @@ export const useMath24Store = defineStore('math24', () => {
 
   async function resetAllProgress(): Promise<void> {
     await engine.resetAllProgress();
-    await Promise.all([useScienceStore().loadStats(), useWorldStore().loadStats(), useCosmosStore().loadStats()]);
+    await Promise.all([
+      useScienceStore().loadStats(),
+      useWorldStore().loadStats(),
+      useCosmosStore().loadStats(),
+      useArcadeStore().loadStats(),
+    ]);
   }
 
   return {

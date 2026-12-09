@@ -6,6 +6,7 @@ import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { isArcadeGameId } from '@/core/games/types';
 
 /** 全局路由加载状态（驱动顶部细线进度条，消除懒加载等待焦虑） */
 export const isRouteLoading = ref(false);
@@ -86,6 +87,17 @@ export const router = createRouter({
       component: routeLoaders['puzzle-play'],
     },
     {
+      path: '/games',
+      name: 'games',
+      component: routeLoaders.games,
+    },
+    {
+      path: '/games/:gameId',
+      name: 'arcade-play',
+      meta: { focusMode: true },
+      component: routeLoaders['arcade-play'],
+    },
+    {
       path: '/archive',
       name: 'archive',
       component: routeLoaders.archive,
@@ -106,6 +118,10 @@ router.beforeEach((to, from) => {
   const science = useScienceStore();
   const world = useWorldStore();
   const cosmos = useCosmosStore();
+
+  if (to.name === 'arcade-play' && !isArcadeGameId(String(to.params.gameId))) {
+    return { name: 'games' };
+  }
 
   // 离开 24 点作答页时自动暂停对局计时并存档
   if (from.name === 'game' && to.name !== 'game' && to.name !== 'summary') {

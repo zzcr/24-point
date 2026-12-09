@@ -5,6 +5,7 @@ import type { ThemeId } from '@/core/game/theme';
 import type { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import type { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
 import { useCosmosStore } from './useCosmosStore';
+import { useArcadeStore } from './useArcadeStore';
 import { useMath24Store } from './useMath24Store';
 import { useScienceStore } from './useScienceStore';
 import { useWorldStore } from './useWorldStore';
@@ -45,8 +46,9 @@ export const useAppStore = defineStore('app', () => {
     const science = useScienceStore();
     const world = useWorldStore();
     const cosmos = useCosmosStore();
+    const arcade = useArcadeStore();
 
-    await Promise.all([math24.init(), science.loadStats(), world.loadStats(), cosmos.loadStats()]);
+    await Promise.all([math24.init(), science.loadStats(), world.loadStats(), cosmos.loadStats(), arcade.loadStats()]);
 
     ready.value = true;
     return {
