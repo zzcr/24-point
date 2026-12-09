@@ -17,7 +17,6 @@ import AverageStage from '@/views/puzzles/stages/AverageStage.vue';
 import AreaStage from '@/views/puzzles/stages/AreaStage.vue';
 import RemainderStage from '@/views/puzzles/stages/RemainderStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
-import { nextToggleTheme } from '@/core/game/theme';
 import {
   isSolidRect,
   makeRect,
@@ -243,12 +242,6 @@ function backToExample(): void {
   goProblem(exampleId.value);
 }
 
-function toggleEyeCare(): void {
-  const next = nextToggleTheme(math24.settings.themeId);
-  void math24.setTheme(next);
-  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光）', 'success');
-}
-
 function toggleSound(): void {
   void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
 }
@@ -422,15 +415,6 @@ onBeforeUnmount(() => {
         </button>
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
-        </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          title="切换护眼模式"
-          aria-label="切换护眼模式"
-          @click="toggleEyeCare"
-        >
-          <ControlIconSvg name="leaf" />
         </button>
         <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />

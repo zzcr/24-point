@@ -42,3 +42,22 @@ test.describe('mobile home resume card', () => {
     expect(layout.resume?.height).toBeGreaterThanOrEqual(38);
   });
 });
+
+test.describe('mobile home module launcher', () => {
+  test.use({ viewport: { width: 375, height: 740 } });
+
+  test('当首页有六个模块时应该保持等宽双列', async ({ page }) => {
+    await page.goto('/#/');
+
+    const tiles = page.locator('.portal-launcher-grid .portal-tile');
+    await expect(tiles).toHaveCount(6);
+
+    const widths = await tiles.evaluateAll((elements) =>
+      elements.map((element) => Math.round(element.getBoundingClientRect().width)),
+    );
+    const minWidth = Math.min(...widths);
+    const maxWidth = Math.max(...widths);
+
+    expect(maxWidth - minWidth).toBeLessThanOrEqual(2);
+  });
+});

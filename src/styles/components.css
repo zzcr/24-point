@@ -4458,13 +4458,6 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
     border-radius: var(--ss-radius-lg);
   }
 
-  .portal-tile:nth-child(5) {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    padding: 13px 14px;
-  }
-
   .portal-tile-icon {
     width: 44px;
     height: 44px;
@@ -4477,12 +4470,6 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
     gap: 2px;
   }
 
-  .portal-tile:nth-child(5) .portal-tile-head {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--ss-space-2);
-  }
-
   .portal-tile-head h2 {
     font-size: var(--ss-font-size-md);
   }
@@ -4493,9 +4480,5 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 
   .portal-tile-arrow {
     display: none;
-  }
-
-  .portal-tile:nth-child(5) .portal-tile-arrow {
-    display: inline;
   }
 }

@@ -5,7 +5,6 @@ import type { QuizArenaCopy } from '@/application/quizCopy';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
-import { nextToggleTheme } from '@/core/game/theme';
 import {
   gradeQuiz,
   type BaseQuizQuestion,
@@ -143,12 +142,6 @@ function optionClass(idx: number): string[] {
   return classes;
 }
 
-function toggleEyeCare(): void {
-  const next = nextToggleTheme(math24.settings.themeId);
-  void math24.setTheme(next);
-  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光）', 'success');
-}
-
 function toggleSound(): void {
   void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
 }
@@ -258,15 +251,6 @@ onBeforeUnmount(() => {
         </div>
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
-        </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          title="切换护眼模式"
-          aria-label="切换护眼模式"
-          @click="toggleEyeCare"
-        >
-          <ControlIconSvg name="leaf" />
         </button>
         <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
@@ -417,15 +401,7 @@ onBeforeUnmount(() => {
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          title="切换护眼模式"
-          @click="toggleEyeCare"
-        >
-          <ControlIconSvg name="leaf" />
-        </button>
-        <button class="focus-topbar-btn focus-util-btn" title="切换音效" @click="toggleSound">
+        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
         </button>
       </div>

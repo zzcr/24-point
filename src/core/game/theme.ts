@@ -23,7 +23,7 @@ export function resolveTheme(eyeCareMode: boolean): ThemeId {
   return eyeCareMode ? 'eye-care' : 'cosmic';
 }
 
-/** 顶栏快捷按钮只在「深色 / 浅色」之间切换，完整主题列表在设置弹窗中选择。 */
+/** 在「深色 / 浅色」之间切换时使用；完整主题列表只在设置弹窗中选择。 */
 export function nextToggleTheme(current: ThemeId): ThemeId {
   return isLightTheme(current) ? 'cosmic' : 'eye-care';
 }

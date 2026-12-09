@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 const headerSource = readFileSync(new URL('../components/layout/AppHeader.vue', import.meta.url), 'utf8');
 const iconSource = readFileSync(new URL('../components/common/ControlIconSvg.vue', import.meta.url), 'utf8');
+const focusHeaderSources = [
+  '../views/puzzles/PuzzleFocusView.vue',
+  '../views/math24/Math24PlayView.vue',
+  '../components/quiz/QuizArenaPanel.vue',
+].map((file) => ({
+  file,
+  source: readFileSync(new URL(file, import.meta.url), 'utf8'),
+}));
 
 describe('全局顶栏设置入口', () => {
   it('当顶栏提供主题设置时应该只保留系统设置一个入口', () => {
@@ -15,5 +23,13 @@ describe('全局顶栏设置入口', () => {
 
     expect(settingsBlock).toContain('M12.22 2h-.44');
     expect(settingsBlock).not.toContain('M12 3.5v2.2');
+  });
+
+  it('当进入子页聚焦顶栏时不应该再提供主题切换快捷按钮', () => {
+    for (const { file, source } of focusHeaderSources) {
+      expect(source, `${file} 不应再有护眼快捷按钮`).not.toContain('切换护眼模式');
+      expect(source, `${file} 不应再调用顶栏主题快捷切换`).not.toContain('toggleEyeCare');
+      expect(source, `${file} 不应再导入 nextToggleTheme`).not.toContain('nextToggleTheme');
+    }
   });
 });

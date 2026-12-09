@@ -288,4 +288,11 @@ describe('theme tokens', () => {
       }
     }
   });
+
+  it('当首页模块启动器有六个入口时，不应该让第 5 个模块单独跨满整行', () => {
+    expect(components).not.toMatch(/\.portal-tile:nth-child\(5\)\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+
+    const portalSource = readFileSync(new URL('../views/portal/PortalHomeView.vue', import.meta.url), 'utf8');
+    expect(portalSource).not.toMatch(/\.portal-tile:nth-child\(5\)/);
+  });
 });

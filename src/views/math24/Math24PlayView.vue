@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import type { CardNode } from '@/core/game/types';
-import { nextToggleTheme } from '@/core/game/theme';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
@@ -335,12 +334,6 @@ function goHome(): void {
   void router.push({ name: 'home' });
 }
 
-function toggleEyeCare(): void {
-  const next = nextToggleTheme(math24.settings.themeId);
-  void math24.setTheme(next);
-  math24.showToast(next === 'cosmic' ? '已切换回深空宇宙模式' : '已开启护眼模式（柔和低蓝光）', 'success');
-}
-
 function toggleSound(): void {
   void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
 }
@@ -469,15 +462,6 @@ onBeforeUnmount(() => {
         </div>
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
-        </button>
-        <button
-          class="focus-topbar-btn focus-util-btn"
-          :class="{ 'eye-care-on': math24.settings.eyeCareMode }"
-          title="切换护眼模式"
-          aria-label="切换护眼模式"
-          @click="toggleEyeCare"
-        >
-          <ControlIconSvg name="leaf" />
         </button>
         <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
