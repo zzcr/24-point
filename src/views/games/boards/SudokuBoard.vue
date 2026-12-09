@@ -4,15 +4,18 @@ import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlI
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import {
   findSudokuConflicts,
-  generateSudokuPuzzle,
+  generateDistinctSudokuPuzzle,
+  getSudokuLevelLabel,
+  getSudokuRunClueTarget,
   isSudokuPlacementValid,
   isSudokuSolved,
+  SUDOKU_RUN_LENGTH,
   type SudokuDifficulty,
   type SudokuGrid,
 } from '@/core/games/sudoku';
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean }];
+  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
@@ -23,36 +26,65 @@ const SETUP_GLYPH = [5, 0, 3, 0, 8, 0, 2, 0, 9] as const;
 const DIFFICULTY_OPTIONS: readonly {
   id: SudokuDifficulty;
   label: string;
-  clues: number;
+  sizeLabel: string;
   hint: string;
   icon: ControlIconId;
 }[] = [
-  { id: 'easy', label: '简单', clues: 38, hint: '适合刚认识数独', icon: 'sparkle' },
-  { id: 'medium', label: '中等', clues: 32, hint: '开始需要推理', icon: 'target' },
-  { id: 'hard', label: '困难', clues: 26, hint: '挑战唯一解', icon: 'flame' },
+  { id: 'easy', label: '简单', sizeLabel: '4×4', hint: '5 道赛题由易到难，可跳过', icon: 'sparkle' },
+  { id: 'medium', label: '中等', sizeLabel: '6×6', hint: '5 道赛题由易到难，可跳过', icon: 'target' },
+  { id: 'hard', label: '困难', sizeLabel: '9×9', hint: '5 道赛题由易到难，可跳过', icon: 'flame' },
 ];
 
+type OverlayMode = 'none' | 'level' | 'run';
+
 const difficulty = ref<SudokuDifficulty>('easy');
+const boardSize = ref(4);
+const boxRows = ref(2);
+const boxCols = ref(2);
 const started = ref(false);
-const puzzle = ref<SudokuGrid>(new Array<number>(81).fill(0));
-const solution = ref<SudokuGrid>(new Array<number>(81).fill(0));
-const grid = ref<SudokuGrid>(new Array<number>(81).fill(0));
-const notes = ref<Set<number>[]>(Array.from({ length: 81 }, () => new Set<number>()));
+const puzzle = ref<SudokuGrid>(new Array<number>(16).fill(0));
+const solution = ref<SudokuGrid>(new Array<number>(16).fill(0));
+const grid = ref<SudokuGrid>(new Array<number>(16).fill(0));
+const notes = ref<Set<number>[]>(Array.from({ length: 16 }, () => new Set<number>()));
 const selected = ref<number | null>(null);
 const notesMode = ref(false);
 const numberPadGrid = ref(false);
 const hints = ref(3);
 const moves = ref(0);
-const overlay = ref(false);
+const overlayMode = ref<OverlayMode>('none');
 const resultEmitted = ref(false);
+const levelIndex = ref(0);
+const solvedCount = ref(0);
+const skippedCount = ref(0);
 
 const conflicts = computed(() => findSudokuConflicts(grid.value));
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
 );
+const sizeLabel = computed(() => `${boardSize.value}×${boardSize.value}`);
+const levelLabel = computed(() => getSudokuLevelLabel(levelIndex.value));
+const progressLabel = computed(() => `第 ${levelIndex.value + 1}/${SUDOKU_RUN_LENGTH} 题`);
+const numberValues = computed(() => Array.from({ length: boardSize.value }, (_, index) => index + 1));
+const padGridCols = computed(() => Math.ceil(Math.sqrt(boardSize.value)));
+const noteCols = computed(() => (boardSize.value === 6 ? 3 : Math.ceil(Math.sqrt(boardSize.value))));
+const boardStyle = computed(() => ({
+  '--sudoku-size': String(boardSize.value),
+}));
+const notesStyle = computed(() => ({
+  '--sudoku-note-cols': String(noteCols.value),
+}));
+const numbersStyle = computed(() => ({
+  '--sudoku-pad-cols': String(boardSize.value),
+  '--sudoku-pad-grid-cols': String(padGridCols.value),
+}));
+const overlayOpen = computed(() => overlayMode.value !== 'none');
 
 function emitStatus(playing: boolean): void {
-  emit('status', { moves: moves.value, playing });
+  emit('status', {
+    moves: moves.value,
+    playing,
+    label: started.value ? `赛题 ${levelIndex.value + 1}/${SUDOKU_RUN_LENGTH}` : '填满棋盘',
+  });
 }
 
 function hasNotes(index: number): boolean {
@@ -60,12 +92,13 @@ function hasNotes(index: number): boolean {
 }
 
 function isNumberComplete(value: number): boolean {
-  return grid.value.filter((cell) => cell === value).length >= 9;
+  return grid.value.filter((cell) => cell === value).length >= boardSize.value;
 }
 
 function cellClass(index: number): Record<string, boolean> {
-  const row = Math.floor(index / 9);
-  const col = index % 9;
+  const size = boardSize.value;
+  const row = Math.floor(index / size);
+  const col = index % size;
   const sameValue =
     selected.value !== null && grid.value[selected.value] !== 0 && grid.value[index] === grid.value[selected.value];
 
@@ -74,27 +107,88 @@ function cellClass(index: number): Record<string, boolean> {
     'is-selected': selected.value === index,
     'is-conflict': conflicts.value.has(index),
     'is-same': sameValue,
-    'box-right': col % 3 === 2 && col !== 8,
-    'box-bottom': row % 3 === 2 && row !== 8,
+    'box-right': (col + 1) % boxCols.value === 0 && col !== size - 1,
+    'box-bottom': (row + 1) % boxRows.value === 0 && row !== size - 1,
+    'edge-right': col === size - 1,
+    'edge-bottom': row === size - 1,
   };
 }
 
 function selectCell(index: number): void {
-  if (!started.value || overlay.value) return;
+  if (!started.value || overlayOpen.value) return;
   selected.value = index;
   soundEngine.playSelect();
+}
+
+function loadLevel(nextDifficulty: SudokuDifficulty, nextLevel: number, notify: boolean): void {
+  difficulty.value = nextDifficulty;
+  levelIndex.value = nextLevel;
+  const clueTarget = getSudokuRunClueTarget(nextDifficulty, nextLevel);
+  const previous = started.value ? puzzle.value : null;
+  const next = generateDistinctSudokuPuzzle(nextDifficulty, previous, 8, clueTarget);
+  const cellCount = next.size * next.size;
+  boardSize.value = next.size;
+  boxRows.value = next.boxRows;
+  boxCols.value = next.boxCols;
+  puzzle.value = [...next.puzzle];
+  solution.value = [...next.solution];
+  grid.value = [...next.puzzle];
+  notes.value = Array.from({ length: cellCount }, () => new Set<number>());
+  selected.value = null;
+  notesMode.value = false;
+  numberPadGrid.value = false;
+  hints.value = 3;
+  moves.value = 0;
+  overlayMode.value = 'none';
+  resultEmitted.value = false;
+  started.value = true;
+  if (notify) emit('new-game');
+  emitStatus(true);
+}
+
+function startRun(nextDifficulty: SudokuDifficulty, notify: boolean): void {
+  solvedCount.value = 0;
+  skippedCount.value = 0;
+  loadLevel(nextDifficulty, 0, notify);
+}
+
+function advanceToNextLevel(): void {
+  if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
+    overlayMode.value = 'run';
+    emitStatus(false);
+    return;
+  }
+  loadLevel(difficulty.value, levelIndex.value + 1, true);
 }
 
 function finishIfSolved(): void {
   if (!isSudokuSolved(grid.value) || resultEmitted.value) return;
   resultEmitted.value = true;
-  overlay.value = true;
+  solvedCount.value += 1;
   emitStatus(false);
   emit('result', { won: true, moves: moves.value });
+  if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
+    overlayMode.value = 'run';
+    return;
+  }
+  overlayMode.value = 'level';
+}
+
+function skipCurrent(): void {
+  if (!started.value || overlayOpen.value) return;
+  skippedCount.value += 1;
+  soundEngine.playUndo();
+  if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
+    overlayMode.value = 'run';
+    emitStatus(false);
+    return;
+  }
+  loadLevel(difficulty.value, levelIndex.value + 1, true);
 }
 
 function inputNumber(value: number): void {
-  if (!started.value || overlay.value || selected.value === null) return;
+  if (!started.value || overlayOpen.value || selected.value === null) return;
+  if (value < 1 || value > boardSize.value) return;
   const index = selected.value;
   if (puzzle.value[index] !== 0) return;
 
@@ -123,7 +217,7 @@ function inputNumber(value: number): void {
 }
 
 function eraseCell(): void {
-  if (!started.value || overlay.value || selected.value === null) return;
+  if (!started.value || overlayOpen.value || selected.value === null) return;
   const index = selected.value;
   if (puzzle.value[index] !== 0) return;
   if (grid.value[index] === 0 && notes.value[index]!.size === 0) return;
@@ -136,7 +230,7 @@ function eraseCell(): void {
 }
 
 function useHint(): void {
-  if (!started.value || overlay.value || hints.value <= 0) return;
+  if (!started.value || overlayOpen.value || hints.value <= 0) return;
 
   let target = -1;
   if (selected.value !== null && grid.value[selected.value] !== solution.value[selected.value]) {
@@ -156,37 +250,23 @@ function useHint(): void {
   finishIfSolved();
 }
 
-function startPuzzle(nextDifficulty: SudokuDifficulty, notify: boolean): void {
-  difficulty.value = nextDifficulty;
-  const next = generateSudokuPuzzle(Date.now(), nextDifficulty);
-  puzzle.value = [...next.puzzle];
-  solution.value = [...next.solution];
-  grid.value = [...next.puzzle];
-  notes.value = Array.from({ length: 81 }, () => new Set<number>());
-  selected.value = null;
-  notesMode.value = false;
-  hints.value = 3;
-  moves.value = 0;
-  overlay.value = false;
-  resultEmitted.value = false;
-  started.value = true;
-  if (notify) emit('new-game');
-  emitStatus(true);
-}
-
 function changeDifficulty(): void {
   started.value = false;
-  overlay.value = false;
+  overlayMode.value = 'none';
   selected.value = null;
   notesMode.value = false;
+  numberPadGrid.value = false;
   moves.value = 0;
+  levelIndex.value = 0;
+  solvedCount.value = 0;
+  skippedCount.value = 0;
   soundEngine.playUndo();
   emitStatus(false);
 }
 
 function handleKey(event: KeyboardEvent): void {
-  if (!started.value || overlay.value) return;
-  if (event.key >= '1' && event.key <= '9') {
+  if (!started.value || overlayOpen.value) return;
+  if (event.key >= '1' && event.key <= String(boardSize.value)) {
     event.preventDefault();
     inputNumber(Number(event.key));
     return;
@@ -202,9 +282,13 @@ function handleKey(event: KeyboardEvent): void {
   if (event.key === 'h' || event.key === 'H') {
     useHint();
   }
+  if (event.key === 's' || event.key === 'S') {
+    event.preventDefault();
+    skipCurrent();
+  }
 }
 
-defineExpose({ restart: () => startPuzzle(difficulty.value, false) });
+defineExpose({ restart: () => startRun(difficulty.value, false) });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
@@ -234,7 +318,7 @@ onBeforeUnmount(() => {
           <div class="sudoku-start-copy">
             <p class="sudoku-start-kicker">益智游戏馆</p>
             <h2>数独</h2>
-            <p>三个难度都保证只有一个答案，先从简单开始也可以。</p>
+            <p>选尺寸后进入 5 道赛题，由易到难；卡住了可以跳过。</p>
           </div>
         </div>
 
@@ -244,7 +328,7 @@ onBeforeUnmount(() => {
             :key="option.id"
             class="sudoku-difficulty-card"
             :class="`difficulty-${option.id}`"
-            @click="startPuzzle(option.id, true)"
+            @click="startRun(option.id, true)"
           >
             <span class="sudoku-difficulty-icon" aria-hidden="true">
               <ControlIconSvg :name="option.icon" :size="18" />
@@ -254,8 +338,8 @@ onBeforeUnmount(() => {
               <em>{{ option.hint }}</em>
             </span>
             <span class="sudoku-difficulty-clues">
-              <b>{{ option.clues }}</b>
-              <i>提示数</i>
+              <b>{{ option.sizeLabel }}</b>
+              <i>棋盘</i>
             </span>
             <ControlIconSvg class="sudoku-difficulty-arrow" name="chevron-right" :size="16" />
           </button>
@@ -265,47 +349,71 @@ onBeforeUnmount(() => {
       <template v-else>
         <div class="game-board-head">
           <div>
-            <h2>数独</h2>
-            <p>{{ difficultyLabel }} · 每行每列每宫不重复</p>
+            <h2>数独赛题</h2>
+            <p>{{ difficultyLabel }} · {{ sizeLabel }} · {{ progressLabel }} · {{ levelLabel }}</p>
           </div>
-          <span class="game-best-chip">
-            <ControlIconSvg name="lightbulb" :size="12" />
-            剩余提示 {{ hints }}
-          </span>
+          <div class="sudoku-head-chips">
+            <span class="game-best-chip">
+              <ControlIconSvg name="target" :size="12" />
+              {{ progressLabel }}
+            </span>
+            <span class="game-best-chip">
+              <ControlIconSvg name="lightbulb" :size="12" />
+              提示 {{ hints }}
+            </span>
+          </div>
         </div>
 
         <div class="game-board-stage">
-          <div class="sudoku-board" role="grid" aria-label="数独棋盘">
+          <div class="sudoku-board" role="grid" aria-label="数独棋盘" :style="boardStyle">
             <button
               v-for="(value, index) in grid"
               :key="index"
               class="sudoku-cell"
               :class="cellClass(index)"
               role="gridcell"
-              :aria-label="`第 ${Math.floor(index / 9) + 1} 行第 ${(index % 9) + 1} 列`"
+              :aria-label="`第 ${Math.floor(index / boardSize) + 1} 行第 ${(index % boardSize) + 1} 列`"
               @click="selectCell(index)"
             >
               <span v-if="value" class="sudoku-value">{{ value }}</span>
-              <span v-else-if="hasNotes(index)" class="sudoku-notes">
-                <i v-for="note in 9" :key="note">{{ notes[index]?.has(note) ? note : '' }}</i>
+              <span v-else-if="hasNotes(index)" class="sudoku-notes" :style="notesStyle">
+                <i v-for="note in numberValues" :key="note">{{ notes[index]?.has(note) ? note : '' }}</i>
               </span>
             </button>
           </div>
         </div>
         <p class="game-hint-line">
-          {{ notesMode ? '笔记模式：在格子里记录候选数字' : '选中格子后填数，冲突的数字会标红' }}
+          {{ notesMode ? '笔记模式：在格子里记录候选数字' : `本关${levelLabel} · 选中格子后填数，也可跳过进入下一题` }}
         </p>
       </template>
 
-      <div v-if="overlay" class="game-overlay">
+      <div v-if="overlayMode === 'level'" class="game-overlay">
+        <div class="game-overlay-card">
+          <span class="game-overlay-icon">
+            <ControlIconSvg name="sparkle" :size="26" />
+          </span>
+          <h3 class="game-overlay-title">第 {{ levelIndex + 1 }} 题完成！</h3>
+          <p class="game-overlay-text">
+            {{ difficultyLabel }} · {{ sizeLabel }} · 用了 {{ moves }} 步。下一题会更难一点。
+          </p>
+          <div class="game-overlay-actions">
+            <button class="btn-cosmic btn-gold" @click="advanceToNextLevel">下一题</button>
+            <button class="btn-soft" @click="changeDifficulty">换难度</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="overlayMode === 'run'" class="game-overlay">
         <div class="game-overlay-card">
           <span class="game-overlay-icon">
             <ControlIconSvg name="trophy" :size="26" />
           </span>
-          <h3 class="game-overlay-title">九宫格完成！</h3>
-          <p class="game-overlay-text">{{ difficultyLabel }}难度 · 用时 {{ moves }} 步填完，成绩已记录到游戏馆。</p>
+          <h3 class="game-overlay-title">本轮赛题完成！</h3>
+          <p class="game-overlay-text">
+            {{ difficultyLabel }} {{ sizeLabel }} · 答对 {{ solvedCount }} 题 · 跳过 {{ skippedCount }} 题
+          </p>
           <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startPuzzle(difficulty, true)">再来一局</button>
+            <button class="btn-cosmic btn-gold" @click="startRun(difficulty, true)">再来一轮</button>
             <button class="btn-soft" @click="emit('leave')">返回大厅</button>
           </div>
         </div>
@@ -313,11 +421,17 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <footer v-if="started" class="focus-bottom-dock game-dock">
+  <footer v-if="started && !overlayOpen" class="focus-bottom-dock game-dock">
     <div class="game-dock-inner sudoku-dock-inner">
-      <div class="sudoku-numbers" :class="{ 'is-grid': numberPadGrid }" role="group" aria-label="数字键盘">
+      <div
+        class="sudoku-numbers"
+        :class="{ 'is-grid': numberPadGrid }"
+        role="group"
+        aria-label="数字键盘"
+        :style="numbersStyle"
+      >
         <button
-          v-for="number in 9"
+          v-for="number in numberValues"
           :key="number"
           class="sudoku-number-btn"
           :class="{ 'is-used': isNumberComplete(number) }"
@@ -334,7 +448,7 @@ onBeforeUnmount(() => {
           @click="numberPadGrid = !numberPadGrid"
         >
           <ControlIconSvg name="grid-3" :size="14" />
-          九宫格
+          宫格
         </button>
         <button class="btn-soft" :class="{ active: notesMode }" @click="notesMode = !notesMode">
           <ControlIconSvg name="book" :size="14" />
@@ -347,6 +461,10 @@ onBeforeUnmount(() => {
         <button class="btn-soft" :disabled="hints <= 0" @click="useHint">
           <ControlIconSvg name="lightbulb" :size="14" />
           提示 {{ hints }}
+        </button>
+        <button class="btn-soft" @click="skipCurrent">
+          <ControlIconSvg name="chevron-right" :size="14" />
+          跳过
         </button>
         <button class="btn-soft" @click="changeDifficulty">
           <ControlIconSvg name="refresh" :size="14" />

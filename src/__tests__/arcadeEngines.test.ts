@@ -10,10 +10,17 @@ import {
 } from '@/core/games/klotski';
 import {
   countSudokuSolutions,
+  createSudokuSeed,
   findSudokuConflicts,
+  generateDistinctSudokuPuzzle,
   generateSudokuPuzzle,
+  getSudokuLevelLabel,
+  getSudokuRunClueTarget,
+  getSudokuShape,
   isSudokuPlacementValid,
   isSudokuSolved,
+  sameSudokuGrid,
+  SUDOKU_RUN_LENGTH,
 } from '@/core/games/sudoku';
 
 function stateWith(board: number[], overrides: Partial<Game2048State> = {}): Game2048State {
@@ -131,16 +138,22 @@ describe('2048 engine', () => {
 });
 
 describe('sudoku engine', () => {
-  it.each(['easy', 'medium', 'hard'] as const)('generates a unique-solution %s puzzle', (difficulty) => {
+  it.each([
+    ['easy', 4, 16],
+    ['medium', 6, 36],
+    ['hard', 9, 81],
+  ] as const)('generates a unique-solution %s %s×%s puzzle', (difficulty, size, cellCount) => {
+    const shape = getSudokuShape(difficulty);
     const puzzle = generateSudokuPuzzle(20261209, difficulty);
     const clues = puzzle.puzzle.filter((value) => value !== 0).length;
 
+    expect(puzzle.size).toBe(size);
+    expect(puzzle.puzzle).toHaveLength(cellCount);
     expect(countSudokuSolutions(puzzle.puzzle, 2)).toBe(1);
     expect(isSudokuSolved(puzzle.solution)).toBe(true);
-    expect(puzzle.puzzle).toHaveLength(81);
-    expect(clues).toBeGreaterThan(20);
-    expect(clues).toBeLessThan(50);
-    for (let index = 0; index < 81; index += 1) {
+    expect(clues).toBeGreaterThanOrEqual(shape.clueTarget);
+    expect(clues).toBeLessThan(cellCount);
+    for (let index = 0; index < cellCount; index += 1) {
       if (puzzle.puzzle[index] !== 0) {
         expect(puzzle.solution[index]).toBe(puzzle.puzzle[index]);
       }
@@ -156,42 +169,71 @@ describe('sudoku engine', () => {
     expect(first.puzzle).not.toEqual(other.puzzle);
   });
 
-  it('keeps more clues on easy than on hard', () => {
-    const easy = generateSudokuPuzzle(99, 'easy').puzzle.filter((value) => value !== 0).length;
-    const hard = generateSudokuPuzzle(99, 'hard').puzzle.filter((value) => value !== 0).length;
+  it('当连续开局时应该尽量避开上一题盘面', () => {
+    const first = generateDistinctSudokuPuzzle('easy');
+    const second = generateDistinctSudokuPuzzle('easy', first.puzzle);
 
-    expect(easy).toBeGreaterThan(hard);
+    expect(sameSudokuGrid(first.puzzle, second.puzzle)).toBe(false);
+    expect(createSudokuSeed(1, 0.1)).not.toBe(createSudokuSeed(1, 0.1));
   });
 
-  it('finds row and column conflicts', () => {
-    const grid = new Array<number>(81).fill(0);
-    grid[0] = 5;
-    grid[1] = 5;
-    grid[9] = 5;
+  it('当同尺寸赛题推进时应该线索目标逐题变少', () => {
+    expect(SUDOKU_RUN_LENGTH).toBe(5);
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      for (let level = 1; level < SUDOKU_RUN_LENGTH; level += 1) {
+        expect(getSudokuRunClueTarget(difficulty, level)).toBeLessThanOrEqual(
+          getSudokuRunClueTarget(difficulty, level - 1),
+        );
+      }
+    }
+    expect(getSudokuLevelLabel(0)).toBe('偏易');
+    expect(getSudokuLevelLabel(SUDOKU_RUN_LENGTH - 1)).toBe('挑战');
+
+    const easier = generateSudokuPuzzle(42, 'easy', getSudokuRunClueTarget('easy', 0));
+    const harder = generateSudokuPuzzle(42, 'easy', getSudokuRunClueTarget('easy', SUDOKU_RUN_LENGTH - 1));
+    const easyClues = easier.puzzle.filter((value) => value !== 0).length;
+    const hardClues = harder.puzzle.filter((value) => value !== 0).length;
+    expect(easyClues).toBeGreaterThanOrEqual(hardClues);
+  });
+
+  it('grows board size from easy to hard', () => {
+    const easy = generateSudokuPuzzle(99, 'easy');
+    const medium = generateSudokuPuzzle(99, 'medium');
+    const hard = generateSudokuPuzzle(99, 'hard');
+
+    expect(easy.size).toBeLessThan(medium.size);
+    expect(medium.size).toBeLessThan(hard.size);
+  });
+
+  it('finds row and column conflicts on a 4×4 board', () => {
+    const grid = new Array<number>(16).fill(0);
+    grid[0] = 2;
+    grid[1] = 2;
+    grid[4] = 2;
 
     const conflicts = findSudokuConflicts(grid);
 
     expect(conflicts.has(0)).toBe(true);
     expect(conflicts.has(1)).toBe(true);
-    expect(conflicts.has(9)).toBe(true);
+    expect(conflicts.has(4)).toBe(true);
     expect(conflicts.has(2)).toBe(false);
   });
 
   it('validates placements against row, column and box peers', () => {
-    const grid = new Array<number>(81).fill(0);
+    const grid = new Array<number>(16).fill(0);
 
-    expect(isSudokuPlacementValid(grid, 0, 5)).toBe(true);
+    expect(isSudokuPlacementValid(grid, 0, 2)).toBe(true);
 
-    grid[1] = 5;
-    expect(isSudokuPlacementValid(grid, 0, 5)).toBe(false);
+    grid[1] = 2;
+    expect(isSudokuPlacementValid(grid, 0, 2)).toBe(false);
 
     grid[1] = 0;
-    grid[9] = 5;
-    expect(isSudokuPlacementValid(grid, 0, 5)).toBe(false);
+    grid[4] = 2;
+    expect(isSudokuPlacementValid(grid, 0, 2)).toBe(false);
 
-    grid[9] = 0;
-    grid[10] = 5;
-    expect(isSudokuPlacementValid(grid, 0, 5)).toBe(false);
+    grid[4] = 0;
+    grid[5] = 2;
+    expect(isSudokuPlacementValid(grid, 0, 2)).toBe(false);
   });
 });
 

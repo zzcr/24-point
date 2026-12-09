@@ -15,6 +15,7 @@ interface BoardStatus {
   score?: number;
   moves?: number;
   playing?: boolean;
+  label?: string;
 }
 
 interface BoardHandle {
@@ -41,14 +42,16 @@ const moves = ref(0);
 const elapsed = ref(0);
 const playing = ref(false);
 const scoreBumping = ref(false);
+const statusLabel = ref('');
 let timer = 0;
 let resultRecorded = false;
 
 const best = computed(() => (game.value ? arcade.stats.games[game.value.id] : null));
 const timeText = computed(() => formatTime(elapsed.value));
 const goalText = computed(() => {
+  if (statusLabel.value) return statusLabel.value;
   if (gameId.value === '2048') return '目标 2048';
-  if (gameId.value === 'sudoku') return '填满九宫格';
+  if (gameId.value === 'sudoku') return '赛题闯关';
   if (gameId.value === 'klotski') return '曹操抵达出口';
   return '';
 });
@@ -100,6 +103,7 @@ function resetRound(): void {
   score.value = 0;
   moves.value = 0;
   playing.value = false;
+  statusLabel.value = '';
   resultRecorded = false;
 }
 
@@ -107,6 +111,7 @@ function onStatus(status: BoardStatus): void {
   if (status.score !== undefined) score.value = status.score;
   if (status.moves !== undefined) moves.value = status.moves;
   if (status.playing !== undefined) playing.value = status.playing;
+  if (status.label !== undefined) statusLabel.value = status.label;
 }
 
 async function onResult(result: ArcadeResult): Promise<void> {

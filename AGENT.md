@@ -12,7 +12,7 @@
   3. **地球课堂**（`/science` → `/science/quiz`）：3D 地球昼夜与四季实验室 + 天文分级赛题。
   4. **世界之最**（`/world` → `/world/quiz`）：3D 交互地球仪实景图鉴 + 地理分级赛题。
   5. **宇宙科普**（`/cosmos` → `/cosmos/quiz`）：3D 太阳系八大行星与深空百科 + 宇宙之最赛题。
-  6. **益智游戏馆**（`/games` → `/games/:gameId`）：2048、数独、华容道三款轻量益智游戏；纯 TypeScript 棋局引擎 + Vue DOM 棋盘，最佳成绩通过 `GameRepositoryPort` 持久化。数独数字键默认横排，可切换九宫格放大触控（见 `REQ-20261209-sudoku-number-pad-grid`）。
+  6. **益智游戏馆**（`/games` → `/games/:gameId`）：2048、数独、华容道三款轻量益智游戏；纯 TypeScript 棋局引擎 + Vue DOM 棋盘，最佳成绩通过 `GameRepositoryPort` 持久化。数独难度循序渐进为 4×4 / 6×6 / 9×9，选档后进入 5 道同尺寸赛题并由易到难、可跳过（见 `REQ-20261209-sudoku-progressive-sizes`、`REQ-20261209-sudoku-run-mode`）；数字键默认横排，可切换宫格放大触控（见 `REQ-20261209-sudoku-number-pad-grid`）。
 - **技术栈**：Vue 3 (`<script setup lang="ts">`) + TypeScript + Pinia + Vue Router (Hash History) + Vite + Vitest + anime.js + IndexedDB + ofetch + Web Audio / SpeechSynthesis。
 - **核心命令**：
   - `pnpm run dev`：本地开发服务器

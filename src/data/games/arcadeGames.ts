@@ -18,7 +18,7 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     id: 'sudoku',
     name: '数独',
     tagline: '每一行、每一列、每一宫都不重复',
-    description: '从简单到困难三档题目，每道题都只有一个答案。用笔记和提示一步步排除，填满九宫格。',
+    description: '从 4×4 到 9×9 选尺寸后进入 5 道赛题，同尺寸内由易到难，可跳过；每道题都只有一个答案。',
     rules: [
       '每行、每列和每个 3×3 宫内，数字 1~9 只能出现一次。',
       '选中空格后，用数字键盘填入答案。',

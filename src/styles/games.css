@@ -714,6 +714,13 @@
 
 /* Sudoku ------------------------------------------------------------------- */
 
+.sudoku-head-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ss-space-2);
+}
+
 .sudoku-start {
   display: flex;
   flex-direction: column;
@@ -941,9 +948,10 @@
 }
 
 .sudoku-board {
+  --sudoku-size: 9;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  grid-template-rows: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--sudoku-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--sudoku-size), minmax(0, 1fr));
   width: min(100cqw, 100cqh);
   max-width: 100%;
   aspect-ratio: 1;
@@ -968,11 +976,11 @@
   cursor: pointer;
 }
 
-.sudoku-cell:nth-child(9n) {
+.sudoku-cell.edge-right {
   border-right: 0;
 }
 
-.sudoku-cell:nth-child(n + 73) {
+.sudoku-cell.edge-bottom {
   border-bottom: 0;
 }
 
@@ -1016,9 +1024,10 @@
 }
 
 .sudoku-notes {
+  --sudoku-note-cols: 3;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--sudoku-note-cols), 1fr);
+  grid-auto-rows: 1fr;
   width: 100%;
   height: 100%;
   padding: 2px;
@@ -1043,16 +1052,18 @@
 }
 
 .sudoku-numbers {
+  --sudoku-pad-cols: 9;
+  --sudoku-pad-grid-cols: 3;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--sudoku-pad-cols), minmax(0, 1fr));
   gap: var(--ss-space-1);
 }
 
 .sudoku-numbers.is-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(100%, 288px);
+  grid-template-columns: repeat(var(--sudoku-pad-grid-cols), minmax(0, 1fr));
+  width: min(100%, 200px);
   margin-inline: auto;
-  gap: var(--ss-space-2);
+  gap: var(--ss-space-1);
 }
 
 .sudoku-number-btn {
@@ -1072,8 +1083,8 @@
 }
 
 .sudoku-numbers.is-grid .sudoku-number-btn {
-  height: 64px;
-  font-size: var(--ss-font-size-3xl);
+  height: 44px;
+  font-size: var(--ss-font-size-xl);
 }
 
 .sudoku-number-btn:hover:not(:disabled),
@@ -1740,12 +1751,12 @@
   }
 
   .sudoku-numbers.is-grid {
-    width: min(100%, 220px);
+    width: min(100%, 168px);
   }
 
   .sudoku-numbers.is-grid .sudoku-number-btn {
-    height: 56px;
-    font-size: var(--ss-font-size-2xl);
+    height: 44px;
+    font-size: var(--ss-font-size-lg);
   }
 
   .sudoku-actions .btn-soft {

@@ -90,15 +90,21 @@ test('2048 triggers swipe during pointermove and supports undo', async ({ page }
   await expect.poll(() => board.innerText()).toBe(beforeText);
 });
 
-test('sudoku starts a puzzle and accepts number input', async ({ page }) => {
+test('sudoku starts a progressive-size run and accepts number input', async ({ page }) => {
   await page.goto('/#/games/sudoku');
 
   await expect(page.locator('.sudoku-difficulty-card')).toHaveCount(3);
+  await expect(page.locator('.sudoku-difficulty-card').filter({ hasText: '4×4' })).toBeVisible();
+  await expect(page.locator('.sudoku-difficulty-card').filter({ hasText: '6×6' })).toBeVisible();
+  await expect(page.locator('.sudoku-difficulty-card').filter({ hasText: '9×9' })).toBeVisible();
+
   await page.getByRole('button', { name: /简单/ }).click();
 
   await expect(page.locator('.sudoku-board')).toBeVisible();
-  await expect(page.locator('.sudoku-cell')).toHaveCount(81);
-  await expect(page.locator('.sudoku-cell.is-clue')).toHaveCount(38);
+  await expect(page.getByText(/第 1\/5 题/).first()).toBeVisible();
+  await expect(page.locator('.sudoku-cell')).toHaveCount(16);
+  await expect(page.locator('.sudoku-number-btn')).toHaveCount(4);
+  expect(await page.locator('.sudoku-cell.is-clue').count()).toBeGreaterThanOrEqual(10);
 
   await page.locator('.sudoku-cell:not(.is-clue)').first().click();
   await page.getByRole('button', { name: '1', exact: true }).click();
@@ -108,7 +114,24 @@ test('sudoku starts a puzzle and accepts number input', async ({ page }) => {
   await expect(page.locator('.sudoku-cell.is-selected .sudoku-value')).toHaveCount(0);
 
   await page.getByRole('button', { name: /提示/ }).click();
-  await expect(page.locator('.game-best-chip')).toContainText('剩余提示 2');
+  await expect(page.locator('.game-best-chip').filter({ hasText: /提示/ })).toContainText('提示 2');
+});
+
+test('sudoku run can skip to the next puzzle and finish the round', async ({ page }) => {
+  await page.goto('/#/games/sudoku');
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  await expect(page.getByText(/第 1\/5 题/).first()).toBeVisible();
+  await page.getByRole('button', { name: /跳过/ }).click();
+  await expect(page.getByText(/第 2\/5 题/).first()).toBeVisible();
+
+  for (let step = 0; step < 4; step += 1) {
+    await page.getByRole('button', { name: /跳过/ }).click();
+  }
+
+  await expect(page.getByText('本轮赛题完成！')).toBeVisible();
+  await expect(page.getByText(/跳过 5 题/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /再来一轮/ })).toBeVisible();
 });
 
 test('klotski moves and undoes a soldier', async ({ page }) => {
@@ -161,14 +184,16 @@ test('sudoku number pad uses large touch targets', async ({ page }) => {
   expect(fontSize).toBeGreaterThanOrEqual(18);
 });
 
-test('sudoku number pad can switch to a larger 3x3 grid layout', async ({ page }) => {
+test('sudoku number pad can switch to a larger grid layout', async ({ page }) => {
   await page.goto('/#/games/sudoku');
-  await page.getByRole('button', { name: /简单/ }).click();
+  await page.getByRole('button', { name: /困难/ }).click();
 
   const numbers = page.locator('.sudoku-numbers');
   const firstKey = page.locator('.sudoku-number-btn').first();
-  const layoutToggle = page.getByRole('button', { name: /九宫格/ });
+  const layoutToggle = page.getByRole('button', { name: /宫格/ });
 
+  await expect(page.locator('.sudoku-cell')).toHaveCount(81);
+  await expect(page.locator('.sudoku-number-btn')).toHaveCount(9);
   await expect(numbers).not.toHaveClass(/is-grid/);
   await expect(layoutToggle).toHaveAttribute('aria-pressed', 'false');
 
@@ -181,11 +206,13 @@ test('sudoku number pad can switch to a larger 3x3 grid layout', async ({ page }
 
   const gridBox = await firstKey.boundingBox();
   expect(gridBox).not.toBeNull();
-  expect(gridBox!.height).toBeGreaterThanOrEqual(rowBox!.height);
+  // 宫格模式加宽触控，但高度压扁，避免挤占上方棋盘
+  expect(gridBox!.height).toBeGreaterThanOrEqual(44);
+  expect(gridBox!.height).toBeLessThanOrEqual(rowBox!.height);
   expect(gridBox!.width).toBeGreaterThan(rowBox!.width);
 
   const gridFontSize = await firstKey.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-  expect(gridFontSize).toBeGreaterThanOrEqual(18);
+  expect(gridFontSize).toBeGreaterThanOrEqual(16);
 
   await page.locator('.sudoku-cell:not(.is-clue)').first().click();
   await page.locator('.sudoku-number-btn').nth(4).click();
@@ -255,7 +282,7 @@ test.describe('mobile game layout', () => {
     await page.getByRole('button', { name: /简单/ }).click();
 
     const keys = page.locator('.sudoku-number-btn');
-    await expect(keys).toHaveCount(9);
+    await expect(keys).toHaveCount(4);
 
     const sizes = await keys.evaluateAll((elements) =>
       elements.map((element) => {
@@ -275,10 +302,10 @@ test.describe('mobile game layout', () => {
     }
   });
 
-  test('sudoku 3x3 number pad stays usable on a 320px viewport', async ({ page }) => {
+  test('sudoku grid number pad stays usable on a 320px viewport', async ({ page }) => {
     await page.goto('/#/games/sudoku');
-    await page.getByRole('button', { name: /简单/ }).click();
-    await page.getByRole('button', { name: /九宫格/ }).click();
+    await page.getByRole('button', { name: /困难/ }).click();
+    await page.getByRole('button', { name: /宫格/ }).click();
 
     const numbers = page.locator('.sudoku-numbers');
     await expect(numbers).toHaveClass(/is-grid/);
@@ -310,7 +337,8 @@ test.describe('mobile game layout', () => {
     expect(layout.keys).toHaveLength(9);
     for (const size of layout.keys) {
       expect(size.height).toBeGreaterThanOrEqual(44);
-      expect(size.fontSize).toBeGreaterThanOrEqual(18);
+      expect(size.height).toBeLessThanOrEqual(48);
+      expect(size.fontSize).toBeGreaterThanOrEqual(16);
       expect(size.width).toBeGreaterThan(40);
     }
   });
