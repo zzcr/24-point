@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import {
   createKlotskiGame,
   getKlotskiSlideRange,
+  KLOTSKI_RUN_LENGTH,
+  listKlotskiLayouts,
   moveKlotskiPiece,
   slideKlotskiPiece,
+  type KlotskiDifficulty,
   type KlotskiDirection,
   type KlotskiPiece,
   type KlotskiSlideRange,
@@ -33,11 +36,25 @@ interface PieceDragSession {
 }
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean }];
+  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
 }>();
+
+const DIFFICULTY_OPTIONS: readonly {
+  id: KlotskiDifficulty;
+  label: string;
+  hint: string;
+  icon: ControlIconId;
+  badge: string;
+}[] = [
+  { id: 'easy', label: '简单', hint: '比翼横空等名局，约 28–34 步', icon: 'sparkle', badge: '入门' },
+  { id: 'medium', label: '中等', hint: '齐头并进等名局，约 40–70 步', icon: 'target', badge: '进阶' },
+  { id: 'hard', label: '困难', hint: '横刀立马到峰回路转', icon: 'flame', badge: '挑战' },
+];
+
+type OverlayMode = 'none' | 'level' | 'run';
 
 const KEY_DIRECTIONS: Record<string, KlotskiDirection> = {
   ArrowUp: 'up',
@@ -54,21 +71,42 @@ const KEY_DIRECTIONS: Record<string, KlotskiDirection> = {
   D: 'right',
 };
 
-const state = ref<KlotskiState>(createKlotskiGame());
+const started = ref(false);
+const difficulty = ref<KlotskiDifficulty>('easy');
+const levelIndex = ref(0);
+const solvedCount = ref(0);
+const skippedCount = ref(0);
+const state = ref<KlotskiState>(createKlotskiGame('easy', 0));
 const selectedId = ref('caocao');
 const history = ref<KlotskiState[]>([]);
-const overlay = ref(false);
+const overlayMode = ref<OverlayMode>('none');
 const resultEmitted = ref(false);
 const shakingId = ref<string | null>(null);
 const dpadExpanded = ref(false);
 const piecesEl = ref<HTMLElement | null>(null);
 const activeDrag = ref<{ id: string; x: number; y: number } | null>(null);
 
+const difficultyLabel = computed(
+  () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
+);
+const progressLabel = computed(() => `第 ${levelIndex.value + 1}/${KLOTSKI_RUN_LENGTH} 局`);
+const overlayOpen = computed(() => overlayMode.value !== 'none');
+const layoutPreview = computed(() =>
+  DIFFICULTY_OPTIONS.map((option) => ({
+    ...option,
+    layouts: listKlotskiLayouts(option.id),
+  })),
+);
+
 let shakeTimer = 0;
 let pieceDrag: PieceDragSession | null = null;
 
 function emitStatus(playing: boolean): void {
-  emit('status', { moves: state.value.moves, playing });
+  emit('status', {
+    moves: state.value.moves,
+    playing,
+    label: started.value ? `${state.value.layoutName} · ${progressLabel.value}` : '曹操抵达出口',
+  });
 }
 
 function vibrate(pattern: number | number[]): void {
@@ -95,14 +133,79 @@ function clampWithResistance(value: number, min: number, max: number): number {
 }
 
 function selectPiece(id: string, playSound = true): void {
-  if (overlay.value) return;
+  if (!started.value || overlayOpen.value) return;
   const changed = selectedId.value !== id;
   selectedId.value = id;
   if (playSound && changed) soundEngine.playSelect();
 }
 
+function resetDragUi(): void {
+  if (shakeTimer) window.clearTimeout(shakeTimer);
+  shakeTimer = 0;
+  shakingId.value = null;
+  pieceDrag = null;
+  activeDrag.value = null;
+}
+
+function loadLevel(nextDifficulty: KlotskiDifficulty, nextLevel: number, notify: boolean): void {
+  difficulty.value = nextDifficulty;
+  levelIndex.value = nextLevel;
+  resetDragUi();
+  state.value = createKlotskiGame(nextDifficulty, nextLevel);
+  selectedId.value = 'caocao';
+  history.value = [];
+  overlayMode.value = 'none';
+  resultEmitted.value = false;
+  started.value = true;
+  if (notify) emit('new-game');
+  emitStatus(true);
+}
+
+function startRun(nextDifficulty: KlotskiDifficulty, notify: boolean): void {
+  solvedCount.value = 0;
+  skippedCount.value = 0;
+  loadLevel(nextDifficulty, 0, notify);
+}
+
+function advanceToNextLevel(): void {
+  if (levelIndex.value >= KLOTSKI_RUN_LENGTH - 1) {
+    overlayMode.value = 'run';
+    emitStatus(false);
+    return;
+  }
+  loadLevel(difficulty.value, levelIndex.value + 1, true);
+}
+
+function skipCurrent(): void {
+  if (!started.value || overlayOpen.value) return;
+  skippedCount.value += 1;
+  soundEngine.playUndo();
+  if (levelIndex.value >= KLOTSKI_RUN_LENGTH - 1) {
+    overlayMode.value = 'run';
+    emitStatus(false);
+    return;
+  }
+  loadLevel(difficulty.value, levelIndex.value + 1, true);
+}
+
+function changeDifficulty(): void {
+  resetDragUi();
+  started.value = false;
+  overlayMode.value = 'none';
+  history.value = [];
+  levelIndex.value = 0;
+  solvedCount.value = 0;
+  skippedCount.value = 0;
+  soundEngine.playUndo();
+  emitStatus(false);
+}
+
+function restartCurrentLayout(notify = true): void {
+  loadLevel(difficulty.value, levelIndex.value, notify);
+}
+
 function commitMove(pieceId: string, direction: KlotskiDirection, steps = 1): boolean {
-  if (overlay.value) return false;
+  if (!started.value || overlayOpen.value) return false;
   const result =
     steps === 1
       ? moveKlotskiPiece(state.value, pieceId, direction)
@@ -121,50 +224,42 @@ function commitMove(pieceId: string, direction: KlotskiDirection, steps = 1): bo
   emitStatus(true);
 
   if (state.value.won) {
-    overlay.value = true;
     vibrate([12, 40, 12]);
     emitStatus(false);
     if (!resultEmitted.value) {
       resultEmitted.value = true;
+      solvedCount.value += 1;
       emit('result', { won: true, moves: state.value.moves });
     }
+    overlayMode.value = levelIndex.value >= KLOTSKI_RUN_LENGTH - 1 ? 'run' : 'level';
   }
   return true;
 }
 
 function moveSelected(direction: KlotskiDirection): void {
-  if (overlay.value || !selectedId.value) return;
+  if (!started.value || overlayOpen.value || !selectedId.value) return;
   commitMove(selectedId.value, direction, 1);
 }
 
 function undo(): void {
+  if (!started.value || overlayOpen.value) return;
   const previous = history.value.pop();
   if (!previous) return;
   pieceDrag = null;
   activeDrag.value = null;
   state.value = previous;
-  overlay.value = false;
   soundEngine.playUndo();
   emitStatus(true);
 }
 
-function newGame(notify = true): void {
-  if (shakeTimer) window.clearTimeout(shakeTimer);
-  shakeTimer = 0;
-  shakingId.value = null;
-  pieceDrag = null;
-  activeDrag.value = null;
-  state.value = createKlotskiGame();
-  selectedId.value = 'caocao';
-  history.value = [];
-  overlay.value = false;
-  resultEmitted.value = false;
-  if (notify) emit('new-game');
-  emitStatus(true);
-}
-
 function handleKey(event: KeyboardEvent): void {
+  if (!started.value || overlayOpen.value) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === 's' || event.key === 'S') {
+    event.preventDefault();
+    skipCurrent();
+    return;
+  }
   const direction = KEY_DIRECTIONS[event.key];
   if (!direction) return;
   event.preventDefault();
@@ -204,7 +299,7 @@ function measureCellStep(): { x: number; y: number } {
 }
 
 function onPiecePointerDown(event: PointerEvent, piece: KlotskiPiece): void {
-  if (overlay.value) return;
+  if (!started.value || overlayOpen.value) return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   if (pieceDrag !== null) return;
 
@@ -313,11 +408,11 @@ function onPiecePointerCancel(event: PointerEvent): void {
   }
 }
 
-defineExpose({ restart: () => newGame(false) });
+defineExpose({ restart: () => startRun(difficulty.value, false) });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
-  emitStatus(true);
+  emitStatus(false);
 });
 
 onBeforeUnmount(() => {
@@ -328,62 +423,121 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="focus-arena-main game-arena">
-    <div class="game-board-card">
-      <div class="game-board-head">
-        <div>
-          <h2>华容道</h2>
-          <p>经典「横刀立马」布局 · 步数越少越好</p>
-        </div>
-        <span class="game-best-chip">
-          <ControlIconSvg name="footprints" :size="12" />
-          已走 {{ state.moves }} 步
-        </span>
-      </div>
-
-      <div class="klotski-board-wrap">
-        <div class="klotski-board" role="group" aria-label="华容道棋盘">
-          <div class="klotski-cells" aria-hidden="true">
-            <div v-for="index in 20" :key="index" class="klotski-cell"></div>
-          </div>
-          <div ref="piecesEl" class="klotski-pieces">
-            <button
-              v-for="piece in state.pieces"
-              :key="piece.id"
-              class="klotski-piece"
-              :class="[
-                `kind-${piece.kind}`,
-                {
-                  'is-selected': selectedId === piece.id,
-                  'is-dragging': activeDrag?.id === piece.id,
-                  'is-shaking': shakingId === piece.id,
-                },
-              ]"
-              :style="pieceStyle(piece)"
-              :aria-label="`${piece.label}，${piece.rows} 乘 ${piece.cols} 棋子`"
-              @pointerdown="onPiecePointerDown($event, piece)"
-              @pointermove="onPiecePointerMove($event, piece)"
-              @pointerup="onPiecePointerUp($event, piece)"
-              @pointercancel="onPiecePointerCancel"
-              @click="onPieceClick($event, piece)"
-            >
-              {{ piece.label }}
-            </button>
+    <div class="game-board-card" :class="{ 'is-setup': !started }">
+      <div v-if="!started" class="sudoku-start">
+        <div class="sudoku-start-brand">
+          <div class="sudoku-start-copy">
+            <p class="sudoku-start-kicker">益智游戏馆</p>
+            <h2>华容道</h2>
+            <p>先选难度，再闯 3 局经典名局；卡住了可以跳过。</p>
           </div>
         </div>
-        <div class="klotski-exit" aria-hidden="true">出口</div>
+
+        <div class="sudoku-difficulty-grid" role="group" aria-label="选择难度">
+          <button
+            v-for="option in layoutPreview"
+            :key="option.id"
+            class="sudoku-difficulty-card"
+            :class="`difficulty-${option.id}`"
+            @click="startRun(option.id, true)"
+          >
+            <span class="sudoku-difficulty-icon" aria-hidden="true">
+              <ControlIconSvg :name="option.icon" :size="18" />
+            </span>
+            <span class="sudoku-difficulty-body">
+              <strong>{{ option.label }}</strong>
+              <em>{{ option.hint }}</em>
+            </span>
+            <span class="sudoku-difficulty-clues">
+              <b>{{ option.layouts.length }} 局</b>
+              <i>{{ option.badge }}</i>
+            </span>
+            <ControlIconSvg class="sudoku-difficulty-arrow" name="chevron-right" :size="16" />
+          </button>
+        </div>
       </div>
 
-      <p class="game-hint-line">直接拖动棋子滑动，或点选后用方向键移动</p>
+      <template v-else>
+        <div class="game-board-head">
+          <div>
+            <h2>{{ state.layoutName }}</h2>
+            <p>{{ difficultyLabel }} · {{ progressLabel }} · 参考最少 {{ state.minSteps }} 步</p>
+          </div>
+          <div class="sudoku-head-chips">
+            <span class="game-best-chip">
+              <ControlIconSvg name="target" :size="12" />
+              {{ progressLabel }}
+            </span>
+            <span class="game-best-chip">
+              <ControlIconSvg name="footprints" :size="12" />
+              已走 {{ state.moves }} 步
+            </span>
+          </div>
+        </div>
 
-      <div v-if="overlay" class="game-overlay">
+        <div class="klotski-board-wrap">
+          <div class="klotski-board" role="group" aria-label="华容道棋盘">
+            <div class="klotski-cells" aria-hidden="true">
+              <div v-for="index in 20" :key="index" class="klotski-cell"></div>
+            </div>
+            <div ref="piecesEl" class="klotski-pieces">
+              <button
+                v-for="piece in state.pieces"
+                :key="piece.id"
+                class="klotski-piece"
+                :class="[
+                  `kind-${piece.kind}`,
+                  {
+                    'is-selected': selectedId === piece.id,
+                    'is-dragging': activeDrag?.id === piece.id,
+                    'is-shaking': shakingId === piece.id,
+                  },
+                ]"
+                :style="pieceStyle(piece)"
+                :aria-label="`${piece.label}，${piece.rows} 乘 ${piece.cols} 棋子`"
+                @pointerdown="onPiecePointerDown($event, piece)"
+                @pointermove="onPiecePointerMove($event, piece)"
+                @pointerup="onPiecePointerUp($event, piece)"
+                @pointercancel="onPiecePointerCancel"
+                @click="onPieceClick($event, piece)"
+              >
+                {{ piece.label }}
+              </button>
+            </div>
+          </div>
+          <div class="klotski-exit" aria-hidden="true">出口</div>
+        </div>
+
+        <p class="game-hint-line">拖动棋子滑动，把曹操送到底部中间出口；也可跳过本局</p>
+      </template>
+
+      <div v-if="overlayMode === 'level'" class="game-overlay">
+        <div class="game-overlay-card">
+          <span class="game-overlay-icon">
+            <ControlIconSvg name="sparkle" :size="26" />
+          </span>
+          <h3 class="game-overlay-title">{{ state.layoutName }} 突围！</h3>
+          <p class="game-overlay-text">
+            用了 {{ state.moves }} 步（参考最少 {{ state.minSteps }} 步）。下一局会更难一点。
+          </p>
+          <div class="game-overlay-actions">
+            <button class="btn-cosmic btn-gold" @click="advanceToNextLevel">下一局</button>
+            <button class="btn-soft" @click="changeDifficulty">换难度</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="overlayMode === 'run'" class="game-overlay">
         <div class="game-overlay-card">
           <span class="game-overlay-icon">
             <ControlIconSvg name="trophy" :size="26" />
           </span>
-          <h3 class="game-overlay-title">曹操突围！</h3>
-          <p class="game-overlay-text">本局用了 {{ state.moves }} 步，成绩已记录到游戏馆。</p>
+          <h3 class="game-overlay-title">本轮名局完成！</h3>
+          <p class="game-overlay-text">
+            {{ difficultyLabel }} · 通关 {{ solvedCount }} 局 · 跳过 {{ skippedCount }} 局
+          </p>
           <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="newGame()">再来一局</button>
+            <button class="btn-cosmic btn-gold" @click="startRun(difficulty, true)">再来一轮</button>
             <button class="btn-soft" @click="emit('leave')">返回大厅</button>
           </div>
         </div>
@@ -391,7 +545,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <footer class="focus-bottom-dock game-dock" :class="{ 'is-dpad-open': dpadExpanded }">
+  <footer v-if="started && !overlayOpen" class="focus-bottom-dock game-dock" :class="{ 'is-dpad-open': dpadExpanded }">
     <div class="game-dock-inner">
       <div class="game-dpad" role="group" aria-label="方向控制">
         <button class="game-dpad-btn dpad-up" aria-label="向上移动" @click="moveSelected('up')">
@@ -408,15 +562,23 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="game-dock-side">
-        <p class="game-dock-tip">把曹操送到棋盘底部中间的出口</p>
+        <p class="game-dock-tip">{{ state.layoutName }} · 把曹操送到底部中间出口</p>
         <div class="game-dock-actions">
           <button class="btn-soft" :disabled="history.length === 0" @click="undo">
             <ControlIconSvg name="arrow-left" :size="14" />
             撤销
           </button>
-          <button class="btn-soft" @click="newGame()">
+          <button class="btn-soft" @click="restartCurrentLayout()">
             <ControlIconSvg name="refresh" :size="14" />
             重开
+          </button>
+          <button class="btn-soft" @click="skipCurrent">
+            <ControlIconSvg name="chevron-right" :size="14" />
+            跳过
+          </button>
+          <button class="btn-soft" @click="changeDifficulty">
+            <ControlIconSvg name="refresh" :size="14" />
+            难度
           </button>
           <button
             class="btn-soft game-dpad-toggle"

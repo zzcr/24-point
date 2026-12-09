@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { create2048Game, has2048Moves, highest2048Tile, move2048, type Game2048State } from '@/core/games/game2048';
 import {
+  assertValidKlotskiLayout,
   canMoveKlotskiPiece,
   createKlotskiGame,
   getKlotskiSlideRange,
   isKlotskiWon,
+  listKlotskiLayouts,
   moveKlotskiPiece,
   slideKlotskiPiece,
 } from '@/core/games/klotski';
+import { KLOTSKI_LAYOUTS } from '@/core/games/klotskiLayouts.generated';
 import {
   countSudokuSolutions,
   createSudokuSeed,
@@ -252,10 +255,29 @@ describe('klotski engine', () => {
       }
     }
 
+    expect(state.layoutName).toBe('横刀立马');
     expect(state.pieces).toHaveLength(10);
     expect(occupied.size).toBe(18);
     expect(state.moves).toBe(0);
     expect(isKlotskiWon(state)).toBe(false);
+  });
+
+  it('当按难度分档时应该提供由易到难的经典名局', () => {
+    for (const layout of KLOTSKI_LAYOUTS) {
+      expect(() => assertValidKlotskiLayout(layout)).not.toThrow();
+    }
+
+    const easy = listKlotskiLayouts('easy');
+    const medium = listKlotskiLayouts('medium');
+    const hard = listKlotskiLayouts('hard');
+
+    expect(easy.map((layout) => layout.name)).toEqual(['比翼横空', '捷足先登', '兵临曹营']);
+    expect(medium[0]!.minSteps).toBeLessThanOrEqual(medium[1]!.minSteps);
+    expect(medium[1]!.minSteps).toBeLessThanOrEqual(medium[2]!.minSteps);
+    expect(easy[easy.length - 1]!.minSteps).toBeLessThanOrEqual(medium[0]!.minSteps);
+    expect(medium[medium.length - 1]!.minSteps).toBeLessThanOrEqual(hard[0]!.minSteps);
+    expect(hard.map((layout) => layout.name)).toContain('横刀立马');
+    expect(createKlotskiGame('easy', 0).layoutName).toBe('比翼横空');
   });
 
   it('only allows single-step moves into empty cells', () => {

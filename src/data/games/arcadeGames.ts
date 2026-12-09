@@ -31,7 +31,7 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     id: 'klotski',
     name: '华容道',
     tagline: '挪动棋子，帮曹操从下方出口突围',
-    description: '经典「横刀立马」布局，10 枚棋子只能在空位间单步移动。步数越少，成绩越好。',
+    description: '简单到困难共 9 局经典名局，由比翼横空练到横刀立马；可跳过。步数越少越好。',
     rules: [
       '先点选一枚棋子，再用方向按钮或方向键移动。',
       '棋子每次只能移动一格，且不能与其他棋子重叠。',

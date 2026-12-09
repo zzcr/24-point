@@ -134,8 +134,31 @@ test('sudoku run can skip to the next puzzle and finish the round', async ({ pag
   await expect(page.getByRole('button', { name: /再来一轮/ })).toBeVisible();
 });
 
+test('klotski starts a difficulty run and can skip layouts', async ({ page }) => {
+  await page.goto('/#/games/klotski');
+
+  await expect(page.locator('.sudoku-difficulty-card')).toHaveCount(3);
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  await expect(page.getByText('比翼横空').first()).toBeVisible();
+  await expect(page.getByText(/第 1\/3 局/).first()).toBeVisible();
+  await expect(page.locator('.klotski-piece')).toHaveCount(10);
+
+  await page.getByRole('button', { name: /跳过/ }).click();
+  await expect(page.getByText('捷足先登').first()).toBeVisible();
+  await expect(page.getByText(/第 2\/3 局/).first()).toBeVisible();
+
+  await page.getByRole('button', { name: /跳过/ }).click();
+  await page.getByRole('button', { name: /跳过/ }).click();
+  await expect(page.getByText('本轮名局完成！')).toBeVisible();
+});
+
 test('klotski moves and undoes a soldier', async ({ page }) => {
   await page.goto('/#/games/klotski');
+  // 困难档第二局是经典「横刀立马」，士兵可向下移动，便于覆盖操作与撤销
+  await page.getByRole('button', { name: /困难/ }).click();
+  await page.getByRole('button', { name: /^跳过$/ }).click();
+  await expect(page.getByText('横刀立马').first()).toBeVisible();
 
   await expect(page.locator('.klotski-piece')).toHaveCount(10);
   await page.locator('.klotski-piece').nth(6).click();
@@ -149,6 +172,9 @@ test('klotski moves and undoes a soldier', async ({ page }) => {
 
 test('klotski supports live drag tracking and commits on release', async ({ page }) => {
   await page.goto('/#/games/klotski');
+  await page.getByRole('button', { name: /困难/ }).click();
+  await page.getByRole('button', { name: /^跳过$/ }).click();
+  await expect(page.getByText('横刀立马').first()).toBeVisible();
 
   const piece = page.locator('.klotski-piece').nth(6);
   const before = await piece.boundingBox();
@@ -255,6 +281,9 @@ test.describe('mobile game layout', () => {
   for (const path of ['/games/2048', '/games/klotski']) {
     test(`${path} collapses d-pad by default on mobile while keeping undo and restart visible`, async ({ page }) => {
       await page.goto(`/#${path}`);
+      if (path === '/games/klotski') {
+        await page.getByRole('button', { name: /简单/ }).click();
+      }
 
       const dpad = page.locator('.game-dpad');
       const undoBtn = page.locator('.game-dock').getByRole('button', { name: /撤销/ });
