@@ -6,6 +6,7 @@ dist-ssr
 .pnpm-store
 .agents/
 .claude/
+.trae
 coverage/
 playwright-report/
 test-results/
