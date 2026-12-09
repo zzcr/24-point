@@ -112,45 +112,49 @@
   --text-modal-secondary: var(--ss-color-ice-200);
   --text-modal-muted: var(--ss-color-ice-300);
 
-  /* ========== 思维动画馆：纸质工作台（深色主题下的浅色纸张） ========== */
-  --paper-bg: linear-gradient(180deg, var(--ss-color-worksheet-50) 0%, var(--ss-color-worksheet-sky-100) 100%);
-  --paper-bg-flat: var(--ss-color-worksheet-50);
-  --paper-surface: var(--ss-color-white);
-  --paper-text: var(--ss-color-worksheet-800);
-  --paper-text-strong: var(--ss-color-worksheet-900);
-  --paper-text-muted: var(--ss-color-worksheet-600);
-  --paper-border: var(--ss-color-worksheet-300);
-  --paper-border-soft: var(--ss-color-worksheet-blue-100);
-  --paper-blue-soft: var(--ss-color-worksheet-blue-100);
-  --paper-blue-pale: var(--ss-color-worksheet-blue-50);
-  --paper-blue: var(--ss-color-worksheet-blue-600);
-  --paper-blue-deep: var(--ss-color-worksheet-blue-700);
-  --paper-cyan-soft: var(--ss-color-worksheet-sky-100);
-  --paper-cyan-pale: var(--ss-color-worksheet-sky-50);
-  --paper-cyan: var(--ss-color-worksheet-sky-600);
-  --paper-cyan-deep: var(--ss-color-worksheet-sky-700);
-  --paper-green-soft: var(--ss-color-worksheet-green-100);
-  --paper-green-pale: var(--ss-color-worksheet-green-50);
-  --paper-green: var(--ss-color-worksheet-green-600);
-  --paper-green-deep: var(--ss-color-worksheet-green-700);
-  --paper-gold-soft: var(--ss-color-worksheet-gold-100);
-  --paper-gold-pale: var(--ss-color-worksheet-gold-50);
-  --paper-gold: var(--ss-color-worksheet-gold-500);
-  --paper-gold-deep: var(--ss-color-worksheet-gold-700);
-  --paper-orange-soft: var(--ss-color-worksheet-orange-100);
-  --paper-orange: var(--ss-color-worksheet-orange-500);
-  --paper-orange-deep: var(--ss-color-worksheet-orange-700);
-  --paper-rose-soft: var(--ss-color-worksheet-rose-100);
-  --paper-rose: var(--ss-color-worksheet-rose-600);
-  --paper-rose-deep: var(--ss-color-worksheet-rose-700);
-  --paper-purple-soft: var(--ss-color-worksheet-purple-100);
-  --paper-purple: var(--ss-color-worksheet-purple-700);
-  --paper-purple-deep: var(--ss-color-worksheet-purple-800);
-  --paper-slate-soft: var(--ss-color-worksheet-200);
-  --paper-slate: var(--ss-color-worksheet-500);
-  --paper-slate-deep: var(--ss-color-worksheet-700);
-  --paper-stone: var(--ss-color-worksheet-stone-500);
-  --paper-stone-deep: var(--ss-color-worksheet-stone-700);
+  /* ========== 思维动画馆：深空玻璃工作台（与全局星空主题一致，不再使用浅色纸张） ========== */
+  --paper-bg: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ss-color-navy-800) 92%, transparent) 0%,
+    color-mix(in srgb, var(--ss-color-navy-950) 96%, transparent) 100%
+  );
+  --paper-bg-flat: color-mix(in srgb, var(--ss-color-navy-900) 94%, transparent);
+  --paper-surface: color-mix(in srgb, var(--ss-color-navy-800) 90%, transparent);
+  --paper-text: var(--ss-color-ice-100);
+  --paper-text-strong: var(--ss-color-white);
+  --paper-text-muted: var(--ss-color-slate-400);
+  --paper-border: color-mix(in srgb, var(--ss-color-sky-400) 32%, transparent);
+  --paper-border-soft: color-mix(in srgb, var(--ss-color-sky-400) 18%, transparent);
+  --paper-blue-soft: color-mix(in srgb, var(--ss-color-sky-400) 18%, transparent);
+  --paper-blue-pale: color-mix(in srgb, var(--ss-color-sky-400) 10%, transparent);
+  --paper-blue: var(--ss-color-sky-400);
+  --paper-blue-deep: var(--ss-color-sky-300);
+  --paper-cyan-soft: color-mix(in srgb, var(--ss-color-sky-400) 16%, transparent);
+  --paper-cyan-pale: color-mix(in srgb, var(--ss-color-sky-400) 9%, transparent);
+  --paper-cyan: var(--ss-color-sky-400);
+  --paper-cyan-deep: var(--ss-color-sky-300);
+  --paper-green-soft: color-mix(in srgb, var(--ss-color-emerald-400) 16%, transparent);
+  --paper-green-pale: color-mix(in srgb, var(--ss-color-emerald-400) 9%, transparent);
+  --paper-green: var(--ss-color-emerald-400);
+  --paper-green-deep: var(--ss-color-emerald-300);
+  --paper-gold-soft: color-mix(in srgb, var(--ss-color-gold-400) 18%, transparent);
+  --paper-gold-pale: color-mix(in srgb, var(--ss-color-gold-400) 10%, transparent);
+  --paper-gold: var(--ss-color-gold-400);
+  --paper-gold-deep: var(--ss-color-gold-300);
+  --paper-orange-soft: color-mix(in srgb, var(--ss-color-orange-400) 16%, transparent);
+  --paper-orange: var(--ss-color-orange-400);
+  --paper-orange-deep: var(--ss-color-orange-300);
+  --paper-rose-soft: color-mix(in srgb, var(--ss-color-rose-400) 16%, transparent);
+  --paper-rose: var(--ss-color-rose-400);
+  --paper-rose-deep: var(--ss-color-rose-300);
+  --paper-purple-soft: color-mix(in srgb, var(--ss-color-purple-400) 16%, transparent);
+  --paper-purple: var(--ss-color-purple-400);
+  --paper-purple-deep: var(--ss-color-purple-300);
+  --paper-slate-soft: color-mix(in srgb, var(--ss-color-slate-400) 16%, transparent);
+  --paper-slate: var(--ss-color-slate-400);
+  --paper-slate-deep: var(--ss-color-slate-300);
+  --paper-stone: var(--ss-color-slate-400);
+  --paper-stone-deep: var(--ss-color-slate-300);
 
   /* ========== 表面：遮罩、提示与横幅 ========== */
   --surface-backdrop: color-mix(in srgb, var(--ss-color-space-950) 72%, transparent);
@@ -551,7 +555,7 @@
   --text-modal-secondary: var(--ss-color-ink-700);
   --text-modal-muted: var(--ss-color-ink-500);
 
-  /* ========== 思维动画馆：纸质工作台（护眼主题使用低饱和纸色） ========== */
+  /* ========== 思维动画馆：纸质工作台（浅色主题保持低饱和纸面） ========== */
   --paper-bg: linear-gradient(180deg, var(--ss-color-paper-50) 0%, var(--ss-color-paper-200) 100%);
   --paper-bg-flat: var(--ss-color-paper-50);
   --paper-surface: var(--ss-color-white);

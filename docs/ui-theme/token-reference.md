@@ -47,7 +47,7 @@
 | 滚动条                                     | 滑块 `--scrollbar-thumb`，悬停 `--scrollbar-thumb-hover`                                  |
 | 光晕                                       | `--glow-{cyan,gold,emerald,purple,pink,danger}`                                           |
 | 首页五模块                                 | `--module-{math24,puzzles,science,world,cosmos}-{bg,accent}`                              |
-| 纸质思维工作台                             | `--paper-*`                                                                               |
+| 思维动画工作台（深色=深空玻璃，浅色=纸面） | `--paper-*`                                                                               |
 | 弹窗底 / 描边 / 内嵌底                     | `--surface-modal-sheet` / `--surface-modal-border` / `--surface-modal-inset(-strong)`     |
 | 弹窗文字                                   | `--text-modal-primary` / `--text-modal-secondary` / `--text-modal-muted`                  |
 | 弹窗选项与选中态                           | `--surface-modal-option(-hover/-border)` / `--surface-modal-option-active(-border/-text)` |
