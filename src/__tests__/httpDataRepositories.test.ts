@@ -60,6 +60,7 @@ describe('HTTP data adapters', () => {
         klotski: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
         memory: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
         slide: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
+        watersort: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
       },
       updatedAt: 1,
     };

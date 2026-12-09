@@ -66,4 +66,17 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     ],
     accent: 'cyan',
   },
+  {
+    id: 'watersort',
+    name: '颜色排序',
+    tagline: '把混在一起的颜色倒整齐',
+    description: '像合数热门款一样，把试管里的颜色倒到每管只有一种颜色；空瓶是你的临时空间。',
+    rules: [
+      '先点选有液体的瓶子，再点目标瓶倒过去。',
+      '只能倒进空瓶，或顶部颜色相同且还有空位的瓶子。',
+      '一次会倒出顶部连续同色的全部层，直到目标装不下。',
+      '简单 4 色、中等 5 色、困难 6 色，每档都有 2 个空瓶；可撤销。',
+    ],
+    accent: 'orange',
+  },
 ] as const;

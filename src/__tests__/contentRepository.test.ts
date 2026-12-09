@@ -25,7 +25,14 @@ describe('MockContentRepository', () => {
     expect(content.world.extremes.length).toBeGreaterThan(0);
     expect(content.cosmos.solarBodies.length).toBeGreaterThan(0);
     expect(content.site.avatars.length).toBeGreaterThan(0);
-    expect(content.arcade.games.map((game) => game.id)).toEqual(['2048', 'sudoku', 'klotski', 'memory', 'slide']);
+    expect(content.arcade.games.map((game) => game.id)).toEqual([
+      '2048',
+      'sudoku',
+      'klotski',
+      'memory',
+      'slide',
+      'watersort',
+    ]);
   });
 
   it('keeps question tier references consistent with the tier map', async () => {

@@ -1,17 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-test('game lobby opens from home and lists all five games', async ({ page }) => {
+test('game lobby opens from home and lists all six games', async ({ page }) => {
   await page.goto('/#/');
   await page.getByRole('button', { name: /益智游戏馆/ }).click();
 
   await expect(page).toHaveURL(/\/#\/games$/);
   await expect(page.getByRole('heading', { name: '益智游戏馆' })).toBeVisible();
-  await expect(page.locator('.game-card')).toHaveCount(5);
+  await expect(page.locator('.game-card')).toHaveCount(6);
   await expect(page.locator('.game-card h3', { hasText: '2048' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '数独' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: /^华容道$/ })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '记忆翻牌' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '数字华容道' })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: '颜色排序' })).toBeVisible();
 });
 
 test('2048 board reacts to keyboard moves', async ({ page }) => {
@@ -162,6 +163,33 @@ test('slide board starts from difficulty and moves with keyboard', async ({ page
   }
   await expect.poll(() => page.locator('.slide-board').innerText()).not.toBe(before);
   await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+});
+
+test('颜色排序选难度后可以选瓶并撤销', async ({ page }) => {
+  await page.goto('/#/games/watersort');
+
+  await expect(page.locator('.sudoku-difficulty-card')).toHaveCount(3);
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  await expect(page.locator('.watersort-tube')).toHaveCount(6);
+  const nonEmpty = page.locator('.watersort-tube:not(.is-empty)');
+  await nonEmpty.first().click();
+  await expect(page.locator('.watersort-tube.is-selected')).toHaveCount(1);
+
+  const tubes = page.locator('.watersort-tube');
+  const count = await tubes.count();
+  for (let index = 0; index < count; index += 1) {
+    await tubes.nth(index).click();
+    const chipText = await page.locator('.game-hud-chip').filter({ hasText: '步' }).innerText();
+    if (!chipText.includes('0 步')) break;
+    if ((await page.locator('.watersort-tube.is-selected').count()) === 0) {
+      await nonEmpty.first().click();
+    }
+  }
+
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+  await page.getByRole('button', { name: /撤销/ }).click();
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('0 步');
 });
 
 test('当数字华容道棋盘被手指滑动时应该记一步并带拖拽预览', async ({ page }) => {
@@ -320,7 +348,15 @@ test('sudoku number pad can switch to a larger grid layout', async ({ page }) =>
 test.describe('mobile game layout', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
-  for (const path of ['/games', '/games/2048', '/games/sudoku', '/games/klotski', '/games/memory', '/games/slide']) {
+  for (const path of [
+    '/games',
+    '/games/2048',
+    '/games/sudoku',
+    '/games/klotski',
+    '/games/memory',
+    '/games/slide',
+    '/games/watersort',
+  ]) {
     test(`${path} has no horizontal overflow or dock overlap`, async ({ page }) => {
       await page.goto(`/#${path}`);
       await expect(page.locator('.game-lobby, .focus-arena-shell').first()).toBeVisible();

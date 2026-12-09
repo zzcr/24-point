@@ -12,6 +12,7 @@ import KlotskiBoard from './boards/KlotskiBoard.vue';
 import MemoryBoard from './boards/MemoryBoard.vue';
 import SlideBoard from './boards/SlideBoard.vue';
 import SudokuBoard from './boards/SudokuBoard.vue';
+import WaterSortBoard from './boards/WaterSortBoard.vue';
 
 interface BoardStatus {
   score?: number;
@@ -37,6 +38,7 @@ const board = computed(() => {
   if (gameId.value === 'klotski') return KlotskiBoard;
   if (gameId.value === 'memory') return MemoryBoard;
   if (gameId.value === 'slide') return SlideBoard;
+  if (gameId.value === 'watersort') return WaterSortBoard;
   return null;
 });
 
@@ -59,6 +61,7 @@ const goalText = computed(() => {
   if (gameId.value === 'klotski') return '曹操抵达出口';
   if (gameId.value === 'memory') return '翻开两张配对';
   if (gameId.value === 'slide') return '按顺序排好数字';
+  if (gameId.value === 'watersort') return '把颜色倒整齐';
   return '';
 });
 const bestText = computed(() => {

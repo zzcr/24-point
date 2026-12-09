@@ -13,7 +13,7 @@ describe('arcade stats reducer', () => {
   it('creates zeroed stats for every arcade game', () => {
     const stats = createDefaultArcadeStats();
 
-    expect(Object.keys(stats.games).sort()).toEqual(['2048', 'klotski', 'memory', 'slide', 'sudoku']);
+    expect(Object.keys(stats.games).sort()).toEqual(['2048', 'klotski', 'memory', 'slide', 'sudoku', 'watersort']);
     for (const game of Object.values(stats.games)) {
       expect(game).toEqual({
         plays: 0,
@@ -46,6 +46,7 @@ describe('arcade stats reducer', () => {
       bestMoves: null,
     });
     expect(normalized.games.slide.plays).toBe(0);
+    expect(normalized.games.watersort.plays).toBe(0);
   });
 
   it('records wins and keeps only the best score, time and move count', () => {

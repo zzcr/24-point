@@ -1,4 +1,4 @@
-export const ARCADE_GAME_IDS = ['2048', 'sudoku', 'klotski', 'memory', 'slide'] as const;
+export const ARCADE_GAME_IDS = ['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort'] as const;
 
 export type ArcadeGameId = (typeof ARCADE_GAME_IDS)[number];
 

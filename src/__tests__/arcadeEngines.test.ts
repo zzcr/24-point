@@ -27,6 +27,15 @@ import {
   slideTileAt,
 } from '@/core/games/slide';
 import {
+  canPourWater,
+  createWaterSortGame,
+  getWaterSortShape,
+  isWaterSortWon,
+  pourWater,
+  selectWaterTube,
+  topRunLength,
+} from '@/core/games/watersort';
+import {
   countSudokuSolutions,
   createSudokuSeed,
   findSudokuConflicts,
@@ -474,5 +483,65 @@ describe('slide engine', () => {
     const byBlank = moveSlideBlank(state, 'right');
     expect(byBlank.moved).toBe(true);
     expect(byBlank.state.tiles).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 0]);
+  });
+});
+
+describe('watersort engine', () => {
+  it('creates a scrambled board sized by difficulty with two empty tubes', () => {
+    const first = createWaterSortGame(11, 'easy');
+    const again = createWaterSortGame(11, 'easy');
+    const hard = createWaterSortGame(5, 'hard');
+    const easyShape = getWaterSortShape('easy');
+
+    expect(first).toEqual(again);
+    expect(first.tubes).toHaveLength(easyShape.colors + easyShape.emptyTubes);
+    expect(first.tubes.filter((tube) => tube.length === 0).length).toBeGreaterThanOrEqual(1);
+    expect(hard.tubes).toHaveLength(8);
+    expect(isWaterSortWon(first.tubes, first.capacity)).toBe(false);
+
+    const layerCounts = new Map<number, number>();
+    for (const tube of first.tubes) {
+      for (const layer of tube) {
+        layerCounts.set(layer, (layerCounts.get(layer) ?? 0) + 1);
+      }
+    }
+    expect([...layerCounts.values()].every((count) => count === first.capacity)).toBe(true);
+  });
+
+  it('pours matching top runs into empty or same-color tubes and can win', () => {
+    const state = {
+      difficulty: 'easy' as const,
+      capacity: 4,
+      colors: 2,
+      tubes: [[1, 1, 2, 2], [2, 2, 1, 1], [], []],
+      selected: null,
+      moves: 0,
+      won: false,
+    };
+
+    expect(topRunLength(state.tubes[0]!)).toBe(2);
+    expect(canPourWater(state.tubes, 0, 2, 4)).toBe(true);
+    expect(canPourWater(state.tubes, 0, 1, 4)).toBe(false);
+
+    const selected = selectWaterTube(state, 0);
+    expect(selected.kind).toBe('select');
+    if (selected.kind !== 'select') return;
+
+    const poured = selectWaterTube(selected.state, 2);
+    expect(poured.kind).toBe('pour');
+    if (poured.kind !== 'pour') return;
+    expect(poured.amount).toBe(2);
+    expect(poured.state.tubes[0]).toEqual([1, 1]);
+    expect(poured.state.tubes[2]).toEqual([2, 2]);
+    expect(poured.state.moves).toBe(1);
+
+    const almost = {
+      ...state,
+      tubes: [[1, 1, 1, 1], [2, 2, 2], [2], []],
+    };
+    const finish = pourWater(almost, 2, 1);
+    expect(finish.moved).toBe(true);
+    expect(finish.state.won).toBe(true);
+    expect(isWaterSortWon(finish.state.tubes, 4)).toBe(true);
   });
 });

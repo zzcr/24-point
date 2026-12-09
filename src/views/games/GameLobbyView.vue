@@ -70,10 +70,10 @@ onMounted(() => {
   <section class="game-lobby">
     <header class="game-lobby-intro">
       <div class="game-lobby-copy">
-        <p class="game-kicker">2048 · 数独 · 华容道 · 记忆翻牌 · 数字华容道</p>
+        <p class="game-kicker">2048 · 数独 · 华容道 · 翻牌 · 滑块 · 颜色排序</p>
         <h1>益智游戏馆</h1>
         <p>
-          五款规则轻、单局短的经典益智游戏。滑动合并、数独赛题、华容道名局、记忆配对与数字滑块，在玩的过程中练数感、逻辑、记忆与空间规划。
+          六款规则轻、单局短的经典益智游戏。滑动合并、数独赛题、华容道名局、记忆配对、数字滑块与水瓶颜色排序，在玩的过程中练数感、逻辑、记忆与空间规划。
         </p>
       </div>
       <div class="game-lobby-progress">
@@ -141,7 +141,7 @@ onMounted(() => {
               <span class="is-up">星</span>
             </div>
 
-            <div v-else class="mini-board mini-slide">
+            <div v-else-if="game.id === 'slide'" class="mini-board mini-slide">
               <span>1</span>
               <span>2</span>
               <span>3</span>
@@ -151,6 +151,28 @@ onMounted(() => {
               <span>7</span>
               <span>8</span>
               <i></i>
+            </div>
+
+            <div v-else class="mini-board mini-watersort">
+              <span class="mw-tube">
+                <i class="water-color-1"></i>
+                <i class="water-color-2"></i>
+                <i class="water-color-3"></i>
+                <i class="water-color-1"></i>
+              </span>
+              <span class="mw-tube">
+                <i class="water-color-2"></i>
+                <i class="water-color-3"></i>
+                <i class="water-color-2"></i>
+                <i class="water-color-1"></i>
+              </span>
+              <span class="mw-tube is-empty"></span>
+              <span class="mw-tube">
+                <i class="water-color-3"></i>
+                <i class="water-color-1"></i>
+                <i class="water-color-2"></i>
+                <i class="water-color-3"></i>
+              </span>
             </div>
           </div>
 
