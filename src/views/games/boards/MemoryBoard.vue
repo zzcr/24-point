@@ -12,7 +12,10 @@ import {
   type MemoryState,
 } from '@/core/games/memory';
 
-const MISMATCH_MS = 700;
+const MISMATCH_MS = 850;
+const MATCH_POP_MS = 420;
+const WIN_OVERLAY_MS = 480;
+const DEAL_MS = 520;
 
 const emit = defineEmits<{
   status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
@@ -34,11 +37,18 @@ const DIFFICULTY_OPTIONS: readonly {
 ];
 
 const started = ref(false);
+const dealing = ref(false);
 const difficulty = ref<MemoryDifficulty>('easy');
 const state = ref<MemoryState>(createMemoryGame(Date.now(), 'easy'));
 const overlay = ref(false);
 const resultEmitted = ref(false);
+const poppingIds = ref<number[]>([]);
+const mismatchIds = ref<number[]>([]);
+
 let mismatchTimer = 0;
+let matchPopTimer = 0;
+let winTimer = 0;
+let dealTimer = 0;
 
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
@@ -49,6 +59,12 @@ const boardStyle = computed(() => ({
   '--memory-rows': String(state.value.rows),
 }));
 
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
+}
+
 function emitStatus(playing: boolean): void {
   emit('status', {
     moves: state.value.moves,
@@ -57,28 +73,43 @@ function emitStatus(playing: boolean): void {
   });
 }
 
-function clearMismatchTimer(): void {
-  if (!mismatchTimer) return;
-  window.clearTimeout(mismatchTimer);
+function clearTimers(): void {
+  if (mismatchTimer) window.clearTimeout(mismatchTimer);
+  if (matchPopTimer) window.clearTimeout(matchPopTimer);
+  if (winTimer) window.clearTimeout(winTimer);
+  if (dealTimer) window.clearTimeout(dealTimer);
   mismatchTimer = 0;
+  matchPopTimer = 0;
+  winTimer = 0;
+  dealTimer = 0;
 }
 
 function startGame(nextDifficulty: MemoryDifficulty, notify: boolean): void {
-  clearMismatchTimer();
+  clearTimers();
   difficulty.value = nextDifficulty;
   state.value = createMemoryGame(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
   overlay.value = false;
   resultEmitted.value = false;
+  poppingIds.value = [];
+  mismatchIds.value = [];
   started.value = true;
+  dealing.value = true;
+  dealTimer = window.setTimeout(() => {
+    dealing.value = false;
+    dealTimer = 0;
+  }, DEAL_MS);
   if (notify) emit('new-game');
   emitStatus(true);
 }
 
 function changeDifficulty(): void {
-  clearMismatchTimer();
+  clearTimers();
   started.value = false;
+  dealing.value = false;
   overlay.value = false;
   resultEmitted.value = false;
+  poppingIds.value = [];
+  mismatchIds.value = [];
   emitStatus(false);
 }
 
@@ -88,13 +119,14 @@ function restart(): void {
 }
 
 function onCardClick(index: number): void {
-  if (!started.value || overlay.value) return;
+  if (!started.value || overlay.value || dealing.value) return;
   const result = flipMemoryCard(state.value, index);
   if (result.kind === 'ignored') return;
 
   if (result.kind === 'flip') {
     state.value = result.state;
     soundEngine.playSelect();
+    vibrate(6);
     emitStatus(true);
     return;
   }
@@ -104,22 +136,42 @@ function onCardClick(index: number): void {
 
   if (result.kind === 'match' || result.kind === 'won') {
     soundEngine.playMerge('+');
+    vibrate(10);
+    poppingIds.value = [result.first, result.second];
+    if (matchPopTimer) window.clearTimeout(matchPopTimer);
+    matchPopTimer = window.setTimeout(() => {
+      poppingIds.value = [];
+      matchPopTimer = 0;
+    }, MATCH_POP_MS);
+
     if (result.kind === 'won' && !resultEmitted.value) {
       resultEmitted.value = true;
-      overlay.value = true;
       emitStatus(false);
       emit('result', { won: true, moves: state.value.moves });
+      winTimer = window.setTimeout(() => {
+        overlay.value = true;
+        winTimer = 0;
+      }, WIN_OVERLAY_MS);
     }
     return;
   }
 
   soundEngine.playWrong();
-  clearMismatchTimer();
+  vibrate([8, 30, 8]);
+  mismatchIds.value = [result.first, result.second];
+  clearMismatchOnly();
   mismatchTimer = window.setTimeout(() => {
     state.value = resolveMemoryMismatch(state.value);
+    mismatchIds.value = [];
     mismatchTimer = 0;
     emitStatus(true);
   }, MISMATCH_MS);
+}
+
+function clearMismatchOnly(): void {
+  if (!mismatchTimer) return;
+  window.clearTimeout(mismatchTimer);
+  mismatchTimer = 0;
 }
 
 function cardClass(index: number): Record<string, boolean> {
@@ -127,12 +179,20 @@ function cardClass(index: number): Record<string, boolean> {
   return {
     'is-face-up': isMemoryCardFaceUp(state.value, index),
     'is-matched': Boolean(card?.matched),
+    'is-match-pop': poppingIds.value.includes(index),
+    'is-mismatch': mismatchIds.value.includes(index),
+  };
+}
+
+function cardDealStyle(index: number): Record<string, string> {
+  return {
+    '--deal-delay': `${Math.min(index * 28, 360)}ms`,
   };
 }
 
 defineExpose({ restart });
 
-onBeforeUnmount(clearMismatchTimer);
+onBeforeUnmount(clearTimers);
 </script>
 
 <template>
@@ -175,14 +235,13 @@ onBeforeUnmount(clearMismatchTimer);
         <div class="game-board-head">
           <div>
             <h2>记忆翻牌</h2>
-            <p>
-              {{ difficultyLabel }} · {{ state.cols }}×{{ state.rows }} · {{ state.matchedPairs }}/{{
-                shape.pairCount
-              }}
-              对
-            </p>
+            <p>{{ difficultyLabel }} · {{ state.cols }}×{{ state.rows }}</p>
           </div>
           <div class="sudoku-head-chips">
+            <span class="game-best-chip">
+              <ControlIconSvg name="target" :size="12" />
+              已配 {{ state.matchedPairs }}/{{ shape.pairCount }}
+            </span>
             <span class="game-best-chip">
               <ControlIconSvg name="footprints" :size="12" />
               {{ state.moves }} 步
@@ -191,19 +250,32 @@ onBeforeUnmount(clearMismatchTimer);
         </div>
 
         <div class="game-board-stage">
-          <div class="memory-board" role="grid" aria-label="记忆翻牌棋盘" :style="boardStyle">
+          <div
+            class="memory-board"
+            :class="{ 'is-dealing': dealing }"
+            role="grid"
+            aria-label="记忆翻牌棋盘"
+            :style="boardStyle"
+          >
             <button
               v-for="card in state.cards"
               :key="card.id"
               class="memory-card"
               :class="cardClass(card.id)"
+              :style="cardDealStyle(card.id)"
               role="gridcell"
               :aria-label="isMemoryCardFaceUp(state, card.id) ? `图案 ${card.symbol}` : '未翻开的牌'"
-              :disabled="card.matched || state.locked"
+              :disabled="card.matched || state.locked || dealing"
               @click="onCardClick(card.id)"
             >
-              <span class="memory-card-face memory-card-back" aria-hidden="true">?</span>
-              <span class="memory-card-face memory-card-front" aria-hidden="true">{{ card.symbol }}</span>
+              <span class="memory-card-inner">
+                <span class="memory-card-face memory-card-back" aria-hidden="true">
+                  <i class="memory-card-pattern"></i>
+                </span>
+                <span class="memory-card-face memory-card-front" aria-hidden="true">
+                  <em>{{ card.symbol }}</em>
+                </span>
+              </span>
             </button>
           </div>
         </div>

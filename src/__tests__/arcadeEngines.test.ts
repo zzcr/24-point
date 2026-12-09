@@ -28,6 +28,7 @@ import {
 } from '@/core/games/slide';
 import {
   canPourWater,
+  countWaterRuns,
   createWaterSortGame,
   getWaterSortShape,
   isWaterSortWon,
@@ -492,11 +493,12 @@ describe('watersort engine', () => {
     const again = createWaterSortGame(11, 'easy');
     const hard = createWaterSortGame(5, 'hard');
     const easyShape = getWaterSortShape('easy');
+    const hardShape = getWaterSortShape('hard');
 
     expect(first).toEqual(again);
     expect(first.tubes).toHaveLength(easyShape.colors + easyShape.emptyTubes);
     expect(first.tubes.filter((tube) => tube.length === 0).length).toBeGreaterThanOrEqual(1);
-    expect(hard.tubes).toHaveLength(8);
+    expect(hard.tubes).toHaveLength(hardShape.colors + hardShape.emptyTubes);
     expect(isWaterSortWon(first.tubes, first.capacity)).toBe(false);
 
     const layerCounts = new Map<number, number>();
@@ -506,6 +508,32 @@ describe('watersort engine', () => {
       }
     }
     expect([...layerCounts.values()].every((count) => count === first.capacity)).toBe(true);
+  });
+
+  it('当按难度分级时应该拉开颜色数与乱序色段', () => {
+    const easyRuns: number[] = [];
+    const mediumRuns: number[] = [];
+    const hardRuns: number[] = [];
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const easy = createWaterSortGame(seed * 17, 'easy');
+      const medium = createWaterSortGame(seed * 17, 'medium');
+      const hard = createWaterSortGame(seed * 17, 'hard');
+      expect(easy.colors).toBe(4);
+      expect(medium.colors).toBe(6);
+      expect(hard.colors).toBe(8);
+      expect(easy.tubes).toHaveLength(6);
+      expect(medium.tubes).toHaveLength(8);
+      expect(hard.tubes).toHaveLength(10);
+      expect(isWaterSortWon(easy.tubes, easy.capacity)).toBe(false);
+      expect(isWaterSortWon(hard.tubes, hard.capacity)).toBe(false);
+      easyRuns.push(countWaterRuns(easy.tubes));
+      mediumRuns.push(countWaterRuns(medium.tubes));
+      hardRuns.push(countWaterRuns(hard.tubes));
+    }
+    const avg = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    expect(avg(mediumRuns)).toBeGreaterThan(avg(easyRuns));
+    expect(avg(hardRuns)).toBeGreaterThan(avg(mediumRuns));
+    expect(avg(hardRuns)).toBeGreaterThan(avg(easyRuns) + 5);
   });
 
   it('pours matching top runs into empty or same-color tubes and can win', () => {

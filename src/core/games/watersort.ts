@@ -1,4 +1,4 @@
-import { createSeededRandom } from './random';
+import { createSeededRandom, type SeededRandom } from './random';
 
 export type WaterSortDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -9,6 +9,8 @@ export interface WaterSortShape {
   colors: number;
   capacity: number;
   emptyTubes: number;
+  /** 开局至少要有这么多连续同色段，越高越碎。 */
+  minRuns: number;
 }
 
 export interface WaterSortState {
@@ -30,10 +32,14 @@ export type WaterSortSelectResult =
 
 export const WATER_SORT_CAPACITY = 4;
 
+/**
+ * 三档拉开：颜色数 + 开局色段碎片度。
+ * 注意：混色瓶不能靠「合法倾倒」从已解生成，必须直接发层。
+ */
 export const WATER_SORT_SHAPE_BY_DIFFICULTY: Record<WaterSortDifficulty, WaterSortShape> = {
-  easy: { colors: 4, capacity: WATER_SORT_CAPACITY, emptyTubes: 2 },
-  medium: { colors: 5, capacity: WATER_SORT_CAPACITY, emptyTubes: 2 },
-  hard: { colors: 6, capacity: WATER_SORT_CAPACITY, emptyTubes: 2 },
+  easy: { colors: 4, capacity: WATER_SORT_CAPACITY, emptyTubes: 2, minRuns: 8 },
+  medium: { colors: 6, capacity: WATER_SORT_CAPACITY, emptyTubes: 2, minRuns: 14 },
+  hard: { colors: 8, capacity: WATER_SORT_CAPACITY, emptyTubes: 2, minRuns: 22 },
 };
 
 export function getWaterSortShape(difficulty: WaterSortDifficulty): WaterSortShape {
@@ -58,6 +64,17 @@ export function topRunLength(tube: readonly number[]): number {
     count += 1;
   }
   return count;
+}
+
+/** 全盘连续同色段数量，用于衡量开局乱度。 */
+export function countWaterRuns(tubes: readonly WaterTube[]): number {
+  let runs = 0;
+  for (const tube of tubes) {
+    for (let index = 0; index < tube.length; index += 1) {
+      if (index === 0 || tube[index] !== tube[index - 1]) runs += 1;
+    }
+  }
+  return runs;
 }
 
 export function isTubeComplete(tube: readonly number[], capacity: number): boolean {
@@ -137,7 +154,6 @@ export function selectWaterTube(state: WaterSortState, index: number): WaterSort
 
   const poured = pourWater(state, state.selected, index);
   if (!poured.moved) {
-    // 目标非法时，改选有液体的新源瓶；空瓶保持原选中
     if (state.tubes[index]!.length > 0) {
       return { kind: 'select', state: { ...state, selected: index, tubes: cloneWaterTubes(state.tubes) } };
     }
@@ -153,10 +169,71 @@ export function selectWaterTube(state: WaterSortState, index: number): WaterSort
   };
 }
 
-function createSolvedTubes(colors: number, capacity: number, emptyTubes: number): WaterTube[] {
-  const tubes: WaterTube[] = [];
+function encodeTubes(tubes: readonly WaterTube[]): string {
+  return tubes.map((tube) => tube.join(',')).join('|');
+}
+
+function listLegalPours(tubes: readonly WaterTube[], capacity: number): Array<[number, number]> {
+  const options: Array<[number, number]> = [];
+  for (let from = 0; from < tubes.length; from += 1) {
+    for (let to = 0; to < tubes.length; to += 1) {
+      if (canPourWater(tubes, from, to, capacity)) options.push([from, to]);
+    }
+  }
+  return options;
+}
+
+function applyPourClone(tubes: readonly WaterTube[], from: number, to: number, capacity: number): WaterTube[] {
+  const next = cloneWaterTubes(tubes);
+  const amount = pourAmount(next, from, to, capacity);
+  const color = topColor(next[from]!)!;
+  for (let step = 0; step < amount; step += 1) {
+    next[from]!.pop();
+    next[to]!.push(color);
+  }
+  return next;
+}
+
+/** 有限 BFS：两空瓶下绝大多数随机构局可解；超限时当作可解，避免卡死开局。 */
+export function isWaterSortSolvable(tubes: readonly WaterTube[], capacity: number, limit = 25000): boolean {
+  if (isWaterSortWon(tubes, capacity)) return true;
+  const start = cloneWaterTubes(tubes);
+  const queue: WaterTube[][] = [start];
+  const seen = new Set<string>([encodeTubes(start)]);
+  let head = 0;
+
+  while (head < queue.length && seen.size < limit) {
+    const current = queue[head++]!;
+    for (const [from, to] of listLegalPours(current, capacity)) {
+      const next = applyPourClone(current, from, to, capacity);
+      const key = encodeTubes(next);
+      if (seen.has(key)) continue;
+      if (isWaterSortWon(next, capacity)) return true;
+      seen.add(key);
+      queue.push(next);
+    }
+  }
+
+  return seen.size >= limit;
+}
+
+function buildLayerBag(colors: number, capacity: number): number[] {
+  const layers: number[] = [];
   for (let color = 1; color <= colors; color += 1) {
-    tubes.push(Array.from({ length: capacity }, () => color));
+    for (let layer = 0; layer < capacity; layer += 1) {
+      layers.push(color);
+    }
+  }
+  return layers;
+}
+
+function dealTubes(layers: readonly number[], colors: number, capacity: number, emptyTubes: number): WaterTube[] {
+  const tubes: WaterTube[] = Array.from({ length: colors }, () => []);
+  let cursor = 0;
+  for (const tube of tubes) {
+    for (let slot = 0; slot < capacity; slot += 1) {
+      tube.push(layers[cursor++]!);
+    }
   }
   for (let index = 0; index < emptyTubes; index += 1) {
     tubes.push([]);
@@ -164,62 +241,40 @@ function createSolvedTubes(colors: number, capacity: number, emptyTubes: number)
   return tubes;
 }
 
-function listScramblePours(tubes: readonly WaterTube[], capacity: number): Array<[number, number]> {
-  const options: Array<[number, number]> = [];
-  for (let from = 0; from < tubes.length; from += 1) {
-    for (let to = 0; to < tubes.length; to += 1) {
-      if (!canPourWater(tubes, from, to, capacity)) continue;
-      options.push([from, to]);
-    }
-  }
-  return options;
+function tryDealPuzzle(rng: SeededRandom, shape: WaterSortShape): WaterTube[] | null {
+  const layers = rng.shuffle(buildLayerBag(shape.colors, shape.capacity));
+  const tubes = dealTubes(layers, shape.colors, shape.capacity, shape.emptyTubes);
+  if (isWaterSortWon(tubes, shape.capacity)) return null;
+  if (countWaterRuns(tubes) < shape.minRuns) return null;
+  if (!isWaterSortSolvable(tubes, shape.capacity)) return null;
+  return tubes;
 }
 
-/** 洗牌时每次只倒 1 层，避免整管同色对倒导致局面仍算已解。 */
-function applyScramblePourInPlace(tubes: WaterTube[], from: number, to: number, capacity: number): void {
-  if (!canPourWater(tubes, from, to, capacity)) return;
-  const color = topColor(tubes[from]!)!;
-  tubes[from]!.pop();
-  tubes[to]!.push(color);
-}
-
-export function createWaterSortGame(
-  seed: number,
-  difficulty: WaterSortDifficulty = 'easy',
-  scrambleMoves?: number,
-): WaterSortState {
+export function createWaterSortGame(seed: number, difficulty: WaterSortDifficulty = 'easy'): WaterSortState {
   const shape = getWaterSortShape(difficulty);
   const rng = createSeededRandom(seed);
-  const tubes = createSolvedTubes(shape.colors, shape.capacity, shape.emptyTubes);
-  const steps = scrambleMoves ?? shape.colors * shape.capacity * 6;
 
-  for (let step = 0; step < steps; step += 1) {
-    const emptyCount = tubes.filter((tube) => tube.length === 0).length;
-    let options = listScramblePours(tubes, shape.capacity);
-    if (emptyCount <= 1) {
-      const keepEmpty = options.filter(([from, to]) => {
-        const target = tubes[to]!;
-        const source = tubes[from]!;
-        const fillsLastEmpty = target.length === 0;
-        const freesSource = source.length === 1;
-        if (fillsLastEmpty && !freesSource) return false;
-        return true;
-      });
-      if (keepEmpty.length > 0) options = keepEmpty;
-    }
-    if (options.length === 0) break;
-    const [from, to] = options[rng.int(options.length)]!;
-    applyScramblePourInPlace(tubes, from, to, shape.capacity);
+  let tubes: WaterTube[] | null = null;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    tubes = tryDealPuzzle(rng, shape);
+    if (tubes) break;
   }
 
-  // 极小概率仍已解，再拆几步
-  let guard = 0;
-  while (isWaterSortWon(tubes, shape.capacity) && guard < 40) {
-    const options = listScramblePours(tubes, shape.capacity);
-    if (options.length === 0) break;
-    const [from, to] = options[rng.int(options.length)]!;
-    applyScramblePourInPlace(tubes, from, to, shape.capacity);
-    guard += 1;
+  // 极端情况下放宽乱度，仍尽量保证可解
+  if (!tubes) {
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      const layers = rng.shuffle(buildLayerBag(shape.colors, shape.capacity));
+      const candidate = dealTubes(layers, shape.colors, shape.capacity, shape.emptyTubes);
+      if (isWaterSortWon(candidate, shape.capacity)) continue;
+      if (!isWaterSortSolvable(candidate, shape.capacity)) continue;
+      tubes = candidate;
+      break;
+    }
+  }
+
+  if (!tubes) {
+    const layers = rng.shuffle(buildLayerBag(shape.colors, shape.capacity));
+    tubes = dealTubes(layers, shape.colors, shape.capacity, shape.emptyTubes);
   }
 
   return {

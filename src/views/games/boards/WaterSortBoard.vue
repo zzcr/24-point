@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import {
+  canPourWater,
   createWaterSortGame,
   getWaterSortShape,
   isTubeComplete,
@@ -10,6 +11,10 @@ import {
   type WaterSortDifficulty,
   type WaterSortState,
 } from '@/core/games/watersort';
+
+const POUR_MS = 320;
+const COMPLETE_POP_MS = 420;
+const DENIED_MS = 280;
 
 const emit = defineEmits<{
   status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
@@ -25,9 +30,9 @@ const DIFFICULTY_OPTIONS: readonly {
   hint: string;
   icon: ControlIconId;
 }[] = [
-  { id: 'easy', label: '简单', sizeLabel: '4 色', hint: '6 瓶 · 2 个空瓶', icon: 'sparkle' },
-  { id: 'medium', label: '中等', sizeLabel: '5 色', hint: '7 瓶 · 2 个空瓶', icon: 'target' },
-  { id: 'hard', label: '困难', sizeLabel: '6 色', hint: '8 瓶 · 2 个空瓶', icon: 'flame' },
+  { id: 'easy', label: '简单', sizeLabel: '4 色', hint: '颜色少、较整齐，练倒法', icon: 'sparkle' },
+  { id: 'medium', label: '中等', sizeLabel: '6 色', hint: '颜色更多，开始碎片化', icon: 'target' },
+  { id: 'hard', label: '困难', sizeLabel: '8 色', hint: '高乱序，空瓶更紧俏', icon: 'flame' },
 ];
 
 const started = ref(false);
@@ -36,6 +41,16 @@ const state = ref<WaterSortState>(createWaterSortGame(Date.now(), 'easy'));
 const history = ref<WaterSortState[]>([]);
 const overlay = ref(false);
 const resultEmitted = ref(false);
+const pouring = ref(false);
+const pourFrom = ref<number | null>(null);
+const pourTo = ref<number | null>(null);
+const poppingComplete = ref<number | null>(null);
+const deniedId = ref<number | null>(null);
+
+let pourTimer = 0;
+let completeTimer = 0;
+let deniedTimer = 0;
+let winTimer = 0;
 
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
@@ -44,6 +59,23 @@ const shape = computed(() => getWaterSortShape(state.value.difficulty));
 const boardStyle = computed(() => ({
   '--water-capacity': String(state.value.capacity),
 }));
+const targetableIds = computed(() => {
+  const selected = state.value.selected;
+  if (selected === null || pouring.value) return new Set<number>();
+  const ids = new Set<number>();
+  state.value.tubes.forEach((_, index) => {
+    if (canPourWater(state.value.tubes, selected, index, state.value.capacity)) {
+      ids.add(index);
+    }
+  });
+  return ids;
+});
+
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
+}
 
 function cloneState(value: WaterSortState): WaterSortState {
   return {
@@ -60,7 +92,24 @@ function emitStatus(playing: boolean): void {
   });
 }
 
+function clearPhaseTimers(): void {
+  if (pourTimer) window.clearTimeout(pourTimer);
+  if (completeTimer) window.clearTimeout(completeTimer);
+  if (deniedTimer) window.clearTimeout(deniedTimer);
+  if (winTimer) window.clearTimeout(winTimer);
+  pourTimer = 0;
+  completeTimer = 0;
+  deniedTimer = 0;
+  winTimer = 0;
+  pouring.value = false;
+  pourFrom.value = null;
+  pourTo.value = null;
+  poppingComplete.value = null;
+  deniedId.value = null;
+}
+
 function startGame(nextDifficulty: WaterSortDifficulty, notify: boolean): void {
+  clearPhaseTimers();
   difficulty.value = nextDifficulty;
   state.value = createWaterSortGame(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
   history.value = [];
@@ -72,6 +121,7 @@ function startGame(nextDifficulty: WaterSortDifficulty, notify: boolean): void {
 }
 
 function changeDifficulty(): void {
+  clearPhaseTimers();
   started.value = false;
   overlay.value = false;
   resultEmitted.value = false;
@@ -87,13 +137,25 @@ function restart(): void {
 function finishIfWon(next: WaterSortState): void {
   if (!next.won || resultEmitted.value) return;
   resultEmitted.value = true;
-  overlay.value = true;
   emitStatus(false);
   emit('result', { won: true, moves: next.moves });
+  winTimer = window.setTimeout(() => {
+    overlay.value = true;
+    winTimer = 0;
+  }, POUR_MS + 80);
+}
+
+function shakeDenied(index: number): void {
+  deniedId.value = index;
+  if (deniedTimer) window.clearTimeout(deniedTimer);
+  deniedTimer = window.setTimeout(() => {
+    deniedId.value = null;
+    deniedTimer = 0;
+  }, DENIED_MS);
 }
 
 function onTubeClick(index: number): void {
-  if (!started.value || overlay.value || state.value.won) return;
+  if (!started.value || overlay.value || state.value.won || pouring.value) return;
   const before = cloneState(state.value);
   const result = selectWaterTube(state.value, index);
 
@@ -101,26 +163,53 @@ function onTubeClick(index: number): void {
 
   if (result.kind === 'blocked') {
     soundEngine.playWrong();
+    vibrate(6);
+    shakeDenied(index);
     return;
   }
 
   if (result.kind === 'select' || result.kind === 'deselect') {
     state.value = result.state;
     soundEngine.playSelect();
+    vibrate(6);
     emitStatus(true);
     return;
   }
 
   history.value = [...history.value, before].slice(-50);
+  pouring.value = true;
+  pourFrom.value = result.from;
+  pourTo.value = result.to;
   state.value = result.state;
   soundEngine.playMerge('+');
+  vibrate(8);
   emitStatus(true);
-  finishIfWon(result.state);
+
+  const completedTarget =
+    isTubeComplete(result.state.tubes[result.to]!, result.state.capacity) && result.state.tubes[result.to]!.length > 0;
+
+  pourTimer = window.setTimeout(() => {
+    pouring.value = false;
+    pourFrom.value = null;
+    pourTo.value = null;
+    pourTimer = 0;
+
+    if (completedTarget) {
+      poppingComplete.value = result.to;
+      completeTimer = window.setTimeout(() => {
+        poppingComplete.value = null;
+        completeTimer = 0;
+      }, COMPLETE_POP_MS);
+    }
+
+    finishIfWon(result.state);
+  }, POUR_MS);
 }
 
 function undo(): void {
   const previous = history.value[history.value.length - 1];
-  if (!previous || overlay.value) return;
+  if (!previous || overlay.value || pouring.value) return;
+  clearPhaseTimers();
   history.value = history.value.slice(0, -1);
   state.value = previous;
   soundEngine.playUndo();
@@ -135,7 +224,23 @@ function tubeLayers(tube: readonly number[]): Array<number | null> {
   return layers;
 }
 
+function tubeClass(index: number, tube: readonly number[]): Record<string, boolean> {
+  const complete = isTubeComplete(tube, state.value.capacity) && tube.length > 0;
+  return {
+    'is-selected': state.value.selected === index,
+    'is-complete': complete,
+    'is-empty': tube.length === 0,
+    'is-targetable': targetableIds.value.has(index),
+    'is-pour-from': pourFrom.value === index,
+    'is-pour-to': pourTo.value === index,
+    'is-complete-pop': poppingComplete.value === index,
+    'is-denied': deniedId.value === index,
+  };
+}
+
 defineExpose({ restart });
+
+onBeforeUnmount(clearPhaseTimers);
 </script>
 
 <template>
@@ -189,21 +294,31 @@ defineExpose({ restart });
         </div>
 
         <div class="game-board-stage">
-          <div class="watersort-board" role="group" aria-label="颜色排序瓶架" :style="boardStyle">
+          <div
+            class="watersort-board"
+            :class="{ 'is-pouring': pouring }"
+            role="group"
+            aria-label="颜色排序瓶架"
+            :style="boardStyle"
+          >
             <button
               v-for="(tube, index) in state.tubes"
               :key="index"
               class="watersort-tube"
-              :class="{
-                'is-selected': state.selected === index,
-                'is-complete': isTubeComplete(tube, state.capacity) && tube.length > 0,
-                'is-empty': tube.length === 0,
-              }"
+              :class="tubeClass(index, tube)"
               :aria-label="`第 ${index + 1} 瓶，${tube.length} 层`"
               :aria-pressed="state.selected === index"
+              :disabled="pouring"
               @click="onTubeClick(index)"
             >
+              <span
+                v-if="isTubeComplete(tube, state.capacity) && tube.length > 0"
+                class="watersort-cap"
+                aria-hidden="true"
+              ></span>
+              <span class="watersort-tube-neck" aria-hidden="true"></span>
               <span class="watersort-tube-glass">
+                <span class="watersort-tube-shine" aria-hidden="true"></span>
                 <span
                   v-for="(layer, layerIndex) in tubeLayers(tube)"
                   :key="layerIndex"
@@ -215,7 +330,13 @@ defineExpose({ restart });
             </button>
           </div>
         </div>
-        <p class="game-hint-line">先点源瓶，再点目标瓶；空瓶可以暂时存放颜色</p>
+        <p class="game-hint-line">
+          {{
+            state.selected === null
+              ? '先点有颜色的瓶子，再点空瓶或顶部同色的瓶子'
+              : '再点高亮的目标瓶倒过去；点自己可取消'
+          }}
+        </p>
       </template>
 
       <div v-if="overlay" class="game-overlay">
@@ -240,15 +361,15 @@ defineExpose({ restart });
       <div class="game-dock-side">
         <p class="game-dock-tip">{{ difficultyLabel }} · 每瓶倒成同一种颜色</p>
         <div class="game-dock-actions">
-          <button class="btn-soft" :disabled="history.length === 0" @click="undo">
+          <button class="btn-soft" :disabled="history.length === 0 || pouring" @click="undo">
             <ControlIconSvg name="arrow-left" :size="14" />
             撤销
           </button>
-          <button class="btn-soft" @click="restart">
+          <button class="btn-soft" :disabled="pouring" @click="restart">
             <ControlIconSvg name="refresh" :size="14" />
             重开
           </button>
-          <button class="btn-soft" @click="changeDifficulty">
+          <button class="btn-soft" :disabled="pouring" @click="changeDifficulty">
             <ControlIconSvg name="refresh" :size="14" />
             难度
           </button>

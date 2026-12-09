@@ -144,6 +144,7 @@ test('memory flips cards after choosing a difficulty', async ({ page }) => {
   await page.getByRole('button', { name: /简单/ }).click();
 
   await expect(page.locator('.memory-card')).toHaveCount(12);
+  await expect(page.locator('.memory-board')).not.toHaveClass(/is-dealing/);
   await page.locator('.memory-card').nth(0).click();
   await expect(page.locator('.memory-card.is-face-up')).toHaveCount(1);
   await page.locator('.memory-card').nth(1).click();
@@ -188,6 +189,7 @@ test('颜色排序选难度后可以选瓶并撤销', async ({ page }) => {
   }
 
   await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+  await expect(page.locator('.watersort-board')).not.toHaveClass(/is-pouring/);
   await page.getByRole('button', { name: /撤销/ }).click();
   await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('0 步');
 });
