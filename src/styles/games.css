@@ -472,7 +472,14 @@
 }
 
 .game-board-card.is-setup {
-  height: auto;
+  height: 100%;
+  max-width: 460px;
+  justify-content: center;
+  gap: var(--ss-space-5);
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent-cyan) 18%, transparent), transparent 42%),
+    radial-gradient(circle at 88% 88%, color-mix(in srgb, var(--accent-gold) 14%, transparent), transparent 38%),
+    var(--surface-glass);
 }
 
 .game-board-head {
@@ -710,75 +717,227 @@
 .sudoku-start {
   display: flex;
   flex-direction: column;
+  gap: var(--ss-space-5);
+  width: 100%;
+  animation: sudoku-start-in var(--ss-duration-slow) var(--ss-easing-standard) both;
+}
+
+@keyframes sudoku-start-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ss-space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sudoku-start-brand {
+  display: flex;
+  align-items: center;
   gap: var(--ss-space-4);
-  margin: auto 0;
-  padding: var(--ss-space-4);
-  border-radius: var(--ss-radius-xl);
-  background: var(--surface-sunken);
+}
+
+.sudoku-start-glyph {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 84px;
+  height: 84px;
+  padding: var(--ss-space-1);
+  gap: 2px;
+  border-radius: var(--ss-radius-lg);
+  background: var(--surface-sunken-strong);
   border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-glass);
+}
+
+.sudoku-start-glyph-cell {
+  display: grid;
+  place-items: center;
+  border-radius: var(--ss-radius-2xs);
+  background: var(--surface-option);
+  color: var(--text-primary);
+  font-family: var(--ss-font-family-number);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  line-height: 1;
+}
+
+.sudoku-start-glyph-cell.is-filled {
+  background: color-mix(in srgb, var(--accent-cyan) 22%, var(--surface-option));
+  color: var(--accent-cyan-bright);
 }
 
 .sudoku-start-copy {
+  min-width: 0;
+}
+
+.sudoku-start-kicker {
+  margin: 0 0 var(--ss-space-1);
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-extrabold);
+  letter-spacing: 0.04em;
+}
+
+.sudoku-start-copy h2 {
   margin: 0;
+  font-size: var(--ss-font-size-3xl);
+  font-weight: var(--ss-weight-black);
+  letter-spacing: 0;
+  line-height: var(--ss-leading-snug);
+}
+
+.sudoku-start-copy p:last-child {
+  margin: var(--ss-space-2) 0 0;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.6;
+  line-height: var(--ss-leading-normal);
 }
 
 .sudoku-difficulty-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--ss-space-3);
 }
 
 .sudoku-difficulty-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--ss-space-4) var(--ss-space-3);
-  border-radius: var(--ss-radius-lg);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ss-space-3);
+  width: 100%;
+  padding: var(--ss-space-4);
+  border-radius: var(--ss-radius-xl);
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
   text-align: left;
   cursor: pointer;
   transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    transform 160ms ease;
+    background var(--ss-duration-fast) var(--ss-easing-standard),
+    border-color var(--ss-duration-fast) var(--ss-easing-standard),
+    transform var(--ss-duration-fast) var(--ss-easing-standard),
+    box-shadow var(--ss-duration-fast) var(--ss-easing-standard);
 }
 
 .sudoku-difficulty-card:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   background: var(--surface-option-hover);
+  box-shadow: var(--shadow-glass);
 }
 
-.sudoku-difficulty-card strong {
-  font-size: var(--ss-font-size-base);
+.sudoku-difficulty-card:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.sudoku-difficulty-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--ss-radius-md);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+}
+
+.sudoku-difficulty-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sudoku-difficulty-body strong {
+  font-size: var(--ss-font-size-lg);
   font-weight: var(--ss-weight-black);
+  line-height: 1.2;
 }
 
-.sudoku-difficulty-card span {
-  color: var(--text-muted);
-  font-size: var(--ss-font-size-2xs);
-}
-
-.sudoku-difficulty-card em {
+.sudoku-difficulty-body em {
   color: var(--text-secondary);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-style: normal;
   line-height: 1.4;
 }
 
+.sudoku-difficulty-clues {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 3.5em;
+}
+
+.sudoku-difficulty-clues b {
+  color: var(--text-primary);
+  font-family: var(--ss-font-family-number);
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-weight-black);
+  line-height: 1;
+}
+
+.sudoku-difficulty-clues i {
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-3xs);
+  font-style: normal;
+}
+
+.sudoku-difficulty-arrow {
+  color: var(--text-muted);
+  transition: transform var(--ss-duration-fast) var(--ss-easing-standard);
+}
+
+.sudoku-difficulty-card:hover .sudoku-difficulty-arrow {
+  transform: translateX(2px);
+  color: var(--text-secondary);
+}
+
 .difficulty-easy {
-  border-color: color-mix(in srgb, var(--accent-emerald) 46%, transparent);
+  border-color: color-mix(in srgb, var(--accent-emerald) 50%, transparent);
+  background: linear-gradient(
+    135deg,
+    var(--accent-emerald-soft),
+    color-mix(in srgb, var(--surface-option) 88%, transparent)
+  );
+}
+
+.difficulty-easy .sudoku-difficulty-icon {
+  color: var(--accent-emerald);
+  background: color-mix(in srgb, var(--accent-emerald) 16%, var(--surface-sunken));
+  border-color: color-mix(in srgb, var(--accent-emerald) 34%, transparent);
 }
 
 .difficulty-medium {
-  border-color: color-mix(in srgb, var(--accent-gold) 46%, transparent);
+  border-color: color-mix(in srgb, var(--accent-gold) 50%, transparent);
+  background: linear-gradient(
+    135deg,
+    var(--accent-gold-soft),
+    color-mix(in srgb, var(--surface-option) 88%, transparent)
+  );
+}
+
+.difficulty-medium .sudoku-difficulty-icon {
+  color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 16%, var(--surface-sunken));
+  border-color: color-mix(in srgb, var(--accent-gold) 34%, transparent);
 }
 
 .difficulty-hard {
-  border-color: color-mix(in srgb, var(--accent-pink) 46%, transparent);
+  border-color: color-mix(in srgb, var(--accent-pink) 50%, transparent);
+  background: linear-gradient(
+    135deg,
+    var(--accent-pink-soft),
+    color-mix(in srgb, var(--surface-option) 88%, transparent)
+  );
+}
+
+.difficulty-hard .sudoku-difficulty-icon {
+  color: var(--accent-pink);
+  background: color-mix(in srgb, var(--accent-pink) 16%, var(--surface-sunken));
+  border-color: color-mix(in srgb, var(--accent-pink) 34%, transparent);
 }
 
 .sudoku-board {
@@ -886,7 +1045,14 @@
 .sudoku-numbers {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--ss-space-1);
+}
+
+.sudoku-numbers.is-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 288px);
+  margin-inline: auto;
+  gap: var(--ss-space-2);
 }
 
 .sudoku-number-btn {
@@ -903,6 +1069,11 @@
   transition:
     background 140ms ease,
     transform 140ms ease;
+}
+
+.sudoku-numbers.is-grid .sudoku-number-btn {
+  height: 64px;
+  font-size: var(--ss-font-size-3xl);
 }
 
 .sudoku-number-btn:hover:not(:disabled),
@@ -1404,6 +1575,28 @@
     padding: 6px 4px;
     font-size: var(--ss-font-size-2xs);
   }
+
+  .game-board-card.is-setup {
+    gap: var(--ss-space-3);
+    justify-content: center;
+  }
+
+  .sudoku-start {
+    gap: var(--ss-space-3);
+  }
+
+  .sudoku-start-glyph {
+    width: 64px;
+    height: 64px;
+  }
+
+  .sudoku-start-copy h2 {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .sudoku-difficulty-card {
+    padding: var(--ss-space-3);
+  }
 }
 
 @media (max-width: 680px) {
@@ -1519,8 +1712,26 @@
     font-size: var(--ss-font-size-sm);
   }
 
-  .sudoku-difficulty-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .sudoku-start-brand {
+    gap: var(--ss-space-3);
+  }
+
+  .sudoku-start-glyph {
+    width: 72px;
+    height: 72px;
+  }
+
+  .sudoku-start-copy h2 {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .sudoku-difficulty-card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: var(--ss-space-3);
+  }
+
+  .sudoku-difficulty-arrow {
+    display: none;
   }
 
   .sudoku-number-btn {
@@ -1528,8 +1739,17 @@
     font-size: var(--ss-font-size-xl);
   }
 
+  .sudoku-numbers.is-grid {
+    width: min(100%, 220px);
+  }
+
+  .sudoku-numbers.is-grid .sudoku-number-btn {
+    height: 56px;
+    font-size: var(--ss-font-size-2xl);
+  }
+
   .sudoku-actions .btn-soft {
-    flex: 1 1 0;
+    flex: 1 1 calc(33.33% - var(--ss-space-2));
     min-width: 0;
     gap: 2px;
     padding: 6px 4px;

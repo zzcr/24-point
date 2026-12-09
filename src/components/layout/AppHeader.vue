@@ -78,6 +78,48 @@ function toggleSound(): void {
         </div>
       </button>
 
+      <div class="header-util-group desktop-util-group">
+        <button
+          class="menu-toggle-btn desktop-menu-toggle"
+          :class="{ open: !desktopMenuCollapsed }"
+          :title="desktopMenuCollapsed ? '展开导航菜单' : '折叠导航菜单'"
+          :aria-expanded="!desktopMenuCollapsed"
+          @click="toggleDesktopMenu"
+        >
+          <ControlIconSvg :name="desktopMenuCollapsed ? 'menu' : 'chevron-up'" :size="16" />
+          <span>{{ desktopMenuCollapsed ? currentNavLabel : '收起' }}</span>
+        </button>
+        <button class="icon-btn" title="玩法与平台指南" aria-label="玩法说明" @click="math24.openModal('tutorial')">
+          <ControlIconSvg name="help" :size="18" />
+        </button>
+        <button
+          class="icon-btn"
+          :title="math24.settings.soundEnabled ? '关闭音效' : '开启音效'"
+          aria-label="切换音效"
+          @click="toggleSound"
+        >
+          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
+        </button>
+        <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
+          <ControlIconSvg name="settings" :size="18" />
+        </button>
+        <button
+          class="profile-chip desktop-only-profile"
+          title="打开个人中心 · 查看收藏、资料与成长档案"
+          aria-label="打开个人中心"
+          @click="math24.openModal('profile')"
+        >
+          <span class="profile-chip-avatar">
+            <AvatarSvg :avatar-id="math24.profile.avatarId" :size="32" />
+          </span>
+          <span class="profile-chip-name">{{ math24.profile.nickname }}</span>
+          <span class="profile-chip-stars">
+            <ControlIconSvg name="star" :size="14" />
+            {{ favoriteCount }}
+          </span>
+        </button>
+      </div>
+
       <div class="mobile-top-right">
         <button class="icon-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
           <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
@@ -186,48 +228,6 @@ function toggleSound(): void {
           <ModuleIconSvg name="archive" :size="16" /><span class="nav-label-full"
             >成长档案{{ math24.unmasteredReviewCount > 0 ? ` (${math24.unmasteredReviewCount})` : '' }}</span
           ><span class="nav-label-short">档案</span>
-        </button>
-      </div>
-
-      <div class="header-util-group desktop-util-group">
-        <button
-          class="menu-toggle-btn desktop-menu-toggle"
-          :class="{ open: !desktopMenuCollapsed }"
-          :title="desktopMenuCollapsed ? '展开导航菜单' : '折叠导航菜单'"
-          :aria-expanded="!desktopMenuCollapsed"
-          @click="toggleDesktopMenu"
-        >
-          <ControlIconSvg :name="desktopMenuCollapsed ? 'menu' : 'chevron-up'" :size="16" />
-          <span>{{ desktopMenuCollapsed ? currentNavLabel : '收起' }}</span>
-        </button>
-        <button class="icon-btn" title="玩法与平台指南" aria-label="玩法说明" @click="math24.openModal('tutorial')">
-          <ControlIconSvg name="help" :size="18" />
-        </button>
-        <button
-          class="icon-btn"
-          :title="math24.settings.soundEnabled ? '关闭音效' : '开启音效'"
-          aria-label="切换音效"
-          @click="toggleSound"
-        >
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
-        </button>
-        <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
-          <ControlIconSvg name="settings" :size="18" />
-        </button>
-        <button
-          class="profile-chip desktop-only-profile"
-          title="打开个人中心 · 查看收藏、资料与成长档案"
-          aria-label="打开个人中心"
-          @click="math24.openModal('profile')"
-        >
-          <span class="profile-chip-avatar">
-            <AvatarSvg :avatar-id="math24.profile.avatarId" :size="32" />
-          </span>
-          <span class="profile-chip-name">{{ math24.profile.nickname }}</span>
-          <span class="profile-chip-stars">
-            <ControlIconSvg name="star" :size="14" />
-            {{ favoriteCount }}
-          </span>
         </button>
       </div>
     </nav>

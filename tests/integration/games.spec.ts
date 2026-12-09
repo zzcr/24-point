@@ -161,6 +161,41 @@ test('sudoku number pad uses large touch targets', async ({ page }) => {
   expect(fontSize).toBeGreaterThanOrEqual(18);
 });
 
+test('sudoku number pad can switch to a larger 3x3 grid layout', async ({ page }) => {
+  await page.goto('/#/games/sudoku');
+  await page.getByRole('button', { name: /简单/ }).click();
+
+  const numbers = page.locator('.sudoku-numbers');
+  const firstKey = page.locator('.sudoku-number-btn').first();
+  const layoutToggle = page.getByRole('button', { name: /九宫格/ });
+
+  await expect(numbers).not.toHaveClass(/is-grid/);
+  await expect(layoutToggle).toHaveAttribute('aria-pressed', 'false');
+
+  const rowBox = await firstKey.boundingBox();
+  expect(rowBox).not.toBeNull();
+
+  await layoutToggle.click();
+  await expect(numbers).toHaveClass(/is-grid/);
+  await expect(layoutToggle).toHaveAttribute('aria-pressed', 'true');
+
+  const gridBox = await firstKey.boundingBox();
+  expect(gridBox).not.toBeNull();
+  expect(gridBox!.height).toBeGreaterThanOrEqual(rowBox!.height);
+  expect(gridBox!.width).toBeGreaterThan(rowBox!.width);
+
+  const gridFontSize = await firstKey.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  expect(gridFontSize).toBeGreaterThanOrEqual(18);
+
+  await page.locator('.sudoku-cell:not(.is-clue)').first().click();
+  await page.locator('.sudoku-number-btn').nth(4).click();
+  await expect(page.locator('.sudoku-cell.is-selected .sudoku-value')).toHaveText('5');
+
+  await layoutToggle.click();
+  await expect(numbers).not.toHaveClass(/is-grid/);
+  await expect(layoutToggle).toHaveAttribute('aria-pressed', 'false');
+});
+
 test.describe('mobile game layout', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
@@ -237,6 +272,46 @@ test.describe('mobile game layout', () => {
       expect(size.height).toBeGreaterThanOrEqual(44);
       expect(size.fontSize).toBeGreaterThanOrEqual(18);
       expect(size.width).toBeGreaterThan(0);
+    }
+  });
+
+  test('sudoku 3x3 number pad stays usable on a 320px viewport', async ({ page }) => {
+    await page.goto('/#/games/sudoku');
+    await page.getByRole('button', { name: /简单/ }).click();
+    await page.getByRole('button', { name: /九宫格/ }).click();
+
+    const numbers = page.locator('.sudoku-numbers');
+    await expect(numbers).toHaveClass(/is-grid/);
+
+    const layout = await page.evaluate(() => {
+      const dock = document.querySelector('.focus-bottom-dock')?.getBoundingClientRect();
+      const card = document.querySelector('.game-board-card')?.getBoundingClientRect();
+      const arena = document.querySelector('.focus-arena-main');
+      const keys = Array.from(document.querySelectorAll('.sudoku-number-btn')).map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          height: rect.height,
+          width: rect.width,
+          fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+        };
+      });
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        cardAboveDock: !card || !dock || card.bottom <= dock.top + 1,
+        arenaFits: !arena || arena.scrollHeight <= arena.clientHeight + 1,
+        keys,
+      };
+    });
+
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
+    expect(layout.cardAboveDock).toBe(true);
+    expect(layout.arenaFits).toBe(true);
+    expect(layout.keys).toHaveLength(9);
+    for (const size of layout.keys) {
+      expect(size.height).toBeGreaterThanOrEqual(44);
+      expect(size.fontSize).toBeGreaterThanOrEqual(18);
+      expect(size.width).toBeGreaterThan(40);
     }
   });
 });

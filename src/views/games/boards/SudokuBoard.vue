@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import {
   findSudokuConflicts,
@@ -18,15 +18,18 @@ const emit = defineEmits<{
   leave: [];
 }>();
 
+const SETUP_GLYPH = [5, 0, 3, 0, 8, 0, 2, 0, 9] as const;
+
 const DIFFICULTY_OPTIONS: readonly {
   id: SudokuDifficulty;
   label: string;
   clues: number;
   hint: string;
+  icon: ControlIconId;
 }[] = [
-  { id: 'easy', label: '简单', clues: 38, hint: '适合刚认识数独' },
-  { id: 'medium', label: '中等', clues: 32, hint: '开始需要推理' },
-  { id: 'hard', label: '困难', clues: 26, hint: '挑战唯一解' },
+  { id: 'easy', label: '简单', clues: 38, hint: '适合刚认识数独', icon: 'sparkle' },
+  { id: 'medium', label: '中等', clues: 32, hint: '开始需要推理', icon: 'target' },
+  { id: 'hard', label: '困难', clues: 26, hint: '挑战唯一解', icon: 'flame' },
 ];
 
 const difficulty = ref<SudokuDifficulty>('easy');
@@ -37,6 +40,7 @@ const grid = ref<SudokuGrid>(new Array<number>(81).fill(0));
 const notes = ref<Set<number>[]>(Array.from({ length: 81 }, () => new Set<number>()));
 const selected = ref<number | null>(null);
 const notesMode = ref(false);
+const numberPadGrid = ref(false);
 const hints = ref(3);
 const moves = ref(0);
 const overlay = ref(false);
@@ -215,20 +219,26 @@ onBeforeUnmount(() => {
 <template>
   <div class="focus-arena-main game-arena">
     <div class="game-board-card" :class="{ 'is-setup': !started }">
-      <div class="game-board-head">
-        <div>
-          <h2>数独</h2>
-          <p>{{ started ? `${difficultyLabel} · 每行每列每宫不重复` : '选择难度，生成一道唯一解题目' }}</p>
-        </div>
-        <span v-if="started" class="game-best-chip">
-          <ControlIconSvg name="lightbulb" :size="12" />
-          剩余提示 {{ hints }}
-        </span>
-      </div>
-
       <div v-if="!started" class="sudoku-start">
-        <p class="sudoku-start-copy">三个难度都保证只有一个答案，先从简单开始也可以。</p>
-        <div class="sudoku-difficulty-grid">
+        <div class="sudoku-start-brand">
+          <div class="sudoku-start-glyph" aria-hidden="true">
+            <span
+              v-for="(value, index) in SETUP_GLYPH"
+              :key="index"
+              class="sudoku-start-glyph-cell"
+              :class="{ 'is-filled': value > 0 }"
+            >
+              {{ value || '' }}
+            </span>
+          </div>
+          <div class="sudoku-start-copy">
+            <p class="sudoku-start-kicker">益智游戏馆</p>
+            <h2>数独</h2>
+            <p>三个难度都保证只有一个答案，先从简单开始也可以。</p>
+          </div>
+        </div>
+
+        <div class="sudoku-difficulty-grid" role="group" aria-label="选择难度">
           <button
             v-for="option in DIFFICULTY_OPTIONS"
             :key="option.id"
@@ -236,14 +246,34 @@ onBeforeUnmount(() => {
             :class="`difficulty-${option.id}`"
             @click="startPuzzle(option.id, true)"
           >
-            <strong>{{ option.label }}</strong>
-            <span>{{ option.clues }} 个提示数</span>
-            <em>{{ option.hint }}</em>
+            <span class="sudoku-difficulty-icon" aria-hidden="true">
+              <ControlIconSvg :name="option.icon" :size="18" />
+            </span>
+            <span class="sudoku-difficulty-body">
+              <strong>{{ option.label }}</strong>
+              <em>{{ option.hint }}</em>
+            </span>
+            <span class="sudoku-difficulty-clues">
+              <b>{{ option.clues }}</b>
+              <i>提示数</i>
+            </span>
+            <ControlIconSvg class="sudoku-difficulty-arrow" name="chevron-right" :size="16" />
           </button>
         </div>
       </div>
 
       <template v-else>
+        <div class="game-board-head">
+          <div>
+            <h2>数独</h2>
+            <p>{{ difficultyLabel }} · 每行每列每宫不重复</p>
+          </div>
+          <span class="game-best-chip">
+            <ControlIconSvg name="lightbulb" :size="12" />
+            剩余提示 {{ hints }}
+          </span>
+        </div>
+
         <div class="game-board-stage">
           <div class="sudoku-board" role="grid" aria-label="数独棋盘">
             <button
@@ -285,7 +315,7 @@ onBeforeUnmount(() => {
 
   <footer v-if="started" class="focus-bottom-dock game-dock">
     <div class="game-dock-inner sudoku-dock-inner">
-      <div class="sudoku-numbers" role="group" aria-label="数字键盘">
+      <div class="sudoku-numbers" :class="{ 'is-grid': numberPadGrid }" role="group" aria-label="数字键盘">
         <button
           v-for="number in 9"
           :key="number"
@@ -297,6 +327,15 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="sudoku-actions">
+        <button
+          class="btn-soft"
+          :class="{ active: numberPadGrid }"
+          :aria-pressed="numberPadGrid"
+          @click="numberPadGrid = !numberPadGrid"
+        >
+          <ControlIconSvg name="grid-3" :size="14" />
+          九宫格
+        </button>
         <button class="btn-soft" :class="{ active: notesMode }" @click="notesMode = !notesMode">
           <ControlIconSvg name="book" :size="14" />
           笔记

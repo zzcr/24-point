@@ -49,6 +49,7 @@ export type ControlIconId =
   | 'slow'
   | 'expand'
   | 'rotate-device'
+  | 'grid-3'
   | 'minus'
   | 'plus'
   | 'user'
@@ -409,6 +410,17 @@ withDefaults(
       <path d="M12 4v15M8 20h8M6 8h12" />
       <path d="M6 8 3.5 14h5L6 8zM18 8l-2.5 6h5L18 8z" />
       <path d="M12 6.5 6 8M12 6.5 18 8" />
+    </g>
+    <g v-else-if="name === 'grid-3'">
+      <rect x="3.5" y="3.5" width="5" height="5" rx="1" />
+      <rect x="9.5" y="3.5" width="5" height="5" rx="1" />
+      <rect x="15.5" y="3.5" width="5" height="5" rx="1" />
+      <rect x="3.5" y="9.5" width="5" height="5" rx="1" />
+      <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
+      <rect x="15.5" y="9.5" width="5" height="5" rx="1" />
+      <rect x="3.5" y="15.5" width="5" height="5" rx="1" />
+      <rect x="9.5" y="15.5" width="5" height="5" rx="1" />
+      <rect x="15.5" y="15.5" width="5" height="5" rx="1" />
     </g>
     <g v-else-if="name === 'minus'">
       <path d="M5 12h14" />
