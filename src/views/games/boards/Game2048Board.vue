@@ -14,8 +14,12 @@ import {
 } from '@/core/games/game2048';
 
 const SIZE = 4;
-const SWIPE_THRESHOLD = 20;
-const SLIDE_DURATION = 120;
+const SWIPE_MOVE_THRESHOLD = 24;
+const SWIPE_FLICK_THRESHOLD = 14;
+const DRAG_PREVIEW_FACTOR = 0.24;
+const DRAG_PREVIEW_MAX = 6;
+const SLIDE_DURATION = 115;
+const MAX_HISTORY = 50;
 
 type TilePhase = 'idle' | 'new' | 'merged' | 'ghost';
 
@@ -51,13 +55,16 @@ const KEY_DIRECTIONS: Record<string, Direction2048> = {
 };
 
 const state = ref<Game2048State>(create2048Game(Date.now()));
+const history = ref<Game2048State[]>([]);
 const tiles = ref<TileVm[]>([]);
 const overlay = ref<'win' | 'over' | null>(null);
 const continued = ref(false);
 const resultEmitted = ref(false);
 const denied = ref(false);
 const roundEnding = ref(false);
+const dpadExpanded = ref(false);
 const boardEl = ref<HTMLElement | null>(null);
+const boardDrag = ref<{ x: number; y: number } | null>(null);
 
 let nextTileId = 0;
 let pendingSpawn: TileVm | null = null;
@@ -65,8 +72,20 @@ let animationTimer = 0;
 let deniedTimer = 0;
 let swipeStart: { x: number; y: number } | null = null;
 let swipePointerId: number | null = null;
+let swipeConsumed = false;
 
 const highest = computed(() => highest2048Tile(state.value.board));
+const tilesLayerStyle = computed<Record<string, string>>(() => ({
+  '--board-drag-x': `${boardDrag.value ? boardDrag.value.x : 0}px`,
+  '--board-drag-y': `${boardDrag.value ? boardDrag.value.y : 0}px`,
+}));
+
+function cloneState(value: Game2048State): Game2048State {
+  return {
+    ...value,
+    board: [...value.board],
+  };
+}
 
 function makeTile(index: number, value: number, phase: TilePhase = 'idle'): TileVm {
   return {
@@ -210,6 +229,11 @@ function applyMove(direction: Direction2048): void {
     return;
   }
 
+  history.value.push(cloneState(state.value));
+  if (history.value.length > MAX_HISTORY) {
+    history.value.shift();
+  }
+
   state.value = result.state;
   syncTilesAfterMove(result);
 
@@ -241,6 +265,23 @@ function applyMove(direction: Direction2048): void {
   animationTimer = window.setTimeout(finalizeMove, SLIDE_DURATION);
 }
 
+function undo(): void {
+  const previous = history.value.pop();
+  if (!previous) return;
+  if (animationTimer) {
+    window.clearTimeout(animationTimer);
+    animationTimer = 0;
+  }
+  pendingSpawn = null;
+  roundEnding.value = false;
+  overlay.value = null;
+  boardDrag.value = null;
+  state.value = previous;
+  syncTilesFromBoard(previous, 'idle');
+  soundEngine.playUndo();
+  emitStatus(true);
+}
+
 function continueGame(): void {
   continued.value = true;
   overlay.value = null;
@@ -262,8 +303,13 @@ function newGame(notify = true): void {
   pendingSpawn = null;
   denied.value = false;
   roundEnding.value = false;
+  boardDrag.value = null;
+  swipeStart = null;
+  swipePointerId = null;
+  swipeConsumed = false;
 
   state.value = create2048Game(Date.now());
+  history.value = [];
   overlay.value = null;
   continued.value = false;
   resultEmitted.value = false;
@@ -281,33 +327,70 @@ function handleKey(event: KeyboardEvent): void {
   applyMove(direction);
 }
 
+function clampPreview(delta: number): number {
+  const scaled = delta * DRAG_PREVIEW_FACTOR;
+  return Math.max(-DRAG_PREVIEW_MAX, Math.min(DRAG_PREVIEW_MAX, scaled));
+}
+
+function resolveSwipeDirection(deltaX: number, deltaY: number): Direction2048 {
+  if (Math.abs(deltaX) > Math.abs(deltaY)) {
+    return deltaX > 0 ? 'right' : 'left';
+  }
+  return deltaY > 0 ? 'down' : 'up';
+}
+
 function onPointerDown(event: PointerEvent): void {
+  if (overlay.value || roundEnding.value) return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   if (swipePointerId !== null) return;
   swipePointerId = event.pointerId;
   swipeStart = { x: event.clientX, y: event.clientY };
+  swipeConsumed = false;
+  boardDrag.value = { x: 0, y: 0 };
   boardEl.value?.setPointerCapture(event.pointerId);
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (event.pointerId !== swipePointerId || !swipeStart || swipeConsumed) return;
+  const deltaX = event.clientX - swipeStart.x;
+  const deltaY = event.clientY - swipeStart.y;
+  const maxDelta = Math.max(Math.abs(deltaX), Math.abs(deltaY));
+
+  if (maxDelta >= SWIPE_MOVE_THRESHOLD) {
+    swipeConsumed = true;
+    boardDrag.value = null;
+    applyMove(resolveSwipeDirection(deltaX, deltaY));
+    return;
+  }
+
+  if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+    boardDrag.value = { x: clampPreview(deltaX), y: 0 };
+  } else {
+    boardDrag.value = { x: 0, y: clampPreview(deltaY) };
+  }
 }
 
 function onPointerUp(event: PointerEvent): void {
   if (event.pointerId !== swipePointerId || !swipeStart) return;
   const deltaX = event.clientX - swipeStart.x;
   const deltaY = event.clientY - swipeStart.y;
+  const consumed = swipeConsumed;
   swipeStart = null;
   swipePointerId = null;
+  swipeConsumed = false;
+  boardDrag.value = null;
 
-  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_THRESHOLD) return;
-  if (Math.abs(deltaX) > Math.abs(deltaY)) {
-    applyMove(deltaX > 0 ? 'right' : 'left');
-  } else {
-    applyMove(deltaY > 0 ? 'down' : 'up');
-  }
+  if (consumed) return;
+  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_FLICK_THRESHOLD) return;
+  applyMove(resolveSwipeDirection(deltaX, deltaY));
 }
 
 function onPointerCancel(event: PointerEvent): void {
   if (event.pointerId !== swipePointerId) return;
   swipeStart = null;
   swipePointerId = null;
+  swipeConsumed = false;
+  boardDrag.value = null;
 }
 
 syncTilesFromBoard(state.value, 'new');
@@ -348,13 +431,14 @@ onBeforeUnmount(() => {
           role="application"
           aria-label="2048 棋盘，使用方向键或滑动操作"
           @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
           @pointerup="onPointerUp"
           @pointercancel="onPointerCancel"
         >
           <div class="board-2048-cells" aria-hidden="true">
             <div v-for="index in 16" :key="index" class="board-2048-cell"></div>
           </div>
-          <div class="board-2048-tiles">
+          <div class="board-2048-tiles" :class="{ 'is-dragging': boardDrag !== null }" :style="tilesLayerStyle">
             <span
               v-for="tile in tiles"
               :key="tile.id"
@@ -393,7 +477,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <footer class="focus-bottom-dock game-dock">
+  <footer class="focus-bottom-dock game-dock" :class="{ 'is-dpad-open': dpadExpanded }">
     <div class="game-dock-inner">
       <div class="game-dpad" role="group" aria-label="方向控制">
         <button class="game-dpad-btn dpad-up" aria-label="向上移动" @click="applyMove('up')">
@@ -411,10 +495,26 @@ onBeforeUnmount(() => {
       </div>
       <div class="game-dock-side">
         <p class="game-dock-tip">把大数字集中在角落，冲向 2048</p>
-        <button class="btn-soft" @click="newGame()">
-          <ControlIconSvg name="refresh" :size="14" />
-          新开一局
-        </button>
+        <div class="game-dock-actions">
+          <button class="btn-soft" :disabled="history.length === 0" @click="undo">
+            <ControlIconSvg name="arrow-left" :size="14" />
+            撤销
+          </button>
+          <button class="btn-soft" @click="newGame()">
+            <ControlIconSvg name="refresh" :size="14" />
+            重开
+          </button>
+          <button
+            class="btn-soft game-dpad-toggle"
+            :class="{ 'is-active': dpadExpanded }"
+            :aria-expanded="dpadExpanded"
+            aria-label="展开或收起方向按键"
+            @click="dpadExpanded = !dpadExpanded"
+          >
+            <ControlIconSvg :name="dpadExpanded ? 'chevron-down' : 'keyboard'" :size="14" />
+            {{ dpadExpanded ? '收起按键' : '方向键' }}
+          </button>
+        </div>
       </div>
     </div>
   </footer>

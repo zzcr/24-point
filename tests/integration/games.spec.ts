@@ -51,6 +51,45 @@ test('2048 board reacts to swipe gestures with transform animation', async ({ pa
   expect(transition).toContain('transform');
 });
 
+test('2048 triggers swipe during pointermove and supports undo', async ({ page }) => {
+  await page.goto('/#/games/2048');
+
+  const board = page.locator('.board-2048');
+  const box = await board.boundingBox();
+  expect(box).not.toBeNull();
+
+  const beforeText = await board.innerText();
+  const startX = box!.x + box!.width / 2;
+  const startY = box!.y + box!.height / 2;
+  const drags: Array<[number, number]> = [
+    [-40, 0],
+    [40, 0],
+    [0, -40],
+    [0, 40],
+  ];
+
+  let movedDuringDrag = false;
+  for (const [dx, dy] of drags) {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + dx, startY + dy, { steps: 3 });
+
+    const chipText = await page.locator('.game-hud-chip').filter({ hasText: '步' }).innerText();
+    await page.mouse.up();
+    if (!chipText.includes('0 步')) {
+      movedDuringDrag = true;
+      break;
+    }
+  }
+
+  expect(movedDuringDrag).toBe(true);
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('1 步');
+
+  await page.getByRole('button', { name: /撤销/ }).click();
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('0 步');
+  await expect.poll(() => board.innerText()).toBe(beforeText);
+});
+
 test('sudoku starts a puzzle and accepts number input', async ({ page }) => {
   await page.goto('/#/games/sudoku');
 
@@ -85,16 +124,25 @@ test('klotski moves and undoes a soldier', async ({ page }) => {
   await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('0 步');
 });
 
-test('klotski supports swipe moves on a piece', async ({ page }) => {
+test('klotski supports live drag tracking and commits on release', async ({ page }) => {
   await page.goto('/#/games/klotski');
 
   const piece = page.locator('.klotski-piece').nth(6);
-  const box = await piece.boundingBox();
-  expect(box).not.toBeNull();
+  const before = await piece.boundingBox();
+  expect(before).not.toBeNull();
 
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  const startX = before!.x + before!.width / 2;
+  const startY = before!.y + before!.height / 2;
+  await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2 + 48, { steps: 4 });
+  await page.mouse.move(startX, startY + 26, { steps: 3 });
+
+  // Piece visually tracks the pointer during drag before mouseup
+  const during = await piece.boundingBox();
+  expect(during).not.toBeNull();
+  expect(during!.y).toBeGreaterThan(before!.y + 10);
+
+  await page.mouse.move(startX, startY + 52, { steps: 3 });
   await page.mouse.up();
 
   await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('1 步');
@@ -139,6 +187,31 @@ test.describe('mobile game layout', () => {
       expect(layout.dockBelowTopbar).toBe(true);
       expect(layout.cardAboveDock).toBe(true);
       expect(layout.arenaFits).toBe(true);
+    });
+  }
+
+  for (const path of ['/games/2048', '/games/klotski']) {
+    test(`${path} collapses d-pad by default on mobile while keeping undo and restart visible`, async ({ page }) => {
+      await page.goto(`/#${path}`);
+
+      const dpad = page.locator('.game-dpad');
+      const undoBtn = page.locator('.game-dock').getByRole('button', { name: /撤销/ });
+      const restartBtn = page.locator('.game-dock').getByRole('button', { name: /重开/ });
+      const toggleBtn = page.locator('.game-dpad-toggle');
+
+      await expect(dpad).toBeHidden();
+      await expect(undoBtn).toBeVisible();
+      await expect(restartBtn).toBeVisible();
+      await expect(toggleBtn).toBeVisible();
+      await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+      await toggleBtn.click();
+      await expect(dpad).toBeVisible();
+      await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
+      await toggleBtn.click();
+      await expect(dpad).toBeHidden();
+      await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
     });
   }
 

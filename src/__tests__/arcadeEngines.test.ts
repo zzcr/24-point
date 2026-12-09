@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { create2048Game, has2048Moves, highest2048Tile, move2048, type Game2048State } from '@/core/games/game2048';
-import { canMoveKlotskiPiece, createKlotskiGame, isKlotskiWon, moveKlotskiPiece } from '@/core/games/klotski';
+import {
+  canMoveKlotskiPiece,
+  createKlotskiGame,
+  getKlotskiSlideRange,
+  isKlotskiWon,
+  moveKlotskiPiece,
+  slideKlotskiPiece,
+} from '@/core/games/klotski';
 import {
   countSudokuSolutions,
   findSudokuConflicts,
@@ -244,5 +251,20 @@ describe('klotski engine', () => {
     };
 
     expect(isKlotskiWon(wonState)).toBe(true);
+  });
+
+  it('computes legal slide range and supports multi-cell straight slides', () => {
+    const initial = createKlotskiGame();
+    expect(getKlotskiSlideRange(initial, 'soldier-1')).toEqual({ up: 0, down: 1, left: 0, right: 0 });
+    expect(getKlotskiSlideRange(initial, 'soldier-3')).toEqual({ up: 0, down: 0, left: 0, right: 2 });
+
+    const slid = slideKlotskiPiece(initial, 'soldier-3', 'right', 2);
+    expect(slid.moved).toBe(true);
+    expect(slid.state.moves).toBe(1);
+    expect(slid.state.pieces.find((piece) => piece.id === 'soldier-3')).toMatchObject({ row: 4, col: 2 });
+
+    const invalid = slideKlotskiPiece(initial, 'soldier-3', 'right', 3);
+    expect(invalid.moved).toBe(false);
+    expect(invalid.state).toBe(initial);
   });
 });

@@ -22,6 +22,8 @@ export interface KlotskiMoveResult {
   moved: boolean;
 }
 
+export type KlotskiSlideRange = Record<KlotskiDirection, number>;
+
 const BOARD_ROWS = 5;
 const BOARD_COLS = 4;
 const DELTAS: Record<KlotskiDirection, readonly [number, number]> = {
@@ -60,33 +62,62 @@ function pieceOccupies(piece: KlotskiPiece, row: number, col: number): boolean {
   return row >= piece.row && row < piece.row + piece.rows && col >= piece.col && col < piece.col + piece.cols;
 }
 
-export function canMoveKlotskiPiece(state: KlotskiState, pieceId: string, direction: KlotskiDirection): boolean {
+export function canMoveKlotskiPiece(
+  state: KlotskiState,
+  pieceId: string,
+  direction: KlotskiDirection,
+  steps = 1,
+): boolean {
+  if (steps < 1) return false;
   const piece = state.pieces.find((item) => item.id === pieceId);
   if (!piece) return false;
   const [deltaRow, deltaCol] = DELTAS[direction];
 
-  for (let row = piece.row; row < piece.row + piece.rows; row += 1) {
-    for (let col = piece.col; col < piece.col + piece.cols; col += 1) {
-      const nextRow = row + deltaRow;
-      const nextCol = col + deltaCol;
-      if (nextRow < 0 || nextRow >= BOARD_ROWS || nextCol < 0 || nextCol >= BOARD_COLS) return false;
-      const blocker = state.pieces.some((other) => other.id !== piece.id && pieceOccupies(other, nextRow, nextCol));
-      if (blocker) return false;
+  for (let step = 1; step <= steps; step += 1) {
+    for (let row = piece.row; row < piece.row + piece.rows; row += 1) {
+      for (let col = piece.col; col < piece.col + piece.cols; col += 1) {
+        const nextRow = row + deltaRow * step;
+        const nextCol = col + deltaCol * step;
+        if (nextRow < 0 || nextRow >= BOARD_ROWS || nextCol < 0 || nextCol >= BOARD_COLS) return false;
+        const blocker = state.pieces.some((other) => other.id !== piece.id && pieceOccupies(other, nextRow, nextCol));
+        if (blocker) return false;
+      }
     }
   }
   return true;
 }
 
-export function moveKlotskiPiece(state: KlotskiState, pieceId: string, direction: KlotskiDirection): KlotskiMoveResult {
-  if (!canMoveKlotskiPiece(state, pieceId, direction)) {
+export function getKlotskiSlideRange(state: KlotskiState, pieceId: string): KlotskiSlideRange {
+  const range: KlotskiSlideRange = { up: 0, down: 0, left: 0, right: 0 };
+  for (const direction of ['up', 'down', 'left', 'right'] as const) {
+    let steps = 0;
+    while (canMoveKlotskiPiece(state, pieceId, direction, steps + 1)) {
+      steps += 1;
+    }
+    range[direction] = steps;
+  }
+  return range;
+}
+
+export function slideKlotskiPiece(
+  state: KlotskiState,
+  pieceId: string,
+  direction: KlotskiDirection,
+  steps = 1,
+): KlotskiMoveResult {
+  if (!canMoveKlotskiPiece(state, pieceId, direction, steps)) {
     return { state, moved: false };
   }
 
   const [deltaRow, deltaCol] = DELTAS[direction];
   const pieces = state.pieces.map((piece) =>
-    piece.id === pieceId ? { ...piece, row: piece.row + deltaRow, col: piece.col + deltaCol } : piece,
+    piece.id === pieceId ? { ...piece, row: piece.row + deltaRow * steps, col: piece.col + deltaCol * steps } : piece,
   );
   const next: KlotskiState = { pieces, moves: state.moves + 1, won: false };
   next.won = isKlotskiWon(next);
   return { state: next, moved: true };
+}
+
+export function moveKlotskiPiece(state: KlotskiState, pieceId: string, direction: KlotskiDirection): KlotskiMoveResult {
+  return slideKlotskiPiece(state, pieceId, direction, 1);
 }

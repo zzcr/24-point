@@ -531,6 +531,10 @@
   background: var(--surface-sunken-strong);
   border: 1px solid var(--border-soft);
   touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .board-2048.is-denied {
@@ -552,9 +556,18 @@
 }
 
 .board-2048-tiles {
+  --board-drag-x: 0px;
+  --board-drag-y: 0px;
   position: absolute;
   inset: var(--ss-space-2);
   pointer-events: none;
+  transform: translate3d(var(--board-drag-x), var(--board-drag-y), 0);
+  transition: transform var(--ss-duration-fast) var(--ss-easing-out);
+  will-change: transform;
+}
+
+.board-2048-tiles.is-dragging {
+  transition: none;
 }
 
 .game-tile {
@@ -570,7 +583,7 @@
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-2xl);
   font-weight: var(--ss-weight-black);
-  transform: translate(var(--tile-x), var(--tile-y));
+  transform: translate3d(var(--tile-x), var(--tile-y), 0);
   transition: transform var(--ss-duration-fast) var(--ss-easing-out);
   user-select: none;
   will-change: transform;
@@ -655,21 +668,21 @@
 @keyframes tileSpawn {
   0% {
     opacity: 0;
-    transform: translate(var(--tile-x), var(--tile-y)) scale(0.4);
+    transform: translate3d(var(--tile-x), var(--tile-y), 0) scale(0.4);
   }
   100% {
     opacity: 1;
-    transform: translate(var(--tile-x), var(--tile-y)) scale(1);
+    transform: translate3d(var(--tile-x), var(--tile-y), 0) scale(1);
   }
 }
 
 @keyframes tileMerge {
   0%,
   100% {
-    transform: translate(var(--tile-x), var(--tile-y)) scale(1);
+    transform: translate3d(var(--tile-x), var(--tile-y), 0) scale(1);
   }
   45% {
-    transform: translate(var(--tile-x), var(--tile-y)) scale(1.18);
+    transform: translate3d(var(--tile-x), var(--tile-y), 0) scale(1.18);
   }
 }
 
@@ -929,22 +942,20 @@
 .klotski-board-wrap {
   container-type: size;
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 4px;
   min-height: 0;
   margin: 0 auto;
 }
 
 .klotski-board {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  --klotski-gap: var(--ss-space-1);
+  position: relative;
   width: min(100cqw, max(0px, calc((100cqh - 26px) * 0.8)));
   aspect-ratio: 4 / 5;
   padding: var(--ss-space-2);
@@ -952,10 +963,50 @@
   background: var(--surface-sunken-strong);
   border: 2px solid var(--border-strong);
   touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.klotski-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: var(--klotski-gap);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.klotski-cell {
+  border-radius: var(--ss-radius-sm);
+  background: var(--surface-sunken);
+}
+
+.klotski-pieces {
+  --cell-w: calc((100cqw - 3 * var(--klotski-gap)) / 4);
+  --cell-h: calc((100cqh - 4 * var(--klotski-gap)) / 5);
+  container-type: size;
+  position: absolute;
+  inset: var(--ss-space-2);
 }
 
 .klotski-piece {
+  --piece-row: 0;
+  --piece-col: 0;
+  --piece-rows: 1;
+  --piece-cols: 1;
+  --drag-x: 0px;
+  --drag-y: 0px;
+  --piece-tx: calc(var(--piece-col) * (var(--cell-w) + var(--klotski-gap)) + var(--drag-x));
+  --piece-ty: calc(var(--piece-row) * (var(--cell-h) + var(--klotski-gap)) + var(--drag-y));
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
+  width: calc(var(--piece-cols) * var(--cell-w) + (var(--piece-cols) - 1) * var(--klotski-gap));
+  height: calc(var(--piece-rows) * var(--cell-h) + (var(--piece-rows) - 1) * var(--klotski-gap));
   place-items: center;
   padding: 0;
   border-radius: var(--ss-radius-sm);
@@ -963,9 +1014,22 @@
   color: var(--text-primary);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-black);
-  cursor: pointer;
-  transition: box-shadow 120ms ease;
+  cursor: grab;
+  touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate3d(var(--piece-tx), var(--piece-ty), 0);
+  transition:
+    transform var(--ss-duration-fast) var(--ss-easing-out),
+    box-shadow var(--ss-duration-fast) ease;
+  will-change: transform;
+}
+
+.klotski-piece.is-dragging {
+  z-index: 3;
+  cursor: grabbing;
+  transition: box-shadow var(--ss-duration-fast) ease;
 }
 
 .klotski-piece.kind-hero {
@@ -1019,16 +1083,16 @@
 @keyframes pieceShake {
   0%,
   100% {
-    transform: translateX(0);
+    transform: translate3d(var(--piece-tx), var(--piece-ty), 0);
   }
   25% {
-    transform: translateX(-4px);
+    transform: translate3d(calc(var(--piece-tx) - 4px), var(--piece-ty), 0);
   }
   50% {
-    transform: translateX(4px);
+    transform: translate3d(calc(var(--piece-tx) + 4px), var(--piece-ty), 0);
   }
   75% {
-    transform: translateX(-2px);
+    transform: translate3d(calc(var(--piece-tx) - 2px), var(--piece-ty), 0);
   }
 }
 
@@ -1207,6 +1271,16 @@
   font-size: var(--ss-font-size-xs);
 }
 
+.game-dpad-toggle {
+  display: none;
+}
+
+.game-dpad-toggle.is-active {
+  background: var(--surface-option-active);
+  border-color: var(--surface-option-active-border);
+  color: var(--accent-cyan);
+}
+
 /* Responsive --------------------------------------------------------------- */
 
 @media (max-width: 1000px) {
@@ -1248,21 +1322,45 @@
     justify-content: center;
   }
 
+  .game-dock {
+    padding-top: var(--ss-space-2);
+    padding-bottom: calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .game-dock:not(.is-dpad-open) .game-dpad {
+    display: none;
+  }
+
+  .game-dpad-toggle {
+    display: inline-flex;
+  }
+
   .game-dock-inner {
     flex-direction: column;
     gap: var(--ss-space-2);
   }
 
-  .game-dock-side {
-    align-items: center;
+  .game-dock-inner:not(.sudoku-dock-inner) .game-dock-side {
+    width: 100%;
+    align-items: stretch;
   }
 
-  .game-dock-tip {
-    text-align: center;
+  .game-dock-inner:not(.sudoku-dock-inner) .game-dock-tip {
+    display: none;
   }
 
-  .game-dock-actions {
+  .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ss-space-2);
+    width: 100%;
+  }
+
+  .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions .btn-soft {
+    min-height: 40px;
     justify-content: center;
+    padding: var(--ss-space-2);
+    white-space: nowrap;
   }
 }
 
@@ -1323,6 +1421,38 @@
   }
 }
 
+@media (max-width: 640px) {
+  .game-arena {
+    padding: var(--ss-space-2);
+  }
+
+  .game-board-card {
+    gap: var(--ss-space-2);
+    padding: var(--ss-space-3);
+    border-radius: var(--ss-radius-xl);
+  }
+
+  .game-board-head {
+    align-items: center;
+  }
+
+  .game-board-head h2 {
+    font-size: var(--ss-font-size-lg);
+  }
+
+  .game-board-head p {
+    display: none;
+  }
+
+  .game-hint-line {
+    display: none;
+  }
+
+  .klotski-board-wrap {
+    max-width: 420px;
+  }
+}
+
 @media (max-width: 380px) {
   .game-lobby-intro {
     padding: var(--ss-space-4);
@@ -1368,19 +1498,11 @@
 
   .game-board-card {
     gap: var(--ss-space-2);
-    padding: var(--ss-space-3);
+    padding: var(--ss-space-2);
   }
 
   .game-board-head h2 {
-    font-size: var(--ss-font-size-lg);
-  }
-
-  .game-board-head p {
-    font-size: var(--ss-font-size-2xs);
-  }
-
-  .game-hint-line {
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-base);
   }
 
   .tile-2048 {
@@ -1424,25 +1546,13 @@
     height: 36px;
   }
 
-  .game-dock-inner:not(.sudoku-dock-inner) {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--ss-space-3);
-  }
-
-  .game-dock-inner:not(.sudoku-dock-inner) .game-dock-side {
-    align-items: stretch;
-  }
-
-  .game-dock-inner:not(.sudoku-dock-inner) .game-dock-tip {
-    display: none;
-  }
-
   .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions {
-    justify-content: stretch;
+    gap: var(--ss-space-1);
   }
 
   .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions .btn-soft {
-    flex: 1;
+    min-height: 38px;
+    padding: var(--ss-space-1) var(--ss-space-2);
+    font-size: var(--ss-font-size-2xs);
   }
 }
