@@ -75,12 +75,12 @@ test.describe('24 点提示可视化', () => {
       .locator('.cards-stage')
       .screenshot({ path: testInfo.outputPath('hint-visual-level1.png') });
 
-    // 2 级：两张牌加 ①② 序号徽标
+    // 2 级：两张牌加 ①② 序号徽标（徽标在 DOM 中按槽位顺序出现，不按先算/后算排）
     await hintBtn.click();
     await expect(page.locator('.num-card.hint-highlight')).toHaveCount(2);
     await expect(page.locator('.hint-step-badge')).toHaveCount(2);
-    await expect(page.locator('.hint-step-badge').nth(0)).toHaveText('①');
-    await expect(page.locator('.hint-step-badge').nth(1)).toHaveText('②');
+    await expect(page.locator('.hint-step-badge', { hasText: '①' })).toHaveCount(1);
+    await expect(page.locator('.hint-step-badge', { hasText: '②' })).toHaveCount(1);
     await page
       .locator('.cards-stage')
       .screenshot({ path: testInfo.outputPath('hint-visual-level2.png') });
