@@ -17,6 +17,7 @@
     "test:unit": "vitest run src/__tests__",
     "test:integration": "playwright test",
     "test:all": "pnpm test && pnpm run test:integration",
+    "check:visual-tokens": "node scripts/check-visual-tokens.mjs",
     "preinstall": "node scripts/verify-package-manager.mjs",
     "skills:sync": "node scripts/sync-agent-skills.mjs",
     "audio:generate": "node scripts/generate-narration-audio.mjs",

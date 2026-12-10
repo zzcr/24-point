@@ -136,9 +136,20 @@
 - [ ] 未在组件内写 `body.eye-care-mode` / `[data-theme]` 分支或覆盖旧别名
 - [ ] Vue 模板内联 `style` 没有颜色字面量，改用 `--accent-*` / `--surface-*`
 - [ ] 五套主题与弹窗在深色 / 浅色下目测协调、正文对比度达标
+- [ ] `pnpm run check:visual-tokens` 通过（见第 10 节，CI 同样会跑）
 
 ## 9. 渐进迁移范围
 
 当前已完成：全局样式（`base.css`、`layout.css`、`components.css`、`puzzles.css`）的颜色、字号、字重、圆角与精确间距，以及 Vue 模板内联颜色。
 
 仍可渐进迁移：部分 Vue SFC `<style>` 中的页面专属色值与 SVG 插画色值。它们已有护眼覆盖或属于插画资产，不阻塞主题切换；后续改动这些文件时应顺手迁移到语义变量，不要新增硬编码。
+
+## 10. 自动化检查（体验优化第 20 项①）
+
+人工自查之外，`scripts/check-visual-tokens.mjs` 在 CI 里强制执行本约定：
+
+- 只检查 PR diff 相对 `origin/main` 的**新增行**，不追溯历史遗留硬编码（审计时 `src/views` + `src/components` 有 325 处硬编码色值、330 处内联样式，见 `ux-upgrade-audit.md` 第 4.1 节），老代码逐批迁移，不阻塞新 PR。
+- 检查范围：`src/**/*.vue` 与 `src/**/*.css` 的新增行；`.vue` 只查 `<style>` 块与模板内联 `style` 属性，模板其余部分不查（数据驱动的颜色如天体 `body.color`、SVG 插画色值不在此列）；`tokens.css` / `theme.css` 是 token 定义处，不查。
+- 命中即失败：十六进制色值、`rgb()` / `rgba()` 字面量、`font-size:` 后跟 px / rem / em 数字。
+- 本地运行：`pnpm run check:visual-tokens`（对比 `origin/main...HEAD`）；只想查已暂存的改动时用 `node scripts/check-visual-tokens.mjs --staged`；本地没有 `origin/main` 引用时脚本会跳过并提示，CI 上不会跳过。
+- 确需例外时，在行尾加 `/* visual-tokens-allow: 原因 */`，并在 PR 描述里说明原因。
