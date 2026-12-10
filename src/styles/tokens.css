@@ -7,6 +7,8 @@
  * - 文件末尾的 `--radius-*` / `--font-*` / `--shadow-flat*` / `--transition-*` 为旧变量别名，
  *   取值保持不变并指向新刻度，仅供尚未迁移的样式使用，新代码请直接使用 `--ss-*`。
  * 按主题切换的语义变量（文字、背景、边框、强调色、按钮、状态）见 theme.css。
+ * 新增样式约定（禁止新增硬编码色值/字号）与自动化检查见 docs/ui-theme/token-reference.md 第 10 节，
+ * 由 scripts/check-visual-tokens.mjs 在 CI 中强制执行。
  */
 
 :root {

@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -38,6 +40,9 @@ jobs:
 
       - name: Run unit and harness tests
         run: pnpm test
+
+      - name: Check visual tokens (no new hardcoded colors/font sizes)
+        run: pnpm run check:visual-tokens
 
       - name: Build production site
         run: pnpm run build
