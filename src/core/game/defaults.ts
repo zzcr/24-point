@@ -63,12 +63,22 @@ export function normalizeUserProfile(raw?: Partial<UserProfile> | null): UserPro
   };
 }
 
+/**
+ * 首次进入的减动效初始值：跟随系统 `prefers-reduced-motion`。
+ * 只有在没有存过设置（或字段缺失）时才用它；用户在设置里手动改过的值永远优先，
+ * normalizeUserSettings 只在字段缺失时才取这里的默认值。
+ */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** 新玩家默认设置，缺失字段时也用它补齐。 */
 export function createDefaultSettings(): UserSettings {
   return {
     id: 'default',
     soundEnabled: true,
-    reducedMotion: false,
+    reducedMotion: prefersReducedMotion(),
     themeId: 'cosmic',
     eyeCareMode: false,
     showPokerLabels: false,

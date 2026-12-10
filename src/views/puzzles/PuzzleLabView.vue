@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
@@ -22,6 +23,7 @@ const grade = ref<GradeId>(parseGradeQuery());
 const activeTopic = ref<string>('全部');
 const modalOpen = ref(false);
 const modalZIndex = useOverlayLayer(modalOpen).zIndex;
+const modalDialogRef = ref<HTMLElement | null>(null);
 const seen = ref<string[]>([]);
 const totalPuzzleCount = computed(() => contentCatalog.puzzles.bank.length);
 const seenExampleCount = computed(
@@ -67,6 +69,9 @@ function closeGradeModal(): void {
   modalOpen.value = false;
   soundEngine.playUndo();
 }
+
+// 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（容器层截住 Esc，窗口级处理不再重复关）。
+useFocusTrap(modalDialogRef, modalOpen, closeGradeModal);
 
 function switchGrade(id: GradeId): void {
   grade.value = id;
@@ -163,6 +168,7 @@ onBeforeUnmount(() => {
       <Transition name="launch-modal-fade">
         <div
           v-if="modalOpen"
+          ref="modalDialogRef"
           class="launch-modal-backdrop"
           :style="{ '--overlay-z-index': modalZIndex }"
           role="dialog"

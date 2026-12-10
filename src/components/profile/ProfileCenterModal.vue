@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
+import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import type { AvatarId, ReviewPuzzleRecord } from '@/core/game/types';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -14,6 +15,10 @@ const emit = defineEmits<{ close: [] }>();
 const router = useRouter();
 const math24 = useMath24Store();
 const overlayZIndex = useOverlayLayer(true).zIndex;
+const dialogRef = ref<HTMLElement | null>(null);
+
+// 本组件只在个人中心打开时挂载：trap 常开，Esc 关闭、关闭后返回焦点。
+useFocusTrap(dialogRef, true, () => emit('close'));
 
 const activeTab = ref<ProfileCenterTab>('favorites');
 const draftNickname = ref(math24.profile.nickname);
@@ -64,7 +69,14 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     :style="{ '--overlay-z-index': overlayZIndex }"
     @click="emit('close')"
   >
-    <section class="modal-card profile-center-card" role="dialog" aria-modal="true" aria-label="个人中心" @click.stop>
+    <section
+      ref="dialogRef"
+      class="modal-card profile-center-card"
+      role="dialog"
+      aria-modal="true"
+      aria-label="个人中心"
+      @click.stop
+    >
       <header class="profile-center-head">
         <div class="profile-identity">
           <span class="profile-avatar-frame">

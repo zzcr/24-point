@@ -8,6 +8,7 @@ import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fract
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock, formatPokerLabel } from '@/utils/format';
@@ -203,6 +204,7 @@ function skipGuide(): void {
 /** 用户手动暂停：只停计时循环，不改对局状态；引导期间禁用，避免与引导停表打架。 */
 const isPaused = ref(false);
 const isResuming = ref(false);
+const pauseDialogRef = ref<HTMLElement | null>(null);
 let resumeTimerHandle: number | null = null;
 
 function pauseGame(): void {
@@ -241,6 +243,7 @@ function exitPausedGame(): void {
   exitToLobby();
 }
 
+
 /** 第 11 项：死路识别——撤回按钮脉冲高亮一次。deadEndAt 一变就触发，1.6s 后收起。 */
 const undoPulse = ref(false);
 let undoPulseTimer: number | null = null;
@@ -260,6 +263,9 @@ watch(
     }, 30);
   },
 );
+
+// 暂停遮罩焦点 trap + Esc 恢复 + 恢复后返回焦点（容器层截住 Esc，窗口级处理不再重复恢复）。
+useFocusTrap(pauseDialogRef, isPaused, resumeGame);
 
 /** 底部坞“更多”菜单：收藏 / 重置 / 结算收进菜单，主操作只留撤回、提示、跳过、更多。 */
 const moreMenuOpen = ref(false);
@@ -926,7 +932,7 @@ onBeforeUnmount(() => {
       <section class="arena-panel focus-math-arena" aria-label="24点能量融合操作区">
         <!-- 紧凑星宝状态条 -->
         <div class="focus-math-status-strip">
-          <span class="focus-math-feedback-text">
+          <span class="focus-math-feedback-text" aria-live="polite">
             <ControlIconSvg
               :name="
                 math24.mascotMood === 'celebrate'
@@ -1357,6 +1363,7 @@ onBeforeUnmount(() => {
     <!-- 手动暂停遮罩：继续 / 重开本局 / 退出，进度已保存 -->
     <div
       v-if="isPaused"
+      ref="pauseDialogRef"
       class="pause-overlay"
       :class="{ 'is-resuming': isResuming }"
       role="dialog"
