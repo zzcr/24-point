@@ -4,13 +4,315 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f1535" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="星芽探知馆" />
     <title>星芽探知馆 · StarSprout — 少儿交互科普与趣味赛题综合平台</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <style>
+      /*
+       * 启动骨架屏：与首页同构的静态占位（顶栏 + 欢迎条 + 今日主推卡 + 6 张模块卡片）。
+       * JS 尚未加载/执行时就可见，Vue 挂载后由应用接管替换；挂载后到 store 就绪前，
+       * App.vue 的加载分支复用同一套 .boot-* 样式继续展示同一骨架，避免闪回纯文字。
+       * 只用内联样式，不依赖打包后的 CSS；扫光复用 imgSkeletonSweep 的 1.5s 节奏。
+       */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+      }
+      body {
+        background: radial-gradient(circle at 20% 15%, #241b5e 0%, #12183f 45%, #090d24 100%);
+        background-attachment: fixed;
+        color: #f1f5f9;
+        font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+      #starfield-canvas,
+      #confetti-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #app {
+        position: relative;
+        z-index: 2;
+      }
+      .boot-shell {
+        width: 100%;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 14px 18px 36px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-height: 100vh;
+      }
+      .boot-panel {
+        background: rgba(22, 29, 74, 0.76);
+        border: 1px solid rgba(226, 232, 240, 0.2);
+        border-radius: 26px;
+        box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+      }
+      .boot-bar {
+        display: block;
+        border-radius: 999px;
+        background: linear-gradient(
+          100deg,
+          rgba(56, 189, 248, 0.07) 20%,
+          rgba(56, 189, 248, 0.2) 42%,
+          rgba(56, 189, 248, 0.07) 64%
+        );
+        background-size: 220% 100%;
+        animation: boot-skeleton-sweep 1.5s ease-in-out infinite;
+      }
+      @keyframes boot-skeleton-sweep {
+        0% {
+          background-position: 120% 0;
+        }
+        100% {
+          background-position: -120% 0;
+        }
+      }
+      .boot-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        min-height: 64px;
+        box-sizing: border-box;
+      }
+      .boot-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .boot-brand-mark {
+        width: 40px;
+        height: 40px;
+        flex: none;
+        border-radius: 12px;
+      }
+      .boot-nav {
+        display: flex;
+        gap: 8px;
+      }
+      .boot-nav-pill {
+        width: 64px;
+        height: 28px;
+      }
+      .boot-welcome {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 16px 20px;
+      }
+      .boot-welcome-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .boot-stats {
+        display: flex;
+        gap: 10px;
+        flex: none;
+      }
+      .boot-stat {
+        width: 74px;
+        height: 34px;
+        border-radius: 10px;
+      }
+      .boot-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 18px 20px;
+        border-radius: 22px;
+        background: linear-gradient(125deg, rgba(251, 191, 36, 0.2), rgba(56, 189, 248, 0.2), rgba(168, 85, 247, 0.22));
+        border: 1.5px solid rgba(251, 191, 36, 0.55);
+        box-shadow: 0 10px 28px rgba(251, 191, 36, 0.18);
+      }
+      .boot-hero-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .boot-badge {
+        width: 86px;
+        height: 22px;
+      }
+      .boot-cta {
+        width: 132px;
+        height: 44px;
+        border-radius: 999px;
+        flex: none;
+      }
+      .boot-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .boot-tile {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px;
+        min-height: 96px;
+        box-sizing: border-box;
+      }
+      .boot-tile-icon {
+        width: 48px;
+        height: 48px;
+        flex: none;
+        border-radius: 14px;
+      }
+      .boot-tile-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .boot-loading-text {
+        margin: 2px 0 0;
+        text-align: center;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: rgba(241, 245, 249, 0.72);
+      }
+      @media (max-width: 960px) {
+        .boot-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .boot-nav-pill:nth-child(n + 4) {
+          display: none;
+        }
+      }
+      @media (max-width: 640px) {
+        .boot-shell {
+          gap: 12px;
+        }
+        .boot-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .boot-nav {
+          display: none;
+        }
+        .boot-stats .boot-stat:nth-child(n + 3) {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-bar {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <canvas id="starfield-canvas" aria-hidden="true"></canvas>
     <canvas id="confetti-canvas" aria-hidden="true"></canvas>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot-shell">
+        <div class="boot-skeleton" aria-hidden="true" style="display: contents">
+          <header class="boot-panel boot-header">
+            <span class="boot-brand">
+              <span class="boot-bar boot-brand-mark"></span>
+              <span class="boot-bar" style="width: 132px; height: 18px"></span>
+            </span>
+            <span class="boot-nav">
+              <span class="boot-bar boot-nav-pill"></span>
+              <span class="boot-bar boot-nav-pill"></span>
+              <span class="boot-bar boot-nav-pill"></span>
+              <span class="boot-bar boot-nav-pill"></span>
+              <span class="boot-bar boot-nav-pill"></span>
+            </span>
+          </header>
+          <div class="boot-panel boot-welcome">
+            <span class="boot-welcome-copy">
+              <span class="boot-bar" style="width: min(280px, 72%); height: 20px"></span>
+              <span class="boot-bar" style="width: min(360px, 90%); height: 14px"></span>
+            </span>
+            <span class="boot-stats">
+              <span class="boot-bar boot-stat"></span>
+              <span class="boot-bar boot-stat"></span>
+              <span class="boot-bar boot-stat"></span>
+            </span>
+          </div>
+          <section class="boot-hero">
+            <span class="boot-hero-copy">
+              <span class="boot-bar boot-badge"></span>
+              <span class="boot-bar" style="width: min(300px, 82%); height: 22px"></span>
+              <span class="boot-bar" style="width: min(420px, 96%); height: 14px"></span>
+            </span>
+            <span class="boot-bar boot-cta"></span>
+          </section>
+          <div class="boot-grid">
+            <div class="boot-panel boot-tile">
+              <span class="boot-bar boot-tile-icon"></span>
+              <span class="boot-tile-copy">
+                <span class="boot-bar" style="width: 62%; height: 16px"></span>
+                <span class="boot-bar" style="width: 88%; height: 12px"></span>
+              </span>
+            </div>
+            <div class="boot-panel boot-tile">
+              <span class="boot-bar boot-tile-icon"></span>
+              <span class="boot-tile-copy">
+                <span class="boot-bar" style="width: 62%; height: 16px"></span>
+                <span class="boot-bar" style="width: 88%; height: 12px"></span>
+              </span>
+            </div>
+            <div class="boot-panel boot-tile">
+              <span class="boot-bar boot-tile-icon"></span>
+              <span class="boot-tile-copy">
+                <span class="boot-bar" style="width: 62%; height: 16px"></span>
+                <span class="boot-bar" style="width: 88%; height: 12px"></span>
+              </span>
+            </div>
+            <div class="boot-panel boot-tile">
+              <span class="boot-bar boot-tile-icon"></span>
+              <span class="boot-tile-copy">
+                <span class="boot-bar" style="width: 62%; height: 16px"></span>
+                <span class="boot-bar" style="width: 88%; height: 12px"></span>
+              </span>
+            </div>
+            <div class="boot-panel boot-tile">
+              <span class="boot-bar boot-tile-icon"></span>
+              <span class="boot-tile-copy">
+                <span class="boot-bar" style="width: 62%; height: 16px"></span>
+                <span class="boot-bar" style="width: 88%; height: 12px"></span>
+              </span>
+            </div>
+            <div class="boot-panel boot-tile">
+              <span class="boot-bar boot-tile-icon"></span>
+              <span class="boot-tile-copy">
+                <span class="boot-bar" style="width: 62%; height: 16px"></span>
+                <span class="boot-bar" style="width: 88%; height: 12px"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="boot-loading-text" role="status">正在整理星际档案库...</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

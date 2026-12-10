@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BackToTop from '@/components/common/BackToTop.vue';
-import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ImageViewerOverlay from '@/components/common/ImageViewerOverlay.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AppModals from '@/components/layout/AppModals.vue';
@@ -69,15 +68,53 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    v-if="!appStore.ready"
-    class="app-shell"
-    style="align-items: center; justify-content: center; text-align: center"
-  >
-    <div class="glass-panel" style="padding: 28px 36px">
-      <ControlIconSvg name="rocket" :size="32" style="margin-bottom: 8px" />
-      <div style="font-weight: 900; font-size: 1.1rem">正在整理星际档案库...</div>
+  <!-- 启动骨架：与 index.html 内的静态骨架同一套 .boot-* 样式（样式定义在 index.html 内联 <style>），
+       Vue 挂载后到 store 就绪前继续展示同一骨架，避免闪回纯文字加载面板。 -->
+  <div v-if="!appStore.ready" class="app-shell">
+    <div class="boot-skeleton" aria-hidden="true" style="display: contents">
+      <header class="boot-panel boot-header">
+        <span class="boot-brand">
+          <span class="boot-bar boot-brand-mark"></span>
+          <span class="boot-bar" style="width: 132px; height: 18px"></span>
+        </span>
+        <span class="boot-nav">
+          <span class="boot-bar boot-nav-pill"></span>
+          <span class="boot-bar boot-nav-pill"></span>
+          <span class="boot-bar boot-nav-pill"></span>
+          <span class="boot-bar boot-nav-pill"></span>
+          <span class="boot-bar boot-nav-pill"></span>
+        </span>
+      </header>
+      <div class="boot-panel boot-welcome">
+        <span class="boot-welcome-copy">
+          <span class="boot-bar" style="width: min(280px, 72%); height: 20px"></span>
+          <span class="boot-bar" style="width: min(360px, 90%); height: 14px"></span>
+        </span>
+        <span class="boot-stats">
+          <span class="boot-bar boot-stat"></span>
+          <span class="boot-bar boot-stat"></span>
+          <span class="boot-bar boot-stat"></span>
+        </span>
+      </div>
+      <section class="boot-hero">
+        <span class="boot-hero-copy">
+          <span class="boot-bar boot-badge"></span>
+          <span class="boot-bar" style="width: min(300px, 82%); height: 22px"></span>
+          <span class="boot-bar" style="width: min(420px, 96%); height: 14px"></span>
+        </span>
+        <span class="boot-bar boot-cta"></span>
+      </section>
+      <div class="boot-grid">
+        <div v-for="tile in 6" :key="tile" class="boot-panel boot-tile">
+          <span class="boot-bar boot-tile-icon"></span>
+          <span class="boot-tile-copy">
+            <span class="boot-bar" style="width: 62%; height: 16px"></span>
+            <span class="boot-bar" style="width: 88%; height: 12px"></span>
+          </span>
+        </div>
+      </div>
     </div>
+    <p class="boot-loading-text" role="status">正在整理星际档案库...</p>
   </div>
 
   <div v-else class="app-shell" :class="{ 'focus-shell': isFocusMode }">

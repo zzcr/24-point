@@ -1,0 +1,16 @@
+{
+  "background_color": "#0f1535",
+  "description": "少儿交互科普与趣味赛题综合平台：速算 24 点、地球课堂、世界之最、宇宙科普与益智游戏馆。",
+  "display": "standalone",
+  "icons": [
+    { "sizes": "192x192", "src": "icons/icon-192.png", "type": "image/png" },
+    { "sizes": "512x512", "src": "icons/icon-512.png", "type": "image/png" },
+    { "purpose": "maskable", "sizes": "512x512", "src": "icons/icon-maskable-512.png", "type": "image/png" }
+  ],
+  "lang": "zh-CN",
+  "name": "星芽探知馆 StarSprout",
+  "scope": ".",
+  "short_name": "星芽探知馆",
+  "start_url": ".",
+  "theme_color": "#0f1535"
+}
