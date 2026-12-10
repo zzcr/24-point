@@ -55,7 +55,12 @@ function closeLaunchModal(): void {
 
 async function handleStart(): Promise<void> {
   launchModalOpen.value = false;
-  await math24.startNewSession();
+  // 新用户第一次开局走演示题引导对局，计时在引导期间冻结。
+  if (math24.profile.totalSolved === 0 && !math24.settings.hasSeenMath24Guide) {
+    await math24.startTutorialSession();
+  } else {
+    await math24.startNewSession();
+  }
   void router.push({ name: 'game' });
 }
 

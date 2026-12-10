@@ -51,6 +51,17 @@ describe('normalizeUserSettings', () => {
     });
   });
 
+  it('新手引导标志默认 false，旧存档自动补齐', () => {
+    expect(normalizeUserSettings(null).hasSeenMath24Guide).toBe(false);
+    expect(normalizeUserSettings({}).hasSeenMath24Guide).toBe(false);
+  });
+
+  it('新手引导标志为 true 时保留，非法值回退到 false', () => {
+    expect(normalizeUserSettings({ hasSeenMath24Guide: true }).hasSeenMath24Guide).toBe(true);
+    expect(normalizeUserSettings({ hasSeenMath24Guide: 'yes' as never }).hasSeenMath24Guide).toBe(false);
+    expect(normalizeUserSettings({ hasSeenMath24Guide: 1 as never }).hasSeenMath24Guide).toBe(false);
+  });
+
   it('当讲解语气缺失或非法时应该回退到亲切老师', () => {
     expect(normalizeUserSettings(null).narrationStyle).toBe('teacher');
     expect(normalizeUserSettings({ narrationStyle: 'robot' as never }).narrationStyle).toBe('teacher');

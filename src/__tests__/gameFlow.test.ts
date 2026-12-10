@@ -4,6 +4,7 @@ import { reactive } from 'vue';
 import { GameStore } from '../application/gameStore';
 import { createInitialBoard, selectCard, selectOperator, undoMove } from '../core/game/reducer';
 import { createSinglePuzzleFromNumbers } from '../core/math/puzzleGenerator';
+import { dailyPuzzleNumbers } from '../core/math/dailyPuzzle';
 import type { ReviewPuzzleRecord } from '../core/game/types';
 import { Star24Database, STORES } from '../infrastructure/storage/db';
 import { IndexedDbGameRepository } from '../infrastructure/data/indexeddb/IndexedDbGameRepository';
@@ -265,6 +266,84 @@ describe('IndexedDB full persistence & refresh resume', () => {
     await store.toggleBookmarkCurrentPuzzle();
 
     expect(store.getState().reviewBank).toHaveLength(0);
+
+    store.destroy();
+    await db.close();
+  });
+});
+
+describe('P0 tutorial, daily & review sessions', () => {
+  it('startTutorialSession 首题为演示题 [8, 8, 4, 4]，其余为 25 题上手训练营', async () => {
+    const dbName = `star24_tutorial_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const store = await createGameStore(db);
+
+    await store.init();
+    await store.startTutorialSession();
+
+    const session = store.getState().activeSession!;
+    expect(session.mode).toBe('training');
+    expect(session.difficulty).toBe('starter');
+    expect(session.variant).toBe('mission');
+    expect(session.puzzles).toHaveLength(25);
+    expect([...session.puzzles[0]!.numbers].sort((a, b) => a - b)).toEqual([4, 4, 8, 8]);
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('startDailySession 按日期单题开局，题目与当日固定题一致', async () => {
+    const dbName = `star24_daily_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const store = await createGameStore(db);
+    const date = new Date(Date.UTC(2026, 11, 10, 8, 0, 0));
+
+    await store.init();
+    await store.startDailySession(date);
+
+    const session = store.getState().activeSession!;
+    expect(session.puzzles).toHaveLength(1);
+    expect([...session.puzzles[0]!.numbers].sort((a, b) => a - b)).toEqual([
+      ...dailyPuzzleNumbers(date),
+    ].sort((a, b) => a - b));
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('startReviewSession 没有可复习错题时返回 false 且不开局', async () => {
+    const dbName = `star24_review_empty_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const store = await createGameStore(db);
+
+    await store.init();
+    expect(await store.startReviewSession(3)).toBe(false);
+    expect(store.getState().activeSession).toBeNull();
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('startReviewSession 用未掌握错题开局', async () => {
+    const dbName = `star24_review_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const store = await createGameStore(db);
+    const puzzle = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
+
+    await store.init();
+    await store.startNewSession({
+      mode: 'training',
+      difficulty: 'starter',
+      variant: 'mission',
+      customPuzzles: [puzzle],
+    });
+    await store.handleSkipQuestion();
+    expect(store.getState().reviewBank).toHaveLength(1);
+
+    expect(await store.startReviewSession(3)).toBe(true);
+    const session = store.getState().activeSession!;
+    expect(session.puzzles).toHaveLength(1);
+    expect([...session.puzzles[0]!.numbers].sort((a, b) => a - b)).toEqual([2, 3, 4, 6]);
 
     store.destroy();
     await db.close();

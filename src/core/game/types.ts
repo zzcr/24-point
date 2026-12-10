@@ -118,6 +118,8 @@ export interface UserSettings {
   autoAdvance: boolean;
   /** 思维动画讲解语气风格（本机 SpeechSynthesis 预设）。 */
   narrationStyle: NarrationStyleId;
+  /** 是否已完成 24 点新手 3 步互动引导（完成后不再自动弹出）。 */
+  hasSeenMath24Guide: boolean;
 }
 
 export interface SolvedPuzzleRecord {
