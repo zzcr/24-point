@@ -109,7 +109,7 @@ export const router = createRouter({
   ],
 });
 
-router.beforeEach((to, from) => {
+router.beforeEach(async (to, from) => {
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
   }
@@ -126,6 +126,19 @@ router.beforeEach((to, from) => {
   // 离开 24 点作答页时自动暂停对局计时并存档
   if (from.name === 'game' && to.name !== 'game' && to.name !== 'summary') {
     math24.pauseActiveSession();
+  }
+
+  // 直链进入守卫路由时 store 可能还在异步初始化：先等初始化完成再判断，
+  // 否则 ready 为 false 会直接放行，之后再无人重定向，对局页永久空白。
+  // 初始化失败时不阻塞导航，按原有逻辑走（与修复前行为一致）。
+  if (to.name === 'game' || to.name === 'summary') {
+    if (!math24.ready) {
+      await app.bootstrapAll().catch(() => undefined);
+    }
+  } else if (to.name === 'science-quiz' || to.name === 'world-quiz' || to.name === 'cosmos-quiz') {
+    if (!app.ready) {
+      await app.bootstrapAll().catch(() => undefined);
+    }
   }
 
   // 未开始对局直接访问答题页或结算页时引导回对应模块大厅

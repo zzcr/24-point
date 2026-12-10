@@ -44,7 +44,21 @@ export const useAppStore = defineStore('app', () => {
     return fxCtrl;
   }
 
+  /** 初始化只跑一次：路由守卫也可能在 App 挂载前等它完成，复用同一份 promise。 */
+  let bootstrapPromise: Promise<{ shouldResumeMath24: boolean }> | null = null;
+
   async function bootstrapAll(): Promise<{ shouldResumeMath24: boolean }> {
+    if (!bootstrapPromise) {
+      bootstrapPromise = runBootstrap();
+      // 初始化失败时清掉缓存的 rejected promise，允许之后重试，不毒化后续调用。
+      bootstrapPromise.catch(() => {
+        bootstrapPromise = null;
+      });
+    }
+    return bootstrapPromise;
+  }
+
+  async function runBootstrap(): Promise<{ shouldResumeMath24: boolean }> {
     const math24 = useMath24Store();
     const science = useScienceStore();
     const world = useWorldStore();

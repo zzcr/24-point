@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
@@ -100,6 +100,22 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
   });
   void router.push({ name: 'game' });
 }
+
+function backToLobby(): void {
+  void router.push({ name: 'math24' });
+}
+
+// 直链/刷新进入结算页时若无已完成的对局，回到大厅：与对局页同样的兜底，
+// 守卫已在初始化完成后拦过一次，这里防止任何漏网的空白页。
+watch(
+  () => math24.ready,
+  (ready) => {
+    if (ready && !record.value) {
+      void router.replace({ name: 'math24' });
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -292,6 +308,17 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           </span>
         </div>
       </div>
+    </section>
+  </template>
+
+  <!-- 无结算记录兜底：直链进入结算页时若无已完成的对局，上面 v-if 不渲染；
+       这里给一句提示和回大厅的路，绝不再出现永久空白。正常流程下
+       守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
+  <template v-else>
+    <section class="glass-panel" data-testid="no-record-empty-state" style="text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center">
+      <h2 style="font-weight: 900; font-size: 1.1rem">还没有完成的对局</h2>
+      <p style="color: var(--text-secondary)">直接打开的结算链接没有已完成的对局，先回大厅开始一局吧。</p>
+      <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="backToLobby">返回大厅</button>
     </section>
   </template>
 </template>

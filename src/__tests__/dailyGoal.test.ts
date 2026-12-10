@@ -158,7 +158,13 @@ describe('todayProgress（首页展示）', () => {
 describe('normalizeUserProfile（老存档升级）', () => {
   it('空存档得到默认打卡字段：目标 5 题，连续 0 天', () => {
     const profile = normalizeUserProfile(null);
-    expect(profile).toEqual(createDefaultProfile());
+    // createdAt/updatedAt 两次取 Date.now()，跨毫秒边界会差 1ms：
+    // 其余字段精确比对，时间戳只比两处自洽（与 PR #17 的 CI 两连红同因）。
+    expect(profile).toEqual({
+      ...createDefaultProfile(),
+      createdAt: profile.createdAt,
+      updatedAt: profile.updatedAt,
+    });
     expect(profile.dailyGoal).toBe(5);
     expect(profile.streakDays).toBe(0);
     expect(profile.makeupAvailable).toBe(false);
