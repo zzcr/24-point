@@ -5,6 +5,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
+import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import type { DifficultyId } from '@/core/math/difficulty';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -18,6 +19,7 @@ const difficultyMap = computed(() => contentCatalog.math24.difficultyMap);
 
 const launchModalOpen = ref(false);
 const launchModalZIndex = useOverlayLayer(launchModalOpen).zIndex;
+const launchDialogRef = ref<HTMLElement | null>(null);
 
 const currentCfg = computed(() => difficultyMap.value[math24.selectedDifficulty]);
 const currentStats = computed(() => math24.difficultyStats.find((d) => d.difficulty === math24.selectedDifficulty));
@@ -52,6 +54,9 @@ function closeLaunchModal(): void {
   soundEngine.playUndo();
   launchModalOpen.value = false;
 }
+
+// 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（容器层截住 Esc，窗口级处理不再重复关）。
+useFocusTrap(launchDialogRef, launchModalOpen, closeLaunchModal);
 
 async function handleStart(): Promise<void> {
   launchModalOpen.value = false;
@@ -201,6 +206,7 @@ onBeforeUnmount(() => {
     <Transition name="launch-modal-fade">
       <div
         v-if="launchModalOpen"
+        ref="launchDialogRef"
         class="launch-modal-backdrop"
         :style="{ '--overlay-z-index': launchModalZIndex }"
         role="dialog"

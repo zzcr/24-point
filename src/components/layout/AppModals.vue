@@ -5,6 +5,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
 import { THEME_OPTIONS } from '@/composables/useTheme';
 import { FONT_SIZE_OPTIONS, type FontSizeId } from '@/composables/useFontSize';
+import { useFocusTrap } from '@/composables/useFocusTrap';
 import { NARRATION_PREVIEW_LINE } from '@/core/game/narrationAudio';
 import { NARRATION_STYLE_OPTIONS, type NarrationStyleId } from '@/core/game/narrationStyle';
 import type { UserSettings } from '@/core/game/types';
@@ -19,6 +20,8 @@ const confirmResetArmed = ref(false);
 const previewingStyle = ref(false);
 const tutorialZIndex = useOverlayLayer(() => math24.modal === 'tutorial').zIndex;
 const settingsZIndex = useOverlayLayer(() => math24.modal === 'settings').zIndex;
+const tutorialDialogRef = ref<HTMLElement | null>(null);
+const settingsDialogRef = ref<HTMLElement | null>(null);
 
 const PREVIEW_LINE = NARRATION_PREVIEW_LINE;
 
@@ -35,6 +38,10 @@ function closeModal(): void {
   narrator.cancel();
   math24.openModal('none');
 }
+
+// 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（App.vue 的全局 Esc 由 trap 截住，不再重复关）。
+useFocusTrap(tutorialDialogRef, () => math24.modal === 'tutorial', closeModal);
+useFocusTrap(settingsDialogRef, () => math24.modal === 'settings', closeModal);
 
 function toggleSetting(key: keyof Omit<UserSettings, 'id'>): void {
   const cur = math24.settings[key];
@@ -84,7 +91,7 @@ async function handleResetAll(): Promise<void> {
       :style="{ '--overlay-z-index': tutorialZIndex }"
       @click="closeModal"
     >
-      <div class="modal-card" role="dialog" aria-modal="true" aria-label="玩法说明" @click.stop>
+      <div ref="tutorialDialogRef" class="modal-card" role="dialog" aria-modal="true" aria-label="玩法说明" @click.stop>
         <div style="display: flex; justify-content: space-between; align-items: center">
           <h2 class="modal-title">
             <ControlIconSvg name="user" :size="18" />
@@ -159,7 +166,7 @@ async function handleResetAll(): Promise<void> {
       :style="{ '--overlay-z-index': settingsZIndex }"
       @click="closeModal"
     >
-      <div class="modal-card" role="dialog" aria-modal="true" aria-label="系统设置" @click.stop>
+      <div ref="settingsDialogRef" class="modal-card" role="dialog" aria-modal="true" aria-label="系统设置" @click.stop>
         <div style="display: flex; justify-content: space-between; align-items: center">
           <h2 class="modal-title">
             <ControlIconSvg name="settings" :size="18" />

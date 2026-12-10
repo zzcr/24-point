@@ -12,11 +12,13 @@ import {
   type ImageViewerTransform,
 } from '@/core/imageViewerZoom';
 import { useImageViewer } from '@/composables/useImageViewer';
+import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 
 const { isOpen, items, activeIndex, activeItem, close, next, prev, returnFocus } = useImageViewer();
 const overlayZIndex = useOverlayLayer(isOpen).zIndex;
 const closeButton = ref<HTMLButtonElement | null>(null);
+const shellRef = ref<HTMLElement | null>(null);
 const stageCanvas = ref<HTMLDivElement | null>(null);
 const viewerImage = ref<HTMLImageElement | null>(null);
 const scale = ref(IMAGE_VIEWER_MIN_SCALE);
@@ -205,6 +207,9 @@ function closeViewer(): void {
   close();
 }
 
+// Tab 在查看器内循环；Esc 保留本组件自己的捕获阶段处理（同时管方向键翻页）。
+useFocusTrap(shellRef, isOpen, closeViewer, { handleEscape: false });
+
 function handleKeydown(event: KeyboardEvent): void {
   if (!isOpen.value) return;
 
@@ -266,7 +271,7 @@ onBeforeUnmount(() => {
         :style="{ '--overlay-z-index': overlayZIndex }"
         @click.self="closeViewer"
       >
-        <section class="image-viewer-shell" role="dialog" aria-modal="true" aria-label="图片查看器">
+        <section ref="shellRef" class="image-viewer-shell" role="dialog" aria-modal="true" aria-label="图片查看器">
           <header class="image-viewer-head">
             <div class="image-viewer-copy">
               <h2>{{ activeItem.title }}</h2>

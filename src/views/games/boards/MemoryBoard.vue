@@ -44,6 +44,33 @@ const overlay = ref(false);
 const resultEmitted = ref(false);
 const poppingIds = ref<number[]>([]);
 const mismatchIds = ref<number[]>([]);
+const boardRef = ref<HTMLElement | null>(null);
+
+/**
+ * 键盘操作（无障碍补齐）：方向键在牌间移动焦点，Enter/空格由原生按钮触发翻牌。
+ * 上/下箭头按列数跳行，Home/End 到首/末张；已配对或锁定中的牌不可聚焦，跳过。
+ */
+function focusMemoryCard(index: number): void {
+  const buttons = boardRef.value?.querySelectorAll<HTMLButtonElement>('.memory-card');
+  const target = buttons?.[index];
+  if (target && !target.disabled) target.focus();
+}
+
+function onCardKeyDown(event: KeyboardEvent, index: number): void {
+  const cols = state.value.cols;
+  const total = state.value.cards.length;
+  let next: number | null = null;
+  if (event.key === 'ArrowRight') next = index + 1;
+  else if (event.key === 'ArrowLeft') next = index - 1;
+  else if (event.key === 'ArrowDown') next = index + cols;
+  else if (event.key === 'ArrowUp') next = index - cols;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = total - 1;
+  else return;
+  event.preventDefault();
+  if (next === null || next < 0 || next >= total) return;
+  focusMemoryCard(next);
+}
 
 let mismatchTimer = 0;
 let matchPopTimer = 0;
@@ -251,6 +278,7 @@ onBeforeUnmount(clearTimers);
 
         <div class="game-board-stage">
           <div
+            ref="boardRef"
             class="memory-board"
             :class="{ 'is-dealing': dealing }"
             role="grid"
@@ -258,7 +286,7 @@ onBeforeUnmount(clearTimers);
             :style="boardStyle"
           >
             <button
-              v-for="card in state.cards"
+              v-for="(card, idx) in state.cards"
               :key="card.id"
               class="memory-card"
               :class="cardClass(card.id)"
@@ -267,6 +295,7 @@ onBeforeUnmount(clearTimers);
               :aria-label="isMemoryCardFaceUp(state, card.id) ? `图案 ${card.symbol}` : '未翻开的牌'"
               :disabled="card.matched || state.locked || dealing"
               @click="onCardClick(card.id)"
+              @keydown="onCardKeyDown($event, idx)"
             >
               <span class="memory-card-inner">
                 <span class="memory-card-face memory-card-back" aria-hidden="true">

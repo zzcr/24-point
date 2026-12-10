@@ -154,6 +154,31 @@ function shakeDenied(index: number): void {
   }, DENIED_MS);
 }
 
+const boardRef = ref<HTMLElement | null>(null);
+
+/**
+ * 键盘操作（无障碍补齐）：方向键在瓶间移动焦点，Enter/空格由原生按钮触发选瓶/倒水。
+ * 瓶架是 flex-wrap 布局，列数随宽度变化，上/下箭头按线性顺序走，与左/右一致。
+ */
+function focusTube(index: number): void {
+  const buttons = boardRef.value?.querySelectorAll<HTMLButtonElement>('.watersort-tube');
+  const target = buttons?.[index];
+  if (target && !target.disabled) target.focus();
+}
+
+function onTubeKeyDown(event: KeyboardEvent, index: number): void {
+  const total = state.value.tubes.length;
+  let next: number | null = null;
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = index + 1;
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = index - 1;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = total - 1;
+  else return;
+  event.preventDefault();
+  if (next === null || next < 0 || next >= total) return;
+  focusTube(next);
+}
+
 function onTubeClick(index: number): void {
   if (!started.value || overlay.value || state.value.won || pouring.value) return;
   const before = cloneState(state.value);
@@ -295,6 +320,7 @@ onBeforeUnmount(clearPhaseTimers);
 
         <div class="game-board-stage">
           <div
+            ref="boardRef"
             class="watersort-board"
             :class="{ 'is-pouring': pouring }"
             role="group"
@@ -310,6 +336,7 @@ onBeforeUnmount(clearPhaseTimers);
               :aria-pressed="state.selected === index"
               :disabled="pouring"
               @click="onTubeClick(index)"
+              @keydown="onTubeKeyDown($event, index)"
             >
               <span
                 v-if="isTubeComplete(tube, state.capacity) && tube.length > 0"
