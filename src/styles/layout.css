@@ -1191,3 +1191,16 @@
     background-position: 0% 50%;
   }
 }
+
+/* 第一批第 6 项：≤640px 顶栏按钮触摸目标统一到 44px（后于 ≤780px 规则，覆盖 32/38px）。
+   只作用于 24 点对局页顶栏：.focus-topbar-btn 是各 focus 页共用类，全局放大
+   会撑高思维题 focus 页顶栏，挤占 paper 与底部坞之间 ≥8px 的间距（puzzle-guided.spec.ts:86）。 */
+@media (max-width: 640px) {
+  .math24-topbar .focus-topbar-btn {
+    --focus-control-size: 44px;
+  }
+
+  .math24-topbar .focus-exit-btn {
+    --focus-control-size: 44px;
+  }
+}

@@ -2508,13 +2508,15 @@
   }
 
   .steps-trail {
-    height: 26px;
-    min-height: 26px;
+    height: 44px;
+    min-height: 44px;
     gap: 5px;
   }
   .step-chip {
     font-size: var(--ss-font-size-xs);
     padding: 3px 9px;
+    /* 第一批第 6 项：≤640px 步骤 chip 触摸目标统一到 44px */
+    min-height: 44px;
   }
 
   .modal-card {
