@@ -1152,6 +1152,227 @@
   justify-content: center;
 }
 
+/* ---- 成就解锁庆祝（UX 升级第一批第 3 项）----
+ * 庆祝层：卡片 280ms 入场（弹窗规范 200–300ms），徽章复用 badgePop 260ms
+ * 回弹放大 + celebrateJump 0.9s 跳一下；1.2 秒后 200ms 收起（出场 150–250ms）。
+ * 结算页新徽章逐个 stagger 弹出（间隔 120ms，单枚 280ms）；档案勋章墙已解锁
+ * 的图标轻微浮动，未解锁的保持 .locked 灰色剪影（见上）。
+ * 庆祝层 pointer-events: none，展示期间不挡底下的点卡操作。
+ */
+.achievement-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: none;
+}
+
+.achievement-celebration-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(320px, calc(100vw - 40px));
+  padding: 22px 20px 18px;
+  text-align: center;
+  border-radius: var(--ss-radius-xl);
+  background: var(--surface-highlight);
+  border: 2px solid var(--accent-gold);
+  box-shadow: var(--shadow-modal);
+  animation: achievementCardIn 280ms var(--ss-easing-out) both;
+}
+
+.achievement-celebration.leaving .achievement-celebration-card {
+  animation: achievementCardOut 200ms ease-in both;
+}
+
+.achievement-celebration-badge-slot {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 4px;
+}
+
+.achievement-celebration-badge-pop {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  animation: badgePop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.achievement-celebration-badge-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  color: var(--badge-color, var(--accent-gold-bright));
+  background: var(--surface-option);
+  border: 2.5px solid var(--badge-color, var(--accent-gold-bright));
+  animation: celebrateJump 0.9s ease-in-out 0.26s 1;
+}
+
+.achievement-celebration-kicker {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  letter-spacing: 0.08em;
+  color: var(--accent-gold-bright);
+}
+
+.achievement-celebration-title {
+  font-size: var(--ss-font-size-2xl);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-primary);
+}
+
+.achievement-celebration-desc {
+  font-size: var(--ss-font-size-base);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+@keyframes achievementCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes achievementCardOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+@keyframes achievementCelebrationFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes achievementCelebrationFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 减弱动效模式：庆祝层不用弹跳，改用 ≤150ms 淡入淡出；粒子由画布内部跳过。 */
+.reduced-motion .achievement-celebration-card {
+  animation: achievementCelebrationFadeIn 150ms ease-out both !important;
+}
+
+.reduced-motion .achievement-celebration.leaving .achievement-celebration-card {
+  animation: achievementCelebrationFadeOut 150ms ease-in both !important;
+}
+
+.reduced-motion .achievement-celebration-badge-pop,
+.reduced-motion .achievement-celebration-badge-jump {
+  animation: none !important;
+}
+
+/* 结算页新解锁徽章：逐个 stagger 弹出（间隔 120ms 写在行内 animation-delay）。 */
+.summary-new-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 132px;
+  max-width: 168px;
+  padding: 12px 10px;
+  border-radius: var(--ss-radius-lg);
+  background: var(--surface-option);
+  border: 1.5px solid var(--accent-gold-bright);
+  text-align: center;
+  animation: summaryBadgePop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.summary-new-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid;
+  background: var(--surface-highlight);
+}
+
+.summary-new-badge-title {
+  font-weight: var(--ss-weight-black);
+  font-size: var(--ss-font-size-md);
+  color: var(--text-primary);
+}
+
+.summary-new-badge-desc {
+  font-size: var(--ss-font-size-xs);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+@keyframes summaryBadgePop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes summaryBadgeFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 减弱动效模式：结算徽章不同时 stagger 弹出，改用 150ms 淡入、齐出。 */
+.reduced-motion .summary-new-badge {
+  animation: summaryBadgeFadeIn 150ms ease-out both !important;
+  animation-delay: 0ms !important;
+}
+
+/* 档案勋章墙：已解锁的图标轻微浮动（transform only），未解锁保持灰色剪影。 */
+@keyframes badgeFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.badge-card.unlocked .badge-icon {
+  animation: badgeFloat 2.8s ease-in-out infinite;
+}
+
 .list-row {
   display: flex;
   align-items: center;

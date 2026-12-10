@@ -205,6 +205,7 @@ describe('theme tokens', () => {
       '--game-accent',
       '--tile-x',
       '--tile-y',
+      '--badge-color',
     ]);
     const missing = new Set<string>();
 

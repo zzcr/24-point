@@ -428,12 +428,15 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
     </h3>
     <div class="badges-grid">
       <div
-        v-for="def in achievementDefs"
+        v-for="(def, idx) in achievementDefs"
         :key="def.id"
         class="badge-card"
         :class="unlockedSet.has(def.id) ? 'unlocked' : 'locked'"
       >
-        <div class="badge-icon">
+        <div
+          class="badge-icon"
+          :style="unlockedSet.has(def.id) ? { animationDelay: `${(idx % 4) * 0.45}s` } : undefined"
+        >
           <ControlIconSvg :name="achievementIcons[def.icon] ?? 'medal'" :size="24" />
         </div>
         <div style="font-weight: 900; font-size: 0.95rem">{{ def.title }}</div>

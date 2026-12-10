@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import type { DifficultyId } from '@/core/math/difficulty';
@@ -29,6 +29,17 @@ const unlockedBadges = computed(() =>
     .map((id) => achievementDefs.value.find((a) => a.id === id))
     .filter((a): a is NonNullable<typeof a> => Boolean(a)),
 );
+
+const achievementIcons: Record<string, ControlIconId> = {
+  rocket: 'rocket',
+  sparkle: 'sparkle',
+  bolt: 'bolt',
+  medal: 'medal',
+  infinity: 'infinity',
+  trophy: 'trophy',
+  globe: 'globe',
+  star: 'star',
+};
 
 async function replaySame(): Promise<void> {
   if (!record.value) return;
@@ -128,19 +139,23 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         <ControlIconSvg name="medal" :size="16" />
         本局新解锁宇宙勋章！
       </h3>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap">
-        <span
-          v-for="badge in unlockedBadges"
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
+        <div
+          v-for="(badge, idx) in unlockedBadges"
           :key="badge.id"
-          class="step-chip"
-          style="
-            background: var(--accent-gold-soft);
-            border-color: var(--accent-gold-bright);
-            color: var(--text-on-brand);
-          "
+          class="summary-new-badge"
+          :style="{ animationDelay: `${idx * 120}ms` }"
+          data-testid="summary-new-badge"
         >
-          {{ badge.title }}
-        </span>
+          <span
+            class="summary-new-badge-icon"
+            :style="{ color: badge.color, borderColor: badge.color }"
+          >
+            <ControlIconSvg :name="achievementIcons[badge.icon] ?? 'medal'" :size="26" />
+          </span>
+          <span class="summary-new-badge-title">{{ badge.title }}</span>
+          <span class="summary-new-badge-desc">{{ badge.description }}</span>
+        </div>
       </div>
     </div>
 
