@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
 import { THEME_OPTIONS } from '@/composables/useTheme';
+import { FONT_SIZE_OPTIONS, type FontSizeId } from '@/composables/useFontSize';
 import { NARRATION_PREVIEW_LINE } from '@/core/game/narrationAudio';
 import { NARRATION_STYLE_OPTIONS, type NarrationStyleId } from '@/core/game/narrationStyle';
 import type { UserSettings } from '@/core/game/types';
@@ -43,6 +44,10 @@ function toggleSetting(key: keyof Omit<UserSettings, 'id'>): void {
 
 function selectNarrationStyle(styleId: NarrationStyleId): void {
   void math24.updateSettings({ narrationStyle: styleId });
+}
+
+function selectFontSize(fontSize: FontSizeId): void {
+  void math24.updateSettings({ fontSize });
 }
 
 async function previewNarrationStyle(styleId: NarrationStyleId): Promise<void> {
@@ -210,6 +215,30 @@ async function handleResetAll(): Promise<void> {
             >
               {{ math24.settings.soundEnabled ? '已开启' : '已关闭' }}
             </button>
+          </div>
+
+          <div class="narration-style-block">
+            <div class="modal-setting-title">
+              <ControlIconSvg name="sparkle" :size="16" />
+              字号大小
+            </div>
+            <p class="narration-style-copy">三档字号随设置立即生效，也可以在手机上双指放大页面</p>
+            <div class="narration-style-grid font-size-grid" role="radiogroup" aria-label="字号大小">
+              <button
+                v-for="option in FONT_SIZE_OPTIONS"
+                :key="option.id"
+                type="button"
+                class="narration-style-card"
+                :class="{ active: math24.settings.fontSize === option.id }"
+                :data-font-size-option="option.id"
+                role="radio"
+                :aria-checked="math24.settings.fontSize === option.id"
+                @click="selectFontSize(option.id)"
+              >
+                <strong>{{ option.label }}</strong>
+                <span>{{ option.hint }}</span>
+              </button>
+            </div>
           </div>
 
           <div class="narration-style-block">

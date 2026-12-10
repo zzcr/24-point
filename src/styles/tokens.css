@@ -301,9 +301,9 @@
   --ss-font-family-number: 'Trebuchet MS', 'Segoe UI', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --ss-font-family-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 
-  /* ========== L2 刻度：字号（正文 14px） ========== */
-  --ss-font-size-3xs: 9px;
-  --ss-font-size-2xs: 11px;
+  /* ========== L2 刻度：字号（正文 14px，小字下限 12px） ========== */
+  --ss-font-size-3xs: 12px;
+  --ss-font-size-2xs: 12px;
   --ss-font-size-xs: 12px;
   --ss-font-size-sm: 13px;
   --ss-font-size-base: 14px;
@@ -391,4 +391,49 @@
   --shadow-flat-hover: var(--ss-shadow-flat-hover);
   --transition-fast: var(--ss-duration-fast) var(--ss-easing-standard);
   --transition-bounce: var(--ss-duration-base) var(--ss-easing-bounce);
+}
+
+/* ========== 字号档位：由 html[data-font-size] 驱动（见 useFontSize） ==========
+ * 中档 = 默认值（根字号 16px，与浏览器默认一致），只显式写根字号；
+ * 小档根字号 14px，token 按 0.875 缩放，小字下限仍守 12px；
+ * 大档根字号 18px，token 按 1.125 缩放。
+ * rem 字号跟根字号走，--ss-font-size-* token 在此整套缩放，两路叠加覆盖全站。 */
+:root[data-font-size='medium'] {
+  font-size: 16px;
+}
+
+:root[data-font-size='small'] {
+  font-size: 14px;
+  --ss-font-size-3xs: 12px;
+  --ss-font-size-2xs: 12px;
+  --ss-font-size-xs: 12px;
+  --ss-font-size-sm: 12px;
+  --ss-font-size-base: 12px;
+  --ss-font-size-md: 13px;
+  --ss-font-size-lg: 14px;
+  --ss-font-size-xl: 16px;
+  --ss-font-size-2xl: 18px;
+  --ss-font-size-3xl: 21px;
+  --ss-font-size-4xl: 28px;
+  --ss-font-size-5xl: 35px;
+  --ss-font-size-6xl: 42px;
+  --ss-font-size-7xl: 49px;
+}
+
+:root[data-font-size='large'] {
+  font-size: 18px;
+  --ss-font-size-3xs: 14px;
+  --ss-font-size-2xs: 14px;
+  --ss-font-size-xs: 14px;
+  --ss-font-size-sm: 15px;
+  --ss-font-size-base: 16px;
+  --ss-font-size-md: 17px;
+  --ss-font-size-lg: 18px;
+  --ss-font-size-xl: 20px;
+  --ss-font-size-2xl: 23px;
+  --ss-font-size-3xl: 27px;
+  --ss-font-size-4xl: 36px;
+  --ss-font-size-5xl: 45px;
+  --ss-font-size-6xl: 54px;
+  --ss-font-size-7xl: 63px;
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_FONT_SIZE, isFontSizeId } from './fontSize';
 import { isNarrationStyleId } from './narrationStyle';
 import { isLightTheme, isThemeId, resolveTheme } from './theme';
 import type { UserProfile, UserSettings } from './types';
@@ -32,6 +33,7 @@ export function createDefaultSettings(): UserSettings {
     showPokerLabels: false,
     autoAdvance: false,
     narrationStyle: 'teacher',
+    fontSize: DEFAULT_FONT_SIZE,
     hasSeenMath24Guide: false,
   };
 }
@@ -47,6 +49,7 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
   const themeId = isThemeId(source.themeId) ? source.themeId : resolveTheme(Boolean(source.eyeCareMode));
 
   const narrationStyle = isNarrationStyleId(source.narrationStyle) ? source.narrationStyle : defaults.narrationStyle;
+  const fontSize = isFontSizeId(source.fontSize) ? source.fontSize : defaults.fontSize;
   const hasSeenMath24Guide =
     typeof source.hasSeenMath24Guide === 'boolean' ? source.hasSeenMath24Guide : defaults.hasSeenMath24Guide;
 
@@ -57,6 +60,7 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     themeId,
     eyeCareMode: isLightTheme(themeId),
     narrationStyle,
+    fontSize,
     hasSeenMath24Guide,
   };
 }

@@ -1,6 +1,7 @@
 import type { DifficultyId } from '../math/difficulty';
 import type { FractionData, Operator } from '../math/fraction';
 import type { PuzzleItem } from '../math/puzzleGenerator';
+import type { FontSizeId } from './fontSize';
 import type { NarrationStyleId } from './narrationStyle';
 import type { ThemeId } from './theme';
 
@@ -118,6 +119,8 @@ export interface UserSettings {
   autoAdvance: boolean;
   /** 思维动画讲解语气风格（本机 SpeechSynthesis 预设）。 */
   narrationStyle: NarrationStyleId;
+  /** 字号档位：small / medium / large，默认 medium（与改动前渲染一致）。 */
+  fontSize: FontSizeId;
   /** 是否已完成 24 点新手 3 步互动引导（完成后不再自动弹出）。 */
   hasSeenMath24Guide: boolean;
 }
