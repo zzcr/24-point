@@ -1,6 +1,8 @@
 import { ref } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { routeLoaders } from '@/router/prefetch';
+import { ensureContentModule } from '@/application/contentCatalog';
+import type { ContentModuleKey } from '@/core/ports/contentRepository';
 import { useAppStore } from '@/stores/useAppStore';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -109,9 +111,28 @@ export const router = createRouter({
   ],
 });
 
+/** 路由对应的内容模块：进入前先把该模块题库动态加载进来（首屏减负）。 */
+const routeContentModules: Record<string, ContentModuleKey[]> = {
+  science: ['science'],
+  'science-quiz': ['science'],
+  world: ['world'],
+  'world-quiz': ['world'],
+  cosmos: ['cosmos'],
+  'cosmos-quiz': ['cosmos'],
+  puzzles: ['puzzles'],
+  'puzzle-play': ['puzzles'],
+  archive: ['science', 'world', 'cosmos'],
+};
+
 router.beforeEach(async (to, from) => {
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
+  }
+  // 先加载目标路由的内容模块，再放行：视图 setup 同步读题库，
+  // 必须在组件挂载前补齐；顶部细线进度条会覆盖这段等待。
+  const modules = routeContentModules[String(to.name ?? '')] ?? [];
+  if (modules.length > 0) {
+    await Promise.all(modules.map((key) => ensureContentModule(key)));
   }
   const app = useAppStore();
   const math24 = useMath24Store();

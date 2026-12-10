@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
-import { contentCatalog } from '@/application/contentCatalog';
+import { contentCatalog, ensureContentModule, isContentModuleLoaded } from '@/application/contentCatalog';
+import type { ContentModuleKey } from '@/core/ports/contentRepository';
 import { useCountUp } from '@/composables/useCountUp';
 import { todayProgress } from '@/core/game/dailyGoal';
 import { markHomeEntrancePlayed, shouldPlayHomeEntrance } from '@/core/home/homeEntrance';
@@ -49,6 +50,25 @@ const activeEarthQuiz = computed(() =>
 );
 const activeCosmosQuiz = computed(() =>
   cosmos.quizStats.activeSession?.status === 'playing' ? cosmos.quizStats.activeSession : null,
+);
+
+/**
+ * 首屏减负：赛题题库只在进模块时加载。首页续玩行要显示档位名时，
+ * 若对应模块尚未加载，在后台补加载一次；档位文案随内容到达自动补全
+ * （contentCatalog 是 reactive 的，补齐后 resumeItems 会重算）。
+ */
+watch(
+  [activeEarthQuiz, activeWorldQuiz, activeCosmosQuiz],
+  ([earth, worldQuiz, cosmosQuiz]) => {
+    const keys: ContentModuleKey[] = [];
+    if (earth) keys.push('science');
+    if (worldQuiz) keys.push('world');
+    if (cosmosQuiz) keys.push('cosmos');
+    if (keys.length > 0) {
+      void Promise.all(keys.map((key) => ensureContentModule(key)));
+    }
+  },
+  { immediate: true },
 );
 
 /** 今日主推：有未完成对局 → 继续；新用户 → 首战；有到期错题 → 今日复习；否则推荐下一档。 */
@@ -187,7 +207,7 @@ const resumeItems = computed(() => {
       id: 'science',
       icon: 'science',
       badge: '天文赛题待续答',
-      title: `${s.mode === 'competition' ? '天文速答赛' : '天文训练营'} · ${contentCatalog.science.quizTierMap[s.tier].label}`,
+      title: `${s.mode === 'competition' ? '天文速答赛' : '天文训练营'} · ${contentCatalog.science.quizTierMap[s.tier]?.label ?? '赛题'}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: 'btn-emerald',
       onResume: () => void router.push({ name: 'science-quiz' }),
@@ -200,7 +220,7 @@ const resumeItems = computed(() => {
       id: 'world',
       icon: 'world',
       badge: '地理赛题待续答',
-      title: `${s.mode === 'competition' ? '地理速答赛' : '地理训练营'} · ${contentCatalog.world.quizTierMap[s.tier].label}`,
+      title: `${s.mode === 'competition' ? '地理速答赛' : '地理训练营'} · ${contentCatalog.world.quizTierMap[s.tier]?.label ?? '赛题'}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: '',
       onResume: () => void router.push({ name: 'world-quiz' }),
@@ -213,7 +233,7 @@ const resumeItems = computed(() => {
       id: 'cosmos',
       icon: 'cosmos',
       badge: '宇宙赛题待续答',
-      title: `${s.mode === 'competition' ? '宇宙速答赛' : '宇宙训练营'} · ${contentCatalog.cosmos.quizTierMap[s.tier].label}`,
+      title: `${s.mode === 'competition' ? '宇宙速答赛' : '宇宙训练营'} · ${contentCatalog.cosmos.quizTierMap[s.tier]?.label ?? '赛题'}`,
       meta: `第 ${s.currentIndex + 1}/${s.questions.length} 题 · ${s.score} 分`,
       btnClass: '',
       onResume: () => void router.push({ name: 'cosmos-quiz' }),
@@ -229,7 +249,7 @@ interface ModuleTile {
   prefetchKey: PrefetchRouteKey;
   title: string;
   subtitle: string;
-  statText: string;
+  statText: string | null;
   onOpen: () => void;
 }
 
@@ -257,7 +277,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'puzzles',
     title: '思维动画馆',
     subtitle: '1~6 年级《举一反三》互动讲解',
-    statText: `共 ${contentCatalog.puzzles.bank.length} 题`,
+    statText: isContentModuleLoaded('puzzles') ? `共 ${contentCatalog.puzzles.bank.length} 题` : null,
     onOpen: () => {
       soundEngine.playSelect();
       void router.push({ name: 'puzzles' });
@@ -268,7 +288,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'science',
     title: '地球课堂',
     subtitle: '3D 昼夜四季实验 · 天文赛题',
-    statText: `${contentCatalog.science.questionBank.length} 道赛题`,
+    statText: isContentModuleLoaded('science') ? `${contentCatalog.science.questionBank.length} 道赛题` : null,
     onOpen: () => {
       soundEngine.playSelect();
       science.setSubTab('lab');
@@ -280,7 +300,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'world',
     title: '世界之最',
     subtitle: '3D 地球仪 · 12 大奇观与赛题',
-    statText: `${contentCatalog.world.questionBank.length} 道赛题`,
+    statText: isContentModuleLoaded('world') ? `${contentCatalog.world.questionBank.length} 道赛题` : null,
     onOpen: () => {
       soundEngine.playSelect();
       world.setSubTab('explore');
@@ -292,7 +312,7 @@ const modules = computed<ModuleTile[]>(() => [
     prefetchKey: 'cosmos',
     title: '宇宙科普',
     subtitle: '3D 太阳系 · 银河黑洞与赛题',
-    statText: `${contentCatalog.cosmos.questionBank.length} 道赛题`,
+    statText: isContentModuleLoaded('cosmos') ? `${contentCatalog.cosmos.questionBank.length} 道赛题` : null,
     onOpen: () => {
       soundEngine.playSelect();
       cosmos.setSubTab('explore');
@@ -461,7 +481,7 @@ function openArchiveTab(tab: ArchiveTab): void {
           <div class="portal-tile-body">
             <div class="portal-tile-head">
               <h2>{{ mod.title }}</h2>
-              <span class="portal-tile-stat">{{ mod.statText }}</span>
+              <span v-if="mod.statText" class="portal-tile-stat">{{ mod.statText }}</span>
             </div>
             <p class="portal-tile-sub">{{ mod.subtitle }}</p>
           </div>

@@ -6,6 +6,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
 import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
+import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import {
   gradeQuiz,
   type BaseQuizQuestion,
@@ -279,9 +280,12 @@ onBeforeUnmount(() => {
             <img
               v-img-fade
               v-image-viewer="{ title: '赛题实景图片', caption: activeQ.prompt }"
-              :src="activeQ.image"
+              :src="preferredImageSrc(activeQ.image)"
+              :srcset="imageSrcSet(activeQ.image)"
+              sizes="(max-width: 640px) 100vw, 600px"
               alt="赛题实景图片"
               class="wq-photo-img"
+              loading="lazy"
               decoding="async"
             />
           </div>
