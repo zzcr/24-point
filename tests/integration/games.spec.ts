@@ -275,6 +275,21 @@ test('klotski supports live drag tracking and commits on release', async ({ page
   await expect(page.getByText('横刀立马').first()).toBeVisible();
 
   const piece = page.locator('.klotski-piece').nth(6);
+  // 换关后棋子有 120ms 的位移过渡动画，刚出现时位置还在飞行中，
+  // 这时抓到的 boundingBox 是旧的，拖拽拿不到正确的起点。
+  // 等连续两帧位置不再变化（动画落定）再抓，避免 CI 上拖拽提交丢失。
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelectorAll('.klotski-piece')[6] as HTMLElement | undefined;
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      const key = `${rect.x.toFixed(1)},${rect.y.toFixed(1)}`;
+      const prev = (window as unknown as { __klotskiPrevRect?: string }).__klotskiPrevRect;
+      (window as unknown as { __klotskiPrevRect?: string }).__klotskiPrevRect = key;
+      return prev === key;
+    },
+    { timeout: 5000 },
+  );
   const before = await piece.boundingBox();
   expect(before).not.toBeNull();
 

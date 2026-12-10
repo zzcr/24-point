@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
+import { pickTodayPick } from '@/core/home/todayPick';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute, type PrefetchRouteKey } from '@/router/prefetch';
 import { useCosmosStore } from '@/stores/useCosmosStore';
@@ -31,6 +32,91 @@ const activeEarthQuiz = computed(() =>
 const activeCosmosQuiz = computed(() =>
   cosmos.quizStats.activeSession?.status === 'playing' ? cosmos.quizStats.activeSession : null,
 );
+
+/** 今日主推：有未完成对局 → 继续；新用户 → 首战；有错题 → 复习；否则推荐下一档。 */
+const todayPick = computed(() =>
+  pickTodayPick({
+    hasActiveSession: Boolean(activeMath.value),
+    totalSolved: math24.profile.totalSolved,
+    unmasteredReviewCount: math24.unmasteredReviewCount,
+    difficultyStats: math24.difficultyStats,
+  }),
+);
+
+const dailyLabel = computed(() => {
+  const now = new Date();
+  return `每日一题 · ${now.getMonth() + 1}月${now.getDate()}日`;
+});
+
+const todayHero = computed(() => {
+  const pick = todayPick.value;
+  if (pick.kind === 'resume' && activeMath.value) {
+    const s = activeMath.value;
+    const cfg = contentCatalog.math24.difficultyMap[s.difficulty];
+    return {
+      badge: '继续上次',
+      title: `${s.mode === 'competition' ? '速算赛' : '训练营'} · ${cfg.label}`,
+      desc: `第 ${s.currentIndex + 1} 题 · ${s.score} 分，接着上次的进度玩`,
+      cta: '继续上次进度',
+    };
+  }
+  if (pick.kind === 'first') {
+    return {
+      badge: '今日首战',
+      title: '上手 · 萌芽水星',
+      desc: '先跟着 3 步引导玩一道演示题，再开始 25 题训练营',
+      cta: '开始今日首战',
+    };
+  }
+  if (pick.kind === 'review') {
+    return {
+      badge: '错题复习',
+      title: `复习 ${pick.reviewCount} 道未掌握错题`,
+      desc: '做对了就从错题本里毕业，今天先把它们拿下',
+      cta: '开始复习',
+    };
+  }
+  const cfg = contentCatalog.math24.difficultyMap[pick.difficulty ?? 'starter'];
+  const stat = math24.difficultyStats.find((d) => d.difficulty === cfg.id);
+  return {
+    badge: '今日推荐',
+    title: `${cfg.label} · ${cfg.planetName}`,
+    desc: `${cfg.gradeHint} · 已破 ${stat?.uniqueSolved ?? 0} 题`,
+    cta: '开始挑战',
+  };
+});
+
+async function handleTodayHero(): Promise<void> {
+  const pick = todayPick.value;
+  if (pick.kind === 'resume') {
+    await math24.resumeActiveSession();
+    void router.push({ name: 'game' });
+    return;
+  }
+  if (pick.kind === 'first') {
+    await math24.startTutorialSession();
+    void router.push({ name: 'game' });
+    return;
+  }
+  if (pick.kind === 'review') {
+    const started = await math24.startReviewSession(3);
+    if (!started) {
+      math24.showToast('错题已经都掌握啦，去挑战新难度吧', 'success');
+      return;
+    }
+    void router.push({ name: 'game' });
+    return;
+  }
+  const difficulty = pick.difficulty ?? 'starter';
+  math24.setDifficulty(difficulty);
+  await math24.startNewSession({ mode: 'training', difficulty, variant: 'mission' });
+  void router.push({ name: 'game' });
+}
+
+async function handleDailyPuzzle(): Promise<void> {
+  await math24.startDailySession();
+  void router.push({ name: 'game' });
+}
 
 const resumeItems = computed(() => {
   const list: {
@@ -101,7 +187,8 @@ const resumeItems = computed(() => {
     });
   }
 
-  return list;
+  // 主推卡已是“继续上次”时，不再重复出现 24 点续玩行；其他模块续玩行保留。
+  return todayPick.value.kind === 'resume' ? list.filter((item) => item.id !== 'math24') : list;
 });
 
 interface ModuleTile {
@@ -232,7 +319,29 @@ function openArchive(): void {
       </div>
     </section>
 
-    <!-- 2. 未完成进度快捷续玩（仅有存档时出现，紧凑单条） -->
+    <!-- 2. 今日主推：只放一件事，一个主按钮 -->
+    <section class="portal-today-hero" aria-label="今日主推">
+      <div class="portal-today-info">
+        <span class="portal-today-badge">
+          <ControlIconSvg name="sparkle" :size="14" />
+          {{ todayHero.badge }}
+        </span>
+        <h2>{{ todayHero.title }}</h2>
+        <p>{{ todayHero.desc }}</p>
+      </div>
+      <div class="portal-today-hero-actions">
+        <button class="btn-cosmic btn-gold portal-today-cta" @click="handleTodayHero">
+          <ControlIconSvg name="play" :size="16" />
+          {{ todayHero.cta }}
+        </button>
+        <button class="btn-soft portal-daily-btn" @click="handleDailyPuzzle">
+          <ControlIconSvg name="target" :size="14" />
+          {{ dailyLabel }}
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 未完成进度快捷续玩（仅有存档时出现，紧凑单条） -->
     <section v-if="resumeItems.length > 0" class="portal-resume-list" aria-label="继续未完成进度">
       <div v-for="item in resumeItems" :key="item.id" class="portal-resume-row">
         <div class="portal-resume-info">
@@ -252,7 +361,7 @@ function openArchive(): void {
       </div>
     </section>
 
-    <!-- 3. 极简六大模块启动器（手机一屏全览，PC 精致卡片） -->
+    <!-- 4. 极简六大模块启动器（手机一屏全览，PC 精致卡片） -->
     <section class="portal-launcher-section" aria-label="选择探索模块">
       <div class="portal-launcher-grid">
         <button
@@ -383,6 +492,70 @@ function openArchive(): void {
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
+}
+
+.portal-today-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--surface-banner);
+  border: 1.5px solid var(--accent-gold);
+  box-shadow: var(--shadow-glass);
+}
+
+.portal-today-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.portal-today-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold-bright);
+  font-size: 0.74rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.portal-today-info h2 {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 900;
+}
+
+.portal-today-info p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.portal-today-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.portal-today-cta {
+  padding: 10px 20px;
+  font-size: 0.92rem;
+}
+
+.portal-daily-btn {
+  padding: 10px 14px;
+  font-size: 0.84rem;
 }
 
 .portal-resume-list {
@@ -579,6 +752,20 @@ function openArchive(): void {
     justify-content: center;
     padding: 6px 6px;
     font-size: 0.78rem;
+  }
+
+  .portal-today-hero {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .portal-today-hero-actions {
+    width: 100%;
+  }
+
+  .portal-today-cta {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .portal-resume-row {

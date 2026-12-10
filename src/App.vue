@@ -46,7 +46,12 @@ onMounted(async () => {
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
   scheduleIdlePrefetch();
-  if (shouldResumeMath24) {
+  // 自动续玩只在入口就是对局页时才触发：刷新/新开首页（或其他页）时
+  // 不要强行把用户拽进对局，否则只要有进行中的对局，首页就永远到不了，
+  // 首页主推卡的“继续上次”入口也就永远看不到。入口已是对局页时路由
+  // 本来就在对局页，这次 replace 只是保持原有恢复语义；想续玩的用户
+  // 可以在首页点主推卡的“继续上次”明确恢复。
+  if (shouldResumeMath24 && route.name === 'game') {
     void router.replace({ name: 'game' });
   }
 });

@@ -1,6 +1,44 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/**
+ * P0 新手引导只对“新用户 + 没看过引导”弹出，引导横幅出现又消失会推动
+ * 运算符行上下移动。本文件测的是合并时舞台本身的稳定性，不测引导，
+ * 所以进对局前先把存档里的 hasSeenMath24Guide 置为 true，重载后应用
+ * 重新读取存档，进对局不再出现引导横幅。1.5px 的阈值保持不变。
+ */
+async function markGuideAsSeen(page: Page): Promise<void> {
+  await page.goto('/#/');
+  await expect(page.locator('.portal-today-hero')).toBeVisible();
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('star24_cosmos_db', 4);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('settings', 'readwrite');
+        const store = tx.objectStore('settings');
+        const get = store.get('default');
+        get.onsuccess = () => {
+          const record = (get.result ?? { id: 'default' }) as Record<string, unknown>;
+          record.hasSeenMath24Guide = true;
+          store.put(record);
+        };
+        get.onerror = () => reject(get.error);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  });
+  await page.reload();
+  await expect(page.locator('.portal-today-hero')).toBeVisible();
+}
+
 async function startMath24Play(page: Page): Promise<void> {
+  await markGuideAsSeen(page);
   await page.goto('/#/math24');
   // 点击第一个难度星球卡片打开模式选择抽屉
   const firstPlanet = page.locator('.planet-card').first();

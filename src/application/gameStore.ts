@@ -28,6 +28,7 @@ import type {
 import type { DifficultyId } from '../core/math/difficulty';
 import type { Operator } from '../core/math/fraction';
 import { createSinglePuzzleFromNumbers, generatePuzzleBatch, type PuzzleItem } from '../core/math/puzzleGenerator';
+import { dailyPuzzleNumbers, TUTORIAL_PUZZLE_NUMBERS } from '../core/math/dailyPuzzle';
 import { buildProgressiveHint, solve24, type SolutionDetail } from '../core/math/solver';
 import { narrator } from '../infrastructure/audio/narrator';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
@@ -308,6 +309,8 @@ export class GameStore {
     difficulty?: DifficultyId;
     variant?: TrainingVariant | CompetitionVariant;
     customPuzzles?: PuzzleItem[];
+    /** 替换生成题库的首题（新手引导演示题用），其余题目保持不变。 */
+    firstPuzzle?: PuzzleItem;
   }): Promise<void> {
     this.clearAutoAdvance();
     const mode = params?.mode ?? this.state.selectedMode;
@@ -337,6 +340,10 @@ export class GameStore {
         difficulty,
         puzzles.map((p) => p.key),
       );
+    }
+
+    if (params?.firstPuzzle) {
+      puzzles = [params.firstPuzzle, ...puzzles.slice(1)];
     }
 
     const session = createActiveSession({ mode, variant, difficulty, puzzles }, this.content.difficultyMap);
@@ -391,6 +398,71 @@ export class GameStore {
     });
 
     this.startTimerLoop();
+  }
+
+  /**
+   * 新手引导开局：上手训练营闯关，首题固定为演示题 [8, 8, 4, 4]，
+   * 其余 24 题照常从上手题库抽取（标准局共 25 题）。
+   */
+  async startTutorialSession(): Promise<void> {
+    await this.startNewSession({
+      mode: 'training',
+      difficulty: 'starter',
+      variant: 'mission',
+      firstPuzzle: createSinglePuzzleFromNumbers(
+        [...TUTORIAL_PUZZLE_NUMBERS] as [number, number, number, number],
+        'starter',
+      ),
+    });
+  }
+
+  /** 每日一题：按日期固定选一道上手题，单题开局。 */
+  async startDailySession(date: Date = new Date()): Promise<void> {
+    const numbers = dailyPuzzleNumbers(date);
+    const shuffled = [...numbers].sort(() => Math.random() - 0.5) as [number, number, number, number];
+    await this.startNewSession({
+      mode: 'training',
+      difficulty: 'starter',
+      variant: 'mission',
+      customPuzzles: [createSinglePuzzleFromNumbers(shuffled, 'starter')],
+    });
+  }
+
+  /**
+   * 错题复习开局：取最多 count 道未掌握错题单局开练。
+   * 没有可复习的错题时返回 false，且不开启新对局。
+   */
+  async startReviewSession(count = 3): Promise<boolean> {
+    const unmastered = this.state.reviewBank.filter((r) => !r.mastered).slice(0, count);
+    if (unmastered.length === 0) return false;
+    const puzzles = unmastered.map((record) =>
+      createSinglePuzzleFromNumbers(record.numbers, record.difficulty),
+    );
+    await this.startNewSession({
+      mode: 'training',
+      difficulty: puzzles[0]!.difficulty,
+      variant: 'mission',
+      customPuzzles: puzzles,
+    });
+    return true;
+  }
+
+  /**
+   * 只停掉计时循环，不改对局状态：新手引导期间冻结计时，
+   * 但棋盘仍可正常点卡、选符号（handleCardClick 只要求 status 为 playing）。
+   */
+  pauseActiveSessionTimer(): void {
+    this.stopTimerLoop();
+  }
+
+  /**
+   * 引导结束后恢复计时。仅当仍在对局页且对局进行中才重启，
+   * 避免用户已切页离开后计时偷跑。
+   */
+  resumeActiveSessionTimer(): void {
+    if (this.state.view === 'game' && this.state.activeSession?.status === 'playing') {
+      this.startTimerLoop();
+    }
   }
 
   async abandonActiveSession(): Promise<void> {

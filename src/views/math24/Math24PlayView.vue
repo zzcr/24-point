@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import type { CardNode } from '@/core/game/types';
+import { isTutorialPuzzleNumbers } from '@/core/math/dailyPuzzle';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
@@ -148,6 +149,81 @@ const hintsLeftText = computed(() => {
     : `(${board.value.hintLevel}/3)`;
 });
 
+const GUIDE_STEPS = [
+  '第 1 步：点一张数字卡',
+  '第 2 步：点一下 + 号',
+  '第 3 步：再点一张数字卡，两张卡融合成一张',
+] as const;
+
+/** 新手引导状态：0 未启动，1~3 对应三步。 */
+const guideStep = ref(0);
+const guideDismissed = ref(false);
+
+const isTutorialPuzzle = computed(
+  () =>
+    session.value?.currentIndex === 0 &&
+    puzzle.value !== null &&
+    isTutorialPuzzleNumbers(puzzle.value.numbers),
+);
+
+/** 新用户 + 没看过引导 + 首题是演示题 + 本题还没动过，才自动弹出引导。 */
+const shouldGuide = computed(
+  () =>
+    math24.profile.totalSolved === 0 &&
+    !math24.settings.hasSeenMath24Guide &&
+    isTutorialPuzzle.value &&
+    !isFinishedQuestion.value &&
+    (board.value?.history.length ?? 0) === 0 &&
+    (board.value?.stepsLog.length ?? 0) === 0 &&
+    !guideDismissed.value,
+);
+
+const guideActive = computed(() => guideStep.value > 0);
+const guideText = computed(() => GUIDE_STEPS[guideStep.value - 1] ?? '');
+
+function startGuide(): void {
+  if (guideStep.value !== 0) return;
+  guideStep.value = 1;
+  // 引导期间冻结计时，棋盘仍可正常点卡、选符号。
+  math24.pauseActiveSessionTimer();
+}
+
+function finishGuide(showGuideToast: boolean): void {
+  if (guideStep.value === 0) return;
+  guideStep.value = 0;
+  guideDismissed.value = true;
+  void math24.updateSettings({ hasSeenMath24Guide: true });
+  math24.resumeActiveSessionTimer();
+  if (showGuideToast) {
+    math24.showToast('做得好！继续把剩下的牌合成 24 吧', 'success');
+  }
+}
+
+function skipGuide(): void {
+  finishGuide(false);
+}
+
+// 跟着棋盘状态推进引导：选卡进第 2 步、选 + 进第 3 步、第一次融合成 3 张卡即完成。
+watch(
+  () => [board.value?.selectedCardId, board.value?.selectedOp, board.value?.cards.length],
+  ([selectedCardId, selectedOp, cardCount]) => {
+    if (!guideActive.value) return;
+    if (guideStep.value === 1 && selectedCardId) {
+      guideStep.value = 2;
+    } else if (guideStep.value === 2) {
+      if (selectedOp === '+') guideStep.value = 3;
+      else if (!selectedCardId) guideStep.value = 1;
+    } else if (guideStep.value === 3) {
+      if (cardCount === 3) finishGuide(true);
+      else if (!selectedOp) guideStep.value = 2;
+    }
+  },
+);
+
+watch(shouldGuide, (value) => {
+  if (value) startGuide();
+});
+
 function cardClasses(card: CardNode): string[] {
   const b = board.value;
   if (!b) return ['num-card'];
@@ -160,6 +236,12 @@ function cardClasses(card: CardNode): string[] {
         ? 'status-wrong'
         : '';
 
+  // 引导第 1 步高亮全部卡片，第 3 步高亮未选中的卡片（融合目标）。
+  const guideHighlight =
+    guideActive.value && (guideStep.value === 1 || (guideStep.value === 3 && !isSelected))
+      ? 'guide-highlight'
+      : '';
+
   return [
     'num-card',
     card.isOriginal ? `color-${card.colorIndex % 4}` : 'is-merged',
@@ -167,6 +249,7 @@ function cardClasses(card: CardNode): string[] {
     isReadyTarget ? 'ready-target' : '',
     card.justMerged ? 'just-merged' : '',
     statusClass,
+    guideHighlight,
   ].filter(Boolean);
 }
 
@@ -189,6 +272,9 @@ async function triggerCardAction(cardId: string): Promise<void> {
 
   const targetCard = b.cards.find((c) => c.id === cardId);
   if (!targetCard) return;
+
+  // 引导第 2 步只允许点已选中的卡取消选择，其他卡先锁住。
+  if (guideActive.value && guideStep.value === 2 && cardId !== b.selectedCardId) return;
 
   const targetEl = cardElMap.get(cardId);
   const fx = appStore.getFx();
@@ -309,6 +395,8 @@ async function triggerCardAction(cardId: string): Promise<void> {
 
 function triggerOperatorAction(op: Operator): void {
   if (isAnimatingFusion.value) return;
+  // 引导期间只有第 2 步能点 + 号，其他运算符先锁住。
+  if (guideActive.value && (guideStep.value !== 2 || op !== '+')) return;
   const opEl = opElMap.get(op);
   if (opEl) {
     const pal = getOperatorPalette(op);
@@ -318,7 +406,7 @@ function triggerOperatorAction(op: Operator): void {
 }
 
 function triggerUndoAction(): void {
-  if (isAnimatingFusion.value) return;
+  if (isAnimatingFusion.value || guideActive.value) return;
   if (cardsStageEl.value && (board.value?.history.length ?? 0) > 0) {
     appStore.getFx()?.playUndoSwirl(rectCenter(cardsStageEl.value.getBoundingClientRect()));
   }
@@ -342,6 +430,24 @@ function handleKeyDown(e: KeyboardEvent): void {
   if (math24.modal !== 'none' || !board.value || !session.value) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  // 引导期间只允许按步骤操作：Esc 跳过引导，撤回/重置/提示键先锁住。
+  if (guideActive.value) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      skipGuide();
+      return;
+    }
+    if (
+      e.key === 'Backspace' ||
+      e.key.toLowerCase() === 'z' ||
+      e.key.toLowerCase() === 'r' ||
+      e.key.toLowerCase() === 'h'
+    ) {
+      e.preventDefault();
+      return;
+    }
+  }
 
   if (e.key === 'Escape') {
     e.preventDefault();
@@ -393,10 +499,17 @@ watch(
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
+  if (shouldGuide.value) startGuide();
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeyDown);
+  if (guideActive.value) {
+    // 切页离开时清掉引导状态；恢复计时内部会校验仍在对局页才重启，防止偷跑。
+    guideStep.value = 0;
+    guideDismissed.value = true;
+    math24.resumeActiveSessionTimer();
+  }
 });
 </script>
 
@@ -488,6 +601,23 @@ onBeforeUnmount(() => {
             {{ board.feedbackText }}
           </span>
           <span class="step-chip" style="flex-shrink: 0">目标：24</span>
+        </div>
+
+        <!-- 新手 3 步引导横幅：计时已暂停，跟着步骤点一次就会了 -->
+        <div v-if="guideActive" class="guide-banner" role="status">
+          <div class="guide-steps" aria-hidden="true">
+            <span
+              v-for="n in 3"
+              :key="n"
+              class="guide-step-dot"
+              :class="{ current: guideStep === n, done: guideStep > n }"
+            >
+              {{ n }}
+            </span>
+          </div>
+          <span class="guide-banner-text">{{ guideText }}</span>
+          <span class="guide-banner-timer">计时已暂停</span>
+          <button class="btn-soft guide-skip-btn" @click="skipGuide">跳过引导</button>
         </div>
 
         <!-- 能量融合反应堆（完成态原地切换，避免卸载导致舞台跳动） -->
@@ -605,8 +735,12 @@ onBeforeUnmount(() => {
             :key="op"
             :ref="(el) => setOpRef(op, el)"
             class="op-orb"
-            :class="[OPERATOR_META[op].cls, { active: board.selectedOp === op }]"
-            :disabled="isFinishedQuestion"
+            :class="[
+              OPERATOR_META[op].cls,
+              { active: board.selectedOp === op },
+              { 'guide-highlight': guideActive && guideStep === 2 && op === '+' },
+            ]"
+            :disabled="isFinishedQuestion || (guideActive && (guideStep !== 2 || op !== '+'))"
             :aria-pressed="board.selectedOp === op"
             :aria-label="`运算符 ${formatOperatorSymbol(op)}`"
             @click="triggerOperatorAction(op)"
@@ -651,7 +785,7 @@ onBeforeUnmount(() => {
       <div v-if="!isFinishedQuestion" class="focus-dock-inner dock-action-bar">
         <button
           class="dock-action-btn"
-          :disabled="board.history.length === 0"
+          :disabled="guideActive || board.history.length === 0"
           title="撤回上一步 (Z)"
           @click="triggerUndoAction"
         >
@@ -674,7 +808,7 @@ onBeforeUnmount(() => {
 
         <button
           class="dock-action-btn"
-          :disabled="board.history.length === 0"
+          :disabled="guideActive || board.history.length === 0"
           title="重置本题 (R)"
           @click="math24.handleResetBoard()"
         >
@@ -697,7 +831,7 @@ onBeforeUnmount(() => {
 
         <button
           class="dock-action-btn is-accent-hint"
-          :disabled="board.hintLevel >= 3"
+          :disabled="guideActive || board.hintLevel >= 3"
           title="查看提示 (H)"
           @click="math24.handleRequestHint()"
         >
@@ -725,6 +859,7 @@ onBeforeUnmount(() => {
         <button
           class="dock-action-btn"
           :class="{ 'is-bookmarked': isBookmarked }"
+          :disabled="guideActive"
           :title="isBookmarked ? '从我的收藏移除' : '收藏本题'"
           @click="math24.toggleBookmarkCurrentPuzzle()"
         >
@@ -746,7 +881,12 @@ onBeforeUnmount(() => {
           <span class="dock-action-label">{{ isBookmarked ? '已收藏' : '收藏' }}</span>
         </button>
 
-        <button class="dock-action-btn is-accent-skip" title="跳过本题" @click="math24.handleSkipQuestion()">
+        <button
+          class="dock-action-btn is-accent-skip"
+          :disabled="guideActive"
+          title="跳过本题"
+          @click="math24.handleSkipQuestion()"
+        >
           <span class="dock-action-icon">
             <svg
               viewBox="0 0 24 24"
@@ -767,6 +907,7 @@ onBeforeUnmount(() => {
         <button
           v-if="isEndlessOrBlitz && session.results.length > 0"
           class="dock-action-btn is-accent-finish"
+          :disabled="guideActive"
           title="提前结算战绩"
           @click="math24.finishSession(false)"
         >
@@ -843,3 +984,88 @@ onBeforeUnmount(() => {
     </footer>
   </div>
 </template>
+
+<style scoped>
+.guide-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: var(--accent-gold-soft);
+  border: 1.5px solid var(--accent-gold);
+}
+
+.guide-steps {
+  display: flex;
+  gap: 6px;
+}
+
+.guide-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  background: var(--surface-option);
+  color: var(--text-muted);
+  border: 1px solid var(--border-soft);
+}
+
+.guide-step-dot.current {
+  background: var(--accent-gold);
+  color: #1a1200;
+  border-color: var(--accent-gold);
+}
+
+.guide-step-dot.done {
+  background: var(--accent-emerald);
+  color: #ffffff;
+  border-color: var(--accent-emerald);
+}
+
+.guide-banner-text {
+  flex: 1;
+  min-width: 160px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.guide-banner-timer {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--accent-gold-bright);
+  white-space: nowrap;
+}
+
+.guide-skip-btn {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+.guide-highlight {
+  outline: 3px solid var(--accent-gold);
+  outline-offset: 3px;
+  animation: guide-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes guide-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(251, 191, 36, 0);
+  }
+}
+
+body.reduced-motion .guide-highlight {
+  animation: none;
+}
+</style>

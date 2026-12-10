@@ -32,6 +32,7 @@ export function createDefaultSettings(): UserSettings {
     showPokerLabels: false,
     autoAdvance: false,
     narrationStyle: 'teacher',
+    hasSeenMath24Guide: false,
   };
 }
 
@@ -46,6 +47,8 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
   const themeId = isThemeId(source.themeId) ? source.themeId : resolveTheme(Boolean(source.eyeCareMode));
 
   const narrationStyle = isNarrationStyleId(source.narrationStyle) ? source.narrationStyle : defaults.narrationStyle;
+  const hasSeenMath24Guide =
+    typeof source.hasSeenMath24Guide === 'boolean' ? source.hasSeenMath24Guide : defaults.hasSeenMath24Guide;
 
   return {
     ...defaults,
@@ -54,5 +57,6 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     themeId,
     eyeCareMode: isLightTheme(themeId),
     narrationStyle,
+    hasSeenMath24Guide,
   };
 }

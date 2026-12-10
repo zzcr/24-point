@@ -116,6 +116,26 @@ export const useMath24Store = defineStore('math24', () => {
     await engine.resumeActiveSession();
   }
 
+  async function startTutorialSession(): Promise<void> {
+    await engine.startTutorialSession();
+  }
+
+  async function startDailySession(date?: Date): Promise<void> {
+    await engine.startDailySession(date);
+  }
+
+  async function startReviewSession(count = 3): Promise<boolean> {
+    return engine.startReviewSession(count);
+  }
+
+  function pauseActiveSessionTimer(): void {
+    engine.pauseActiveSessionTimer();
+  }
+
+  function resumeActiveSessionTimer(): void {
+    engine.resumeActiveSessionTimer();
+  }
+
   async function abandonActiveSession(): Promise<void> {
     await engine.abandonActiveSession();
   }
@@ -226,6 +246,11 @@ export const useMath24Store = defineStore('math24', () => {
     pauseActiveSession,
     startNewSession,
     resumeActiveSession,
+    startTutorialSession,
+    startDailySession,
+    startReviewSession,
+    pauseActiveSessionTimer,
+    resumeActiveSessionTimer,
     abandonActiveSession,
     practiceReviewPuzzle,
     handleCardClick,

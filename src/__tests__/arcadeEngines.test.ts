@@ -534,7 +534,10 @@ describe('watersort engine', () => {
     expect(avg(mediumRuns)).toBeGreaterThan(avg(easyRuns));
     expect(avg(hardRuns)).toBeGreaterThan(avg(mediumRuns));
     expect(avg(hardRuns)).toBeGreaterThan(avg(easyRuns) + 5);
-  });
+    // 16 个 seed × 3 档共 48 局，每局生成都要拒绝采样 + BFS 可解校验，
+    // 单跑实测约 7.7 秒，全量并行跑时约 15.7 秒，超过 Vitest 默认 5 秒超时，
+    // 故单独放宽到 60 秒。
+  }, 60_000);
 
   it('pours matching top runs into empty or same-color tubes and can win', () => {
     const state = {
