@@ -62,7 +62,10 @@ test.describe('mobile home resume card', () => {
     await page.waitForURL(/#\/math24\/play/);
 
     await page.goto('/#/');
-    await expect(page).toHaveURL(/#\/$/);
+    // 从对局回首页的导航在 CI 全量并行满载下曾 5 秒内没完成（URL 还停在
+    // /math24/play），给它 30 秒；CI 里 preview 带 /24-point/ base 前缀，
+    // 正则显式兼容该前缀。
+    await expect(page).toHaveURL(/(?:\/24-point)?#\/$/, { timeout: 30000 });
     // P0：主推卡为“继续上次”时，math24 的续玩行会被过滤掉，避免两个“继续”
     // 入口；续玩入口只剩主推卡上的“继续上次进度”按钮。
     const hero = page.locator('.portal-today-hero');
