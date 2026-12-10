@@ -10,8 +10,9 @@ test.use({ viewport: { width: 360, height: 800 } });
 async function expectMin44(locator: Locator, label: string) {
   const box = await locator.first().boundingBox();
   expect(box, `${label} 应可见可量`).not.toBeNull();
-  expect(box!.width, `${label} 宽度`).toBeGreaterThanOrEqual(44);
-  expect(box!.height, `${label} 高度`).toBeGreaterThanOrEqual(44);
+  // 四舍五入：44px 的按钮在缩放视口下量出来可能是 43.9999。
+  expect(Math.round(box!.width), `${label} 宽度`).toBeGreaterThanOrEqual(44);
+  expect(Math.round(box!.height), `${label} 高度`).toBeGreaterThanOrEqual(44);
 }
 
 async function startDailyPuzzle(page: Page) {
@@ -29,10 +30,19 @@ test('topbar buttons and dock buttons are at least 44px on a 360px phone', async
     await expectMin44(page.getByRole('button', { name }), `顶栏按钮「${name}」`);
   }
 
-  // 底部坞：撤回、重置、提示、收藏、跳过五个按钮（无障碍名取自按钮文案，如“撤回 Z”）。
-  for (const name of ['撤回', '重置', '提示', '收藏', '跳过']) {
-    await expectMin44(page.getByRole('button', { name }), `底部坞按钮「${name}」`);
+  // 底部坞：撤回、提示、跳过、更多四个主操作（第 7 项后收藏/重置收进“更多”菜单）。
+  for (const name of ['撤回', '提示', '跳过', '更多']) {
+    await expectMin44(page.locator('.dock-action-bar').getByRole('button', { name }), `底部坞按钮「${name}」`);
   }
+
+  // “更多”菜单里的收藏、重置同样不小于 44px。
+  await page.locator('.dock-action-bar').getByRole('button', { name: '更多' }).click();
+  await expect(page.locator('.dock-more-popover')).toBeVisible();
+  for (const name of ['收藏', '重置']) {
+    await expectMin44(page.locator('.dock-more-popover').getByRole('menuitem', { name }), `更多菜单「${name}」`);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.dock-more-popover')).toHaveCount(0);
 });
 
 test('step chips are at least 44px tall after a fusion', async ({ page }) => {

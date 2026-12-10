@@ -244,6 +244,47 @@ function exitPausedGame(): void {
   exitToLobby();
 }
 
+/** 底部坞“更多”菜单：收藏 / 重置 / 结算收进菜单，主操作只留撤回、提示、跳过、更多。 */
+const moreMenuOpen = ref(false);
+
+function toggleMoreMenu(): void {
+  if (guideActive.value) return;
+  moreMenuOpen.value = !moreMenuOpen.value;
+}
+
+function closeMoreMenu(): void {
+  moreMenuOpen.value = false;
+}
+
+function moreToggleBookmark(): void {
+  math24.toggleBookmarkCurrentPuzzle();
+  closeMoreMenu();
+}
+
+function moreResetBoard(): void {
+  math24.handleResetBoard();
+  closeMoreMenu();
+}
+
+function moreFinishSession(): void {
+  closeMoreMenu();
+  math24.finishSession(false);
+}
+
+// “更多”菜单开着时，点菜单外任意处先关菜单（捕获阶段拦截，不触发底下棋盘）。
+function handleWindowClickForMoreMenu(e: MouseEvent): void {
+  if (!moreMenuOpen.value) return;
+  const target = e.target as HTMLElement | null;
+  if (target && target.closest('.dock-more-wrap')) return;
+  e.stopPropagation();
+  closeMoreMenu();
+}
+
+// 答完题切到反馈坞时关掉菜单，避免下一题进来时菜单还开着。
+watch(isFinishedQuestion, (finished) => {
+  if (finished) closeMoreMenu();
+});
+
 // 跟着棋盘状态推进引导：选卡进第 2 步、选 + 进第 3 步、第一次融合成 3 张卡即完成。
 watch(
   () => [board.value?.selectedCardId, board.value?.selectedOp, board.value?.cards.length],
@@ -482,6 +523,13 @@ function handleKeyDown(e: KeyboardEvent): void {
   }
   if (isResuming.value) return;
 
+  // “更多”菜单开着时，Esc 先关菜单，不退出大厅。
+  if (moreMenuOpen.value) {
+    e.preventDefault();
+    closeMoreMenu();
+    return;
+  }
+
   // P 键暂停（引导期间与答完题后不响应）。
   if ((e.key === 'p' || e.key === 'P') && !guideActive.value && !isFinishedQuestion.value) {
     e.preventDefault();
@@ -557,11 +605,13 @@ watch(
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('click', handleWindowClickForMoreMenu, true);
   if (shouldGuide.value) startGuide();
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('click', handleWindowClickForMoreMenu, true);
   if (resumeTimerHandle !== null) {
     window.clearTimeout(resumeTimerHandle);
     resumeTimerHandle = null;
@@ -882,29 +932,6 @@ onBeforeUnmount(() => {
         </button>
 
         <button
-          class="dock-action-btn"
-          :disabled="guideActive || board.history.length === 0"
-          title="重置本题 (R)"
-          @click="math24.handleResetBoard()"
-        >
-          <span class="dock-action-icon">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-              <path d="M3 3v5h5" />
-            </svg>
-          </span>
-          <span class="dock-action-label">重置<kbd class="kbd-hint">R</kbd></span>
-        </button>
-
-        <button
           class="dock-action-btn is-accent-hint"
           :disabled="guideActive || board.hintLevel >= 3"
           title="查看提示 (H)"
@@ -931,30 +958,6 @@ onBeforeUnmount(() => {
           <span class="dock-action-label">提示<kbd class="kbd-hint">H</kbd></span>
         </button>
 
-        <button
-          class="dock-action-btn"
-          :class="{ 'is-bookmarked': isBookmarked }"
-          :disabled="guideActive"
-          :title="isBookmarked ? '从我的收藏移除' : '收藏本题'"
-          @click="math24.toggleBookmarkCurrentPuzzle()"
-        >
-          <span class="dock-action-icon">
-            <svg
-              viewBox="0 0 24 24"
-              :fill="isBookmarked ? 'currentColor' : 'none'"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
-              />
-            </svg>
-          </span>
-          <span class="dock-action-label">{{ isBookmarked ? '已收藏' : '收藏' }}</span>
-        </button>
 
         <button
           class="dock-action-btn is-accent-skip"
@@ -979,29 +982,97 @@ onBeforeUnmount(() => {
           <span class="dock-action-label">跳过</span>
         </button>
 
-        <button
-          v-if="isEndlessOrBlitz && session.results.length > 0"
-          class="dock-action-btn is-accent-finish"
-          :disabled="guideActive"
-          title="提前结算战绩"
-          @click="math24.finishSession(false)"
-        >
-          <span class="dock-action-icon">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-              <line x1="4" y1="22" x2="4" y2="15" />
-            </svg>
-          </span>
-          <span class="dock-action-label">结算</span>
-        </button>
+        <div class="dock-more-wrap">
+          <button
+            class="dock-action-btn"
+            :disabled="guideActive"
+            :aria-expanded="moreMenuOpen"
+            aria-haspopup="menu"
+            title="更多操作"
+            @click="toggleMoreMenu"
+          >
+            <span class="dock-action-icon">
+              <ControlIconSvg name="menu" :size="20" />
+            </span>
+            <span class="dock-action-label">更多</span>
+          </button>
+          <Transition name="dock-more">
+            <div v-if="moreMenuOpen" class="dock-more-popover" role="menu" aria-label="更多操作">
+              <button
+                class="dock-more-item"
+                :class="{ 'is-bookmarked': isBookmarked }"
+                :disabled="guideActive"
+                role="menuitem"
+                :title="isBookmarked ? '从我的收藏移除' : '收藏本题'"
+                @click="moreToggleBookmark"
+              >
+                <span class="dock-action-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    :fill="isBookmarked ? 'currentColor' : 'none'"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polygon
+                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                    />
+                  </svg>
+                </span>
+                <span>{{ isBookmarked ? '已收藏' : '收藏' }}</span>
+              </button>
+              <button
+                class="dock-more-item"
+                :disabled="guideActive || board.history.length === 0"
+                role="menuitem"
+                title="重置本题 (R)"
+                @click="moreResetBoard"
+              >
+                <span class="dock-action-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </span>
+                <span>重置<kbd class="kbd-hint">R</kbd></span>
+              </button>
+              <button
+                v-if="isEndlessOrBlitz && session.results.length > 0"
+                class="dock-more-item is-accent-finish"
+                :disabled="guideActive"
+                role="menuitem"
+                title="提前结算战绩"
+                @click="moreFinishSession"
+              >
+                <span class="dock-action-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                    <line x1="4" y1="22" x2="4" y2="15" />
+                  </svg>
+                </span>
+                <span>结算</span>
+              </button>
+            </div>
+          </Transition>
+        </div>
       </div>
 
       <div v-else class="focus-dock-inner focus-dock-feedback-col">
@@ -1239,6 +1310,110 @@ body.reduced-motion .guide-step-text-leave-to {
   .guide-banner-leave-to,
   .guide-step-text-enter-from,
   .guide-step-text-leave-to {
+    transform: none;
+  }
+}
+
+/* 底部坞“更多”菜单：向上弹出，图标 + 文字标签保留 */
+.dock-more-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.dock-more-wrap .dock-action-btn {
+  flex: 1;
+  width: 100%;
+}
+
+.dock-more-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 168px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface-card);
+  border: 1.5px solid var(--border-soft);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.dock-more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dock-more-item:hover:not(:disabled) {
+  background: var(--surface-inset);
+}
+
+.dock-more-item:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.dock-more-item.is-bookmarked,
+.dock-more-item.is-accent-finish {
+  color: var(--accent-gold-bright);
+}
+
+/* 更多菜单 200ms 进 / 150ms 出，只动 transform/opacity */
+.dock-more-enter-active {
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.dock-more-leave-active {
+  transition:
+    opacity 150ms ease-in,
+    transform 150ms ease-in;
+}
+
+.dock-more-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.dock-more-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+body.reduced-motion .dock-more-enter-active,
+body.reduced-motion .dock-more-leave-active {
+  transition-duration: 150ms;
+}
+
+body.reduced-motion .dock-more-enter-from,
+body.reduced-motion .dock-more-leave-to {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-more-enter-active,
+  .dock-more-leave-active {
+    transition-duration: 150ms;
+  }
+
+  .dock-more-enter-from,
+  .dock-more-leave-to {
     transform: none;
   }
 }
