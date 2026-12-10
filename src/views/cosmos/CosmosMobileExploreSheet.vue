@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import MobileExploreSheet from '@/components/MobileExploreSheet.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
@@ -178,17 +179,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="cosmos-mobile-sheet">
-      <section
-        v-if="open"
-        class="cosmos-mobile-sheet"
-        :class="{ expanded, fullscreen }"
-        :style="{ '--cosmos-sheet-accent': body.color }"
-        role="region"
-        aria-label="宇宙科普移动端章节引导"
-      >
-        <header class="sheet-head">
+  <MobileExploreSheet
+    :open="open"
+    root-class="cosmos-mobile-sheet"
+    :expanded="expanded"
+    :fullscreen="fullscreen"
+    label="宇宙科普移动端章节引导"
+    :style="{ '--cosmos-sheet-accent': body.color }"
+  >
+    <template #header>
+      <header class="sheet-head">
           <nav class="chapter-tabs" aria-label="宇宙科普章节">
             <button
               v-for="meta in COSMOS_GUIDE_CHAPTERS"
@@ -226,6 +226,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </header>
+      </template>
 
         <div v-if="expanded" class="sheet-main" aria-live="polite">
           <div v-if="chapter === 'body'" class="spot-panel">
@@ -439,56 +440,10 @@ onBeforeUnmount(() => {
           <strong>{{ currentChapter.title }}</strong>
           <span>{{ collapsedText }}</span>
         </div>
-      </section>
-    </Transition>
-  </Teleport>
+  </MobileExploreSheet>
 </template>
 
 <style scoped>
-.cosmos-mobile-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 72;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  border: 1.5px solid color-mix(in srgb, var(--cosmos-sheet-accent, #a78bfa) 72%, transparent);
-  border-bottom: none;
-  border-radius: 22px 22px 0 0;
-  color: #e2e8f0;
-  background: linear-gradient(170deg, rgba(15, 17, 51, 0.97), rgba(8, 8, 27, 0.98));
-  box-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
-  backdrop-filter: blur(16px);
-  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cosmos-mobile-sheet.expanded {
-  height: calc(min(48dvh, 350px) + env(safe-area-inset-bottom, 0px));
-}
-
-.cosmos-mobile-sheet:not(.expanded) {
-  height: calc(112px + env(safe-area-inset-bottom, 0px));
-}
-
-.sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-}
-
-.sheet-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
 .chapter-tabs {
   min-width: 0;
   display: grid;
@@ -533,32 +488,6 @@ onBeforeUnmount(() => {
   color: #cbd5f5;
   background: rgba(30, 27, 75, 0.76);
   border: 1px solid rgba(148, 163, 184, 0.24);
-}
-
-.cosmos-mobile-sheet.fullscreen {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 100dvh;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  border-radius: 0;
-  border-left: none;
-  border-right: none;
-  box-shadow: none;
-}
-
-.sheet-main {
-  min-height: 0;
-  flex: 1;
-  overflow-y: auto;
-  padding-top: 8px;
-  scrollbar-width: none;
-}
-
-.sheet-main::-webkit-scrollbar {
-  display: none;
 }
 
 .spot-panel,
@@ -1071,19 +1000,6 @@ onBeforeUnmount(() => {
   font-size: 0.7rem;
 }
 
-.cosmos-mobile-sheet-enter-active,
-.cosmos-mobile-sheet-leave-active {
-  transition:
-    opacity 180ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cosmos-mobile-sheet-enter-from,
-.cosmos-mobile-sheet-leave-to {
-  opacity: 0;
-  transform: translateY(28px);
-}
-
 body.has-cosmos-mobile-guide .back-to-top {
   bottom: calc(var(--cosmos-guide-space, 112px) + env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 73;
@@ -1095,13 +1011,6 @@ body.has-cosmos-fullscreen {
 
 body.has-cosmos-fullscreen .back-to-top {
   display: none;
-}
-
-body.eye-care-mode .cosmos-mobile-sheet {
-  color: #28352c;
-  background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
-  border-color: rgba(47, 133, 90, 0.42);
-  box-shadow: 0 -12px 34px rgba(45, 74, 52, 0.18);
 }
 
 body.eye-care-mode .spot-head h3,
@@ -1155,9 +1064,6 @@ body.eye-care-mode .arena-actions button {
   border-color: rgba(47, 133, 90, 0.24);
 }
 
-body.reduced-motion .cosmos-mobile-sheet,
-body.reduced-motion .cosmos-mobile-sheet-enter-active,
-body.reduced-motion .cosmos-mobile-sheet-leave-active,
 body.reduced-motion .compare-fill {
   transition: none;
 }
@@ -1165,12 +1071,6 @@ body.reduced-motion .compare-fill {
 @media (max-width: 360px) {
   .sheet-head {
     gap: 5px;
-  }
-
-  .cosmos-mobile-sheet {
-    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(10px, env(safe-area-inset-left, 0px));
-    padding-right: max(10px, env(safe-area-inset-right, 0px));
   }
 
   .chapter-tabs {

@@ -439,3 +439,46 @@
   --ss-font-size-6xl: 54px;
   --ss-font-size-7xl: 63px;
 }
+
+/* ========== 移动端探索面板共享壳变量（体验优化第 20b 项） ==========
+ * 世界 / 宇宙 / 地球三面板共用 MobileExploreSheet 壳，容器配色由以下变量驱动，
+ * 定义在各自根类名作用域内；护眼模式下 body.eye-care-mode 统一改写
+ * 背景 / 文字 / 边框 / 阴影四项变量。
+ * --sheet-accent：世界 / 宇宙透传数据驱动的 --world-sheet-accent /
+ * --cosmos-sheet-accent，默认天蓝 #38bdf8 / 紫 #a78bfa；地球面板无数据
+ * 强调色，固定天蓝。 */
+.world-mobile-sheet {
+  --sheet-accent: var(--world-sheet-accent, #38bdf8);
+  --sheet-bg: linear-gradient(170deg, rgba(12, 19, 52, 0.97), rgba(6, 10, 28, 0.98));
+  --sheet-text: #e2e8f0;
+  --sheet-border: color-mix(in srgb, var(--sheet-accent) 72%, transparent);
+  --sheet-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
+  --sheet-padding-compact: 7px;
+}
+
+.cosmos-mobile-sheet {
+  --sheet-accent: var(--cosmos-sheet-accent, #a78bfa);
+  --sheet-bg: linear-gradient(170deg, rgba(15, 17, 51, 0.97), rgba(8, 8, 27, 0.98));
+  --sheet-text: #e2e8f0;
+  --sheet-border: color-mix(in srgb, var(--sheet-accent) 72%, transparent);
+  --sheet-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
+  --sheet-padding-compact: 7px;
+}
+
+.earth-mobile-guide {
+  --sheet-accent: #38bdf8;
+  --sheet-bg: linear-gradient(170deg, rgba(12, 19, 52, 0.97), rgba(6, 10, 28, 0.98));
+  --sheet-text: #dbeafe;
+  --sheet-border: rgba(125, 211, 252, 0.44);
+  --sheet-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
+  --sheet-padding-compact: 9px;
+}
+
+body.eye-care-mode .world-mobile-sheet,
+body.eye-care-mode .cosmos-mobile-sheet,
+body.eye-care-mode .earth-mobile-guide {
+  --sheet-bg: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
+  --sheet-text: #28352c;
+  --sheet-border: rgba(47, 133, 90, 0.42);
+  --sheet-shadow: 0 -12px 34px rgba(45, 74, 52, 0.18);
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import MobileExploreSheet from '@/components/MobileExploreSheet.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { WorldQuizMode } from '@/core/world/worldQuizBank';
@@ -185,17 +186,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="world-mobile-sheet">
-      <section
-        v-if="open"
-        class="world-mobile-sheet"
-        :class="{ expanded, fullscreen }"
-        :style="{ '--world-sheet-accent': item.accent }"
-        role="region"
-        aria-label="世界之最移动端章节引导"
-      >
-        <header class="sheet-head">
+  <MobileExploreSheet
+    :open="open"
+    root-class="world-mobile-sheet"
+    :expanded="expanded"
+    :fullscreen="fullscreen"
+    label="世界之最移动端章节引导"
+    :style="{ '--world-sheet-accent': item.accent }"
+  >
+    <template #header>
+      <header class="sheet-head">
           <nav class="chapter-tabs" aria-label="世界之最章节">
             <button
               v-for="meta in WORLD_GUIDE_CHAPTERS"
@@ -233,6 +233,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </header>
+      </template>
 
         <div v-if="expanded" class="sheet-main" aria-live="polite">
           <div v-if="chapter === 'spot'" class="spot-panel">
@@ -465,70 +466,10 @@ onBeforeUnmount(() => {
           <strong>{{ currentChapter.title }}</strong>
           <span>{{ collapsedText }}</span>
         </div>
-      </section>
-    </Transition>
-  </Teleport>
+  </MobileExploreSheet>
 </template>
 
 <style scoped>
-.world-mobile-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 72;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  border: 1.5px solid color-mix(in srgb, var(--world-sheet-accent, #38bdf8) 72%, transparent);
-  border-bottom: none;
-  border-radius: 22px 22px 0 0;
-  color: #e2e8f0;
-  background: linear-gradient(170deg, rgba(12, 19, 52, 0.97), rgba(6, 10, 28, 0.98));
-  box-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
-  backdrop-filter: blur(16px);
-  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.world-mobile-sheet.expanded {
-  height: calc(min(48dvh, 350px) + env(safe-area-inset-bottom, 0px));
-}
-
-.world-mobile-sheet:not(.expanded) {
-  height: calc(112px + env(safe-area-inset-bottom, 0px));
-}
-
-.world-mobile-sheet.fullscreen {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 100dvh;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  border-right: none;
-  border-left: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-}
-
-.sheet-actions {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 5px;
-}
-
 .chapter-tabs {
   min-width: 0;
   display: grid;
@@ -590,15 +531,6 @@ onBeforeUnmount(() => {
 .sheet-icon-btn {
   width: 36px;
   height: 36px;
-}
-
-.sheet-main {
-  min-height: 0;
-  flex: 1;
-  margin-top: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
 }
 
 .sheet-collapsed {
@@ -1126,19 +1058,6 @@ onBeforeUnmount(() => {
   font-size: 0.76rem;
 }
 
-.world-mobile-sheet-enter-active,
-.world-mobile-sheet-leave-active {
-  transition:
-    opacity 180ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.world-mobile-sheet-enter-from,
-.world-mobile-sheet-leave-to {
-  opacity: 0;
-  transform: translateY(28px);
-}
-
 body.has-world-mobile-guide .back-to-top {
   bottom: calc(var(--world-guide-space, 112px) + env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 73;
@@ -1150,13 +1069,6 @@ body.has-world-fullscreen {
 
 body.has-world-fullscreen .back-to-top {
   display: none;
-}
-
-body.eye-care-mode .world-mobile-sheet {
-  color: #28352c;
-  background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
-  border-color: rgba(47, 133, 90, 0.42);
-  box-shadow: 0 -12px 34px rgba(45, 74, 52, 0.18);
 }
 
 body.eye-care-mode .spot-head h3,
@@ -1201,20 +1113,11 @@ body.eye-care-mode .arena-summary {
   color: #8c5a12;
 }
 
-body.reduced-motion .world-mobile-sheet,
-body.reduced-motion .world-mobile-sheet-enter-active,
-body.reduced-motion .world-mobile-sheet-leave-active,
 body.reduced-motion .compare-fill {
   transition: none;
 }
 
 @media (max-width: 360px) {
-  .world-mobile-sheet {
-    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(10px, env(safe-area-inset-left, 0px));
-    padding-right: max(10px, env(safe-area-inset-right, 0px));
-  }
-
   .chapter-tabs {
     grid-template-columns: repeat(5, minmax(37px, 1fr));
   }

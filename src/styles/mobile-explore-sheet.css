@@ -1,0 +1,128 @@
+/**
+ * 移动端探索面板共享壳样式（体验优化第 20b 项）。
+ *
+ * 世界 / 宇宙 / 地球三面板共用 MobileExploreSheet 壳，容器、过渡、
+ * reduced-motion 与 360px 内边距的规则集中于此。
+ * 本文件只写布局：配色全部走 tokens.css 里分面板定义的 --sheet-* 变量，
+ * 不写任何色值与字号字面量（须通过 pnpm run check:visual-tokens）。
+ */
+
+/* ========== 容器：fixed 满宽 + safe-area 内边距 ========== */
+.world-mobile-sheet,
+.cosmos-mobile-sheet,
+.earth-mobile-guide {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 72;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+  border: 1.5px solid var(--sheet-border);
+  border-bottom: none;
+  border-radius: var(--ss-radius-xl) var(--ss-radius-xl) 0 0;
+  color: var(--sheet-text);
+  background: var(--sheet-bg);
+  box-shadow: var(--sheet-shadow);
+  backdrop-filter: blur(16px);
+  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.world-mobile-sheet.expanded,
+.cosmos-mobile-sheet.expanded,
+.earth-mobile-guide.expanded {
+  height: calc(min(48dvh, 350px) + env(safe-area-inset-bottom, 0px));
+}
+
+.world-mobile-sheet:not(.expanded),
+.cosmos-mobile-sheet:not(.expanded),
+.earth-mobile-guide:not(.expanded) {
+  height: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+
+.world-mobile-sheet.fullscreen,
+.cosmos-mobile-sheet.fullscreen,
+.earth-mobile-guide.fullscreen {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100dvh;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+  border-right: none;
+  border-left: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ========== 统一过渡：180ms 淡入 + 240ms 位移 ========== */
+.mobile-sheet-enter-active,
+.mobile-sheet-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-sheet-enter-from,
+.mobile-sheet-leave-to {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+/* ========== 共享头 / 操作区 / 主区：纯布局规则 ========== */
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+}
+
+/* 世界面板原 .sheet-main 可见滚动条，宇宙面板顶部为 padding 8px；
+ * 统一后滚动条隐藏、顶部间距改为 margin 6px（与世界面板一致，差 2px）。 */
+.sheet-main {
+  min-height: 0;
+  flex: 1;
+  margin-top: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.sheet-main::-webkit-scrollbar {
+  display: none;
+}
+
+/* ========== 减弱动效：容器与过渡均直接切换 ========== */
+body.reduced-motion .world-mobile-sheet,
+body.reduced-motion .cosmos-mobile-sheet,
+body.reduced-motion .earth-mobile-guide,
+body.reduced-motion .mobile-sheet-enter-active,
+body.reduced-motion .mobile-sheet-leave-active {
+  transition: none;
+}
+
+/* ========== 360px：仅收紧容器内边距（--sheet-padding-compact 分面板定义：
+ * 世界 / 宇宙 7px，地球 9px）。面板各自的 .sheet-head / .sheet-actions
+ * gap 微调保留在面板内，不进共享样式。 ========== */
+@media (max-width: 360px) {
+  .world-mobile-sheet,
+  .cosmos-mobile-sheet,
+  .earth-mobile-guide {
+    padding: var(--sheet-padding-compact) 10px calc(var(--sheet-padding-compact) + env(safe-area-inset-bottom, 0px));
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+}
