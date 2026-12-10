@@ -3905,7 +3905,8 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: var(--ss-space-2);
+  /* 第一批第 7 项：底部坞按钮间距拉到 12px */
+  gap: 12px;
   align-items: stretch;
 }
 
@@ -4024,7 +4025,8 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   }
 
   .dock-action-bar {
-    gap: 6px;
+    /* 第一批第 7 项：底部坞按钮间距拉到 12px */
+    gap: 12px;
   }
 
   .dock-action-btn {
