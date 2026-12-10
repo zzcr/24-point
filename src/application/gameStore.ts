@@ -46,6 +46,9 @@ import {
 import type { Math24Content } from '../core/ports/contentRepository';
 import type { ActivityCacheRepository, GameRepositoryPort } from '../core/ports/gameRepository';
 
+/** 对局存档防抖（第三批第 16 项）：高频点按后等这么久再写库，300–500ms 区间取 400ms。 */
+export const ACTIVE_SESSION_SAVE_DEBOUNCE_MS = 400;
+
 export type AppView = 'home' | 'math24' | 'game' | 'summary' | 'archive' | 'science' | 'world' | 'cosmos';
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'encourage' | 'celebrate';
 export type ModalType = 'none' | 'profile' | 'tutorial' | 'settings';
@@ -101,6 +104,7 @@ export class GameStore {
   private lastPersistedTickAt = 0;
   private toastTimer: number | null = null;
   private autoAdvanceTimer: number | null = null;
+  private saveDebounceTimer: number | null = null;
 
   constructor(repo: GameRepositoryPort, cache: ActivityCacheRepository, content: Math24Content) {
     this.repo = repo;
@@ -233,6 +237,7 @@ export class GameStore {
 
   destroy(): void {
     this.stopTimerLoop();
+    this.cancelPendingSave();
     if (typeof window !== 'undefined') {
       window.removeEventListener('visibilitychange', this.handleVisibilityChange);
       window.removeEventListener('pagehide', this.flushActiveSessionSync);
@@ -248,6 +253,7 @@ export class GameStore {
   };
 
   private flushActiveSessionSync = (): void => {
+    this.cancelPendingSave();
     if (this.state.activeSession && this.state.activeSession.status !== 'completed') {
       void this.repo.saveActiveSession({
         ...this.state.activeSession,
@@ -255,6 +261,49 @@ export class GameStore {
       });
     }
   };
+
+  /**
+   * 第 16 项：高频点按的对局存档改为防抖写。
+   * 防抖回调触发时写的是「触发时刻」的当前对局，而不是调用时刻的快照，
+   * 所以即使期间已答完题 / 切了题 / 清了对局，也不会用旧快照覆盖新状态。
+   */
+  private scheduleSaveActiveSession(): void {
+    if (typeof window === 'undefined') {
+      // 非浏览器环境（单测）没有 window 定时器：直接写，避免静默丢存档。
+      this.saveActiveSessionNow();
+      return;
+    }
+    this.cancelPendingSave();
+    this.saveDebounceTimer = window.setTimeout(() => {
+      this.saveDebounceTimer = null;
+      this.saveActiveSessionNow();
+    }, ACTIVE_SESSION_SAVE_DEBOUNCE_MS);
+  }
+
+  private saveActiveSessionNow(): void {
+    const session = this.state.activeSession;
+    if (!session || session.status === 'completed') return;
+    void this.repo.saveActiveSession({ ...session, updatedAt: Date.now() });
+  }
+
+  private cancelPendingSave(): void {
+    if (this.saveDebounceTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.saveDebounceTimer);
+    }
+    this.saveDebounceTimer = null;
+  }
+
+  /**
+   * 立即把当前对局写库一次（并取消待执行的防抖写）。供里程碑路径与单测使用：
+   * 刷新/切页的真实路径是 pagehide → flushActiveSessionSync；单测用此方法
+   * 显式落盘，不必等 400ms 防抖。
+   */
+  async flushSaveActiveSession(): Promise<void> {
+    this.cancelPendingSave();
+    const session = this.state.activeSession;
+    if (!session || session.status === 'completed') return;
+    await this.repo.saveActiveSession({ ...session, updatedAt: Date.now() });
+  }
 
   getDifficultyStats(): DifficultyStats[] {
     return this.content.difficultyList.map((cfg) => {
@@ -314,6 +363,7 @@ export class GameStore {
       };
       this.stopTimerLoop();
       this.patch({ view, activeSession: paused, modal: 'none' });
+      this.cancelPendingSave();
       void this.repo.saveActiveSession(paused);
       return;
     }
@@ -371,6 +421,7 @@ export class GameStore {
     const first = session.puzzles[0]!;
     const currentSolutions = solve24(first.numbers, 12).solutions;
 
+    this.cancelPendingSave();
     await this.repo.saveActiveSession(session);
     soundEngine.playMerge();
 
@@ -429,6 +480,7 @@ export class GameStore {
         ? Date.now()
         : null;
 
+    this.cancelPendingSave();
     await this.repo.saveActiveSession(resumed);
     soundEngine.playSelect();
 
@@ -576,14 +628,14 @@ export class GameStore {
     if (outcome.event === 'selected' || outcome.event === 'deselected') {
       soundEngine.playSelect();
       this.patch({ activeSession: updatedSession, mascotMood: 'thinking' });
-      void this.repo.saveActiveSession(updatedSession);
+      this.scheduleSaveActiveSession();
       return;
     }
 
     if (outcome.event === 'invalid_div_zero') {
       soundEngine.playWrong();
       this.patch({ activeSession: updatedSession, mascotMood: 'encourage' });
-      void this.repo.saveActiveSession(updatedSession);
+      this.scheduleSaveActiveSession();
       return;
     }
 
@@ -604,7 +656,7 @@ export class GameStore {
           deadEndAt: Date.now(),
           mascotMood: 'encourage',
         });
-        void this.repo.saveActiveSession(deadEndSession);
+        this.scheduleSaveActiveSession();
         return;
       }
       this.patch({
@@ -613,7 +665,7 @@ export class GameStore {
         deadEndAt: null,
         mascotMood: 'thinking',
       });
-      void this.repo.saveActiveSession(updatedSession);
+      this.scheduleSaveActiveSession();
       return;
     }
 
@@ -626,7 +678,7 @@ export class GameStore {
         deadEndAt: Date.now(),
         mascotMood: 'encourage',
       });
-      void this.repo.saveActiveSession(updatedSession);
+      this.scheduleSaveActiveSession();
       return;
     }
 
@@ -651,7 +703,7 @@ export class GameStore {
       updatedAt: Date.now(),
     };
     this.patch({ activeSession: updated, mascotMood: 'thinking' });
-    void this.repo.saveActiveSession(updated);
+    this.scheduleSaveActiveSession();
   }
 
   handleUndo(): void {
@@ -666,7 +718,7 @@ export class GameStore {
       updatedAt: Date.now(),
     };
     this.patch({ activeSession: updated, hintHighlight: null, deadEndAt: null, mascotMood: 'idle' });
-    void this.repo.saveActiveSession(updated);
+    this.scheduleSaveActiveSession();
   }
 
   handleResetBoard(): void {
@@ -682,7 +734,7 @@ export class GameStore {
       updatedAt: Date.now(),
     };
     this.patch({ activeSession: updated, hintHighlight: null, deadEndAt: null, mascotMood: 'idle' });
-    void this.repo.saveActiveSession(updated);
+    this.scheduleSaveActiveSession();
   }
 
   handleRequestHint(): void {
@@ -757,7 +809,7 @@ export class GameStore {
       hintHighlight,
       mascotMood: 'happy',
     });
-    void this.repo.saveActiveSession(updated);
+    this.scheduleSaveActiveSession();
   }
 
   toggleAllSolutions(): void {
@@ -808,6 +860,7 @@ export class GameStore {
     if (!session.isTrial) {
       await this.upsertReviewPuzzle(puzzle, 'skipped');
     }
+    this.cancelPendingSave();
     await this.repo.saveActiveSession(updated);
 
     this.patch({
@@ -930,6 +983,7 @@ export class GameStore {
     // 试一题不计入正式战绩：只保存本局进度（结算时即清掉），
     // 跳过 profile / 已破题 / 错题本 / 勋章的全部写入。
     if (session.isTrial) {
+      this.cancelPendingSave();
       await this.repo.saveActiveSession(updatedSession);
       soundEngine.playSolved();
       this.triggerCelebrate('small');
@@ -989,6 +1043,7 @@ export class GameStore {
         }
       }
 
+      this.cancelPendingSave();
       await Promise.all([
         this.repo.saveActiveSession(updatedSession),
         this.repo.saveProfile(updatedProfile),
@@ -1074,6 +1129,7 @@ export class GameStore {
       updatedAt: Date.now(),
     };
 
+    this.cancelPendingSave();
     await this.repo.saveActiveSession(updated);
     soundEngine.playSelect();
 
