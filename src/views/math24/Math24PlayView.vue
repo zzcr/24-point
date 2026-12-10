@@ -578,7 +578,7 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="session && cfg && board" class="focus-arena-shell">
     <!-- 顶部精简状态栏 -->
-    <header class="focus-topbar">
+    <header class="focus-topbar math24-topbar">
       <div class="focus-topbar-left">
         <button
           class="focus-topbar-btn focus-util-btn focus-exit-btn"
