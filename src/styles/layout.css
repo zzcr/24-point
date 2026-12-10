@@ -114,6 +114,22 @@
   gap: 18px;
 }
 
+/* 路由过渡载体（见 App.vue）：单根节点，内部沿用主舞台的纵向排列与 18px 间距，
+   撑满主舞台高度，保证 focus 页里 height: 100% 的舞台链不断。 */
+.page-view {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.focus-stage .page-view {
+  height: 100%;
+  gap: 0;
+}
+
 /* Home View Layout */
 .hero-grid {
   display: grid;

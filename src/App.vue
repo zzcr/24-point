@@ -83,7 +83,15 @@ onBeforeUnmount(() => {
     <div class="route-progress-bar" :class="{ active: isRouteLoading }" aria-hidden="true"></div>
     <AppHeader v-if="!isFocusMode" />
     <main class="main-stage" :class="{ 'focus-stage': isFocusMode }">
-      <RouterView />
+      <RouterView v-slot="{ Component, route: viewRoute }">
+        <Transition name="page-fade" mode="out-in">
+          <!-- 单根过渡载体：不少视图是多根节点（fragment），过渡 class 挂不到它们身上；
+               包一层 .page-view 后所有路由都能正常淡入淡出，内部沿用主舞台的排列与间距。 -->
+          <div :key="viewRoute.path" class="page-view">
+            <component :is="Component" />
+          </div>
+        </Transition>
+      </RouterView>
     </main>
     <BackToTop v-if="!isFocusMode" />
     <AppModals />
