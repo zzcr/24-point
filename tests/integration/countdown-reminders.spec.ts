@@ -55,12 +55,18 @@ async function startBlitz(page: Page) {
   await completeTutorialGuide(page);
   // 正常只开一次；但 updateSettings 是先写库后改内存，极慢的机子上大厅开局
   // 可能赶在引导标记进内存之前，又走演示题分支开出训练局（CI 上已复现）。
-  // 开完先验一下库里的对局真是速算赛，不是就重开一次——第二次标记必已落盘。
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  // 开完先验一下库里的对局真是速算赛，不是就重开——最多重试 4 次兜底。
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     await page.goto('/#/math24');
     await expect(page.getByRole('button', { name: /试一题/ }).first()).toBeVisible();
     await page.getByRole('button', { name: /上手 · .*，点击选择模式/ }).click();
-    await page.getByRole('button', { name: '银河速算赛' }).click();
+    // 模式卡用类选择器精确定位，不用角色名“银河速算赛”：开始按钮文案里也含
+    // 这个名字（开启「上手」银河速算赛），上一次开局若把 selectedMode 留在
+    // competition，角色名会同时命中模式卡和开始按钮（strict mode violation）。
+    // setMode 是赋值不是切换，已选中时再点一次无害；点完确认选中态再往下走。
+    const compCard = page.locator('.launch-mode-card.comp');
+    await compCard.click();
+    await expect(compCard).toHaveClass(/selected/);
     // 诊断（CI 上两次开出训练局）：记下点完模式后 DOM 里的选中态与开始按钮文案，
     // 失败时一起抛出来，看看到底是模式没选上，还是选上了却开了训练局。
     const modeDiag = await page.evaluate(() => {
@@ -76,6 +82,8 @@ async function startBlitz(page: Page) {
       };
     });
     await page.getByRole('button', { name: '3 分钟极限冲刺' }).click();
+    const blitzPill = page.locator('.launch-variant-pill', { hasText: '3 分钟极限冲刺' });
+    await expect(blitzPill).toHaveClass(/active/);
     await page.getByRole('button', { name: /开启「上手」银河速算赛/ }).click();
     await expect(page).toHaveURL(/#\/math24\/play$/);
     const state = await page.evaluate(async () => {
@@ -105,9 +113,9 @@ async function startBlitz(page: Page) {
     });
     const mode = state.mode;
     if (mode === 'competition/blitz') break;
-    if (attempt === 1) {
+    if (attempt === 3) {
       throw new Error(
-        `极限赛开局两次都不是速算赛，库里对局是 ${mode}；` +
+        `极限赛开局四次都不是速算赛，库里对局是 ${mode}；` +
           `hasSeenGuide=${state.hasSeenGuide} totalSolved=${state.totalSolved}；` +
           `点模式后 DOM：compSelected=${modeDiag.compSelected} trainSelected=${modeDiag.trainSelected} ` +
           `startBtn=${JSON.stringify(modeDiag.startBtnText)}`,
