@@ -803,6 +803,20 @@ watch(
   },
 );
 
+// 直链/刷新进入对局页时若无进行中的对局，回到大厅：守卫已在初始化完成
+// 后拦过一次，这里是兜底，防止任何漏网的空白页。结算时 session 与 view
+// 在同一次 patch 里一起变（view 变为 'summary'），故排除 summary，避免
+// 正常结算被误拦回大厅。
+watch(
+  [() => math24.ready, () => session.value],
+  ([ready, currentSession]) => {
+    if (ready && !currentSession && math24.state.view !== 'summary') {
+      void router.replace({ name: 'math24' });
+    }
+  },
+  { immediate: true },
+);
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('click', handleWindowClickForMoreMenu, true);
@@ -1381,6 +1395,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- 无对局兜底：直链/刷新进入对局页时若无进行中的对局，上面 v-if 不渲染；
+       这里给一句提示和回大厅的路，绝不再出现永久空白。正常流程下
+       守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
+  <div v-else class="focus-arena-shell" data-testid="no-session-empty-state" style="align-items: center; justify-content: center; text-align: center">
+    <section class="glass-panel" style="padding: 28px 36px; display: flex; flex-direction: column; gap: 12px; align-items: center">
+      <h2 style="font-weight: 900; font-size: 1.1rem">还没有开始的对局</h2>
+      <p style="color: var(--text-secondary)">直接打开的对局链接没有进行中的对局，先回大厅开始一局吧。</p>
+      <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="exitToLobby">返回大厅</button>
+    </section>
   </div>
 </template>
 
