@@ -675,21 +675,25 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 新手 3 步引导横幅：计时已暂停，跟着步骤点一次就会了 -->
-        <div v-if="guideActive" class="guide-banner" role="status">
-          <div class="guide-steps" aria-hidden="true">
-            <span
-              v-for="n in 3"
-              :key="n"
-              class="guide-step-dot"
-              :class="{ current: guideStep === n, done: guideStep > n }"
-            >
-              {{ n }}
-            </span>
+        <Transition name="guide-banner">
+          <div v-if="guideActive" class="guide-banner" role="status">
+            <div class="guide-steps" aria-hidden="true">
+              <span
+                v-for="n in 3"
+                :key="n"
+                class="guide-step-dot"
+                :class="{ current: guideStep === n, done: guideStep > n }"
+              >
+                {{ n }}
+              </span>
+            </div>
+            <Transition name="guide-step-text" mode="out-in">
+              <span :key="guideStep" class="guide-banner-text">{{ guideText }}</span>
+            </Transition>
+            <span class="guide-banner-timer">计时已暂停</span>
+            <button class="btn-soft guide-skip-btn" @click="skipGuide">跳过引导</button>
           </div>
-          <span class="guide-banner-text">{{ guideText }}</span>
-          <span class="guide-banner-timer">计时已暂停</span>
-          <button class="btn-soft guide-skip-btn" @click="skipGuide">跳过引导</button>
-        </div>
+        </Transition>
 
         <!-- 能量融合反应堆（完成态原地切换，避免卸载导致舞台跳动） -->
         <div
@@ -1102,6 +1106,10 @@ onBeforeUnmount(() => {
   background: var(--surface-option);
   color: var(--text-muted);
   border: 1px solid var(--border-soft);
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    border-color 160ms ease-out;
 }
 
 .guide-step-dot.current {
@@ -1154,6 +1162,77 @@ onBeforeUnmount(() => {
 
 body.reduced-motion .guide-highlight {
   animation: none;
+}
+
+/* 引导横幅动效：入场 200ms 上滑淡入，出场 150ms 缩小淡出再让位；只动 transform/opacity，不动布局高度 */
+.guide-banner-enter-active {
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.guide-banner-leave-active {
+  transition:
+    opacity 150ms ease-in,
+    transform 150ms ease-in;
+}
+
+.guide-banner-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.guide-banner-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}
+
+/* 步骤文案 160ms 交叉淡入（out-in：旧文案先淡出、新文案再淡入，避免双文案并排撑高横幅） */
+.guide-step-text-enter-active,
+.guide-step-text-leave-active {
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.guide-step-text-enter-from {
+  opacity: 0;
+  transform: translateY(2px);
+}
+
+.guide-step-text-leave-to {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+body.reduced-motion .guide-banner-enter-active,
+body.reduced-motion .guide-banner-leave-active,
+body.reduced-motion .guide-step-text-enter-active,
+body.reduced-motion .guide-step-text-leave-active {
+  transition-duration: 150ms;
+}
+
+body.reduced-motion .guide-banner-enter-from,
+body.reduced-motion .guide-banner-leave-to,
+body.reduced-motion .guide-step-text-enter-from,
+body.reduced-motion .guide-step-text-leave-to {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-banner-enter-active,
+  .guide-banner-leave-active,
+  .guide-step-text-enter-active,
+  .guide-step-text-leave-active {
+    transition-duration: 150ms;
+  }
+
+  .guide-banner-enter-from,
+  .guide-banner-leave-to,
+  .guide-step-text-enter-from,
+  .guide-step-text-leave-to {
+    transform: none;
+  }
 }
 
 /* 显式暂停：按钮不小于 44px；遮罩入场 200ms，出场（恢复）300ms 淡出，只动 transform/opacity */
