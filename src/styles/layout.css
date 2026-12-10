@@ -1175,3 +1175,14 @@
     background-position: 0% 50%;
   }
 }
+
+/* 第一批第 6 项：≤640px 顶栏按钮触摸目标统一到 44px（后于 ≤780px 规则，覆盖 32/38px） */
+@media (max-width: 640px) {
+  .focus-topbar-btn {
+    --focus-control-size: 44px;
+  }
+
+  .focus-exit-btn {
+    --focus-control-size: 44px;
+  }
+}
