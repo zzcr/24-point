@@ -311,6 +311,9 @@ function cardClasses(card: CardNode): string[] {
   if (!b) return ['num-card'];
   const isSelected = b.selectedCardId === card.id;
   const isReadyTarget = Boolean(isArmed.value && !isSelected && !isFinishedQuestion.value);
+  const isDragSource = dragActive.value && dragSourceId.value === card.id;
+  const isDragTarget = dragActive.value && dragOverCardId.value === card.id;
+  const isDragInvalid = dragInvalidCardId.value === card.id;
   const statusClass =
     b.cards.length === 1 && b.questionStatus === 'solved'
       ? 'status-solved'
@@ -332,6 +335,9 @@ function cardClasses(card: CardNode): string[] {
     card.justMerged ? 'just-merged' : '',
     statusClass,
     guideHighlight,
+    isDragSource ? 'dragging' : '',
+    isDragTarget ? 'drag-target' : '',
+    isDragInvalid ? 'drag-invalid' : '',
   ].filter(Boolean);
 }
 
@@ -345,6 +351,11 @@ function getPokerLabel(card: CardNode): string | null {
 
 /** 触发卡片融合弧线飞入特效并推进状态 */
 async function triggerCardAction(cardId: string): Promise<void> {
+  // 拖拽结束后的 click 会派发到按住的源牌上，用标记挡掉，避免误触选卡。
+  if (suppressNextCardClick) {
+    suppressNextCardClick = false;
+    return;
+  }
   if (isAnimatingFusion.value || isPaused.value) return;
 
   const s = session.value;
@@ -473,6 +484,161 @@ async function triggerCardAction(cardId: string): Promise<void> {
   } finally {
     isAnimatingFusion.value = false;
   }
+}
+
+/** 第 9 项：拖拽合并。按住已选中的牌拖到另一张牌上松手即融合，复用 selectCard 状态机；
+ * 未选中/未选运算符时拖拽无效，原地轻抖回弹、不改棋盘。误操作可用撤回撤销。 */
+const DRAG_START_THRESHOLD_PX = 10;
+
+interface CardDragSession {
+  cardId: string;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  active: boolean;
+}
+
+let cardDrag: CardDragSession | null = null;
+let dragGhostEl: HTMLElement | null = null;
+const dragActive = ref(false);
+const dragSourceId = ref<string | null>(null);
+const dragOverCardId = ref<string | null>(null);
+const dragInvalidCardId = ref<string | null>(null);
+let dragInvalidTimer: number | null = null;
+let suppressNextCardClick = false;
+let suppressClickTimer: number | null = null;
+
+function clearDragGhost(): void {
+  if (dragGhostEl) {
+    dragGhostEl.remove();
+    dragGhostEl = null;
+  }
+}
+
+function resetDragState(): void {
+  cardDrag = null;
+  dragActive.value = false;
+  dragSourceId.value = null;
+  dragOverCardId.value = null;
+  clearDragGhost();
+}
+
+function armSuppressNextCardClick(): void {
+  suppressNextCardClick = true;
+  if (suppressClickTimer !== null) window.clearTimeout(suppressClickTimer);
+  suppressClickTimer = window.setTimeout(() => {
+    suppressNextCardClick = false;
+    suppressClickTimer = null;
+  }, 600);
+}
+
+function cardAtPoint(clientX: number, clientY: number): string | null {
+  for (const [id, el] of cardElMap) {
+    const r = el.getBoundingClientRect();
+    if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) return id;
+  }
+  return null;
+}
+
+function onCardPointerDown(event: PointerEvent, card: CardNode): void {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (cardDrag || isAnimatingFusion.value || isPaused.value) return;
+  const b = board.value;
+  const s = session.value;
+  if (!s || s.status !== 'playing' || !b) return;
+  if (b.questionStatus === 'solved' || b.questionStatus === 'skipped') return;
+  // 引导第 2 步只允许操作已选中的卡，拖拽同样锁住。
+  if (guideActive.value && guideStep.value === 2 && card.id !== b.selectedCardId) return;
+  cardDrag = {
+    cardId: card.id,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    active: false,
+  };
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+}
+
+function onCardPointerMove(event: PointerEvent, card: CardNode): void {
+  if (!cardDrag || cardDrag.cardId !== card.id || cardDrag.pointerId !== event.pointerId) return;
+  const dx = event.clientX - cardDrag.startX;
+  const dy = event.clientY - cardDrag.startY;
+  if (!cardDrag.active) {
+    if (Math.hypot(dx, dy) < DRAG_START_THRESHOLD_PX) return;
+    cardDrag.active = true;
+    dragActive.value = true;
+    dragSourceId.value = card.id;
+    const sourceEl = cardElMap.get(card.id);
+    if (sourceEl) {
+      const rect = sourceEl.getBoundingClientRect();
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost';
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.height = `${rect.height}px`;
+      ghost.style.background = window.getComputedStyle(sourceEl).background;
+      const textEl = document.createElement('div');
+      textEl.style.fontSize = '2.4rem';
+      textEl.style.textShadow = '0 2px 8px rgba(0,0,0,0.35)';
+      textEl.textContent = getCardFraction(card).toString();
+      ghost.appendChild(textEl);
+      document.body.appendChild(ghost);
+      dragGhostEl = ghost;
+    }
+  }
+  if (dragGhostEl) {
+    const w = dragGhostEl.offsetWidth;
+    const h = dragGhostEl.offsetHeight;
+    dragGhostEl.style.transform = `translate3d(${event.clientX - w / 2}px, ${event.clientY - h / 2}px, 0) scale(1.05)`;
+  }
+  const overId = cardAtPoint(event.clientX, event.clientY);
+  dragOverCardId.value = overId && overId !== card.id ? overId : null;
+}
+
+async function finishCardDrag(clientX: number, clientY: number): Promise<void> {
+  if (!cardDrag) return;
+  const drag = cardDrag;
+  const wasActive = drag.active;
+  const sourceId = drag.cardId;
+  const overId = wasActive ? cardAtPoint(clientX, clientY) : null;
+  resetDragState();
+  if (!wasActive) return;
+
+  const b = board.value;
+  // 只有拖的是已选中牌、且已选运算符、且落点是另一张牌时才融合。
+  const canMerge = Boolean(b && b.selectedCardId === sourceId && b.selectedOp && overId && overId !== sourceId);
+  if (canMerge && overId) {
+    await triggerCardAction(overId);
+    armSuppressNextCardClick();
+    return;
+  }
+  // 无效拖拽：原地轻抖回弹，不改棋盘状态。
+  soundEngine.playWrong();
+  dragInvalidCardId.value = sourceId;
+  if (dragInvalidTimer !== null) window.clearTimeout(dragInvalidTimer);
+  dragInvalidTimer = window.setTimeout(() => {
+    dragInvalidCardId.value = null;
+    dragInvalidTimer = null;
+  }, 480);
+  // 指针捕获下，松手后的 click 一定派发到按住的源牌上（哪怕松在别的牌上），
+  // 无论落点都用标记挡掉这次 click，避免无效拖拽顺带把源牌选上。
+  armSuppressNextCardClick();
+}
+
+function onCardPointerUp(event: PointerEvent, card: CardNode): void {
+  if (!cardDrag || cardDrag.cardId !== card.id || cardDrag.pointerId !== event.pointerId) return;
+  void finishCardDrag(event.clientX, event.clientY);
+}
+
+function onCardPointerCancel(event: PointerEvent): void {
+  if (!cardDrag || cardDrag.pointerId !== event.pointerId) return;
+  resetDragState();
+}
+
+// 兜底：指针捕获丢失、元素重渲染导致牌面 pointerup 没触发时，window 级监听仍能收尾，
+// 避免幽灵牌残留。牌面自己的 pointerup 先触发并清掉会话，冒泡到 window 时已是空操作。
+function handleWindowPointerUpForCardDrag(event: PointerEvent): void {
+  if (!cardDrag || cardDrag.pointerId !== event.pointerId) return;
+  void finishCardDrag(event.clientX, event.clientY);
 }
 
 function triggerOperatorAction(op: Operator): void {
@@ -606,12 +772,23 @@ watch(
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('click', handleWindowClickForMoreMenu, true);
+  window.addEventListener('pointerup', handleWindowPointerUpForCardDrag);
   if (shouldGuide.value) startGuide();
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeyDown);
   window.removeEventListener('click', handleWindowClickForMoreMenu, true);
+  window.removeEventListener('pointerup', handleWindowPointerUpForCardDrag);
+  resetDragState();
+  if (dragInvalidTimer !== null) {
+    window.clearTimeout(dragInvalidTimer);
+    dragInvalidTimer = null;
+  }
+  if (suppressClickTimer !== null) {
+    window.clearTimeout(suppressClickTimer);
+    suppressClickTimer = null;
+  }
   if (resumeTimerHandle !== null) {
     window.clearTimeout(resumeTimerHandle);
     resumeTimerHandle = null;
@@ -815,6 +992,10 @@ onBeforeUnmount(() => {
               :aria-pressed="board.selectedCardId === card.id"
               :aria-label="`数字卡片 ${getCardFraction(card).toString()}`"
               @click="triggerCardAction(card.id)"
+              @pointerdown="onCardPointerDown($event, card)"
+              @pointermove="onCardPointerMove($event, card)"
+              @pointerup="onCardPointerUp($event, card)"
+              @pointercancel="onCardPointerCancel($event)"
             >
               <span class="num-card-shine" aria-hidden="true"></span>
               <template v-if="board.selectedCardId === card.id">
@@ -1148,6 +1329,55 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 第 9 项：拖拽合并。卡片 touch-action:none 让触屏拖拽不触发页面滚动；
+ * 目标卡高亮、幽灵牌跟随、无效松手轻抖回弹。只动 transform/opacity。 */
+.num-card {
+  touch-action: none;
+}
+
+.num-card.dragging {
+  opacity: 0.35;
+}
+
+.num-card.drag-target {
+  border-color: var(--accent-cyan);
+  box-shadow:
+    0 8px 0 var(--card-shadow),
+    0 0 26px color-mix(in srgb, var(--accent-cyan) 70%, transparent);
+  transform: translateY(-6px) scale(1.06);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.num-card.drag-invalid {
+  animation: shakeGentle 0.45s ease-in-out;
+}
+
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 65;
+  pointer-events: none;
+  border-radius: var(--ss-radius-2xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-on-brand);
+  font-family: var(--ss-font-family-number);
+  font-weight: var(--ss-weight-black);
+  border: 3px solid var(--border-on-brand);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+  will-change: transform;
+}
+
+body.reduced-motion .num-card.drag-target {
+  transform: none;
+  transition-duration: 150ms;
+}
+
 .guide-banner {
   display: flex;
   align-items: center;
