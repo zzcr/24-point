@@ -13,6 +13,7 @@ import type { DifficultyId } from '@/core/math/difficulty';
 import type { Operator } from '@/core/math/fraction';
 import type { PuzzleItem } from '@/core/math/puzzleGenerator';
 import { isLightTheme, type ThemeId } from '@/core/game/theme';
+import { dueReviewCount } from '@/core/game/mistakeReview';
 import { contentCatalog } from '@/application/contentCatalog';
 import { sharedActivityCache, sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
@@ -60,6 +61,8 @@ export const useMath24Store = defineStore('math24', () => {
   const deadEndAt = computed(() => state.value.deadEndAt);
   const showAllSolutions = computed(() => state.value.showAllSolutions);
   const unmasteredReviewCount = computed(() => state.value.reviewBank.filter((r) => !r.mastered).length);
+  /** 到期未复习的错题数：首页“今日复习”与顶栏红点共用；随 reviewBank 变化重算。 */
+  const dueReviewCountValue = computed(() => dueReviewCount(state.value.reviewBank));
   const difficultyStats = computed(() => {
     // 依赖 solvedPuzzles 与 history 变化触发重算
     void state.value.solvedPuzzles;
@@ -242,6 +245,7 @@ export const useMath24Store = defineStore('math24', () => {
     deadEndAt,
     showAllSolutions,
     unmasteredReviewCount,
+    dueReviewCount: dueReviewCountValue,
     difficultyStats,
     init,
     destroy,

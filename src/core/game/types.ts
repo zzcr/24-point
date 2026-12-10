@@ -158,6 +158,14 @@ export interface ReviewPuzzleRecord {
   mastered: boolean;
   addedAt: number;
   updatedAt: number;
+  /**
+   * 下次复习时间戳（毫秒）。错题：首次 +1 天，答对 +3 天，答错重置 +1 天；
+   * 收藏为 null（不参与间隔复习）；掌握后清空为 null。
+   * 老存档缺失时由 normalizeReviewRecord 按 addedAt + 1 天补齐。
+   */
+  nextReviewAt: number | null;
+  /** 复习中连续答对次数；答对 2 次才算掌握（见 mistakeReview.MASTER_CORRECT_REVIEWS）。 */
+  correctReviews: number;
 }
 
 export interface UnlockedAchievement {

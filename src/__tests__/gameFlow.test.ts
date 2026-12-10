@@ -229,6 +229,8 @@ describe('IndexedDB full persistence & refresh resume', () => {
       mastered: false,
       addedAt: Date.now(),
       updatedAt: Date.now(),
+      nextReviewAt: null,
+      correctReviews: 0,
     });
 
     await db.put(STORES.REVIEW_BANK, record);
@@ -344,6 +346,199 @@ describe('P0 tutorial, daily & review sessions', () => {
     const session = store.getState().activeSession!;
     expect(session.puzzles).toHaveLength(1);
     expect([...session.puzzles[0]!.numbers].sort((a, b) => a - b)).toEqual([2, 3, 4, 6]);
+
+    store.destroy();
+    await db.close();
+  });
+});
+
+describe('错题间隔复习（第 12 项）：nextReviewAt 排期', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  /** 按 [2,3,4,6] 的固定解法 3×6+4+2=24 解出当前题。 */
+  async function solve2346(store: GameStore): Promise<void> {
+    const cards = store.getState().activeSession!.board.cards;
+    await store.handleCardClick(cards.find((x) => x.value.n === 3)!.id);
+    store.handleOperatorClick('*');
+    await store.handleCardClick(cards.find((x) => x.value.n === 6)!.id);
+    store.handleOperatorClick('+');
+    await store.handleCardClick(cards.find((x) => x.value.n === 4)!.id);
+    store.handleOperatorClick('+');
+    await store.handleCardClick(cards.find((x) => x.value.n === 2)!.id);
+    expect(store.getState().activeSession!.board.questionStatus).toBe('solved');
+  }
+
+  async function startSinglePuzzleStore(dbName: string): Promise<{ store: GameStore; db: Star24Database }> {
+    const db = new Star24Database(dbName);
+    const store = await createGameStore(db);
+    await store.init();
+    await store.startNewSession({
+      mode: 'training',
+      difficulty: 'starter',
+      variant: 'mission',
+      customPuzzles: [createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter')],
+    });
+    return { store, db };
+  }
+
+  it('跳过入错题本时首次复习定在约 +1 天', async () => {
+    const dbName = `star24_review_first_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const { store, db } = await startSinglePuzzleStore(dbName);
+    const before = Date.now();
+    await store.handleSkipQuestion();
+    const after = Date.now();
+
+    const record = store.getState().reviewBank[0]!;
+    expect(record.reason).toBe('skipped');
+    expect(record.mastered).toBe(false);
+    expect(record.correctReviews).toBe(0);
+    expect(record.nextReviewAt).not.toBeNull();
+    expect(record.nextReviewAt!).toBeGreaterThanOrEqual(before + DAY_MS);
+    expect(record.nextReviewAt!).toBeLessThanOrEqual(after + DAY_MS);
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('复习答对一次 → +3 天且未掌握；再答对一次 → 掌握', async () => {
+    const dbName = `star24_review_correct_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const { store, db } = await startSinglePuzzleStore(dbName);
+    await store.handleSkipQuestion();
+
+    // 第 1 次复习：答对 → +3 天，未掌握。
+    expect(await store.startReviewSession(3)).toBe(true);
+    const firstSolveAt = Date.now();
+    await solve2346(store);
+    const afterFirst = store.getState().reviewBank[0]!;
+    expect(afterFirst.mastered).toBe(false);
+    expect(afterFirst.correctReviews).toBe(1);
+    expect(afterFirst.nextReviewAt).not.toBeNull();
+    expect(afterFirst.nextReviewAt!).toBeGreaterThanOrEqual(firstSolveAt + 3 * DAY_MS);
+    expect(afterFirst.nextReviewAt!).toBeLessThanOrEqual(Date.now() + 3 * DAY_MS);
+
+    // 第 2 次复习（未到期也补位进队列）：答对 → 掌握，排期清空。
+    await store.goToNextQuestion();
+    expect(await store.startReviewSession(3)).toBe(true);
+    await solve2346(store);
+    const afterSecond = store.getState().reviewBank[0]!;
+    expect(afterSecond.mastered).toBe(true);
+    expect(afterSecond.correctReviews).toBe(2);
+    expect(afterSecond.nextReviewAt).toBeNull();
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('复习中再跳过 → 间隔重置为约 +1 天，连续答对清零', async () => {
+    const dbName = `star24_review_wrong_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const { store, db } = await startSinglePuzzleStore(dbName);
+    await store.handleSkipQuestion();
+
+    expect(await store.startReviewSession(3)).toBe(true);
+    await solve2346(store);
+    const afterCorrect = store.getState().reviewBank[0]!;
+    expect(afterCorrect.correctReviews).toBe(1);
+    expect(afterCorrect.nextReviewAt!).toBeGreaterThan(Date.now() + 2 * DAY_MS);
+
+    await store.goToNextQuestion();
+    expect(await store.startReviewSession(3)).toBe(true);
+    const before = Date.now();
+    await store.handleSkipQuestion();
+    const after = Date.now();
+    const reset = store.getState().reviewBank[0]!;
+    expect(reset.mastered).toBe(false);
+    expect(reset.correctReviews).toBe(0);
+    expect(reset.nextReviewAt).not.toBeNull();
+    expect(reset.nextReviewAt!).toBeGreaterThanOrEqual(before + DAY_MS);
+    expect(reset.nextReviewAt!).toBeLessThanOrEqual(after + DAY_MS);
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('startReviewSession 到期错题优先于未到期错题与收藏', async () => {
+    const dbName = `star24_review_order_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const now = Date.now();
+    const base: Omit<ReviewPuzzleRecord, 'key' | 'numbers' | 'reason' | 'addedAt' | 'updatedAt' | 'nextReviewAt'> = {
+      difficulty: 'starter',
+      bestExpression: '(3 × 6) + 4 + 2',
+      requiresFraction: false,
+      attempts: 1,
+      mastered: false,
+      correctReviews: 0,
+    };
+    const due = createSinglePuzzleFromNumbers([2, 3, 4, 6], 'starter');
+    const upcoming = createSinglePuzzleFromNumbers([1, 2, 3, 4], 'starter');
+    const favorite = createSinglePuzzleFromNumbers([3, 3, 8, 8], 'starter');
+    await db.put(STORES.REVIEW_BANK, {
+      ...base,
+      key: due.key,
+      numbers: due.numbers,
+      reason: 'skipped',
+      addedAt: now - 3 * DAY_MS,
+      updatedAt: now - DAY_MS,
+      nextReviewAt: now - 60 * 60 * 1000,
+    });
+    await db.put(STORES.REVIEW_BANK, {
+      ...base,
+      key: upcoming.key,
+      numbers: upcoming.numbers,
+      reason: 'timeout',
+      addedAt: now - DAY_MS,
+      updatedAt: now - 60 * 60 * 1000,
+      nextReviewAt: now + 2 * DAY_MS,
+    });
+    await db.put(STORES.REVIEW_BANK, {
+      ...base,
+      key: favorite.key,
+      numbers: favorite.numbers,
+      reason: 'bookmark',
+      addedAt: now,
+      updatedAt: now,
+      nextReviewAt: null,
+    });
+
+    const store = await createGameStore(db);
+    await store.init();
+    expect(await store.startReviewSession(2)).toBe(true);
+    const puzzles = store.getState().activeSession!.puzzles;
+    expect(puzzles).toHaveLength(2);
+    expect(puzzles[0]!.key).toBe(due.key);
+    expect(puzzles[1]!.key).toBe(upcoming.key);
+
+    store.destroy();
+    await db.close();
+  });
+
+  it('老存档缺 nextReviewAt/correctReviews 时水合归一化并写回', async () => {
+    const dbName = `star24_review_legacy_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const db = new Star24Database(dbName);
+    const addedAt = Date.now() - 3 * DAY_MS;
+    // 故意不写新字段，模拟第 12 项之前的老存档。
+    await db.put(STORES.REVIEW_BANK, {
+      key: '2-3-4-6',
+      numbers: [2, 3, 4, 6],
+      difficulty: 'starter',
+      bestExpression: '(3 × 6) + 4 + 2',
+      requiresFraction: false,
+      reason: 'skipped',
+      attempts: 1,
+      mastered: false,
+      addedAt,
+      updatedAt: addedAt,
+    } as never);
+
+    const store = await createGameStore(db);
+    await store.init();
+    const record = store.getState().reviewBank[0]!;
+    expect(record.nextReviewAt).toBe(addedAt + DAY_MS);
+    expect(record.correctReviews).toBe(0);
+
+    // 写回后重读仍为新结构。
+    const saved = await db.get<ReviewPuzzleRecord>(STORES.REVIEW_BANK, '2-3-4-6');
+    expect(saved!.nextReviewAt).toBe(addedAt + DAY_MS);
+    expect(saved!.correctReviews).toBe(0);
 
     store.destroy();
     await db.close();

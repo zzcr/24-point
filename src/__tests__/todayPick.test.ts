@@ -23,7 +23,7 @@ function baseInput(overrides: Partial<TodayPickInput> = {}): TodayPickInput {
   return {
     hasActiveSession: false,
     totalSolved: 10,
-    unmasteredReviewCount: 0,
+    dueReviewCount: 0,
     difficultyStats: makeStats(),
     ...overrides,
   };
@@ -46,10 +46,17 @@ describe('pickTodayPick', () => {
     });
   });
 
-  it('有未掌握错题时推荐复习，最多 3 道', () => {
-    expect(pickTodayPick(baseInput({ unmasteredReviewCount: 5 })).kind).toBe('review');
-    expect(pickTodayPick(baseInput({ unmasteredReviewCount: 5 })).reviewCount).toBe(3);
-    expect(pickTodayPick(baseInput({ unmasteredReviewCount: 2 })).reviewCount).toBe(2);
+  it('有到期错题时推荐今日复习，最多 3 道', () => {
+    expect(pickTodayPick(baseInput({ dueReviewCount: 5 })).kind).toBe('review');
+    expect(pickTodayPick(baseInput({ dueReviewCount: 5 })).reviewCount).toBe(3);
+    expect(pickTodayPick(baseInput({ dueReviewCount: 2 })).reviewCount).toBe(2);
+  });
+
+  it('只有未到期错题时不推复习，改推下一档', () => {
+    const stats = makeStats({ starter: { uniqueSolved: 4 } });
+    const pick = pickTodayPick(baseInput({ dueReviewCount: 0, difficultyStats: stats }));
+    expect(pick.kind).toBe('next');
+    expect(pick.difficulty).toBe('starter');
   });
 
   it('否则推荐已破题最少的档，平局取顺序在前的难度', () => {

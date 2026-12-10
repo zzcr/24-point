@@ -51,12 +51,12 @@ const activeCosmosQuiz = computed(() =>
   cosmos.quizStats.activeSession?.status === 'playing' ? cosmos.quizStats.activeSession : null,
 );
 
-/** 今日主推：有未完成对局 → 继续；新用户 → 首战；有错题 → 复习；否则推荐下一档。 */
+/** 今日主推：有未完成对局 → 继续；新用户 → 首战；有到期错题 → 今日复习；否则推荐下一档。 */
 const todayPick = computed(() =>
   pickTodayPick({
     hasActiveSession: Boolean(activeMath.value),
     totalSolved: math24.profile.totalSolved,
-    unmasteredReviewCount: math24.unmasteredReviewCount,
+    dueReviewCount: math24.dueReviewCount,
     difficultyStats: math24.difficultyStats,
   }),
 );
@@ -103,9 +103,9 @@ const todayHero = computed(() => {
   }
   if (pick.kind === 'review') {
     return {
-      badge: '错题复习',
-      title: `复习 ${pick.reviewCount} 道未掌握错题`,
-      desc: '做对了就从错题本里毕业，今天先把它们拿下',
+      badge: '今日复习',
+      title: `复习 ${pick.reviewCount} 道到期错题`,
+      desc: '到了复习时间，做对了 3 天后再来一次，答对两次就毕业',
       cta: '开始复习',
     };
   }
