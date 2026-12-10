@@ -7,6 +7,7 @@ import ImageViewerOverlay from '@/components/common/ImageViewerOverlay.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AppModals from '@/components/layout/AppModals.vue';
 import AppToast from '@/components/layout/AppToast.vue';
+import AchievementCelebration from '@/components/math24/AchievementCelebration.vue';
 import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
 import { isRouteLoading } from '@/router';
@@ -89,5 +90,6 @@ onBeforeUnmount(() => {
     <AppModals />
     <ImageViewerOverlay />
     <AppToast />
+    <AchievementCelebration />
   </div>
 </template>
