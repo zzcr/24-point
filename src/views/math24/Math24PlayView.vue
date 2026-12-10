@@ -203,6 +203,47 @@ function skipGuide(): void {
   finishGuide(false);
 }
 
+/** 用户手动暂停：只停计时循环，不改对局状态；引导期间禁用，避免与引导停表打架。 */
+const isPaused = ref(false);
+const isResuming = ref(false);
+let resumeTimerHandle: number | null = null;
+
+function pauseGame(): void {
+  if (guideActive.value || isFinishedQuestion.value || isPaused.value) return;
+  math24.pauseActiveSessionTimer();
+  isPaused.value = true;
+}
+
+/** 恢复：遮罩先 300ms 淡出，淡出完成后再走表，避免一恢复就超时。 */
+function resumeGame(): void {
+  if (!isPaused.value || isResuming.value) return;
+  isResuming.value = true;
+  if (resumeTimerHandle !== null) window.clearTimeout(resumeTimerHandle);
+  resumeTimerHandle = window.setTimeout(() => {
+    resumeTimerHandle = null;
+    isPaused.value = false;
+    isResuming.value = false;
+    math24.resumeActiveSessionTimer();
+  }, 300);
+}
+
+/** 重开本局：重置当前题的棋盘并恢复计时。 */
+function restartPausedQuestion(): void {
+  if (!isPaused.value || isResuming.value) return;
+  math24.handleResetBoard();
+  resumeGame();
+}
+
+function exitPausedGame(): void {
+  if (resumeTimerHandle !== null) {
+    window.clearTimeout(resumeTimerHandle);
+    resumeTimerHandle = null;
+  }
+  isPaused.value = false;
+  isResuming.value = false;
+  exitToLobby();
+}
+
 // 跟着棋盘状态推进引导：选卡进第 2 步、选 + 进第 3 步、第一次融合成 3 张卡即完成。
 watch(
   () => [board.value?.selectedCardId, board.value?.selectedOp, board.value?.cards.length],
@@ -263,7 +304,7 @@ function getPokerLabel(card: CardNode): string | null {
 
 /** 触发卡片融合弧线飞入特效并推进状态 */
 async function triggerCardAction(cardId: string): Promise<void> {
-  if (isAnimatingFusion.value) return;
+  if (isAnimatingFusion.value || isPaused.value) return;
 
   const s = session.value;
   const b = board.value;
@@ -394,7 +435,7 @@ async function triggerCardAction(cardId: string): Promise<void> {
 }
 
 function triggerOperatorAction(op: Operator): void {
-  if (isAnimatingFusion.value) return;
+  if (isAnimatingFusion.value || isPaused.value) return;
   // 引导期间只有第 2 步能点 + 号，其他运算符先锁住。
   if (guideActive.value && (guideStep.value !== 2 || op !== '+')) return;
   const opEl = opElMap.get(op);
@@ -406,7 +447,7 @@ function triggerOperatorAction(op: Operator): void {
 }
 
 function triggerUndoAction(): void {
-  if (isAnimatingFusion.value || guideActive.value) return;
+  if (isAnimatingFusion.value || guideActive.value || isPaused.value) return;
   if (cardsStageEl.value && (board.value?.history.length ?? 0) > 0) {
     appStore.getFx()?.playUndoSwirl(rectCenter(cardsStageEl.value.getBoundingClientRect()));
   }
@@ -430,6 +471,23 @@ function handleKeyDown(e: KeyboardEvent): void {
   if (math24.modal !== 'none' || !board.value || !session.value) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  // 手动暂停期间锁住全部对局按键，Esc / P 恢复。
+  if (isPaused.value) {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      resumeGame();
+    }
+    return;
+  }
+  if (isResuming.value) return;
+
+  // P 键暂停（引导期间与答完题后不响应）。
+  if ((e.key === 'p' || e.key === 'P') && !guideActive.value && !isFinishedQuestion.value) {
+    e.preventDefault();
+    pauseGame();
+    return;
+  }
 
   // 引导期间只允许按步骤操作：Esc 跳过引导，撤回/重置/提示键先锁住。
   if (guideActive.value) {
@@ -504,6 +562,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeyDown);
+  if (resumeTimerHandle !== null) {
+    window.clearTimeout(resumeTimerHandle);
+    resumeTimerHandle = null;
+  }
   if (guideActive.value) {
     // 切页离开时清掉引导状态；恢复计时内部会校验仍在对局页才重启，防止偷跑。
     guideStep.value = 0;
@@ -573,6 +635,15 @@ onBeforeUnmount(() => {
           <ControlIconSvg :name="session.timeLimitMs !== null ? 'hourglass' : 'timer'" :size="14" />
           <span>{{ formatClock(remainingMs) }}</span>
         </div>
+        <button
+          class="focus-topbar-btn focus-util-btn pause-btn"
+          :disabled="guideActive || isFinishedQuestion || isPaused"
+          title="暂停计时 (P)"
+          aria-label="暂停计时"
+          @click="pauseGame"
+        >
+          <ControlIconSvg name="pause" :size="20" />
+        </button>
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
@@ -982,6 +1053,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </footer>
+
+    <!-- 手动暂停遮罩：继续 / 重开本局 / 退出，进度已保存 -->
+    <div v-if="isPaused" class="pause-overlay" :class="{ 'is-resuming': isResuming }" role="dialog" aria-modal="true" aria-label="对局已暂停">
+      <div class="pause-card">
+        <h2 class="pause-title">休息一下</h2>
+        <p class="pause-clock">
+          {{ session.timeLimitMs !== null ? '还剩' : '已用时' }} {{ formatClock(remainingMs) }}
+        </p>
+        <p class="pause-saved">进度已保存，随时可以回来继续</p>
+        <div class="pause-actions">
+          <button class="btn-cosmic btn-emerald pause-action-btn" autofocus @click="resumeGame">继续</button>
+          <button class="btn-soft pause-action-btn" @click="restartPausedQuestion">重开本局</button>
+          <button class="btn-soft pause-action-btn" @click="exitPausedGame">退出到大厅</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1067,5 +1154,111 @@ onBeforeUnmount(() => {
 
 body.reduced-motion .guide-highlight {
   animation: none;
+}
+
+/* 显式暂停：按钮不小于 44px；遮罩入场 200ms，出场（恢复）300ms 淡出，只动 transform/opacity */
+.pause-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 24, 0.62);
+  animation: pause-overlay-in 200ms ease-out;
+  transition: opacity 300ms ease-out;
+}
+
+.pause-overlay.is-resuming {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes pause-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pause-card {
+  width: min(360px, 100%);
+  padding: 24px 22px;
+  border-radius: 20px;
+  text-align: center;
+  background: var(--surface-card);
+  border: 1.5px solid var(--border-soft);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  animation: pause-card-in 200ms ease-out;
+}
+
+@keyframes pause-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pause-title {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.pause-clock {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.pause-saved {
+  margin: 0 0 18px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-action-btn {
+  min-height: 44px;
+  justify-content: center;
+}
+
+body.reduced-motion .pause-overlay,
+body.reduced-motion .pause-card {
+  animation-duration: 150ms;
+}
+
+body.reduced-motion .pause-overlay {
+  transition-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pause-overlay,
+  .pause-card {
+    animation-duration: 150ms;
+  }
+
+  .pause-overlay {
+    transition-duration: 150ms;
+  }
 }
 </style>
