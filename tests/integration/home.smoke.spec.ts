@@ -62,10 +62,13 @@ test.describe('mobile home resume card', () => {
     await page.waitForURL(/#\/math24\/play/);
 
     await page.goto('/#/');
+    await expect(page).toHaveURL(/#\/$/);
     // P0：主推卡为“继续上次”时，math24 的续玩行会被过滤掉，避免两个“继续”
     // 入口；续玩入口只剩主推卡上的“继续上次进度”按钮。
     const hero = page.locator('.portal-today-hero');
-    await expect(hero).toBeVisible();
+    // 全量并行跑时首屏加载可能变慢，给主推卡更长的出现时间（默认 5 秒
+    // 在 CI 上曾一次超时，本地复现不到）。
+    await expect(hero).toBeVisible({ timeout: 15000 });
     await expect(hero.locator('.portal-today-badge')).toContainText('继续上次');
     await expect(page.locator('.portal-resume-row')).toHaveCount(0);
 
