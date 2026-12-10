@@ -244,6 +244,26 @@ function exitPausedGame(): void {
   exitToLobby();
 }
 
+/** 第 11 项：死路识别——撤回按钮脉冲高亮一次。deadEndAt 一变就触发，1.6s 后收起。 */
+const undoPulse = ref(false);
+let undoPulseTimer: number | null = null;
+
+watch(
+  () => math24.deadEndAt,
+  (value) => {
+    if (!value) return;
+    undoPulse.value = false;
+    if (undoPulseTimer !== null) window.clearTimeout(undoPulseTimer);
+    undoPulseTimer = window.setTimeout(() => {
+      undoPulse.value = true;
+      undoPulseTimer = window.setTimeout(() => {
+        undoPulse.value = false;
+        undoPulseTimer = null;
+      }, 1600);
+    }, 30);
+  },
+);
+
 /** 底部坞“更多”菜单：收藏 / 重置 / 结算收进菜单，主操作只留撤回、提示、跳过、更多。 */
 const moreMenuOpen = ref(false);
 
@@ -794,6 +814,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('click', handleWindowClickForMoreMenu, true);
   window.removeEventListener('pointerup', handleWindowPointerUpForCardDrag);
   resetDragState();
+  if (undoPulseTimer !== null) {
+    window.clearTimeout(undoPulseTimer);
+    undoPulseTimer = null;
+  }
   if (dragInvalidTimer !== null) {
     window.clearTimeout(dragInvalidTimer);
     dragInvalidTimer = null;
@@ -1106,6 +1130,7 @@ onBeforeUnmount(() => {
       <div v-if="!isFinishedQuestion" class="focus-dock-inner dock-action-bar">
         <button
           class="dock-action-btn"
+          :class="{ 'undo-pulse': undoPulse }"
           :disabled="guideActive || board.history.length === 0"
           title="撤回上一步 (Z)"
           @click="triggerUndoAction"
@@ -1425,6 +1450,30 @@ body.reduced-motion .num-card.drag-target {
 
 body.reduced-motion .num-card.hint-highlight {
   animation: none;
+}
+
+/* 第 11 项：死路识别——撤回按钮脉冲高亮一次（金色光晕扩散 + 轻微放大）；只动 transform/opacity 相关。 */
+.dock-action-btn.undo-pulse {
+  animation: undoPulse 1.5s ease-out 1;
+}
+
+@keyframes undoPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+    transform: scale(1);
+  }
+  40% {
+    box-shadow: 0 0 0 12px rgba(251, 191, 36, 0);
+    transform: scale(1.08);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+    transform: scale(1);
+  }
+}
+
+body.reduced-motion .dock-action-btn.undo-pulse {
+  animation-duration: 150ms;
 }
 
 .guide-banner {
