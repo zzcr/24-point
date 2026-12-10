@@ -7,6 +7,7 @@ import type { WorldQuizMode } from '@/core/world/worldQuizBank';
 import type { WorldCategory, WorldExtremeItem } from '@/data/world/extremes';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { formatGps } from '@/utils/format';
+import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import { WORLD_GUIDE_CHAPTERS, type WorldGuideChapter } from '@/views/world/worldMobileGuide';
 
 const props = defineProps<{
@@ -267,9 +268,11 @@ onBeforeUnmount(() => {
                   v-img-fade
                   v-image-viewer="{ title: item.title, caption: item.imageCaption }"
                   class="sheet-photo"
-                  :src="item.image"
+                  :src="preferredImageSrc(item.image)"
+                  :srcset="imageSrcSet(item.image)"
+                  sizes="(max-width: 640px) 100vw, 400px"
                   :alt="`${item.title} 实景照片`"
-                  loading="eager"
+                  loading="lazy"
                   decoding="async"
                 />
                 <span class="sheet-caption">{{ item.imageCaption }}</span>

@@ -1,24 +1,69 @@
+import { reactive } from 'vue';
 import type { GradeId, PuzzleProblem } from '../core/puzzles/types';
 import { buildRandomVariant, buildVariant, parseVariantId } from '../core/puzzles/variants';
-import type { AppContent, ContentRepository } from '../core/ports/contentRepository';
+import type { AppContent, ContentModuleKey, ContentRepository } from '../core/ports/contentRepository';
 
-let loadedContent: AppContent | null = null;
+/**
+ * 内容目录状态：用 reactive 包装，模块分片补齐后正在读它的 computed
+ * 会自动重算（首页续玩行在题库到达后补全档位文案就靠这一点）。
+ */
+const contentState = reactive<{ content: AppContent | null }>({ content: null });
+let contentRepo: ContentRepository | null = null;
+const moduleLoading = new Map<ContentModuleKey, Promise<void>>();
+/** 已加载的模块集合（reactive：首页卡片统计靠它判断是否显示题数）。 */
+const loadedModules = reactive(new Set<ContentModuleKey>());
 
-/** 启动时加载一次，之后所有视图与 store 同步读取。 */
+/** 启动时加载一次首屏核心内容，之后所有视图与 store 同步读取。 */
 export async function loadContentCatalog(repo: ContentRepository): Promise<AppContent> {
-  loadedContent = await repo.load();
-  return loadedContent;
+  contentRepo = repo;
+  moduleLoading.clear();
+  loadedModules.clear();
+  contentState.content = await repo.load();
+  return contentState.content;
 }
 
 function requireContent(): AppContent {
-  if (!loadedContent) {
+  if (!contentState.content) {
     throw new Error('内容目录尚未加载，请先在应用启动阶段调用 loadContentCatalog');
   }
-  return loadedContent;
+  return contentState.content;
 }
 
 export function resetContentCatalog(): void {
-  loadedContent = null;
+  contentState.content = null;
+  contentRepo = null;
+  moduleLoading.clear();
+  loadedModules.clear();
+}
+
+/** 该内容模块是否已加载（进模块时由路由守卫先行补齐）。 */
+export function isContentModuleLoaded(key: ContentModuleKey): boolean {
+  return loadedModules.has(key);
+}
+
+/**
+ * 按需加载一个内容模块（题库/拼图题库）：首次调用时动态 import()，
+ * 之后直接复用已加载的分片；并发调用共用同一个加载 Promise。
+ */
+export async function ensureContentModule(key: ContentModuleKey): Promise<void> {
+  if (loadedModules.has(key)) return;
+  const pending = moduleLoading.get(key);
+  if (pending) return pending;
+  if (!contentRepo || !contentState.content) {
+    throw new Error('内容目录尚未加载，请先在应用启动阶段调用 loadContentCatalog');
+  }
+  const loading = (async () => {
+    const slice = await contentRepo!.loadModule(key);
+    // contentState 是 reactive：替换分片会触发依赖它的 computed 重算。
+    (contentState.content as unknown as Record<ContentModuleKey, unknown>)[key] = slice;
+    loadedModules.add(key);
+  })();
+  moduleLoading.set(key, loading);
+  try {
+    await loading;
+  } finally {
+    moduleLoading.delete(key);
+  }
 }
 
 export const contentCatalog = {

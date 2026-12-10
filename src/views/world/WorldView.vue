@@ -8,6 +8,7 @@ import { contentCatalog } from '@/application/contentCatalog';
 import { WORLD_QUIZ_KIND_LABELS, getWorldQuizCopy, resolveWorldInspectTarget } from '@/application/quizCopy';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import VerticalScaleSvg from '@/views/world/VerticalScaleSvg.vue';
 import WorldGlobeStage from '@/views/world/WorldGlobeStage.vue';
 
@@ -136,7 +137,9 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
                 v-img-fade
                 v-image-viewer="{ title: item.title, caption: item.imageCaption }"
                 class="world-card-thumb"
-                :src="item.image"
+                :src="preferredImageSrc(item.image)"
+                :srcset="imageSrcSet(item.image)"
+                sizes="(max-width: 640px) 50vw, 400px"
                 :alt="item.title"
                 loading="lazy"
                 decoding="async"

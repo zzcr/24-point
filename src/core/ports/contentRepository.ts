@@ -58,6 +58,16 @@ export interface SiteContent {
   avatars: readonly { id: AvatarId; label: string }[];
 }
 
+/** 按模块懒加载的内容分片（首屏不加载，进模块时再取）。 */
+export type ContentModuleKey = 'puzzles' | 'science' | 'world' | 'cosmos';
+
+export type ContentModuleContent = {
+  puzzles: PuzzlesContent;
+  science: ScienceContent;
+  world: WorldContent;
+  cosmos: CosmosContent;
+};
+
 /** 全量可变内容，由内容仓库一次性加载。 */
 export interface AppContent {
   math24: Math24Content;
@@ -71,5 +81,12 @@ export interface AppContent {
 
 /** 内容数据访问端口，mock / IndexedDB / HTTP 实现必须遵循同一契约。 */
 export interface ContentRepository {
+  /**
+   * 首屏核心内容：24 点、站点与街机（首页与对局必需）。
+   * 四个内容模块（puzzles/science/world/cosmos）不在这里加载，
+   * 初始为空占位，进模块时再由 loadModule() 补齐。
+   */
   load(): Promise<AppContent>;
+  /** 按模块加载一个内容分片；实现应缓存，多次调用返回同一份数据。 */
+  loadModule<K extends ContentModuleKey>(key: K): Promise<ContentModuleContent[K]>;
 }

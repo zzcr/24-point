@@ -11,6 +11,7 @@ import { WorldGlobeController } from '@/infrastructure/canvas/worldGlobeCanvas';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { formatGps } from '@/utils/format';
+import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import WorldMobileExploreSheet from '@/views/world/WorldMobileExploreSheet.vue';
 import type { WorldGuideChapter } from '@/views/world/worldMobileGuide';
 
@@ -220,9 +221,12 @@ onBeforeUnmount(() => {
                 <img
                   v-img-fade
                   v-image-viewer="{ title: activeItem.title, caption: activeItem.imageCaption }"
-                  :src="activeItem.image"
+                  :src="preferredImageSrc(activeItem.image)"
+                  :srcset="imageSrcSet(activeItem.image)"
+                  sizes="400px"
                   :alt="activeItem.title"
                   class="world-fs-thumb"
+                  loading="lazy"
                   decoding="async"
                 />
               </span>
@@ -255,7 +259,9 @@ onBeforeUnmount(() => {
             v-img-fade
             v-image-viewer="{ title: activeItem.title, caption: activeItem.imageCaption }"
             class="world-spotlight-img"
-            :src="activeItem.image"
+            :src="preferredImageSrc(activeItem.image)"
+            :srcset="imageSrcSet(activeItem.image)"
+            sizes="(max-width: 640px) 100vw, 700px"
             :alt="`${activeItem.title} 实景照片`"
             loading="eager"
             decoding="async"

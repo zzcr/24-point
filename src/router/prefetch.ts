@@ -1,6 +1,6 @@
 /**
  * 路由组件懒加载与空闲预加载表
- * 在首页空闲时（requestIdleCallback）按优先级预热所有核心路由分包，
+ * 在首页空闲时（requestIdleCallback）预热最可能去的 1–2 个分包，
  * 同时支持卡片悬停/触摸时即时预取，消除路由切换卡顿感。
  */
 export const routeLoaders = {
@@ -21,6 +21,9 @@ export const routeLoaders = {
 
 export type PrefetchRouteKey = keyof typeof routeLoaders;
 
+/** 空闲预取只覆盖最可能去的 1–2 个分包（24 点对局页 + 成长档案）。 */
+export const IDLE_PREFETCH_KEYS: readonly PrefetchRouteKey[] = ['game', 'archive'];
+
 const prefetched = new Set<PrefetchRouteKey>();
 let idleScheduled = false;
 
@@ -32,25 +35,14 @@ export function prefetchRoute(key: PrefetchRouteKey): void {
   });
 }
 
-/** 浏览器空闲时逐个预加载核心模块分包，不抢占首屏主线程 */
+/** 浏览器空闲时预加载最可能去的分包：24 点对局页与成长档案（首屏减负后不再全量预取） */
 export function scheduleIdlePrefetch(): void {
   if (idleScheduled || typeof window === 'undefined') return;
   idleScheduled = true;
 
-  const queue: PrefetchRouteKey[] = [
-    'math24',
-    'puzzles',
-    'science',
-    'world',
-    'cosmos',
-    'game',
-    'quiz',
-    'puzzle-play',
-    'archive',
-    'summary',
-    'games',
-    'arcade-play',
-  ];
+  // 只预取最可能的 1–2 个分包：首页主推卡直达的 24 点对局页，
+  // 以及顶部统计常去的成长档案；其余模块靠卡片悬停预取与进模块时加载。
+  const queue: PrefetchRouteKey[] = [...IDLE_PREFETCH_KEYS];
 
   const runNext = () => {
     const next = queue.shift();
