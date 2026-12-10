@@ -1,0 +1,231 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * 倒计时分级提醒（第三批第 15 项）：
+ * 3 分钟极限赛开局为正常档；把进行中对局的已用时改到 125 秒（剩余约 55 秒）
+ * 后重进对局页，计时变黄并出现“还剩 1 分钟”；再改到 168 秒（剩余约 12 秒）
+ * 后重进，计时变红。tick 节奏（30 秒每 2 秒、10 秒每秒）由单测覆盖。
+ * 不用虚拟时钟：计时循环用 performance.now()，page.clock 快进带不动它。
+ */
+
+async function completeTutorialGuide(page: Page) {
+  // 新用户首次开局会被强制走演示题引导（handleStart 走 startTutorialSession），
+  // 做完 3 步引导后 hasSeenMath24Guide 置真，后续才能按所选模式开局。
+  await page.goto('/#/');
+  await page.getByRole('button', { name: '开始今日首战' }).click();
+  await expect(page).toHaveURL(/#\/math24\/play$/);
+  const guide = page.locator('.guide-banner');
+  await expect(guide).toBeVisible();
+  await page.locator('.num-card').first().click();
+  await expect(guide).toContainText('第 2 步');
+  await page.getByRole('button', { name: '运算符 +' }).click();
+  await expect(guide).toContainText('第 3 步');
+  await page.locator('.num-card').nth(1).click();
+  await expect(guide).toHaveCount(0);
+  // 引导完成时 hasSeenMath24Guide 是先写 IndexedDB、写完才改内存（updateSettings
+  // 先 await saveSettings 再 patch），慢机子上大厅开局可能赶在它前面，又走
+  // 演示题分支开出训练局。等库里的标记落盘再走，后面的极限赛开局才稳。
+  await page.evaluate(async () => {
+    const openDb = () =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('star24_cosmos_db');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    const sleep = (msWait: number) => new Promise<void>((resolve) => setTimeout(resolve, msWait));
+    const db = await openDb();
+    try {
+      for (let i = 0; i < 50; i += 1) {
+        const seen = await new Promise<boolean>((resolve, reject) => {
+          const req = db.transaction('settings', 'readonly').objectStore('settings').get('default');
+          req.onsuccess = () => resolve(Boolean((req.result as { hasSeenMath24Guide?: boolean } | undefined)?.hasSeenMath24Guide));
+          req.onerror = () => reject(req.error);
+        });
+        if (seen) return;
+        await sleep(200);
+      }
+      throw new Error('hasSeenMath24Guide 未在 10 秒内落盘');
+    } finally {
+      db.close();
+    }
+  });
+}
+
+async function startBlitz(page: Page) {
+  await completeTutorialGuide(page);
+  // 正常只开一次；但 updateSettings 是先写库后改内存，极慢的机子上大厅开局
+  // 可能赶在引导标记进内存之前，又走演示题分支开出训练局（CI 上已复现）。
+  // 开完先验一下库里的对局真是速算赛，不是就重开一次——第二次标记必已落盘。
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await page.goto('/#/math24');
+    await expect(page.getByRole('button', { name: /试一题/ }).first()).toBeVisible();
+    await page.getByRole('button', { name: /上手 · .*，点击选择模式/ }).click();
+    await page.getByRole('button', { name: '银河速算赛' }).click();
+    // 诊断（CI 上两次开出训练局）：记下点完模式后 DOM 里的选中态与开始按钮文案，
+    // 失败时一起抛出来，看看到底是模式没选上，还是选上了却开了训练局。
+    const modeDiag = await page.evaluate(() => {
+      const comp = document.querySelector('.launch-mode-card.comp');
+      const train = document.querySelector('.launch-mode-card:not(.comp)');
+      const startBtn = [...document.querySelectorAll('button')].find((b) =>
+        /开启.*银河速算赛|进入.*星际训练营/.test(b.textContent ?? ''),
+      );
+      return {
+        compSelected: comp?.classList.contains('selected') ?? null,
+        trainSelected: train?.classList.contains('selected') ?? null,
+        startBtnText: (startBtn?.textContent ?? '').trim(),
+      };
+    });
+    await page.getByRole('button', { name: '3 分钟极限冲刺' }).click();
+    await page.getByRole('button', { name: /开启「上手」银河速算赛/ }).click();
+    await expect(page).toHaveURL(/#\/math24\/play$/);
+    const state = await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('star24_cosmos_db');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      try {
+        const read = <T>(store: string, key: string) =>
+          new Promise<T | undefined>((resolve, reject) => {
+            const req = db.transaction(store, 'readonly').objectStore(store).get(key);
+            req.onsuccess = () => resolve(req.result as T | undefined);
+            req.onerror = () => reject(req.error);
+          });
+        const session = await read<{ mode?: string; variant?: string }>('active_session', 'current');
+        const settings = await read<{ hasSeenMath24Guide?: boolean }>('settings', 'default');
+        const profile = await read<{ totalSolved?: number }>('profile', 'default');
+        return {
+          mode: `${session?.mode ?? ''}/${session?.variant ?? ''}`,
+          hasSeenGuide: settings?.hasSeenMath24Guide ?? null,
+          totalSolved: profile?.totalSolved ?? null,
+        };
+      } finally {
+        db.close();
+      }
+    });
+    const mode = state.mode;
+    if (mode === 'competition/blitz') break;
+    if (attempt === 1) {
+      throw new Error(
+        `极限赛开局两次都不是速算赛，库里对局是 ${mode}；` +
+          `hasSeenGuide=${state.hasSeenGuide} totalSolved=${state.totalSolved}；` +
+          `点模式后 DOM：compSelected=${modeDiag.compSelected} trainSelected=${modeDiag.trainSelected} ` +
+          `startBtn=${JSON.stringify(modeDiag.startBtnText)}`,
+      );
+    }
+  }
+  await expect(page.locator('.focus-timer-pill')).toBeVisible();
+}
+
+/** 离开对局页（路由守卫暂停并落盘一次），再改 IndexedDB 里的已用时并整页重进。 */
+async function reenterWithElapsed(page: Page, elapsedMs: number) {
+  const origin = page.url().split('#')[0];
+  await page.goto('/#/math24');
+  await expect(page).toHaveURL(/#\/math24$/);
+  // 守卫的暂停存档是 fire-and-forget：先轮询等它落盘（status 变 paused）。
+  await page.evaluate(async () => {
+    const openDb = () =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('star24_cosmos_db');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    const readSession = (db: IDBDatabase) =>
+      new Promise<{ status: string }>((resolve, reject) => {
+        const req = db.transaction('active_session', 'readonly').objectStore('active_session').get('current');
+        req.onsuccess = () => resolve(req.result as { status: string });
+        req.onerror = () => reject(req.error);
+      });
+    const sleep = (msWait: number) => new Promise<void>((resolve) => setTimeout(resolve, msWait));
+    const db = await openDb();
+    try {
+      for (let i = 0; i < 50; i += 1) {
+        const session = await readSession(db);
+        if (session?.status === 'paused') break;
+        await sleep(200);
+      }
+    } finally {
+      db.close();
+    }
+  });
+  // 先切到同源静态页再改库：直接整页重进的话，旧页面的 pagehide 会把内存里
+  // 的旧已用时同步刷回库里，覆盖我们的改动（CI 慢机子上必现）。静态页不跑
+  // 应用代码，改完再进对局页就不会再有人覆盖。
+  await page.goto(`${origin}favicon.svg`);
+  const storedElapsed = await page.evaluate(async (ms) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('star24_cosmos_db');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('active_session', 'readwrite');
+        const store = tx.objectStore('active_session');
+        const getReq = store.get('current');
+        getReq.onsuccess = () => {
+          const session = getReq.result as { totalElapsedMs: number; questionElapsedMs: number; updatedAt: number };
+          session.totalElapsedMs = ms;
+          session.questionElapsedMs = 0;
+          session.updatedAt = Date.now();
+          store.put(session);
+          resolve();
+        };
+        getReq.onerror = () => reject(getReq.error);
+        tx.onerror = () => reject(tx.error);
+      });
+      const after = await new Promise<{ totalElapsedMs: number }>((resolve, reject) => {
+        const req = db.transaction('active_session', 'readonly').objectStore('active_session').get('current');
+        req.onsuccess = () => resolve(req.result as { totalElapsedMs: number });
+        req.onerror = () => reject(req.error);
+      });
+      return after.totalElapsedMs;
+    } finally {
+      db.close();
+    }
+  }, elapsedMs);
+  expect(storedElapsed).toBe(elapsedMs);
+  await page.goto(`${origin}?fresh=1#/math24/play`);
+  await expect(page).toHaveURL(/#\/math24\/play$/);
+  // 整页重进要等应用启动 + IndexedDB 水合，并行跑测试时机子很慢时尤其久。
+  await expect(page.locator('.focus-timer-pill')).toBeVisible({ timeout: 15_000 });
+}
+
+test('blitz countdown turns yellow near 60s left and red near 15s', async ({ page }, testInfo) => {
+  // 两次整页重进 + 水合，并行跑时机子慢，默认 30 秒预算不够。
+  test.setTimeout(60_000);
+  await startBlitz(page);
+
+  const timer = page.locator('.focus-timer-pill');
+  await expect(timer).toHaveText(/0[23]:[0-5]\d/);
+  await expect(timer).not.toHaveClass(/warning/);
+  await expect(timer).not.toHaveClass(/urgent/);
+  await expect(page.locator('.timer-hint')).toHaveCount(0);
+
+  // 剩余约 55 秒：变黄 +“还剩 1 分钟”。
+  await reenterWithElapsed(page, 125_000);
+  await expect(timer).toHaveText(/00:5\d/);
+  await expect(timer).toHaveClass(/warning/);
+  await expect(timer).not.toHaveClass(/urgent/);
+  await expect(page.locator('.timer-hint')).toHaveText('还剩 1 分钟');
+  await page.screenshot({ path: testInfo.outputPath('countdown-warning.png') });
+
+  // 剩余约 12 秒：变红 + 脉冲，提示文案收起。
+  await reenterWithElapsed(page, 168_000);
+  await expect(timer).toHaveText(/00:1\d/);
+  await expect(timer).toHaveClass(/urgent/);
+  await expect(page.locator('.timer-hint')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('countdown-urgent.png') });
+});
+
+test('training without a time limit never shows countdown warnings', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.locator('.portal-today-hero')).toBeVisible();
+  await page.getByRole('button', { name: /每日一题/ }).click();
+  await expect(page).toHaveURL(/#\/math24\/play$/);
+  const timer = page.locator('.focus-timer-pill');
+  await expect(timer).toBeVisible();
+  await expect(timer).not.toHaveClass(/warning/);
+  await expect(timer).not.toHaveClass(/urgent/);
+  await expect(page.locator('.timer-hint')).toHaveCount(0);
+});

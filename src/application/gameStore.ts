@@ -33,6 +33,7 @@ import { buildProgressiveHint, solve24, solveRemainingCards, type SolutionDetail
 import { narrator } from '../infrastructure/audio/narrator';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
+import { shouldPlayCountdownTick } from '../core/game/countdown';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
 import {
   isMistakeRecord,
@@ -1333,7 +1334,9 @@ export class GameStore {
         const prevRemainingSec = Math.ceil((session.timeLimitMs - session.totalElapsedMs) / 1000);
         const nextRemainingSec = Math.ceil((session.timeLimitMs - nextTotal) / 1000);
 
-        if (nextRemainingSec <= 10 && nextRemainingSec > 0 && nextRemainingSec < prevRemainingSec) {
+        // 倒计时分级 tick（第 15 项）：30 秒起每 2 秒一声，10 秒起每秒一声；
+        // 30 秒以上不响，避免整局滴答不停。
+        if (shouldPlayCountdownTick(prevRemainingSec, nextRemainingSec)) {
           soundEngine.playTick();
         }
 

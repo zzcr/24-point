@@ -1079,10 +1079,22 @@
   font-size: var(--ss-font-size-lg);
   font-weight: var(--ss-weight-black);
 }
+.timer-pill.warning {
+  border-color: var(--text-warning);
+  color: var(--text-warning);
+}
 .timer-pill.urgent {
   border-color: var(--accent-danger);
   color: var(--text-danger);
   animation: pulseRing 1s infinite;
+}
+
+/* 倒计时 60 秒提醒文案（第 15 项）：只在黄档出现，跟着计时 pill 走。 */
+.timer-hint {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-warning);
+  white-space: nowrap;
 }
 
 .combo-pill {
