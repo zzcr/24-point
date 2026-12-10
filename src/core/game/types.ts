@@ -104,6 +104,20 @@ export interface UserProfile {
   bestCombo: number;
   fractionSolvedCount: number;
   fastestSolveMs: number | null;
+  /** 最近一次做题的本地日期（YYYY-MM-DD），用于连续打卡。 */
+  lastActiveDate: string | null;
+  /** 连续打卡天数。 */
+  streakDays: number;
+  /** 每日目标题数，默认 5。 */
+  dailyGoal: number;
+  /** 今日已做题数的归属日期（YYYY-MM-DD）。 */
+  todayDate: string | null;
+  /** 今日已做题数。 */
+  todaySolved: number;
+  /** 断签后是否还有一次补签机会。 */
+  makeupAvailable: boolean;
+  /** 断签前的连续天数，补签时用于恢复。 */
+  streakBeforeBreak: number;
   createdAt: number;
   updatedAt: number;
 }

@@ -1,4 +1,4 @@
-import { createDefaultProfile, normalizeUserSettings } from '@/core/game/defaults';
+import { normalizeUserProfile, normalizeUserSettings } from '@/core/game/defaults';
 import type {
   ActiveSession,
   ReviewPuzzleRecord,
@@ -35,9 +35,15 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
         this.db.getAll<UnlockedAchievement>(STORES.ACHIEVEMENTS),
       ]);
 
-    let profile = existingProfile;
-    if (!profile) {
-      profile = createDefaultProfile();
+    // 老存档没有打卡字段时用归一化补齐（IndexedDB 版本不升级，只做字段加法），
+    // 补齐后写回一次，后续读取即为新结构。
+    const profile = normalizeUserProfile(existingProfile);
+    const needsProfileMigration =
+      !existingProfile ||
+      (['lastActiveDate', 'streakDays', 'dailyGoal', 'todayDate', 'todaySolved', 'makeupAvailable'] as const).some(
+        (key) => !(key in existingProfile),
+      );
+    if (needsProfileMigration) {
       await this.db.put(STORES.PROFILE, profile);
     }
 

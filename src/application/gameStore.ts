@@ -33,6 +33,7 @@ import { buildProgressiveHint, solve24, type SolutionDetail } from '../core/math
 import { narrator } from '../infrastructure/audio/narrator';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
+import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
 import type { Math24Content } from '../core/ports/contentRepository';
 import type { ActivityCacheRepository, GameRepositoryPort } from '../core/ports/gameRepository';
 
@@ -781,7 +782,7 @@ export class GameStore {
 
     // Update profile metrics immediately and persist
     const prevProfile = this.state.profile;
-    const updatedProfile: UserProfile = {
+    const baseProfile: UserProfile = {
       ...prevProfile,
       xp: prevProfile.xp + Math.max(10, Math.round(points / 4)),
       totalSolved: prevProfile.totalSolved + 1,
@@ -793,6 +794,10 @@ export class GameStore {
           : Math.min(prevProfile.fastestSolveMs, session.questionElapsedMs),
       updatedAt: now,
     };
+
+    // 每日目标与连续打卡：今日计数 +1，连续天数按昨天是否做题推进或断签留补签。
+    const daily = recordDailySolve(baseProfile);
+    const updatedProfile = daily.profile;
 
     // Update solved puzzles set
     const existingSolved = this.state.solvedPuzzles.find((s) => s.key === puzzle.key);
@@ -841,6 +846,11 @@ export class GameStore {
       reviewBank: nextReviewBank,
       mascotMood: 'celebrate',
     });
+
+    // 做满当日目标：小庆祝已在上面触发，这里再给一句到场祝贺（只庆祝到场）。
+    if (daily.goalReached) {
+      this.showToast(`今日目标完成！连续打卡 ${updatedProfile.streakDays} 天`, 'success');
+    }
 
     await this.checkAndUnlockAchievements({
       lastQuestionSolvedMs: session.questionElapsedMs,
@@ -1048,6 +1058,25 @@ export class GameStore {
       console.error('Failed to persist profile:', err);
       this.showToast('档案已生效，但本地持久化失败，请检查浏览器存储权限', 'warning');
     }
+  }
+
+  /**
+   * 断签补签：用掉唯一一次补签机会，把连续天数接回断签前 +1。
+   * 没有可用补签机会时返回 false，不做任何改动。
+   */
+  async useStreakMakeup(): Promise<boolean> {
+    const restored = applyStreakMakeup(this.state.profile);
+    if (!restored) return false;
+    // 乐观更新：立即刷新界面，避免 IndexedDB 写入慢导致按钮看似无响应
+    this.patch({ profile: restored });
+    this.showToast(`补签成功！连续打卡恢复到 ${restored.streakDays} 天`, 'success');
+    try {
+      await this.repo.saveProfile(restored);
+    } catch (err) {
+      console.error('Failed to persist profile:', err);
+      this.showToast('补签已生效，但本地持久化失败，请检查浏览器存储权限', 'warning');
+    }
+    return true;
   }
 
   async updateSettings(partial: Partial<Omit<UserSettings, 'id'>>): Promise<void> {
