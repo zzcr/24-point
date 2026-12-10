@@ -513,7 +513,7 @@ async function startDueReview(): Promise<void> {
   padding: 4px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-soft);
-  background: rgba(15, 23, 62, 0.42);
+  background: var(--surface-sunken);
 }
 
 .review-filter-btn {
@@ -556,6 +556,7 @@ async function startDueReview(): Promise<void> {
   padding: 32px 16px;
   border-radius: var(--radius-md);
   border: 1px dashed var(--border-soft);
+  background: var(--surface-inverse);
   color: var(--text-muted);
   text-align: center;
   font-size: 0.86rem;
@@ -591,7 +592,7 @@ async function startDueReview(): Promise<void> {
   min-height: 24px;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inverse);
   color: var(--text-secondary);
   font-size: 0.74rem;
   font-weight: 800;
@@ -614,13 +615,13 @@ async function startDueReview(): Promise<void> {
 }
 
 .review-tag.is-pending {
-  background: rgba(251, 146, 60, 0.16);
+  background: var(--accent-orange-soft);
   color: var(--accent-orange);
 }
 
 .review-tag.is-fraction {
-  background: rgba(167, 139, 250, 0.16);
-  color: #c4b5fd;
+  background: var(--accent-purple-soft);
+  color: var(--accent-purple-bright);
 }
 
 .review-tag.is-due {
@@ -660,38 +661,6 @@ async function startDueReview(): Promise<void> {
   justify-content: flex-end;
   gap: 8px;
   flex-shrink: 0;
-}
-
-body.eye-care-mode .review-filter,
-body.eye-care-mode .review-empty,
-body.eye-care-mode .review-tag {
-  background: rgba(235, 243, 229, 0.86);
-  border-color: rgba(94, 132, 102, 0.24);
-}
-
-body.eye-care-mode .review-filter-btn.active {
-  background: rgba(56, 128, 86, 0.16);
-  color: #2f855a;
-}
-
-body.eye-care-mode .review-tag.is-favorite {
-  color: #b7791f;
-}
-
-body.eye-care-mode .review-tag.is-wrong {
-  color: #b85c7e;
-}
-
-body.eye-care-mode .review-tag.is-mastered {
-  color: #2f855a;
-}
-
-body.eye-care-mode .review-tag.is-pending {
-  color: #c06c30;
-}
-
-body.eye-care-mode .review-tag.is-fraction {
-  color: #6b5b95;
 }
 
 @media (max-width: 640px) {
