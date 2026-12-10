@@ -1,3 +1,4 @@
+import { DEFAULT_DAILY_GOAL, isDateString } from './dailyGoal';
 import { DEFAULT_FONT_SIZE, isFontSizeId } from './fontSize';
 import { isNarrationStyleId } from './narrationStyle';
 import { isLightTheme, isThemeId, resolveTheme } from './theme';
@@ -17,8 +18,48 @@ export function createDefaultProfile(): UserProfile {
     bestCombo: 0,
     fractionSolvedCount: 0,
     fastestSolveMs: null,
+    lastActiveDate: null,
+    streakDays: 0,
+    dailyGoal: DEFAULT_DAILY_GOAL,
+    todayDate: null,
+    todaySolved: 0,
+    makeupAvailable: false,
+    streakBeforeBreak: 0,
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+/**
+ * 归一化档案：补齐缺失字段，非法值回退到默认值。
+ *
+ * 老存档没有打卡字段（lastActiveDate 等），按新用户默认值补齐，
+ * 其余已有数据（星星、解题数等）原样保留。
+ */
+export function normalizeUserProfile(raw?: Partial<UserProfile> | null): UserProfile {
+  const defaults = createDefaultProfile();
+  const source = raw ?? {};
+  const asNonNegativeInt = (value: unknown, fallback: number): number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+  const dailyGoal =
+    typeof source.dailyGoal === 'number' &&
+    Number.isInteger(source.dailyGoal) &&
+    source.dailyGoal >= 1 &&
+    source.dailyGoal <= 100
+      ? source.dailyGoal
+      : defaults.dailyGoal;
+
+  return {
+    ...defaults,
+    ...source,
+    id: defaults.id,
+    lastActiveDate: isDateString(source.lastActiveDate) ? source.lastActiveDate : null,
+    streakDays: asNonNegativeInt(source.streakDays, defaults.streakDays),
+    dailyGoal,
+    todayDate: isDateString(source.todayDate) ? source.todayDate : null,
+    todaySolved: asNonNegativeInt(source.todaySolved, defaults.todaySolved),
+    makeupAvailable: typeof source.makeupAvailable === 'boolean' ? source.makeupAvailable : defaults.makeupAvailable,
+    streakBeforeBreak: asNonNegativeInt(source.streakBeforeBreak, defaults.streakBeforeBreak),
   };
 }
 

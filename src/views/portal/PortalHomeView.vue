@@ -5,6 +5,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import { useCountUp } from '@/composables/useCountUp';
+import { todayProgress } from '@/core/game/dailyGoal';
 import { markHomeEntrancePlayed, shouldPlayHomeEntrance } from '@/core/home/homeEntrance';
 import { pickTodayPick } from '@/core/home/todayPick';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
@@ -64,6 +65,21 @@ const dailyLabel = computed(() => {
   const now = new Date();
   return `每日一题 · ${now.getMonth() + 1}月${now.getDate()}日`;
 });
+
+/** 每日目标与连续打卡：跨天后未做题时今日计数按 0 显示。 */
+const daily = computed(() => todayProgress(math24.profile));
+/** 进度环周长：r=20 → 2πr ≈ 125.7。 */
+const RING_CIRCUMFERENCE = 2 * Math.PI * 20;
+const ringOffset = computed(
+  () => RING_CIRCUMFERENCE * (1 - Math.min(1, daily.value.solved / daily.value.goal)),
+);
+
+async function handleMakeup(): Promise<void> {
+  const ok = await math24.useStreakMakeup();
+  if (!ok) {
+    math24.showToast('今天没有可用的补签机会', 'info');
+  }
+}
 
 const todayHero = computed(() => {
   const pick = todayPick.value;
@@ -346,6 +362,48 @@ function openArchive(): void {
         <h2>{{ todayHero.title }}</h2>
         <p>{{ todayHero.desc }}</p>
       </div>
+      <!-- 每日目标 + 连续打卡：火焰 + 天数 + 今日 N/5 进度环，断签时给一次补签 -->
+      <div class="portal-today-streak" aria-label="每日目标与连续打卡">
+        <span class="portal-streak-flame">
+          <ControlIconSvg
+            name="flame"
+            :size="20"
+            class="portal-flame-svg"
+            :class="{ 'is-lit': daily.streakDays > 0 }"
+          />
+          <span class="portal-streak-text">
+            <strong>{{ daily.streakDays }}</strong>
+            天连续打卡
+          </span>
+        </span>
+        <span class="portal-daily-ring-wrap">
+          <svg
+            class="portal-daily-ring"
+            viewBox="0 0 48 48"
+            role="img"
+            :aria-label="`今日已做 ${daily.solved} 题，目标 ${daily.goal} 题`"
+          >
+            <circle class="portal-ring-track" cx="24" cy="24" r="20" />
+            <circle
+              class="portal-ring-fill"
+              cx="24"
+              cy="24"
+              r="20"
+              :stroke-dasharray="RING_CIRCUMFERENCE.toFixed(1)"
+              :stroke-dashoffset="ringOffset.toFixed(1)"
+            />
+          </svg>
+          <span class="portal-ring-text" aria-hidden="true">{{ daily.solved }}/{{ daily.goal }}</span>
+        </span>
+        <button v-if="daily.makeupAvailable" class="btn-soft portal-makeup-btn" @click="handleMakeup">
+          补签恢复连续
+        </button>
+        <span v-else-if="daily.goalReached" class="portal-goal-done">
+          <ControlIconSvg name="check" :size="14" />
+          今日目标完成
+        </span>
+        <span v-else class="portal-goal-hint">今日目标 {{ daily.goal }} 题</span>
+      </div>
       <div class="portal-today-hero-actions">
         <button class="btn-cosmic btn-gold portal-today-cta" @click="handleTodayHero">
           <ControlIconSvg name="play" :size="16" />
@@ -600,6 +658,103 @@ function openArchive(): void {
   margin: 0;
   font-size: 0.84rem;
   color: var(--text-secondary);
+}
+
+/* 每日目标 + 连续打卡：火焰 + 天数 + 今日 N/5 进度环 */
+.portal-today-streak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 104px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--accent-gold-soft);
+  flex-shrink: 0;
+}
+
+.portal-streak-flame {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.portal-flame-svg {
+  color: var(--text-secondary);
+  opacity: 0.55;
+}
+
+.portal-flame-svg.is-lit {
+  color: var(--accent-gold-bright);
+  opacity: 1;
+}
+
+.portal-daily-ring-wrap {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.portal-daily-ring {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.portal-ring-track,
+.portal-ring-fill {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.portal-ring-track {
+  stroke: var(--surface-banner-border);
+}
+
+.portal-ring-fill {
+  stroke: var(--accent-gold);
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset var(--transition-fast);
+}
+
+.portal-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.portal-makeup-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.portal-goal-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--accent-gold-bright);
+  white-space: nowrap;
+}
+
+.portal-goal-hint {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .portal-today-hero-actions {

@@ -192,6 +192,10 @@ export const useMath24Store = defineStore('math24', () => {
     await engine.updateProfile(nickname, avatarId);
   }
 
+  async function useStreakMakeup(): Promise<boolean> {
+    return engine.useStreakMakeup();
+  }
+
   async function updateSettings(partial: Partial<Omit<UserSettings, 'id'>>): Promise<void> {
     await engine.updateSettings(partial);
   }
@@ -265,6 +269,7 @@ export const useMath24Store = defineStore('math24', () => {
     goToNextQuestion,
     finishSession,
     updateProfile,
+    useStreakMakeup,
     updateSettings,
     resetAllProgress,
   };
