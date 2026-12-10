@@ -26,10 +26,10 @@ import type {
   UserSettings,
 } from '../core/game/types';
 import type { DifficultyId } from '../core/math/difficulty';
-import type { Operator } from '../core/math/fraction';
+import { formatOperatorSymbol, type Operator } from '../core/math/fraction';
 import { createSinglePuzzleFromNumbers, generatePuzzleBatch, type PuzzleItem } from '../core/math/puzzleGenerator';
 import { dailyPuzzleNumbers, TUTORIAL_PUZZLE_NUMBERS } from '../core/math/dailyPuzzle';
-import { buildProgressiveHint, solve24, type SolutionDetail } from '../core/math/solver';
+import { buildProgressiveHint, solve24, solveRemainingCards, type SolutionDetail } from '../core/math/solver';
 import { narrator } from '../infrastructure/audio/narrator';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
@@ -68,6 +68,8 @@ export interface AppState {
   newlyUnlockedAchievementIds: string[];
   currentSolutions: SolutionDetail[];
   activeHintBanner: { title: string; message: string } | null;
+  /** 第 10 项：提示高亮的两张牌（解法第一步）+ 当前提示级别；棋盘一变就清空。 */
+  hintHighlight: { firstCardId: string; secondCardId: string; level: 1 | 2 | 3 } | null;
   showAllSolutions: boolean;
 }
 
@@ -114,6 +116,7 @@ export class GameStore {
       newlyUnlockedAchievementIds: [],
       currentSolutions: [],
       activeHintBanner: null,
+      hintHighlight: null,
       showAllSolutions: false,
     };
   }
@@ -361,6 +364,7 @@ export class GameStore {
       activeSession: session,
       currentSolutions,
       activeHintBanner: null,
+      hintHighlight: null,
       showAllSolutions: false,
       mascotMood: 'idle',
       newlyUnlockedAchievementIds: [],
@@ -385,6 +389,19 @@ export class GameStore {
       resumedHintLevel !== 0 && currentSolutions[0]
         ? buildProgressiveHint(currentSolutions[0], resumedHintLevel)
         : null;
+    // 恢复对局时按剩余牌重算提示高亮；算不出（死路）就不亮。
+    const resumedRemaining =
+      resumedHintLevel !== 0
+        ? solveRemainingCards(resumed.board.cards.map((c) => ({ id: c.id, value: c.value })))
+        : null;
+    const hintHighlight =
+      resumedRemaining && resumedHintLevel !== 0
+        ? {
+            firstCardId: resumedRemaining.firstStep.leftCardId,
+            secondCardId: resumedRemaining.firstStep.rightCardId,
+            level: resumedHintLevel as 1 | 2 | 3,
+          }
+        : null;
 
     await this.repo.saveActiveSession(resumed);
     soundEngine.playSelect();
@@ -394,6 +411,7 @@ export class GameStore {
       activeSession: resumed,
       currentSolutions,
       activeHintBanner,
+      hintHighlight,
       showAllSolutions: false,
       mascotMood: 'happy',
     });
@@ -521,14 +539,14 @@ export class GameStore {
 
     if (outcome.event === 'merged') {
       soundEngine.playMerge(usedOp);
-      this.patch({ activeSession: updatedSession, mascotMood: 'thinking' });
+      this.patch({ activeSession: updatedSession, hintHighlight: null, mascotMood: 'thinking' });
       void this.repo.saveActiveSession(updatedSession);
       return;
     }
 
     if (outcome.event === 'wrong') {
       soundEngine.playWrong();
-      this.patch({ activeSession: updatedSession, mascotMood: 'encourage' });
+      this.patch({ activeSession: updatedSession, hintHighlight: null, mascotMood: 'encourage' });
       void this.repo.saveActiveSession(updatedSession);
       return;
     }
@@ -568,7 +586,7 @@ export class GameStore {
       board: undoMove(session.board),
       updatedAt: Date.now(),
     };
-    this.patch({ activeSession: updated, mascotMood: 'idle' });
+    this.patch({ activeSession: updated, hintHighlight: null, mascotMood: 'idle' });
     void this.repo.saveActiveSession(updated);
   }
 
@@ -584,7 +602,7 @@ export class GameStore {
       board: resetBoard(puzzle, session.board.hintLevel),
       updatedAt: Date.now(),
     };
-    this.patch({ activeSession: updated, mascotMood: 'idle' });
+    this.patch({ activeSession: updated, hintHighlight: null, mascotMood: 'idle' });
     void this.repo.saveActiveSession(updated);
   }
 
@@ -606,12 +624,41 @@ export class GameStore {
       return;
     }
 
-    const bestSolution = this.state.currentSolutions[0];
-    if (!bestSolution) return;
-
     const nextLevel = Math.min(3, session.board.hintLevel + 1) as 1 | 2 | 3;
     const isNewHint = nextLevel > session.board.hintLevel;
-    const hint = buildProgressiveHint(bestSolution, nextLevel);
+
+    // 第 10 项：提示按“当前剩余牌”算第一步（原题解法的第一步可能已被融掉），
+    // 高亮解法第一步的两张牌：1 级只亮牌，2 级加序号徽标，3 级给第一步算式 + 高亮。
+    const remaining = solveRemainingCards(session.board.cards.map((c) => ({ id: c.id, value: c.value })));
+    let hint: { title: string; message: string };
+    let hintHighlight: AppState['hintHighlight'];
+    if (remaining) {
+      const step = remaining.firstStep;
+      const opSym = formatOperatorSymbol(step.op);
+      if (nextLevel === 3) {
+        hint = {
+          title: '星际提示 · 第 1 步',
+          message: `先算：${step.leftText} ${opSym} ${step.rightText} = ${step.resultText}，再继续合成 24`,
+        };
+      } else if (nextLevel === 2) {
+        hint = {
+          title: '星际提示 · 第 1 步',
+          message: '按 ① → ② 的顺序，先算这两张亮起的牌',
+        };
+      } else {
+        hint = {
+          title: '星际提示 · 第 1 步',
+          message: '先算这两张亮起的牌，再继续合成 24',
+        };
+      }
+      hintHighlight = { firstCardId: step.leftCardId, secondCardId: step.rightCardId, level: nextLevel };
+    } else {
+      // 剩余牌已无解（死路）：沿用原题提示文案，不高亮（死路提醒由第 11 项负责）。
+      const bestSolution = this.state.currentSolutions[0];
+      if (!bestSolution) return;
+      hint = buildProgressiveHint(bestSolution, nextLevel);
+      hintHighlight = null;
+    }
 
     soundEngine.playSelect();
     const updated: ActiveSession = {
@@ -628,6 +675,7 @@ export class GameStore {
     this.patch({
       activeSession: updated,
       activeHintBanner: hint,
+      hintHighlight,
       mascotMood: 'happy',
     });
     void this.repo.saveActiveSession(updated);
@@ -680,6 +728,7 @@ export class GameStore {
 
     this.patch({
       activeSession: updated,
+      hintHighlight: null,
       mascotMood: 'encourage',
       showAllSolutions: true,
     });
@@ -841,6 +890,7 @@ export class GameStore {
 
     this.patch({
       activeSession: updatedSession,
+      hintHighlight: null,
       profile: updatedProfile,
       solvedPuzzles: nextSolvedList,
       reviewBank: nextReviewBank,
@@ -917,6 +967,7 @@ export class GameStore {
       activeSession: updated,
       currentSolutions: nextSolutions,
       activeHintBanner: null,
+      hintHighlight: null,
       showAllSolutions: false,
       mascotMood: 'idle',
     });

@@ -314,6 +314,9 @@ function cardClasses(card: CardNode): string[] {
   const isDragSource = dragActive.value && dragSourceId.value === card.id;
   const isDragTarget = dragActive.value && dragOverCardId.value === card.id;
   const isDragInvalid = dragInvalidCardId.value === card.id;
+  // 第 10 项：提示高亮的两张牌（解法第一步）。
+  const hint = math24.hintHighlight;
+  const isHintCard = Boolean(hint && (hint.firstCardId === card.id || hint.secondCardId === card.id));
   const statusClass =
     b.cards.length === 1 && b.questionStatus === 'solved'
       ? 'status-solved'
@@ -338,7 +341,17 @@ function cardClasses(card: CardNode): string[] {
     isDragSource ? 'dragging' : '',
     isDragTarget ? 'drag-target' : '',
     isDragInvalid ? 'drag-invalid' : '',
+    isHintCard ? 'hint-highlight' : '',
   ].filter(Boolean);
+}
+
+/** 第 10 项：2 级以上提示在两张高亮牌上加序号徽标（① 先算、② 后算）。 */
+function hintBadgeFor(card: CardNode): 0 | 1 | 2 {
+  const hint = math24.hintHighlight;
+  if (!hint || hint.level < 2) return 0;
+  if (hint.firstCardId === card.id) return 1;
+  if (hint.secondCardId === card.id) return 2;
+  return 0;
 }
 
 function getCardFraction(card: CardNode): Fraction {
@@ -1005,6 +1018,8 @@ onBeforeUnmount(() => {
                   已选中
                 </span>
               </template>
+              <span v-if="hintBadgeFor(card) === 1" class="hint-step-badge" aria-hidden="true">①</span>
+              <span v-else-if="hintBadgeFor(card) === 2" class="hint-step-badge" aria-hidden="true">②</span>
               <span class="num-card-hotkey">{{ slotIdx + 1 }}</span>
               <span v-if="getPokerLabel(card)" class="num-card-poker">{{ getPokerLabel(card) }}</span>
 
@@ -1376,6 +1391,40 @@ onBeforeUnmount(() => {
 body.reduced-motion .num-card.drag-target {
   transform: none;
   transition-duration: 150ms;
+}
+
+/* 第 10 项：提示可视化。复用 readyInvite 呼吸高亮，换紫色区分；2 级加序号徽标；只动 transform/opacity。 */
+.num-card.hint-highlight {
+  border-color: var(--accent-purple);
+  box-shadow:
+    0 8px 0 var(--card-shadow),
+    0 0 26px color-mix(in srgb, var(--accent-purple) 70%, transparent);
+  animation: readyInvite 1.35s ease-in-out infinite;
+}
+
+.hint-step-badge {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  z-index: 7;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-purple);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+  border: 2px solid var(--surface-card);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  animation: badgePop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body.reduced-motion .num-card.hint-highlight {
+  animation: none;
 }
 
 .guide-banner {

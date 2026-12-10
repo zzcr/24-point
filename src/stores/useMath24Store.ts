@@ -56,6 +56,7 @@ export const useMath24Store = defineStore('math24', () => {
   const newlyUnlockedAchievementIds = computed(() => state.value.newlyUnlockedAchievementIds);
   const currentSolutions = computed(() => state.value.currentSolutions);
   const activeHintBanner = computed(() => state.value.activeHintBanner);
+  const hintHighlight = computed(() => state.value.hintHighlight);
   const showAllSolutions = computed(() => state.value.showAllSolutions);
   const unmasteredReviewCount = computed(() => state.value.reviewBank.filter((r) => !r.mastered).length);
   const difficultyStats = computed(() => {
@@ -236,6 +237,7 @@ export const useMath24Store = defineStore('math24', () => {
     setTheme,
     currentSolutions,
     activeHintBanner,
+    hintHighlight,
     showAllSolutions,
     unmasteredReviewCount,
     difficultyStats,

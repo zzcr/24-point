@@ -1,4 +1,4 @@
-import { Fraction, formatOperatorSymbol, type Operator } from './fraction';
+import { Fraction, formatOperatorSymbol, type FractionData, type Operator } from './fraction';
 
 export interface SolutionStep {
   leftText: string;
@@ -268,8 +268,168 @@ export function solve24(
 }
 
 /**
- * Generates a human-friendly Chinese progressive hint for elementary students.
+ * 第二批第 10/11 项共用：对剩余牌（2–4 张，含分数/负数中间值）跑一次求解。
+ * solve24 只接受 4 个正整数，这里用带牌面 id 的 Fraction 节点做穷举，
+ * 返回最简解法的第一步（两张原牌 + 运算符 + 结果），供提示高亮与死路判断复用。
+ * solve24 本身不动。
  */
+export interface RemainingCardInput {
+  id: string;
+  value: FractionData;
+}
+
+export interface RemainingFirstStep {
+  leftCardId: string;
+  rightCardId: string;
+  op: Operator;
+  leftText: string;
+  rightText: string;
+  resultText: string;
+}
+
+export interface RemainingSolution {
+  firstStep: RemainingFirstStep;
+}
+
+interface RemainingNode {
+  val: Fraction;
+  ids: string[];
+  op: Operator | null;
+  left: RemainingNode | null;
+  right: RemainingNode | null;
+  usesFraction: boolean;
+  usesNegative: boolean;
+  usesDivision: boolean;
+  usesSubtraction: boolean;
+  maxIntermediate: number;
+}
+
+function remainingScore(node: RemainingNode): number {
+  let score = 0;
+  if (node.usesFraction) score += 120;
+  if (node.usesNegative) score += 80;
+  if (node.usesDivision) score += 12;
+  if (node.usesSubtraction) score += 4;
+  score += Math.min(node.maxIntermediate, 200) * 0.4;
+  return Math.round(score * 10) / 10;
+}
+
+function remainingCombine(a: RemainingNode, op: Operator, b: RemainingNode): RemainingNode | null {
+  const val = a.val.apply(op, b.val);
+  if (val === null) return null;
+  return {
+    val,
+    ids: [...a.ids, ...b.ids],
+    op,
+    left: a,
+    right: b,
+    usesFraction: a.usesFraction || b.usesFraction || !val.isInteger(),
+    usesNegative: a.usesNegative || b.usesNegative || val.isNegative(),
+    usesDivision: a.usesDivision || b.usesDivision || op === '/',
+    usesSubtraction: a.usesSubtraction || b.usesSubtraction || op === '-',
+    maxIntermediate: Math.max(a.maxIntermediate, b.maxIntermediate, val.absNumber()),
+  };
+}
+
+/** 后序遍历找第一个“两张原牌直接合并”的节点，即解法树中可先做的一步。 */
+function extractFirstStep(node: RemainingNode): RemainingFirstStep | null {
+  if (node.op !== null && node.left && node.right) {
+    const leftFirst = extractFirstStep(node.left);
+    if (leftFirst) return leftFirst;
+    const rightFirst = extractFirstStep(node.right);
+    if (rightFirst) return rightFirst;
+    if (node.left.op === null && node.right.op === null) {
+      return {
+        leftCardId: node.left.ids[0]!,
+        rightCardId: node.right.ids[0]!,
+        op: node.op,
+        leftText: node.left.val.toString(),
+        rightText: node.right.val.toString(),
+        resultText: node.val.toString(),
+      };
+    }
+  }
+  return null;
+}
+
+export function solveRemainingCards(cards: readonly RemainingCardInput[]): RemainingSolution | null {
+  if (cards.length < 2) return null;
+  const ops: Operator[] = ['+', '-', '*', '/'];
+  const initialNodes: RemainingNode[] = cards.map((c) => {
+    const val = Fraction.fromData(c.value);
+    return {
+      val,
+      ids: [c.id],
+      op: null,
+      left: null,
+      right: null,
+      usesFraction: false,
+      usesNegative: false,
+      usesDivision: false,
+      usesSubtraction: false,
+      maxIntermediate: val.absNumber(),
+    };
+  });
+
+  let best: RemainingNode | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  function search(nodes: RemainingNode[]): void {
+    if (nodes.length === 1) {
+      const root = nodes[0]!;
+      if (root.val.equalsInt(24)) {
+        const score = remainingScore(root);
+        if (score < bestScore) {
+          bestScore = score;
+          best = root;
+        }
+      }
+      return;
+    }
+    const len = nodes.length;
+    for (let i = 0; i < len; i++) {
+      for (let j = i + 1; j < len; j++) {
+        const a = nodes[i]!;
+        const b = nodes[j]!;
+        const rest: RemainingNode[] = [];
+        for (let k = 0; k < len; k++) {
+          if (k !== i && k !== j) rest.push(nodes[k]!);
+        }
+        for (const op of ops) {
+          if (op === '+' || op === '*') {
+            const merged = remainingCombine(a, op, b);
+            if (merged) {
+              rest.push(merged);
+              search(rest);
+              rest.pop();
+            }
+          } else {
+            const m1 = remainingCombine(a, op, b);
+            if (m1) {
+              rest.push(m1);
+              search(rest);
+              rest.pop();
+            }
+            if (!a.val.equals(b.val)) {
+              const m2 = remainingCombine(b, op, a);
+              if (m2) {
+                rest.push(m2);
+                search(rest);
+                rest.pop();
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  search(initialNodes);
+  if (!best) return null;
+  const firstStep = extractFirstStep(best);
+  if (!firstStep) return null;
+  return { firstStep };
+}
 export function buildProgressiveHint(
   solution: SolutionDetail,
   level: 1 | 2 | 3,
