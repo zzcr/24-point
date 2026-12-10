@@ -1521,6 +1521,10 @@
   gap: var(--ss-space-2);
 }
 
+.font-size-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .narration-style-card {
   display: flex;
   flex-direction: column;

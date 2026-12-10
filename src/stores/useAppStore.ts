@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { applyThemeToDocument, isLightTheme } from '@/composables/useTheme';
+import { applyFontSizeToDocument } from '@/composables/useFontSize';
+import type { FontSizeId } from '@/core/game/fontSize';
 import type { ThemeId } from '@/core/game/theme';
 import type { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import type { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
@@ -21,11 +23,12 @@ export const useAppStore = defineStore('app', () => {
     fxCtrl = fx;
   }
 
-  function syncVisualSettings(reducedMotion: boolean, themeId: ThemeId): void {
+  function syncVisualSettings(reducedMotion: boolean, themeId: ThemeId, fontSize: FontSizeId): void {
     const eyeCareMode = isLightTheme(themeId);
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('reduced-motion', reducedMotion);
       applyThemeToDocument(document, themeId);
+      applyFontSizeToDocument(document, fontSize);
     }
     starfieldCtrl?.setReducedMotion(reducedMotion);
     starfieldCtrl?.setEyeCareMode(eyeCareMode);

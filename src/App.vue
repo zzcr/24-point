@@ -58,7 +58,7 @@ onMounted(async () => {
 });
 
 watchEffect(() => {
-  appStore.syncVisualSettings(math24.settings.reducedMotion, math24.settings.themeId);
+  appStore.syncVisualSettings(math24.settings.reducedMotion, math24.settings.themeId, math24.settings.fontSize);
 });
 
 onBeforeUnmount(() => {

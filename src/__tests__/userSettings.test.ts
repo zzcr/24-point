@@ -62,6 +62,18 @@ describe('normalizeUserSettings', () => {
     expect(normalizeUserSettings({ hasSeenMath24Guide: 1 as never }).hasSeenMath24Guide).toBe(false);
   });
 
+  it('字号档位默认中档，旧存档自动补齐', () => {
+    expect(normalizeUserSettings(null).fontSize).toBe('medium');
+    expect(normalizeUserSettings({}).fontSize).toBe('medium');
+  });
+
+  it('字号档位为 small / large 时保留，非法值回退到中档', () => {
+    expect(normalizeUserSettings({ fontSize: 'small' }).fontSize).toBe('small');
+    expect(normalizeUserSettings({ fontSize: 'large' }).fontSize).toBe('large');
+    expect(normalizeUserSettings({ fontSize: 'huge' as never }).fontSize).toBe('medium');
+    expect(normalizeUserSettings({ fontSize: 18 as never }).fontSize).toBe('medium');
+  });
+
   it('当讲解语气缺失或非法时应该回退到亲切老师', () => {
     expect(normalizeUserSettings(null).narrationStyle).toBe('teacher');
     expect(normalizeUserSettings({ narrationStyle: 'robot' as never }).narrationStyle).toBe('teacher');
