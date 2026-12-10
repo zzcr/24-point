@@ -10,6 +10,7 @@ import { createApp } from 'vue';
 import App from '@/App.vue';
 import { vImageViewer } from '@/directives/imageViewer';
 import { vImgFade } from '@/directives/imgFade';
+import { registerServiceWorker } from '@/infrastructure/pwa/registerServiceWorker';
 import { router } from '@/router';
 import { dataServices, pinia } from '@/stores';
 import { loadContentCatalog } from '@/application/contentCatalog';
@@ -33,6 +34,7 @@ async function bootstrap(): Promise<void> {
   app.directive('img-fade', vImgFade);
   app.directive('image-viewer', vImageViewer);
   app.mount('#app');
+  registerServiceWorker();
 }
 
 void bootstrap();
