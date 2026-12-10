@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import NextModuleCard from '@/components/common/NextModuleCard.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import type { DifficultyId } from '@/core/math/difficulty';
@@ -309,6 +310,9 @@ watch(
         </div>
       </div>
     </section>
+
+    <!-- 第三批第 17 项：跨模块推荐——做完 24 点，告诉孩子接下来玩什么。 -->
+    <NextModuleCard />
   </template>
 
   <!-- 无结算记录兜底：直链进入结算页时若无已完成的对局，上面 v-if 不渲染；

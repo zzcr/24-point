@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
+import NextModuleCard from '@/components/common/NextModuleCard.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import { useFocusTrap } from '@/composables/useFocusTrap';
@@ -200,6 +201,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </section>
+
+  <!-- 第三批第 17 项：跨模块推荐——进大厅也能看到接下来玩什么。 -->
+  <NextModuleCard />
 
   <!-- 难度选定后的模式选择弹窗（桌面居中 / 手机底部抽屉） -->
   <Teleport to="body">
