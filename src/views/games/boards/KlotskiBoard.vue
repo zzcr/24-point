@@ -366,12 +366,12 @@ function onPieceClick(event: MouseEvent, piece: KlotskiPiece): void {
   if (event.detail === 0) selectPiece(piece.id);
 }
 
-function onPiecePointerUp(event: PointerEvent, piece: KlotskiPiece): void {
-  if (!pieceDrag || pieceDrag.id !== piece.id || pieceDrag.pointerId !== event.pointerId) return;
+function finishPieceDrag(clientX: number, clientY: number): void {
+  if (!pieceDrag) return;
 
   const session = pieceDrag;
-  const rawX = event.clientX - session.startX;
-  const rawY = event.clientY - session.startY;
+  const rawX = clientX - session.startX;
+  const rawY = clientY - session.startY;
   pieceDrag = null;
   activeDrag.value = null;
 
@@ -385,20 +385,34 @@ function onPiecePointerUp(event: PointerEvent, piece: KlotskiPiece): void {
   if (maxSteps > 0 && Math.abs(rawDelta) >= FLICK_THRESHOLD) {
     const rounded = Math.round(Math.abs(rawDelta) / stepSize);
     const steps = Math.max(1, Math.min(maxSteps, rounded));
-    commitMove(piece.id, direction, steps);
+    commitMove(session.id, direction, steps);
     return;
   }
 
   if (Math.max(Math.abs(rawX), Math.abs(rawY)) >= BLOCKED_SWIPE_THRESHOLD && maxSteps === 0) {
     soundEngine.playWrong();
     vibrate(6);
-    shakePiece(piece.id);
+    shakePiece(session.id);
     return;
   }
 
   if (session.maxDistance < 8) {
     soundEngine.playSelect();
   }
+}
+
+function onPiecePointerUp(event: PointerEvent, piece: KlotskiPiece): void {
+  if (!pieceDrag || pieceDrag.id !== piece.id || pieceDrag.pointerId !== event.pointerId) return;
+  finishPieceDrag(event.clientX, event.clientY);
+}
+
+// 兜底：拖拽全靠棋子上的指针捕获，万一 pointerup 没落到棋子元素上
+// （捕获丢失、元素重渲染），这次 window 级监听仍能把拖拽提交掉，
+// 避免松手后步数不变。棋子自己的 pointerup 先触发并清掉拖拽会话，
+// 冒泡到 window 时已是空操作，不会重复提交。
+function handleWindowPointerUp(event: PointerEvent): void {
+  if (!pieceDrag || pieceDrag.pointerId !== event.pointerId) return;
+  finishPieceDrag(event.clientX, event.clientY);
 }
 
 function onPiecePointerCancel(event: PointerEvent): void {
@@ -412,11 +426,13 @@ defineExpose({ restart: () => startRun(difficulty.value, false) });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
+  window.addEventListener('pointerup', handleWindowPointerUp);
   emitStatus(false);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKey);
+  window.removeEventListener('pointerup', handleWindowPointerUp);
   if (shakeTimer) window.clearTimeout(shakeTimer);
 });
 </script>

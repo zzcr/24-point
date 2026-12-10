@@ -61,7 +61,10 @@ test.describe('mobile home resume card', () => {
     await page.locator('.launch-start-btn').click();
     await page.waitForURL(/#\/math24\/play/);
 
-    await page.goto('/#/');
+    // 用对局页真实的“返回首页”按钮回首页，不要用 page.goto('/#/')：
+    // 在 CI 的 /24-point/ base 下 goto 会整页重载，重载后 App 启动时的
+    // 自动续玩又把路由推回 /math24/play，30 秒也等不到首页。
+    await page.getByRole('button', { name: '返回首页' }).click();
     // 从对局回首页的导航在 CI 全量并行满载下曾 5 秒内没完成（URL 还停在
     // /math24/play），给它 30 秒；CI 里 preview 带 /24-point/ base 前缀，
     // 正则显式兼容该前缀。
