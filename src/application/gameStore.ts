@@ -70,6 +70,8 @@ export interface AppState {
   activeHintBanner: { title: string; message: string } | null;
   /** 第 10 项：提示高亮的两张牌（解法第一步）+ 当前提示级别；棋盘一变就清空。 */
   hintHighlight: { firstCardId: string; secondCardId: string; level: 1 | 2 | 3 } | null;
+  /** 第 11 项：最近一次死路检出的时间戳；view 监听它把撤回按钮脉冲高亮一次。 */
+  deadEndAt: number | null;
   showAllSolutions: boolean;
 }
 
@@ -117,6 +119,7 @@ export class GameStore {
       currentSolutions: [],
       activeHintBanner: null,
       hintHighlight: null,
+      deadEndAt: null,
       showAllSolutions: false,
     };
   }
@@ -365,6 +368,7 @@ export class GameStore {
       currentSolutions,
       activeHintBanner: null,
       hintHighlight: null,
+      deadEndAt: null,
       showAllSolutions: false,
       mascotMood: 'idle',
       newlyUnlockedAchievementIds: [],
@@ -402,6 +406,14 @@ export class GameStore {
             level: resumedHintLevel as 1 | 2 | 3,
           }
         : null;
+    // 第 11 项：恢复的棋盘若已是死路（剩 3 张以下且无解），恢复撤回脉冲。
+    const resumedDeadEnd =
+      resumed.board.cards.length < 4 &&
+      resumed.board.questionStatus === 'solving' &&
+      resumed.board.history.length > 0 &&
+      solveRemainingCards(resumed.board.cards.map((c) => ({ id: c.id, value: c.value }))) === null
+        ? Date.now()
+        : null;
 
     await this.repo.saveActiveSession(resumed);
     soundEngine.playSelect();
@@ -412,6 +424,7 @@ export class GameStore {
       currentSolutions,
       activeHintBanner,
       hintHighlight,
+      deadEndAt: resumedDeadEnd,
       showAllSolutions: false,
       mascotMood: 'happy',
     });
@@ -539,14 +552,43 @@ export class GameStore {
 
     if (outcome.event === 'merged') {
       soundEngine.playMerge(usedOp);
-      this.patch({ activeSession: updatedSession, hintHighlight: null, mascotMood: 'thinking' });
+      // 第 11 项：每次融合后对剩余牌跑一次求解器；无解时立即提醒，不自动撤回。
+      const remaining = solveRemainingCards(
+        updatedSession.board.cards.map((c) => ({ id: c.id, value: c.value })),
+      );
+      if (remaining === null) {
+        const deadEndSession: ActiveSession = {
+          ...updatedSession,
+          board: { ...updatedSession.board, feedbackText: '这条路走不通，撤回一步试试' },
+        };
+        this.patch({
+          activeSession: deadEndSession,
+          hintHighlight: null,
+          deadEndAt: Date.now(),
+          mascotMood: 'encourage',
+        });
+        void this.repo.saveActiveSession(deadEndSession);
+        return;
+      }
+      this.patch({
+        activeSession: updatedSession,
+        hintHighlight: null,
+        deadEndAt: null,
+        mascotMood: 'thinking',
+      });
       void this.repo.saveActiveSession(updatedSession);
       return;
     }
 
     if (outcome.event === 'wrong') {
       soundEngine.playWrong();
-      this.patch({ activeSession: updatedSession, hintHighlight: null, mascotMood: 'encourage' });
+      // 只剩一张牌且不等于 24：同样无路可走，脉冲撤回按钮（文案本身已提示撤回）。
+      this.patch({
+        activeSession: updatedSession,
+        hintHighlight: null,
+        deadEndAt: Date.now(),
+        mascotMood: 'encourage',
+      });
       void this.repo.saveActiveSession(updatedSession);
       return;
     }
@@ -586,7 +628,7 @@ export class GameStore {
       board: undoMove(session.board),
       updatedAt: Date.now(),
     };
-    this.patch({ activeSession: updated, hintHighlight: null, mascotMood: 'idle' });
+    this.patch({ activeSession: updated, hintHighlight: null, deadEndAt: null, mascotMood: 'idle' });
     void this.repo.saveActiveSession(updated);
   }
 
@@ -602,7 +644,7 @@ export class GameStore {
       board: resetBoard(puzzle, session.board.hintLevel),
       updatedAt: Date.now(),
     };
-    this.patch({ activeSession: updated, hintHighlight: null, mascotMood: 'idle' });
+    this.patch({ activeSession: updated, hintHighlight: null, deadEndAt: null, mascotMood: 'idle' });
     void this.repo.saveActiveSession(updated);
   }
 
@@ -729,6 +771,7 @@ export class GameStore {
     this.patch({
       activeSession: updated,
       hintHighlight: null,
+      deadEndAt: null,
       mascotMood: 'encourage',
       showAllSolutions: true,
     });
@@ -891,6 +934,7 @@ export class GameStore {
     this.patch({
       activeSession: updatedSession,
       hintHighlight: null,
+      deadEndAt: null,
       profile: updatedProfile,
       solvedPuzzles: nextSolvedList,
       reviewBank: nextReviewBank,
@@ -968,6 +1012,7 @@ export class GameStore {
       currentSolutions: nextSolutions,
       activeHintBanner: null,
       hintHighlight: null,
+      deadEndAt: null,
       showAllSolutions: false,
       mascotMood: 'idle',
     });

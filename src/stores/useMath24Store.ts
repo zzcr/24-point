@@ -57,6 +57,7 @@ export const useMath24Store = defineStore('math24', () => {
   const currentSolutions = computed(() => state.value.currentSolutions);
   const activeHintBanner = computed(() => state.value.activeHintBanner);
   const hintHighlight = computed(() => state.value.hintHighlight);
+  const deadEndAt = computed(() => state.value.deadEndAt);
   const showAllSolutions = computed(() => state.value.showAllSolutions);
   const unmasteredReviewCount = computed(() => state.value.reviewBank.filter((r) => !r.mastered).length);
   const difficultyStats = computed(() => {
@@ -238,6 +239,7 @@ export const useMath24Store = defineStore('math24', () => {
     currentSolutions,
     activeHintBanner,
     hintHighlight,
+    deadEndAt,
     showAllSolutions,
     unmasteredReviewCount,
     difficultyStats,
