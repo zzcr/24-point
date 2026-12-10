@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import type { CardNode } from '@/core/game/types';
 import { isTutorialPuzzleNumbers } from '@/core/math/dailyPuzzle';
+import { countdownLevel } from '@/core/game/countdown';
 import { Fraction, formatOperatorSymbol, type Operator } from '@/core/math/fraction';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
@@ -95,9 +96,12 @@ const remainingMs = computed(() => {
     : session.value.totalElapsedMs;
 });
 
-const isUrgent = computed(() =>
-  Boolean(session.value && session.value.timeLimitMs !== null && remainingMs.value <= 15_000),
+/** 倒计时分级（第 15 项）：60 秒变黄、15 秒变红 + 脉冲；不限时对局永远正常档。 */
+const countdownLevelValue = computed(() =>
+  session.value ? countdownLevel(remainingMs.value, session.value.timeLimitMs !== null) : 'normal',
 );
+const isWarning = computed(() => countdownLevelValue.value === 'warning');
+const isUrgent = computed(() => countdownLevelValue.value === 'urgent');
 
 const isBookmarked = computed(() =>
   puzzle.value ? math24.reviewBank.some((r) => r.key === puzzle.value!.key && r.reason === 'bookmark') : false,
@@ -915,9 +919,10 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="flame" :size="14" />
           {{ session.combo }}
         </span>
+        <span v-if="isWarning" class="timer-hint" role="status">还剩 1 分钟</span>
         <div
           class="timer-pill focus-timer-pill"
-          :class="{ urgent: isUrgent }"
+          :class="{ warning: isWarning, urgent: isUrgent }"
           :title="session.timeLimitMs !== null ? '比赛倒计时' : '本次训练用时'"
         >
           <ControlIconSvg :name="session.timeLimitMs !== null ? 'hourglass' : 'timer'" :size="14" />
