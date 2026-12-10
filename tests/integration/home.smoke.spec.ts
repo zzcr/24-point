@@ -54,7 +54,7 @@ for (const width of [1280, 1024] as const) {
 test.describe('mobile home resume card', () => {
   test.use({ viewport: { width: 375, height: 740 } });
 
-  test('keeps resume actions on the right for one-handed use', async ({ page }) => {
+  test('shows the resume entry on the today hero instead of a duplicate resume row', async ({ page }) => {
     await page.goto('/#/math24');
     await page.locator('.planet-card').first().click();
     await page.locator('.launch-mode-card').first().click();
@@ -62,25 +62,24 @@ test.describe('mobile home resume card', () => {
     await page.waitForURL(/#\/math24\/play/);
 
     await page.goto('/#/');
-    const row = page.locator('.portal-resume-row').first();
-    await expect(row).toBeVisible();
+    // P0：主推卡为“继续上次”时，math24 的续玩行会被过滤掉，避免两个“继续”
+    // 入口；续玩入口只剩主推卡上的“继续上次进度”按钮。
+    const hero = page.locator('.portal-today-hero');
+    await expect(hero).toBeVisible();
+    await expect(hero.locator('.portal-today-badge')).toContainText('继续上次');
+    await expect(page.locator('.portal-resume-row')).toHaveCount(0);
 
-    const layout = await row.evaluate((element) => {
-      const rect = (selector: string) => {
-        const box = element.querySelector(selector)?.getBoundingClientRect();
-        return box ? { left: box.left, right: box.right, height: box.height } : null;
-      };
-      return {
-        info: rect('.portal-resume-info'),
-        buttons: rect('.portal-resume-btns'),
-        resume: rect('.portal-resume-cta'),
-        discard: rect('.portal-resume-discard'),
-      };
-    });
+    const cta = hero.getByRole('button', { name: '继续上次进度' });
+    await expect(cta).toBeVisible();
+    const ctaBox = await cta.boundingBox();
+    expect(ctaBox).not.toBeNull();
+    // 单手操作：主推卡在手机端是信息在上、操作整行在下的布局，旧的“动作在
+    // 信息右侧”断言不适用于主推卡；此处保留触控目标高度要求，并验证点它
+    // 能真正续玩。
+    expect(ctaBox!.height).toBeGreaterThanOrEqual(38);
 
-    expect(layout.buttons?.left).toBeGreaterThan(layout.info?.right ?? 0);
-    expect(layout.resume?.left).toBeGreaterThan(layout.discard?.right ?? 0);
-    expect(layout.resume?.height).toBeGreaterThanOrEqual(38);
+    await cta.click();
+    await expect(page).toHaveURL(/#\/math24\/play/);
   });
 });
 
