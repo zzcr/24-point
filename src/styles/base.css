@@ -294,6 +294,40 @@ p {
   transition-duration: 0.01ms !important;
 }
 
+/* 路由切换过渡：淡入 200ms + 上移 8px，出场 150ms 更快，只动 opacity/transform。 */
+.page-fade-enter-active {
+  transition:
+    opacity 200ms var(--ss-easing-out),
+    transform 200ms var(--ss-easing-out);
+}
+
+.page-fade-leave-active {
+  transition:
+    opacity 150ms var(--ss-easing-out),
+    transform 150ms var(--ss-easing-out);
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* 减弱动效：页面切换改为 150ms 纯淡入（不位移），而非直接取消反馈。 */
+.reduced-motion .page-fade-enter-active,
+.reduced-motion .page-fade-leave-active {
+  transition-duration: 150ms !important;
+}
+
+.reduced-motion .page-fade-enter-from,
+.reduced-motion .page-fade-leave-to {
+  transform: none;
+}
+
 .boot-error {
   min-height: 100dvh;
   display: flex;

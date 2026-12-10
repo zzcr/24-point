@@ -52,6 +52,19 @@ async function startMath24Play(page: Page): Promise<void> {
 
   await expect(page.locator('.cards-stage')).toBeVisible();
   await expect(page.locator('.num-card')).toHaveCount(4);
+
+  // 路由进入过渡（淡入 200ms + 上移 8px）会让整个舞台在切页后短暂位移；
+  // 基线坐标必须等过渡播完再取，否则基线本身就带 8px 偏移，合并后一比就“跳动”。
+  // 用最终态轮询而不用固定等待：无头环境 rAF 节流时过渡墙钟时间会被拉长。
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('.page-view');
+      if (!el) return false;
+      const style = getComputedStyle(el);
+      return style.opacity === '1' && (style.transform === 'none' || style.transform === 'matrix(1, 0, 0, 1, 0, 0)');
+    },
+    { polling: 100 },
+  );
 }
 
 async function mergeFirstTwoCards(page: Page): Promise<void> {

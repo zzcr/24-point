@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
+import { useCountUp } from '@/composables/useCountUp';
+import { markHomeEntrancePlayed, shouldPlayHomeEntrance } from '@/core/home/homeEntrance';
 import { pickTodayPick } from '@/core/home/todayPick';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute, type PrefetchRouteKey } from '@/router/prefetch';
@@ -19,6 +21,21 @@ const science = useScienceStore();
 const world = useWorldStore();
 const cosmos = useCosmosStore();
 const arcade = useArcadeStore();
+
+/**
+ * 入场动画会话内只播一次：首次打开首页播放，之后再次挂载
+ * （含从 focusMode 页切回首页）直接呈现终态，不重复播。
+ */
+const playEntrance = shouldPlayHomeEntrance();
+onMounted(() => {
+  markHomeEntrancePlayed();
+});
+
+/** 欢迎条统计数字 count-up：只在首次入场时滚动一次，减弱动效下直接显示终值。 */
+const countUpDisabled = !playEntrance || math24.settings.reducedMotion;
+const starsCount = useCountUp(() => math24.profile.totalStars, { disabled: countUpDisabled });
+const solvedCount = useCountUp(() => math24.profile.totalSolved, { disabled: countUpDisabled });
+const achievedCount = useCountUp(() => math24.achievements.length, { disabled: countUpDisabled });
 
 const activeMath = computed(() =>
   math24.activeSession && math24.activeSession.status !== 'completed' ? math24.activeSession : null,
@@ -286,9 +303,9 @@ function openArchive(): void {
 </script>
 
 <template>
-  <div class="portal-home">
+  <div class="portal-home" :class="{ 'portal-entrance-done': !playEntrance }">
     <!-- 1. 简洁欢迎与核心进度条 -->
-    <section class="glass-panel portal-welcome-strip">
+    <section class="glass-panel portal-welcome-strip portal-entrance-item" style="--enter-delay: 0ms">
       <div class="portal-welcome-copy">
         <h1>嗨，{{ math24.profile.nickname }}</h1>
         <p>选择一个探索模块开始，详细玩法与分级挑战都在二级页面中</p>
@@ -298,21 +315,21 @@ function openArchive(): void {
         <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
           <ControlIconSvg name="star" :size="16" class="mini-stat-svg gold" />
           <span class="mini-stat-text">
-            <strong>{{ math24.profile.totalStars }}</strong>
+            <strong>{{ starsCount }}</strong>
             <small>星星</small>
           </span>
         </button>
         <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
           <ModuleIconSvg name="math24" :size="16" class="mini-stat-svg cyan" />
           <span class="mini-stat-text">
-            <strong>{{ math24.profile.totalSolved }}</strong>
+            <strong>{{ solvedCount }}</strong>
             <small>24点</small>
           </span>
         </button>
         <button class="portal-mini-stat" title="查看勋章墙" @click="openArchive">
           <ControlIconSvg name="medal" :size="16" class="mini-stat-svg emerald" />
           <span class="mini-stat-text">
-            <strong>{{ math24.achievements.length }}/{{ contentCatalog.math24.achievements.length }}</strong>
+            <strong>{{ achievedCount }}/{{ contentCatalog.math24.achievements.length }}</strong>
             <small>勋章</small>
           </span>
         </button>
@@ -320,7 +337,7 @@ function openArchive(): void {
     </section>
 
     <!-- 2. 今日主推：只放一件事，一个主按钮 -->
-    <section class="portal-today-hero" aria-label="今日主推">
+    <section class="portal-today-hero portal-entrance-item" style="--enter-delay: 50ms" aria-label="今日主推">
       <div class="portal-today-info">
         <span class="portal-today-badge">
           <ControlIconSvg name="sparkle" :size="14" />
@@ -342,7 +359,12 @@ function openArchive(): void {
     </section>
 
     <!-- 3. 未完成进度快捷续玩（仅有存档时出现，紧凑单条） -->
-    <section v-if="resumeItems.length > 0" class="portal-resume-list" aria-label="继续未完成进度">
+    <section
+      v-if="resumeItems.length > 0"
+      class="portal-resume-list portal-entrance-item"
+      style="--enter-delay: 100ms"
+      aria-label="继续未完成进度"
+    >
       <div v-for="item in resumeItems" :key="item.id" class="portal-resume-row">
         <div class="portal-resume-info">
           <span class="portal-resume-badge">
@@ -365,10 +387,10 @@ function openArchive(): void {
     <section class="portal-launcher-section" aria-label="选择探索模块">
       <div class="portal-launcher-grid">
         <button
-          v-for="mod in modules"
+          v-for="(mod, index) in modules"
           :key="mod.id"
-          class="portal-tile"
-          :style="moduleTileVars(mod.id)"
+          class="portal-tile portal-entrance-item"
+          :style="{ ...moduleTileVars(mod.id), '--enter-delay': `${110 + index * 40}ms` }"
           @pointerenter="prefetchRoute(mod.prefetchKey)"
           @click="mod.onOpen()"
         >
@@ -405,6 +427,46 @@ function openArchive(): void {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* 首页入场：欢迎条 → 主推卡 → 续玩行 → 6 张卡片 stagger 上滑，
+   间隔 40ms，最晚一张 310ms 起、490ms 播完（<500ms），只动 opacity/transform。
+   用 backwards 而不用 both：动画结束后回到自然样式，卡片 hover 上浮不受影响。 */
+.portal-entrance-item {
+  animation: home-enter 180ms var(--ss-easing-out) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+@keyframes home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 入场播过后（从 focusMode 页切回等再次挂载）直接呈现终态，不重复播。 */
+.portal-entrance-done .portal-entrance-item {
+  animation: none;
+}
+
+/* 减弱动效：入场改为 150ms 纯淡入（不位移、不 stagger），而非直接取消反馈。 */
+:global(.reduced-motion) .portal-entrance-item {
+  animation-name: home-enter-fade;
+  animation-duration: 150ms !important;
+  animation-delay: 0ms !important;
+}
+
+@keyframes home-enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .portal-welcome-strip {
