@@ -38,8 +38,16 @@ test.describe('启动骨架屏', () => {
 });
 
 test.describe('PWA', () => {
-  test('manifest 字段与图标齐全，可添加到主屏幕', async ({ request }) => {
-    const response = await request.get('/manifest.webmanifest');
+  // manifest 与图标的 URL 不写死根路径：从真实页面取浏览器解析后的绝对地址，
+  // 部署在 /24-point/ 子路径下（CI 构建的 base）也成立；CI 首轮曾在写死的
+  // `/manifest.webmanifest` 上失败，改走页面解析后通过。
+  test('manifest 字段与图标齐全，可添加到主屏幕', async ({ page, request }) => {
+    await page.goto('/#/');
+    await expect(page.getByRole('button', { name: '速算 24 点' })).toBeVisible();
+    const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(manifestHref).toBeTruthy();
+    const manifestUrl = new URL(manifestHref!, page.url()).href;
+    const response = await request.get(manifestUrl);
     expect(response.ok()).toBeTruthy();
     const manifest = await response.json();
     expect(manifest.name).toContain('星芽探知馆');
@@ -51,7 +59,7 @@ test.describe('PWA', () => {
     expect(sizes).toContain('512x512');
     expect(manifest.icons.some((icon: { purpose?: string }) => icon.purpose === 'maskable')).toBe(true);
     for (const icon of manifest.icons as Array<{ src: string }>) {
-      const iconResponse = await request.get(`/${icon.src}`);
+      const iconResponse = await request.get(new URL(icon.src, manifestUrl).href);
       expect(iconResponse.ok()).toBeTruthy();
       expect(iconResponse.headers()['content-type']).toContain('image/png');
     }
