@@ -350,6 +350,44 @@
   color: var(--text-muted);
 }
 
+/* 难度星球 + “试一题”组合：试一题是星球卡片的兄弟按钮，不嵌套在卡片按钮内 */
+.planet-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.planet-cell .planet-card {
+  flex: 1;
+  width: 100%;
+}
+.planet-try-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--ss-radius-pill);
+  border: 1.5px dashed var(--border-inverse-soft);
+  background: transparent;
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  cursor: pointer;
+  transition:
+    transform var(--ss-duration-fast) var(--ss-easing-out),
+    border-color var(--ss-duration-fast) var(--ss-easing-out),
+    background-color var(--ss-duration-fast) var(--ss-easing-out);
+}
+.planet-try-btn:hover {
+  border-color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
+}
+.planet-try-btn:active {
+  transform: scale(0.96);
+}
+
 /* Mascot & Speech Bubble */
 .mascot-bar {
   display: flex;

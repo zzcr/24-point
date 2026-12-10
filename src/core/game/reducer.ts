@@ -39,6 +39,8 @@ export function createActiveSession(
     variant: TrainingVariant | CompetitionVariant;
     difficulty: DifficultyId;
     puzzles: PuzzleItem[];
+    /** 试一题单题局：不计入正式战绩。 */
+    isTrial?: boolean;
   },
   difficultyMap: Record<DifficultyId, DifficultyConfig>,
 ): ActiveSession {
@@ -74,6 +76,7 @@ export function createActiveSession(
     results: [],
     startedAt: now,
     updatedAt: now,
+    ...(params.isTrial ? { isTrial: true } : {}),
   };
 }
 

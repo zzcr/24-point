@@ -160,10 +160,7 @@ const guideStep = ref(0);
 const guideDismissed = ref(false);
 
 const isTutorialPuzzle = computed(
-  () =>
-    session.value?.currentIndex === 0 &&
-    puzzle.value !== null &&
-    isTutorialPuzzleNumbers(puzzle.value.numbers),
+  () => session.value?.currentIndex === 0 && puzzle.value !== null && isTutorialPuzzleNumbers(puzzle.value.numbers),
 );
 
 /** 新用户 + 没看过引导 + 首题是演示题 + 本题还没动过，才自动弹出引导。 */
@@ -346,9 +343,7 @@ function cardClasses(card: CardNode): string[] {
 
   // 引导第 1 步高亮全部卡片，第 3 步高亮未选中的卡片（融合目标）。
   const guideHighlight =
-    guideActive.value && (guideStep.value === 1 || (guideStep.value === 3 && !isSelected))
-      ? 'guide-highlight'
-      : '';
+    guideActive.value && (guideStep.value === 1 || (guideStep.value === 3 && !isSelected)) ? 'guide-highlight' : '';
 
   return [
     'num-card',
@@ -857,6 +852,15 @@ onBeforeUnmount(() => {
           {{ session.mode === 'competition' ? '赛' : '练' }} · {{ cfg.label }}
         </span>
         <span
+          v-if="session.isTrial"
+          class="step-chip trial-badge"
+          title="试一题不计入正式战绩"
+          data-testid="trial-badge"
+        >
+          <ControlIconSvg name="sparkle" :size="14" />
+          试一题 · 不计战绩
+        </span>
+        <span
           v-if="puzzle?.requiresFraction"
           class="step-chip"
           style="
@@ -1179,7 +1183,6 @@ onBeforeUnmount(() => {
           <span class="dock-action-label">提示<kbd class="kbd-hint">H</kbd></span>
         </button>
 
-
         <button
           class="dock-action-btn is-accent-skip"
           :disabled="guideActive"
@@ -1315,7 +1318,8 @@ onBeforeUnmount(() => {
                 <span class="focus-feedback-icon">
                   <ControlIconSvg name="book" :size="20" />
                 </span>
-                <span>本题已跳过并收入错题本</span>
+                <span v-if="session.isTrial">本题已跳过，试一题不进错题本</span>
+                <span v-else>本题已跳过并收入错题本</span>
               </div>
               <p class="focus-feedback-explain">
                 参考解法：<strong>{{ puzzle?.bestExpression ?? '' }} = 24</strong>
@@ -1351,12 +1355,17 @@ onBeforeUnmount(() => {
     </footer>
 
     <!-- 手动暂停遮罩：继续 / 重开本局 / 退出，进度已保存 -->
-    <div v-if="isPaused" class="pause-overlay" :class="{ 'is-resuming': isResuming }" role="dialog" aria-modal="true" aria-label="对局已暂停">
+    <div
+      v-if="isPaused"
+      class="pause-overlay"
+      :class="{ 'is-resuming': isResuming }"
+      role="dialog"
+      aria-modal="true"
+      aria-label="对局已暂停"
+    >
       <div class="pause-card">
         <h2 class="pause-title">休息一下</h2>
-        <p class="pause-clock">
-          {{ session.timeLimitMs !== null ? '还剩' : '已用时' }} {{ formatClock(remainingMs) }}
-        </p>
+        <p class="pause-clock">{{ session.timeLimitMs !== null ? '还剩' : '已用时' }} {{ formatClock(remainingMs) }}</p>
         <p class="pause-saved">进度已保存，随时可以回来继续</p>
         <div class="pause-actions">
           <button class="btn-cosmic btn-emerald pause-action-btn" autofocus @click="resumeGame">继续</button>
@@ -1369,6 +1378,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+
 /* 第 9 项：拖拽合并。卡片 touch-action:none 让触屏拖拽不触发页面滚动；
  * 目标卡高亮、幽灵牌跟随、无效松手轻抖回弹。只动 transform/opacity。 */
 .num-card {
@@ -1474,6 +1484,14 @@ body.reduced-motion .num-card.hint-highlight {
 
 body.reduced-motion .dock-action-btn.undo-pulse {
   animation-duration: 150ms;
+}
+
+/* 试一题标识：金色描边，提醒这局不计入正式战绩 */
+.trial-badge {
+  background: var(--accent-gold-soft);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold-bright);
+  white-space: nowrap;
 }
 
 .guide-banner {

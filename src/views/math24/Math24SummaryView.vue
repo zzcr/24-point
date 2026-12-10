@@ -24,6 +24,48 @@ const nextDiff = computed(() => {
   const idx = difficultyList.value.findIndex((d) => d.id === record.value!.difficulty) + 1;
   return difficultyList.value[idx] ?? null;
 });
+const prevDiff = computed(() => {
+  if (!record.value) return null;
+  const idx = difficultyList.value.findIndex((d) => d.id === record.value!.difficulty) - 1;
+  return difficultyList.value[idx] ?? null;
+});
+
+/** 试一题结算：只给一句难度建议，不计入正式战绩。 */
+const isTrial = computed(() => record.value?.isTrial === true);
+const trialSolved = computed(() => (record.value?.solvedCount ?? 0) > 0);
+const trialVerdict = computed(() => {
+  if (!record.value) return '';
+  if (trialSolved.value) {
+    return nextDiff.value
+      ? `这档适合你！做得不错，想再难一点，可以试试上一档「${nextDiff.value.label}」。`
+      : `这档适合你！你已经站在最高一档啦，继续挑战保持手感吧。`;
+  }
+  return prevDiff.value
+    ? `这档有点难，先试试上一档「${prevDiff.value.label}」更合适，练熟了再回来挑战。`
+    : `这档有点难，别灰心，在「${cfg.value?.label}」多练几道，熟了就顺了。`;
+});
+
+/** 试完直接进正式局：同难度训练营闯关。 */
+async function startFormalSession(): Promise<void> {
+  if (!record.value) return;
+  await math24.startNewSession({
+    mode: 'training',
+    difficulty: record.value.difficulty,
+    variant: 'mission',
+  });
+  void router.push({ name: 'game' });
+}
+
+async function tryAgain(): Promise<void> {
+  if (!record.value) return;
+  await math24.startTrialSession(record.value.difficulty);
+  void router.push({ name: 'game' });
+}
+
+async function tryTier(diff: DifficultyId): Promise<void> {
+  await math24.startTrialSession(diff);
+  void router.push({ name: 'game' });
+}
 const unlockedBadges = computed(() =>
   math24.newlyUnlockedAchievementIds
     .map((id) => achievementDefs.value.find((a) => a.id === id))
@@ -87,6 +129,27 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         </div>
       </div>
 
+      <!-- 试一题 verdict：只给一句难度建议，说明不计入正式战绩 -->
+      <div
+        v-if="isTrial"
+        style="
+          border: 1.5px solid var(--accent-gold);
+          background: var(--accent-gold-soft);
+          border-radius: 16px;
+          padding: 14px;
+          text-align: center;
+        "
+        data-testid="trial-verdict"
+        role="status"
+      >
+        <div style="font-size: 1.15rem; font-weight: 900; color: var(--accent-gold-bright)">
+          {{ trialVerdict }}
+        </div>
+        <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 6px">
+          试一题不计入正式战绩 · 星星、题数与勋章都没有变化
+        </div>
+      </div>
+
       <div class="stats-cards-grid">
         <div class="stat-box">
           <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ record.score }}</div>
@@ -110,7 +173,39 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
         </div>
       </div>
 
-      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px">
+      <div v-if="isTrial" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px">
+        <button class="btn-cosmic btn-gold" data-testid="trial-enter-formal" @click="startFormalSession">
+          <ControlIconSvg name="rocket" :size="16" />
+          直接进入正式局
+        </button>
+        <button class="btn-cosmic" @click="tryAgain">
+          <ControlIconSvg name="refresh" :size="16" />
+          再试一题
+        </button>
+        <button
+          v-if="trialSolved && nextDiff"
+          class="btn-soft"
+          data-testid="trial-try-harder"
+          @click="tryTier(nextDiff.id)"
+        >
+          <ControlIconSvg name="sparkle" :size="16" />
+          试试上一档：{{ nextDiff.label }}
+        </button>
+        <button
+          v-if="!trialSolved && prevDiff"
+          class="btn-soft"
+          data-testid="trial-try-easier"
+          @click="tryTier(prevDiff.id)"
+        >
+          <ControlIconSvg name="sparkle" :size="16" />
+          试试上一档：{{ prevDiff.label }}
+        </button>
+        <button class="btn-soft" @click="router.push({ name: 'math24' })">
+          <ControlIconSvg name="target" :size="16" />
+          返回 24 点大厅
+        </button>
+      </div>
+      <div v-else style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px">
         <button class="btn-cosmic" @click="replaySame">
           <ControlIconSvg name="refresh" :size="16" />
           再来一局
@@ -147,10 +242,7 @@ async function playNextTier(diff: DifficultyId): Promise<void> {
           :style="{ animationDelay: `${idx * 120}ms` }"
           data-testid="summary-new-badge"
         >
-          <span
-            class="summary-new-badge-icon"
-            :style="{ color: badge.color, borderColor: badge.color }"
-          >
+          <span class="summary-new-badge-icon" :style="{ color: badge.color, borderColor: badge.color }">
             <ControlIconSvg :name="achievementIcons[badge.icon] ?? 'medal'" :size="26" />
           </span>
           <span class="summary-new-badge-title">{{ badge.title }}</span>
