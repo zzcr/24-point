@@ -4,9 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
  * 字号三档 + 允许页面缩放：设置里切档后根字号与 token 整套变化、
  * 刷新后仍保持，且首页/对局页/结算页在三档下均无横向溢出。
  * 全新浏览器上下文自带空 IndexedDB，即新用户状态（默认中档）。
+ *
+ * 截图只写进 Playwright 的 testInfo 输出目录（CI 上自动创建），
+ * 不能写绝对路径：此前写死 /home/hatch/... 在 CI 机器上不存在，
+ * page.screenshot 会 ENOENT，导致两条溢出用例在 CI 上失败。
  */
-
-const SHOTS = '/home/hatch/workspace/proactivity/pr-screenshots-font-size';
 
 async function openSettings(page: Page): Promise<void> {
   // 顶栏有桌面/移动两套设置按钮，CSS 按断点隐藏其中一套，只点可见的那颗
@@ -87,26 +89,26 @@ test('font size switch applies immediately and persists after reload', async ({ 
   await expectFontSizeApplied(page, 'small');
 });
 
-test('home has no horizontal overflow at all three font sizes', async ({ page }) => {
+test('home has no horizontal overflow at all three font sizes', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   for (const size of ['small', 'medium', 'large'] as const) {
     await page.goto('/#/');
     await expect(page.locator('.portal-today-hero')).toBeVisible();
     await selectFontSize(page, size);
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({ path: `${SHOTS}/home-${size}.png` });
+    await page.screenshot({ path: testInfo.outputPath(`home-${size}.png`) });
 
     // 移动端 390px：档位已通过设置持久化并生效，只换视口复查，不再反复开关弹窗
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page);
     if (size === 'large') {
-      await page.screenshot({ path: `${SHOTS}/home-large-mobile.png` });
+      await page.screenshot({ path: testInfo.outputPath('home-large-mobile.png') });
     }
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 });
 
-test('play and summary pages have no horizontal overflow at large font size', async ({ page }) => {
+test('play and summary pages have no horizontal overflow at large font size', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.goto('/#/');
   await expect(page.locator('.portal-today-hero')).toBeVisible();
@@ -117,7 +119,7 @@ test('play and summary pages have no horizontal overflow at large font size', as
   await expect(page).toHaveURL(/#\/math24\/play$/);
   await expect(page.locator('.guide-banner')).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  await page.screenshot({ path: `${SHOTS}/play-large.png` });
+  await page.screenshot({ path: testInfo.outputPath('play-large.png') });
 
   // 结算页：跳过引导后回首页，改走每日一题（单题），跳过即结算
   await page.locator('.guide-skip-btn').click();
@@ -132,5 +134,5 @@ test('play and summary pages have no horizontal overflow at large font size', as
   await page.getByRole('button', { name: '完成并查看战绩' }).click();
   await expect(page).toHaveURL(/#\/math24\/summary$/, { timeout: 15_000 });
   await expectNoHorizontalOverflow(page);
-  await page.screenshot({ path: `${SHOTS}/summary-large.png` });
+  await page.screenshot({ path: testInfo.outputPath('summary-large.png') });
 });
