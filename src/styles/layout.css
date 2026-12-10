@@ -453,8 +453,10 @@
   }
 
   /* Make the 5th planet ("专业 · 奇点黑洞") span full width as a cool Boss Card! */
-  .planet-grid .planet-card:nth-child(5) {
+  .planet-grid .planet-cell:nth-child(5) {
     grid-column: 1 / -1;
+  }
+  .planet-grid .planet-cell:nth-child(5) .planet-card {
     padding: 10px var(--ss-space-3);
   }
 

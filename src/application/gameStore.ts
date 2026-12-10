@@ -326,6 +326,8 @@ export class GameStore {
     customPuzzles?: PuzzleItem[];
     /** 替换生成题库的首题（新手引导演示题用），其余题目保持不变。 */
     firstPuzzle?: PuzzleItem;
+    /** 试一题单题局：不计入正式战绩。 */
+    isTrial?: boolean;
   }): Promise<void> {
     this.clearAutoAdvance();
     const mode = params?.mode ?? this.state.selectedMode;
@@ -361,7 +363,10 @@ export class GameStore {
       puzzles = [params.firstPuzzle, ...puzzles.slice(1)];
     }
 
-    const session = createActiveSession({ mode, variant, difficulty, puzzles }, this.content.difficultyMap);
+    const session = createActiveSession(
+      { mode, variant, difficulty, puzzles, isTrial: params?.isTrial },
+      this.content.difficultyMap,
+    );
     const first = session.puzzles[0]!;
     const currentSolutions = solve24(first.numbers, 12).solutions;
 
@@ -465,6 +470,29 @@ export class GameStore {
       difficulty: 'starter',
       variant: 'mission',
       customPuzzles: [createSinglePuzzleFromNumbers(shuffled, 'starter')],
+    });
+  }
+
+  /**
+   * 试一题：指定难度开一局单题（训练营闯关、1 题），不计入正式战绩。
+   * 从该难度题库随机抽 1 题，避开已破题与最近做过的题；无可用题时不做任何事。
+   */
+  async startTrialSession(difficulty: DifficultyId): Promise<void> {
+    const solvedSet = new Set(this.state.solvedPuzzles.map((p) => p.key));
+    const recentKeys = await this.cache.loadRecentPuzzleKeys();
+    const [puzzle] = generatePuzzleBatch(
+      difficulty,
+      1,
+      [...solvedSet, ...recentKeys[difficulty]],
+      this.content.fractionPuzzles,
+    );
+    if (!puzzle) return;
+    await this.startNewSession({
+      mode: 'training',
+      difficulty,
+      variant: 'mission',
+      customPuzzles: [puzzle],
+      isTrial: true,
     });
   }
 
@@ -768,12 +796,17 @@ export class GameStore {
         selectedCardId: null,
         selectedOp: null,
         questionStatus: 'skipped',
-        feedbackText: `已加入错题本！参考解法：${puzzle.bestExpression} = 24`,
+        // 试一题不进错题本：只给参考解法，不写“已加入错题本”。
+        feedbackText: session.isTrial
+          ? `这题先放一放，参考解法：${puzzle.bestExpression} = 24`
+          : `已加入错题本！参考解法：${puzzle.bestExpression} = 24`,
       },
       updatedAt: now,
     };
 
-    await this.upsertReviewPuzzle(puzzle, 'skipped');
+    if (!session.isTrial) {
+      await this.upsertReviewPuzzle(puzzle, 'skipped');
+    }
     await this.repo.saveActiveSession(updated);
 
     this.patch({
@@ -893,92 +926,100 @@ export class GameStore {
       updatedAt: now,
     };
 
-    // Update profile metrics immediately and persist
-    const prevProfile = this.state.profile;
-    const baseProfile: UserProfile = {
-      ...prevProfile,
-      xp: prevProfile.xp + Math.max(10, Math.round(points / 4)),
-      totalSolved: prevProfile.totalSolved + 1,
-      bestCombo: Math.max(prevProfile.bestCombo, nextMaxCombo),
-      fractionSolvedCount: prevProfile.fractionSolvedCount + (puzzle.requiresFraction ? 1 : 0),
-      fastestSolveMs:
-        prevProfile.fastestSolveMs === null
-          ? session.questionElapsedMs
-          : Math.min(prevProfile.fastestSolveMs, session.questionElapsedMs),
-      updatedAt: now,
-    };
+    // 试一题不计入正式战绩：只保存本局进度（结算时即清掉），
+    // 跳过 profile / 已破题 / 错题本 / 勋章的全部写入。
+    if (session.isTrial) {
+      await this.repo.saveActiveSession(updatedSession);
+      soundEngine.playSolved();
+      this.triggerCelebrate('small');
+      this.patch({ activeSession: updatedSession, mascotMood: 'celebrate' });
+    } else {
+      // Update profile metrics immediately and persist
+      const prevProfile = this.state.profile;
+      const baseProfile: UserProfile = {
+        ...prevProfile,
+        xp: prevProfile.xp + Math.max(10, Math.round(points / 4)),
+        totalSolved: prevProfile.totalSolved + 1,
+        bestCombo: Math.max(prevProfile.bestCombo, nextMaxCombo),
+        fractionSolvedCount: prevProfile.fractionSolvedCount + (puzzle.requiresFraction ? 1 : 0),
+        fastestSolveMs:
+          prevProfile.fastestSolveMs === null
+            ? session.questionElapsedMs
+            : Math.min(prevProfile.fastestSolveMs, session.questionElapsedMs),
+        updatedAt: now,
+      };
 
-    // 每日目标与连续打卡：今日计数 +1，连续天数按昨天是否做题推进或断签留补签。
-    const daily = recordDailySolve(baseProfile);
-    const updatedProfile = daily.profile;
+      // 每日目标与连续打卡：今日计数 +1，连续天数按昨天是否做题推进或断签留补签。
+      const daily = recordDailySolve(baseProfile);
+      const updatedProfile = daily.profile;
 
-    // Update solved puzzles set
-    const existingSolved = this.state.solvedPuzzles.find((s) => s.key === puzzle.key);
-    const solvedRecord: SolvedPuzzleRecord = existingSolved
-      ? {
-          ...existingSolved,
-          solvedCount: existingSolved.solvedCount + 1,
-          bestTimeMs: Math.min(existingSolved.bestTimeMs, session.questionElapsedMs),
-          lastSolvedAt: now,
+      // Update solved puzzles set
+      const existingSolved = this.state.solvedPuzzles.find((s) => s.key === puzzle.key);
+      const solvedRecord: SolvedPuzzleRecord = existingSolved
+        ? {
+            ...existingSolved,
+            solvedCount: existingSolved.solvedCount + 1,
+            bestTimeMs: Math.min(existingSolved.bestTimeMs, session.questionElapsedMs),
+            lastSolvedAt: now,
+          }
+        : {
+            key: puzzle.key,
+            difficulty: puzzle.difficulty,
+            solvedCount: 1,
+            bestTimeMs: session.questionElapsedMs,
+            lastSolvedAt: now,
+          };
+      const nextSolvedList = [...this.state.solvedPuzzles.filter((s) => s.key !== puzzle.key), solvedRecord];
+
+      // 错题本联动：答对错题按间隔复习排期（第 1 次答对 → 3 天后再复习一次，
+      // 第 2 次答对才算掌握）；收藏答对仍直接标记已攻克。
+      let nextReviewBank = this.state.reviewBank;
+      let reviewToast: string | null = null;
+      const reviewItem = this.state.reviewBank.find((r) => r.key === puzzle.key);
+      if (reviewItem && !reviewItem.mastered) {
+        const normalized = normalizeReviewRecord(reviewItem);
+        const nextItem = isMistakeRecord(normalized)
+          ? scheduleAfterCorrectReview(normalized, now)
+          : { ...normalized, mastered: true, updatedAt: now };
+        await this.repo.saveReviewPuzzle(nextItem);
+        nextReviewBank = this.state.reviewBank.map((r) => (r.key === puzzle.key ? nextItem : r));
+        if (isMistakeRecord(normalized)) {
+          reviewToast = nextItem.mastered ? '这道错题攻克啦！' : '答对了！3 天后再复习一次';
         }
-      : {
-          key: puzzle.key,
-          difficulty: puzzle.difficulty,
-          solvedCount: 1,
-          bestTimeMs: session.questionElapsedMs,
-          lastSolvedAt: now,
-        };
-    const nextSolvedList = [...this.state.solvedPuzzles.filter((s) => s.key !== puzzle.key), solvedRecord];
-
-    // 错题本联动：答对错题按间隔复习排期（第 1 次答对 → 3 天后再复习一次，
-    // 第 2 次答对才算掌握）；收藏答对仍直接标记已攻克。
-    let nextReviewBank = this.state.reviewBank;
-    let reviewToast: string | null = null;
-    const reviewItem = this.state.reviewBank.find((r) => r.key === puzzle.key);
-    if (reviewItem && !reviewItem.mastered) {
-      const normalized = normalizeReviewRecord(reviewItem);
-      const nextItem = isMistakeRecord(normalized)
-        ? scheduleAfterCorrectReview(normalized, now)
-        : { ...normalized, mastered: true, updatedAt: now };
-      await this.repo.saveReviewPuzzle(nextItem);
-      nextReviewBank = this.state.reviewBank.map((r) => (r.key === puzzle.key ? nextItem : r));
-      if (isMistakeRecord(normalized)) {
-        reviewToast = nextItem.mastered ? '这道错题攻克啦！' : '答对了！3 天后再复习一次';
       }
+
+      await Promise.all([
+        this.repo.saveActiveSession(updatedSession),
+        this.repo.saveProfile(updatedProfile),
+        this.repo.saveSolvedPuzzle(solvedRecord),
+      ]);
+
+      soundEngine.playSolved();
+      this.triggerCelebrate('small');
+
+      this.patch({
+        activeSession: updatedSession,
+        hintHighlight: null,
+        deadEndAt: null,
+        profile: updatedProfile,
+        solvedPuzzles: nextSolvedList,
+        reviewBank: nextReviewBank,
+        mascotMood: 'celebrate',
+      });
+
+      // 做满当日目标：小庆祝已在上面触发，这里再给一句到场祝贺（只庆祝到场）。
+      if (reviewToast) {
+        this.showToast(reviewToast, 'success');
+      }
+      if (daily.goalReached) {
+        this.showToast(`今日目标完成！连续打卡 ${updatedProfile.streakDays} 天`, 'success');
+      }
+
+      await this.checkAndUnlockAchievements({
+        lastQuestionSolvedMs: session.questionElapsedMs,
+        lastQuestionRequiresFraction: puzzle.requiresFraction,
+      });
     }
-
-    await Promise.all([
-      this.repo.saveActiveSession(updatedSession),
-      this.repo.saveProfile(updatedProfile),
-      this.repo.saveSolvedPuzzle(solvedRecord),
-    ]);
-
-    soundEngine.playSolved();
-    this.triggerCelebrate('small');
-
-    this.patch({
-      activeSession: updatedSession,
-      hintHighlight: null,
-      deadEndAt: null,
-      profile: updatedProfile,
-      solvedPuzzles: nextSolvedList,
-      reviewBank: nextReviewBank,
-      mascotMood: 'celebrate',
-    });
-
-    // 做满当日目标：小庆祝已在上面触发，这里再给一句到场祝贺（只庆祝到场）。
-    if (reviewToast) {
-      this.showToast(reviewToast, 'success');
-    }
-    if (daily.goalReached) {
-      this.showToast(`今日目标完成！连续打卡 ${updatedProfile.streakDays} 天`, 'success');
-    }
-
-    await this.checkAndUnlockAchievements({
-      lastQuestionSolvedMs: session.questionElapsedMs,
-      lastQuestionRequiresFraction: puzzle.requiresFraction,
-    });
-
     // Optional auto-advance if user enabled it in settings
     if (this.state.settings.autoAdvance && typeof window !== 'undefined') {
       this.clearAutoAdvance();
@@ -1106,6 +1147,23 @@ export class GameStore {
       hintsUsedTotal: session.hintsUsedTotal,
       results: finalResults,
     };
+
+    // 试一题不计入正式战绩：不写历史战绩、不加星星、不解锁勋章，
+    // 只清掉进行中的存档，把带 isTrial 标记的结算记录留在内存里供结算页展示 verdict。
+    // 庆祝也降级为小庆祝，不放整局 fanfare。
+    if (session.isTrial) {
+      await this.repo.clearActiveSession();
+      this.triggerCelebrate('small');
+      this.patch({
+        view: 'summary',
+        activeSession: null,
+        lastCompletedSession: { ...historyRecord, isTrial: true },
+        mascotMood: 'celebrate',
+        activeHintBanner: null,
+        showAllSolutions: false,
+      });
+      return;
+    }
 
     const updatedProfile: UserProfile = {
       ...this.state.profile,

@@ -113,8 +113,13 @@ export const useMath24Store = defineStore('math24', () => {
     difficulty?: DifficultyId;
     variant?: TrainingVariant | CompetitionVariant;
     customPuzzles?: PuzzleItem[];
+    isTrial?: boolean;
   }): Promise<void> {
     await engine.startNewSession(params);
+  }
+
+  async function startTrialSession(difficulty: DifficultyId): Promise<void> {
+    await engine.startTrialSession(difficulty);
   }
 
   async function resumeActiveSession(): Promise<void> {
@@ -257,6 +262,7 @@ export const useMath24Store = defineStore('math24', () => {
     openModal,
     pauseActiveSession,
     startNewSession,
+    startTrialSession,
     resumeActiveSession,
     startTutorialSession,
     startDailySession,

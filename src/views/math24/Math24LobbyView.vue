@@ -69,6 +69,12 @@ async function handleResume(): Promise<void> {
   void router.push({ name: 'game' });
 }
 
+async function handleTryOne(id: DifficultyId): Promise<void> {
+  math24.setDifficulty(id);
+  await math24.startTrialSession(id);
+  void router.push({ name: 'game' });
+}
+
 function handleKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && launchModalOpen.value) {
     e.preventDefault();
@@ -111,7 +117,7 @@ onBeforeUnmount(() => {
 
   <MascotBar
     mood="idle"
-    :text="`你好呀 ${math24.profile.nickname}！点击下方任意一颗难度星球，即可弹出选择「训练营」或「速算赛」立即开战！`"
+    :text="`你好呀 ${math24.profile.nickname}！点击下方任意一颗难度星球，即可弹出选择「训练营」或「速算赛」立即开战！拿不准难度，就点星球下的「试一题」先做一道试试，不计入正式战绩。`"
     :tag="`已解 ${math24.profile.totalSolved} 题`"
   />
 
@@ -141,43 +147,52 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="planet-grid">
-      <button
-        v-for="cfg in difficultyList"
-        :key="cfg.id"
-        class="planet-card"
-        :class="{ selected: cfg.id === math24.selectedDifficulty }"
-        :style="{ '--planet-accent': cfg.accentColor, '--planet-glow': cfg.accentGlow }"
-        @click="selectPlanetAndOpenModal(cfg.id)"
-      >
-        <div class="planet-svg-wrap">
-          <PlanetSvg :difficulty="cfg.id" />
-        </div>
-        <div class="planet-card-body">
-          <div class="planet-card-head">
-            <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">{{ cfg.label }}</span>
-            <div class="planet-name">{{ cfg.planetName }}</div>
+      <div v-for="cfg in difficultyList" :key="cfg.id" class="planet-cell">
+        <button
+          class="planet-card"
+          :class="{ selected: cfg.id === math24.selectedDifficulty }"
+          :style="{ '--planet-accent': cfg.accentColor, '--planet-glow': cfg.accentGlow }"
+          :aria-label="`${cfg.label} · ${cfg.planetName}，点击选择模式`"
+          @click="selectPlanetAndOpenModal(cfg.id)"
+        >
+          <div class="planet-svg-wrap">
+            <PlanetSvg :difficulty="cfg.id" />
           </div>
-          <div class="planet-stars" :aria-label="`难度${cfg.stars}星`">
-            <ControlIconSvg
-              v-for="n in 5"
-              :key="`${cfg.id}-${n}`"
-              name="star"
-              :size="14"
-              :class="{ 'star-inactive': n > cfg.stars }"
-            />
+          <div class="planet-card-body">
+            <div class="planet-card-head">
+              <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">{{ cfg.label }}</span>
+              <div class="planet-name">{{ cfg.planetName }}</div>
+            </div>
+            <div class="planet-stars" :aria-label="`难度${cfg.stars}星`">
+              <ControlIconSvg
+                v-for="n in 5"
+                :key="`${cfg.id}-${n}`"
+                name="star"
+                :size="14"
+                :class="{ 'star-inactive': n > cfg.stars }"
+              />
+            </div>
+            <div class="planet-grade-chip">{{ cfg.gradeHint }}</div>
+            <div class="planet-meta">
+              已破 {{ getStatFor(cfg.id)?.uniqueSolved ?? 0 }} 题{{
+                getStatFor(cfg.id)?.bestCompetitionRank ? ` · 赛评 ${getStatFor(cfg.id)?.bestCompetitionRank}` : ''
+              }}
+            </div>
+            <div class="planet-tap-cue">
+              选择模式
+              <ControlIconSvg name="chevron-right" :size="12" />
+            </div>
           </div>
-          <div class="planet-grade-chip">{{ cfg.gradeHint }}</div>
-          <div class="planet-meta">
-            已破 {{ getStatFor(cfg.id)?.uniqueSolved ?? 0 }} 题{{
-              getStatFor(cfg.id)?.bestCompetitionRank ? ` · 赛评 ${getStatFor(cfg.id)?.bestCompetitionRank}` : ''
-            }}
-          </div>
-          <div class="planet-tap-cue">
-            选择模式
-            <ControlIconSvg name="chevron-right" :size="12" />
-          </div>
-        </div>
-      </button>
+        </button>
+        <button
+          class="planet-try-btn"
+          :aria-label="`试一题：先做一道${cfg.label}难度的题试试，不计入正式战绩`"
+          @click="handleTryOne(cfg.id)"
+        >
+          <ControlIconSvg name="sparkle" :size="14" />
+          试一题
+        </button>
+      </div>
     </div>
   </section>
 

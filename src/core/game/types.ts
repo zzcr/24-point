@@ -73,6 +73,11 @@ export interface ActiveSession {
   results: QuestionRecord[];
   startedAt: number;
   updatedAt: number;
+  /**
+   * 试一题单题局：不计入正式战绩（不写 profile / 错题本 / 历史战绩 / 勋章）。
+   * 仅内存 + 进行中的 active_session 存档里带此标记，结算时即清掉。
+   */
+  isTrial?: boolean;
 }
 
 export interface SessionHistoryRecord {
@@ -91,6 +96,8 @@ export interface SessionHistoryRecord {
   rank: RankGrade;
   hintsUsedTotal: number;
   results: QuestionRecord[];
+  /** 试一题结算记录：只留在内存里展示 verdict，不写入历史战绩。 */
+  isTrial?: boolean;
 }
 
 export interface UserProfile {
