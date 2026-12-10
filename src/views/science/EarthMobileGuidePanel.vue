@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
+import MobileExploreSheet from '@/components/MobileExploreSheet.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import { useStageSheetFullscreen } from '@/composables/useStageSheetFullscreen';
 import type { EarthDerivedInfo, EarthLabState } from '@/infrastructure/canvas/earthLabCanvas';
@@ -247,8 +248,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <section class="earth-mobile-guide" :class="{ expanded, fullscreen }" role="region" aria-label="地球课堂移动端引导">
+  <MobileExploreSheet root-class="earth-mobile-guide" :expanded="expanded" :fullscreen="fullscreen" label="地球课堂移动端引导">
+    <template #header>
       <header class="guide-head">
         <div class="guide-modes" role="tablist" aria-label="实验模式">
           <button
@@ -303,6 +304,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </header>
+    </template>
 
       <div class="guide-main">
         <div v-if="fullscreen" class="guide-steps" aria-label="实验学习步骤">
@@ -416,6 +418,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <template #footer>
       <footer class="guide-footer">
         <button
           v-if="!fullscreen"
@@ -447,56 +450,11 @@ onBeforeUnmount(() => {
           <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="15" />
         </button>
       </footer>
-    </section>
-  </Teleport>
+      </template>
+  </MobileExploreSheet>
 </template>
 
 <style scoped>
-.earth-mobile-guide {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 72;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  overflow: hidden;
-  border: 1.5px solid rgba(125, 211, 252, 0.44);
-  border-bottom: none;
-  border-radius: 22px 22px 0 0;
-  color: #dbeafe;
-  background: linear-gradient(170deg, rgba(12, 19, 52, 0.97), rgba(6, 10, 28, 0.98));
-  box-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
-  backdrop-filter: blur(16px);
-  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.earth-mobile-guide.expanded {
-  height: calc(min(48dvh, 350px) + env(safe-area-inset-bottom, 0px));
-}
-
-.earth-mobile-guide:not(.expanded) {
-  height: calc(112px + env(safe-area-inset-bottom, 0px));
-}
-
-.earth-mobile-guide.fullscreen {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 100dvh;
-  max-height: none;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  border-left: none;
-  border-right: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
 .guide-head,
 .guide-footer {
   display: flex;
@@ -823,13 +781,6 @@ body.has-earth-fullscreen .back-to-top {
   display: none;
 }
 
-body.eye-care-mode .earth-mobile-guide {
-  color: #28352c;
-  background: linear-gradient(170deg, rgba(248, 250, 241, 0.98), rgba(234, 243, 227, 0.99));
-  border-color: rgba(47, 133, 90, 0.42);
-  box-shadow: 0 -12px 34px rgba(45, 74, 52, 0.18);
-}
-
 body.eye-care-mode .step-title strong,
 body.eye-care-mode .primary-btn {
   color: #1f2e24;
@@ -880,12 +831,6 @@ body.eye-care-mode .guide-readout {
 }
 
 @media (max-width: 360px) {
-  .earth-mobile-guide {
-    padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(10px, env(safe-area-inset-left, 0px));
-    padding-right: max(10px, env(safe-area-inset-right, 0px));
-  }
-
   .guide-modes button {
     min-width: 52px;
     font-size: 0.71rem;

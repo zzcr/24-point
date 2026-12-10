@@ -196,6 +196,8 @@ describe('theme tokens', () => {
       '--ghost-glow',
       '--ds-accent',
       '--sheet-accent',
+      '--world-sheet-accent',
+      '--cosmos-sheet-accent',
       '--world-accent',
       '--tier-accent',
       '--wq-accent',
