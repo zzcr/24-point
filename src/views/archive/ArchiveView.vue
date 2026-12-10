@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import PlanetSvg from '@/components/common/PlanetSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
+import { dueReviewCount, reviewDueLabel } from '@/core/game/mistakeReview';
 import type { ReviewPuzzleRecord } from '@/core/game/types';
 import type { DifficultyId } from '@/core/math/difficulty';
 import { useCosmosStore } from '@/stores/useCosmosStore';
@@ -56,6 +57,8 @@ watch(
 const unlockedSet = computed(() => new Set(math24.achievements.map((a) => a.id)));
 const favoriteReviewCount = computed(() => math24.reviewBank.filter((item) => item.reason === 'bookmark').length);
 const pendingReviewCount = computed(() => math24.reviewBank.filter((item) => !item.mastered).length);
+/** 到期未复习的错题数：复习完成与否就看它是否降到 0。 */
+const dueReviewCountValue = computed(() => dueReviewCount(math24.reviewBank));
 const filteredReviewBank = computed(() => {
   if (activeReviewFilter.value === 'favorites') {
     return math24.reviewBank.filter((item) => item.reason === 'bookmark');
@@ -119,6 +122,16 @@ function goWorldArena(): void {
 
 async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
   await math24.practiceReviewPuzzle(item);
+  void router.push({ name: 'game' });
+}
+
+/** 从档案页直接开始今日复习（到期错题优先，最多 3 道）。 */
+async function startDueReview(): Promise<void> {
+  const started = await math24.startReviewSession(3);
+  if (!started) {
+    math24.showToast('错题已经都掌握啦，去挑战新难度吧', 'success');
+    return;
+  }
   void router.push({ name: 'game' });
 }
 </script>
@@ -348,6 +361,13 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
       </div>
     </div>
     <p class="review-helper">收藏题会一直保留；攻克后只是标记为已攻克，不会从收藏里消失。</p>
+    <div v-if="dueReviewCountValue > 0" class="review-due-banner" role="status">
+      <span>今日有 {{ dueReviewCountValue }} 道错题到了复习时间</span>
+      <button class="btn-soft" @click="startDueReview">
+        <ControlIconSvg name="rocket" :size="15" />
+        开始今日复习
+      </button>
+    </div>
     <div v-if="filteredReviewBank.length === 0" class="review-empty">{{ reviewEmptyText }}</div>
     <div v-for="item in filteredReviewBank" :key="item.key" class="list-row">
       <div class="review-item-main">
@@ -368,6 +388,14 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
               已攻克
             </span>
             <span v-else class="review-tag is-pending">待攻克</span>
+            <span
+              v-if="!item.mastered && reviewDueLabel(item)"
+              class="review-tag"
+              :class="reviewDueLabel(item) === '今天复习' ? 'is-due' : 'is-scheduled'"
+            >
+              <ControlIconSvg name="clock" :size="13" />
+              {{ reviewDueLabel(item) }}
+            </span>
             <span v-if="item.requiresFraction" class="review-tag is-fraction">分数题</span>
           </div>
           <div class="review-solution">参考解法：{{ item.bestExpression }} = 24</div>
@@ -593,6 +621,31 @@ async function practiceReview(item: ReviewPuzzleRecord): Promise<void> {
 .review-tag.is-fraction {
   background: rgba(167, 139, 250, 0.16);
   color: #c4b5fd;
+}
+
+.review-tag.is-due {
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger);
+}
+
+.review-tag.is-scheduled {
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+}
+
+/** 今日复习入口条：到期未复习时出现在收藏与错题 tab 顶部。 */
+.review-due-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-top: 10px;
+  border-radius: var(--radius-card);
+  background: var(--accent-danger-soft);
+  color: var(--text-primary);
+  font-weight: var(--ss-weight-bold);
 }
 
 .review-solution {

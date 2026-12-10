@@ -1,4 +1,5 @@
 import { normalizeUserProfile, normalizeUserSettings } from '@/core/game/defaults';
+import { normalizeReviewRecord } from '@/core/game/mistakeReview';
 import type {
   ActiveSession,
   ReviewPuzzleRecord,
@@ -53,7 +54,14 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
     }
 
     history.sort((a, b) => b.completedAt - a.completedAt);
-    reviewBank.sort((a, b) => b.updatedAt - a.updatedAt);
+    // 老存档的错题缺 nextReviewAt/correctReviews 时归一化补齐
+    // （错题按 addedAt + 1 天，收藏补 null；IndexedDB 版本不升级），补齐后写回一次。
+    const normalizedReviewBank = reviewBank.map((record) => normalizeReviewRecord(record));
+    const needsReviewMigration = normalizedReviewBank.some((record, index) => record !== reviewBank[index]);
+    if (needsReviewMigration) {
+      await Promise.all(normalizedReviewBank.map((record) => this.db.put(STORES.REVIEW_BANK, record)));
+    }
+    normalizedReviewBank.sort((a, b) => b.updatedAt - a.updatedAt);
 
     return {
       profile,
@@ -61,7 +69,7 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
       activeSession: activeSession ?? null,
       history,
       solvedPuzzles,
-      reviewBank,
+      reviewBank: normalizedReviewBank,
       achievements,
     };
   }

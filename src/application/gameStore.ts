@@ -34,6 +34,14 @@ import { narrator } from '../infrastructure/audio/narrator';
 import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
+import {
+  isMistakeRecord,
+  normalizeReviewRecord,
+  scheduleAfterCorrectReview,
+  scheduleAfterWrongReview,
+  scheduleNewMistake,
+  sortReviewQueue,
+} from '../core/game/mistakeReview';
 import type { Math24Content } from '../core/ports/contentRepository';
 import type { ActivityCacheRepository, GameRepositoryPort } from '../core/ports/gameRepository';
 
@@ -430,13 +438,13 @@ export class GameStore {
   }
 
   /**
-   * 错题复习开局：取最多 count 道未掌握错题单局开练。
-   * 没有可复习的错题时返回 false，且不开启新对局。
+   * 错题复习开局：取最多 count 道未掌握错题单局开练，到期在前（最早到期的先），
+   * 未到期的排后补位；收藏排最后。没有可复习的错题时返回 false，且不开启新对局。
    */
   async startReviewSession(count = 3): Promise<boolean> {
-    const unmastered = this.state.reviewBank.filter((r) => !r.mastered).slice(0, count);
-    if (unmastered.length === 0) return false;
-    const puzzles = unmastered.map((record) =>
+    const queue = sortReviewQueue(this.state.reviewBank).slice(0, count);
+    if (queue.length === 0) return false;
+    const puzzles = queue.map((record) =>
       createSinglePuzzleFromNumbers(record.numbers, record.difficulty),
     );
     await this.startNewSession({
@@ -713,27 +721,40 @@ export class GameStore {
 
   private async upsertReviewPuzzle(puzzle: PuzzleItem, reason: ReviewPuzzleRecord['reason']): Promise<void> {
     const now = Date.now();
-    const existing = this.state.reviewBank.find((r) => r.key === puzzle.key);
-    const nextRecord: ReviewPuzzleRecord = existing
-      ? {
-          ...existing,
-          reason: existing.reason === 'bookmark' ? 'bookmark' : reason,
-          attempts: existing.attempts + 1,
-          mastered: false,
-          updatedAt: now,
-        }
-      : {
-          key: puzzle.key,
-          numbers: puzzle.numbers,
-          difficulty: puzzle.difficulty,
-          bestExpression: puzzle.bestExpression,
-          requiresFraction: puzzle.requiresFraction,
-          reason,
-          attempts: 1,
-          mastered: false,
-          addedAt: now,
-          updatedAt: now,
-        };
+    const existingRaw = this.state.reviewBank.find((r) => r.key === puzzle.key);
+    const existing = existingRaw ? normalizeReviewRecord(existingRaw) : null;
+    let nextRecord: ReviewPuzzleRecord;
+    if (!existing) {
+      const base: ReviewPuzzleRecord = {
+        key: puzzle.key,
+        numbers: puzzle.numbers,
+        difficulty: puzzle.difficulty,
+        bestExpression: puzzle.bestExpression,
+        requiresFraction: puzzle.requiresFraction,
+        reason,
+        attempts: 1,
+        mastered: false,
+        addedAt: now,
+        updatedAt: now,
+        nextReviewAt: null,
+        correctReviews: 0,
+      };
+      // 错题首次入本：首次复习定在 +1 天；收藏不参与间隔复习。
+      nextRecord = reason === 'bookmark' ? base : scheduleNewMistake(base, now);
+    } else {
+      const nextReason = existing.reason === 'bookmark' ? 'bookmark' : reason;
+      const bumped: ReviewPuzzleRecord = {
+        ...existing,
+        reason: nextReason,
+        attempts: existing.attempts + 1,
+        updatedAt: now,
+      };
+      // 再次答错（跳过/超时）把间隔重置为 +1 天；收藏只改收藏态，不排期。
+      nextRecord =
+        nextReason === 'bookmark'
+          ? { ...bumped, mastered: false, nextReviewAt: null }
+          : scheduleAfterWrongReview(bumped, now);
+    }
 
     await this.repo.saveReviewPuzzle(nextRecord);
     const nextList = [nextRecord, ...this.state.reviewBank.filter((r) => r.key !== puzzle.key)];
@@ -817,17 +838,21 @@ export class GameStore {
         };
     const nextSolvedList = [...this.state.solvedPuzzles.filter((s) => s.key !== puzzle.key), solvedRecord];
 
-    // If this puzzle was in reviewBank, mark as mastered!
+    // 错题本联动：答对错题按间隔复习排期（第 1 次答对 → 3 天后再复习一次，
+    // 第 2 次答对才算掌握）；收藏答对仍直接标记已攻克。
     let nextReviewBank = this.state.reviewBank;
+    let reviewToast: string | null = null;
     const reviewItem = this.state.reviewBank.find((r) => r.key === puzzle.key);
     if (reviewItem && !reviewItem.mastered) {
-      const masteredItem: ReviewPuzzleRecord = {
-        ...reviewItem,
-        mastered: true,
-        updatedAt: now,
-      };
-      await this.repo.saveReviewPuzzle(masteredItem);
-      nextReviewBank = this.state.reviewBank.map((r) => (r.key === puzzle.key ? masteredItem : r));
+      const normalized = normalizeReviewRecord(reviewItem);
+      const nextItem = isMistakeRecord(normalized)
+        ? scheduleAfterCorrectReview(normalized, now)
+        : { ...normalized, mastered: true, updatedAt: now };
+      await this.repo.saveReviewPuzzle(nextItem);
+      nextReviewBank = this.state.reviewBank.map((r) => (r.key === puzzle.key ? nextItem : r));
+      if (isMistakeRecord(normalized)) {
+        reviewToast = nextItem.mastered ? '这道错题攻克啦！' : '答对了！3 天后再复习一次';
+      }
     }
 
     await Promise.all([
@@ -848,6 +873,9 @@ export class GameStore {
     });
 
     // 做满当日目标：小庆祝已在上面触发，这里再给一句到场祝贺（只庆祝到场）。
+    if (reviewToast) {
+      this.showToast(reviewToast, 'success');
+    }
     if (daily.goalReached) {
       this.showToast(`今日目标完成！连续打卡 ${updatedProfile.streakDays} 天`, 'success');
     }

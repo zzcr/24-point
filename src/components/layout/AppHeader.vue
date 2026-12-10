@@ -228,6 +228,13 @@ function toggleSound(): void {
           <ModuleIconSvg name="archive" :size="16" /><span class="nav-label-full"
             >成长档案{{ math24.unmasteredReviewCount > 0 ? ` (${math24.unmasteredReviewCount})` : '' }}</span
           ><span class="nav-label-short">档案</span>
+          <span
+            v-if="math24.dueReviewCount > 0"
+            class="nav-review-dot"
+            role="img"
+            aria-label="有到期错题待复习"
+            title="有到期错题待复习"
+          ></span>
         </button>
       </div>
     </nav>

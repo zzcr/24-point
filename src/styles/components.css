@@ -1,5 +1,6 @@
 /* Reusable Cosmic Buttons & Pills */
 .nav-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -12,6 +13,18 @@
   font-weight: var(--ss-weight-bold);
   color: var(--text-primary);
   white-space: nowrap;
+}
+/** 顶栏“成长档案”到期错题红点：有错题到了复习时间时亮起。 */
+.nav-review-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-danger);
+  box-shadow: 0 0 0 2px var(--action-secondary-bg);
+  pointer-events: none;
 }
 .nav-pill:hover {
   background: var(--action-secondary-bg-hover);
