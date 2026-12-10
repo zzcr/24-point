@@ -57,6 +57,42 @@ async function seedProfile(page: Page, profile: Record<string, unknown>): Promis
   }, profile);
 }
 
+/**
+ * 等应用首屏 hydrate 完成再预置档案：goto 返回时 init() 可能还在跑，
+ * 若 seed 落在它「读空档案 → 写默认档案」之间，默认档案会把 seed 覆盖掉
+ *（CI 慢机器上可复现）。等默认档案已落库，init 不会再写档案，即可安全覆盖。
+ */
+async function waitForAppHydrated(page: Page): Promise<void> {
+  await page.waitForFunction(
+    async () => {
+      const exists = await new Promise<boolean>((resolve) => {
+        const req = indexedDB.open('star24_cosmos_db', 4);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('profile')) {
+            db.close();
+            resolve(false);
+            return;
+          }
+          const getReq = db.transaction('profile', 'readonly').objectStore('profile').get('default');
+          getReq.onsuccess = () => {
+            db.close();
+            resolve(getReq.result !== undefined);
+          };
+          getReq.onerror = () => {
+            db.close();
+            resolve(false);
+          };
+        };
+        req.onerror = () => resolve(false);
+      });
+      return exists;
+    },
+    undefined,
+    { timeout: 15000 },
+  );
+}
+
 test('new user sees the daily goal streak strip on home', async ({ page }, testInfo) => {
   await page.goto('/#/');
 
@@ -76,6 +112,7 @@ test('new user sees the daily goal streak strip on home', async ({ page }, testI
 test('makeup restores the streak after a broken day', async ({ page }, testInfo) => {
   await page.goto('/#/');
   const today = localDateString(new Date());
+  await waitForAppHydrated(page);
   await seedProfile(page, {
     ...baseProfile(),
     lastActiveDate: today,
@@ -110,6 +147,7 @@ test('makeup restores the streak after a broken day', async ({ page }, testInfo)
 test('goal reached today shows the completion state', async ({ page }) => {
   await page.goto('/#/');
   const today = localDateString(new Date());
+  await waitForAppHydrated(page);
   await seedProfile(page, {
     ...baseProfile(),
     lastActiveDate: today,
