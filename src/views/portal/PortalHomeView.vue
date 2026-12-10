@@ -312,9 +312,12 @@ const modules = computed<ModuleTile[]>(() => [
   },
 ]);
 
-function openArchive(): void {
+type ArchiveTab = 'overview' | 'review' | 'history' | 'badges';
+
+/** 第三批第 17 项：三个统计不再进同一个页面，各跳档案页对应 tab。 */
+function openArchiveTab(tab: ArchiveTab): void {
   soundEngine.playSelect();
-  void router.push({ name: 'archive' });
+  void router.push({ name: 'archive', query: { tab } });
 }
 </script>
 
@@ -328,21 +331,21 @@ function openArchive(): void {
       </div>
 
       <div class="portal-welcome-stats">
-        <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
+        <button class="portal-mini-stat" title="查看星星明细" @click="openArchiveTab('overview')">
           <ControlIconSvg name="star" :size="16" class="mini-stat-svg gold" />
           <span class="mini-stat-text">
             <strong>{{ starsCount }}</strong>
             <small>星星</small>
           </span>
         </button>
-        <button class="portal-mini-stat" title="查看成长档案" @click="openArchive">
+        <button class="portal-mini-stat" title="查看最近战绩" @click="openArchiveTab('history')">
           <ModuleIconSvg name="math24" :size="16" class="mini-stat-svg cyan" />
           <span class="mini-stat-text">
             <strong>{{ solvedCount }}</strong>
             <small>24点</small>
           </span>
         </button>
-        <button class="portal-mini-stat" title="查看勋章墙" @click="openArchive">
+        <button class="portal-mini-stat" title="查看勋章墙" @click="openArchiveTab('badges')">
           <ControlIconSvg name="medal" :size="16" class="mini-stat-svg emerald" />
           <span class="mini-stat-text">
             <strong>{{ achievedCount }}/{{ contentCatalog.math24.achievements.length }}</strong>
