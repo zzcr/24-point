@@ -113,6 +113,12 @@ export interface UserProfile {
   fastestSolveMs: number | null;
   /** 最近一次做题的本地日期（YYYY-MM-DD），用于连续打卡。 */
   lastActiveDate: string | null;
+  /**
+   * 最近 14 天内打卡过的本地日期（YYYY-MM-DD，升序）。
+   * 打卡 = 当天至少做对 1 道 24 点题；由 recordDailySolve 维护，
+   * 老存档归一化时用 lastActiveDate 补 1 条。家长报告页“本周打卡”用它算。
+   */
+  activeDates: string[];
   /** 连续打卡天数。 */
   streakDays: number;
   /** 每日目标题数，默认 5。 */

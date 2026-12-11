@@ -3,6 +3,9 @@ import type { UserProfile } from './types';
 /** 默认每日目标：每天做 5 题。 */
 export const DEFAULT_DAILY_GOAL = 5;
 
+/** 打卡日期只保留最近 14 天。 */
+export const ACTIVE_DATES_KEEP_DAYS = 14;
+
 /** 日期字符串格式 YYYY-MM-DD（本地时区）。 */
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,6 +29,26 @@ export function addDaysToDateString(dateStr: string, days: number): string | nul
   if (Number.isNaN(date.getTime())) return null;
   date.setDate(date.getDate() + days);
   return toLocalDateString(date);
+}
+
+/**
+ * 打卡日期维护：把今天记入最近 14 天的打卡日期，并丢掉 14 天之外的旧日期。
+ * 纯函数；老存档缺字段时按空数组处理（归一化在 normalizeUserProfile 里做）。
+ */
+export function updateActiveDates(
+  activeDates: readonly string[] | undefined,
+  today: string,
+): string[] {
+  const cutoff = addDaysToDateString(today, -(ACTIVE_DATES_KEEP_DAYS - 1));
+  const dates = new Set<string>();
+  for (const date of activeDates ?? []) {
+    if (!isDateString(date)) continue;
+    if (cutoff !== null && date < cutoff) continue;
+    if (date > today) continue;
+    dates.add(date);
+  }
+  dates.add(today);
+  return [...dates].sort();
 }
 
 export interface DailySolveResult {
@@ -75,6 +98,7 @@ export function recordDailySolve(profile: UserProfile, now = new Date()): DailyS
     profile: {
       ...profile,
       lastActiveDate: today,
+      activeDates: updateActiveDates(profile.activeDates, today),
       streakDays,
       todayDate: today,
       todaySolved,
