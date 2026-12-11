@@ -1540,6 +1540,84 @@ body.reduced-motion .thinking-hint-item {
   box-shadow: 0 3px 10px color-mix(in srgb, var(--accent-danger) 25%, transparent);
 }
 
+/* CPA 过渡（第三批第 16 项）：方块堆（具体）变形为线段/条形（图画）。
+   只动 transform/opacity，时长随 --puzzle-pace 拉长（慢放档同步变慢）；
+   减弱动效由舞台外壳规则压成 150ms 淡入且 transform 归零（见下方名单）。 */
+.cpa-caption {
+  display: flex;
+  justify-content: center;
+}
+.cpa-caption-chip {
+  padding: 2px var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  background: var(--paper-gold-soft);
+  border: 1.5px dashed var(--accent-orange);
+  color: var(--paper-text);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  transition: opacity calc(240ms * var(--puzzle-pace, 1)) ease;
+}
+.cpa-caption-chip.morph {
+  background: var(--paper-green-soft);
+  border-style: solid;
+  border-color: var(--accent-emerald);
+}
+.cpa-pile {
+  --cpa-color: var(--accent-cyan);
+  position: relative;
+  height: 36px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cpa-pile.tone-large {
+  --cpa-color: var(--accent-emerald);
+}
+.cpa-pile.tone-extra {
+  --cpa-color: var(--accent-orange);
+}
+.cpa-pile-blocks,
+.cpa-pile-solid {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ss-radius-sm);
+  transition:
+    opacity calc(600ms * var(--puzzle-pace, 1)) ease,
+    transform calc(600ms * var(--puzzle-pace, 1)) ease;
+}
+.cpa-pile-blocks {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cpa-color) 0 16px,
+    color-mix(in srgb, var(--cpa-color) 35%, transparent) 16px 20px
+  );
+  border: 1.5px dashed color-mix(in srgb, var(--cpa-color) 70%, transparent);
+  opacity: 1;
+}
+.cpa-pile-solid {
+  background: linear-gradient(135deg, var(--cpa-color), var(--cpa-color));
+  opacity: 0;
+  transform: scaleY(0.72);
+}
+.cpa-pile.morph .cpa-pile-blocks {
+  opacity: 0;
+  transform: scaleY(1.12);
+}
+.cpa-pile.morph .cpa-pile-solid {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.cpa-pile-label {
+  position: relative;
+  z-index: 1;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-on-brand);
+  white-space: nowrap;
+  padding: 0 var(--ss-space-1);
+}
+
 /* Combination Stage */
 .combination-board {
   display: grid;
@@ -1720,10 +1798,47 @@ body.reduced-motion .thinking-hint-item {
   overflow: hidden;
 }
 .average-bar-fill {
+  position: relative;
   width: 100%;
   border-radius: var(--ss-radius-sm);
-  background: linear-gradient(180deg, var(--accent-cyan), var(--accent-cyan));
   transition: height calc(380ms * var(--puzzle-pace, 1)) ease;
+}
+/* CPA 两层：方块堆层（横条纹）与实心条形层，变形只交叉淡入 + 轻微缩放。 */
+.cpa-fill-blocks,
+.cpa-fill-solid {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ss-radius-sm);
+  transition:
+    opacity calc(600ms * var(--puzzle-pace, 1)) ease,
+    transform calc(600ms * var(--puzzle-pace, 1)) ease;
+}
+.cpa-fill-blocks {
+  background: repeating-linear-gradient(
+    180deg,
+    var(--accent-cyan) 0 14px,
+    color-mix(in srgb, var(--accent-cyan) 35%, transparent) 14px 18px
+  );
+  opacity: 0;
+}
+.cpa-fill-solid {
+  background: linear-gradient(180deg, var(--accent-cyan), var(--accent-cyan));
+  opacity: 1;
+}
+.average-bar-fill.cpa-concrete .cpa-fill-blocks {
+  opacity: 1;
+}
+.average-bar-fill.cpa-concrete .cpa-fill-solid {
+  opacity: 0;
+  transform: scaleX(0.78);
+}
+.average-bar-fill.cpa-morph .cpa-fill-blocks {
+  opacity: 0;
+  transform: scaleX(1.1);
+}
+.average-bar-fill.cpa-morph .cpa-fill-solid {
+  opacity: 1;
+  transform: scaleX(1);
 }
 .average-label {
   font-size: var(--ss-font-size-2xs);
@@ -2560,6 +2675,10 @@ body.reduced-motion .combination-item,
 body.reduced-motion .combination-group,
 body.reduced-motion .substitution-link,
 body.reduced-motion .average-bar-fill,
+body.reduced-motion .cpa-pile-blocks,
+body.reduced-motion .cpa-pile-solid,
+body.reduced-motion .cpa-fill-blocks,
+body.reduced-motion .cpa-fill-solid,
 body.reduced-motion .area-part,
 body.reduced-motion .remainder-bag,
 body.reduced-motion .remainder-rest,

@@ -16,6 +16,7 @@ const solved = computed(() => solveAverage(props.problem.values));
 const phase = computed(() => (props.step?.cue.type === 'average' ? props.step.cue.phase : 'think'));
 const minValue = computed(() => Math.min(...props.problem.values));
 const maxValue = computed(() => Math.max(...props.problem.values));
+const isCpa = computed(() => phase.value === 'concrete' || phase.value === 'morph');
 const levelled = computed(() => phase.value === 'level' || phase.value === 'answer');
 const showFormula = computed(() => phase.value === 'total' || phase.value === 'level' || phase.value === 'answer');
 const balanced = computed(() => solved.value !== null && guess.value === solved.value.average);
@@ -40,23 +41,33 @@ function updateGuess(event: Event): void {
     <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">{{ problem.rowLabel }}</span>
       <span v-if="showFormula && solved" class="iq-pill emerald">总数 {{ solved.total }} {{ problem.unitLabel }}</span>
-      <span v-if="!levelled" class="iq-pill amber">现在猜 {{ guess }} {{ problem.unitLabel }}</span>
+      <span v-if="isCpa" class="iq-pill amber">{{ phase === 'morph' ? '变形：方块连成条形' : '具体量：方块堆' }}</span>
+      <span v-else-if="!levelled" class="iq-pill amber">现在猜 {{ guess }} {{ problem.unitLabel }}</span>
       <span v-if="balanced" class="iq-pill gold"> <ControlIconSvg name="check" :size="12" /> 这条线正好平了 </span>
     </div>
 
     <div class="average-chart" data-attention="board" :style="{ '--max-value': maxValue }">
-      <div v-for="(value, index) in problem.values" :key="index" class="average-column" data-attention="board column">
+      <div
+        v-for="(value, index) in problem.values"
+        :key="index"
+        class="average-column"
+        data-attention="board column cpa-pile cpa-bar"
+      >
         <span class="average-value">{{ levelled ? solved?.average : value }}</span>
         <div class="average-bar">
           <div
             class="average-bar-fill"
+            :class="{ 'cpa-concrete': phase === 'concrete', 'cpa-morph': phase === 'morph' }"
             :style="{ height: `${((levelled ? (solved?.average ?? value) : value) / maxValue) * 100}%` }"
-          ></div>
+          >
+            <span class="cpa-fill-blocks"></span>
+            <span class="cpa-fill-solid"></span>
+          </div>
         </div>
         <span class="average-label">第{{ index + 1 }}次</span>
       </div>
       <div
-        v-if="!levelled"
+        v-if="!levelled && !isCpa"
         class="average-guess-line"
         data-attention="board guess"
         :style="{ '--guess-ratio': guess / maxValue }"
@@ -76,7 +87,7 @@ function updateGuess(event: Event): void {
       </template>
     </div>
 
-    <div v-if="phase !== 'answer'" class="iq-interactive-tip">
+    <div v-if="phase !== 'answer' && !isCpa" class="iq-interactive-tip">
       <span><ControlIconSvg name="footprints" :size="12" /> 拖动滑块，猜一猜虚线放在哪里，上下才差不多平。</span>
       <input
         class="iq-slider"
