@@ -49,6 +49,74 @@ async function completeTutorialGuide(page: Page) {
       db.close();
     }
   });
+  // 库落盘 ≠ 内存落定：大厅开局读的是内存里的标记。等内存也为 true 再走。
+  let memSeen = false;
+  for (let i = 0; i < 50; i += 1) {
+    const mem = await readMemoryGuide(page);
+    if (mem.memGuide === true) {
+      memSeen = true;
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  if (!memSeen) {
+    // 10 秒内内存仍为 false（CI 上已复现的库/内存脱节）：内存状态被某个环节
+    // 钉在了 false，靠重试开局救不回来——整页重进一次。此时库已确认落盘，
+    // 重新水合必然读到 true，内存随之落定。注意与之前被废弃的 reload 方案的
+    // 区别：那次是在落盘前重进，水合读到旧值反而更糟；这里只在确认落盘、
+    // 且内存超时未落定时才重进。
+    await page.reload();
+    for (let i = 0; i < 75; i += 1) {
+      const mem = await readMemoryGuide(page);
+      if (mem.ready === true && mem.memGuide === true) {
+        memSeen = true;
+        break;
+      }
+      await page.waitForTimeout(200);
+    }
+  }
+  if (!memSeen) {
+    const mem = await readMemoryGuide(page);
+    throw new Error(
+      `引导标记库里已落盘但内存未落定，重进后仍为 false：` +
+        `memGuide=${mem.memGuide} ready=${mem.ready} memSession=${mem.memSession}`,
+    );
+  }
+}
+
+/**
+ * 读内存里的引导标记（Pinia 内省探针，仅测试用）：
+ * 库里 hasSeenMath24Guide 为 true 时，内存里也必须为 true，大厅开局
+ * 才走正常分支。CI 上已复现库 true、内存 false、连开四次训练局；
+ * 本地（含 6 倍 CPU 节流）复现不出，内存与库落差为 0、无整页重载。
+ * 所以这里不等“库落盘”就走，而是等“内存落定”再走。
+ */
+async function readMemoryGuide(page: Page) {
+  return page.evaluate(() => {
+    const app = (
+      document.querySelector('#app') as unknown as {
+        __vue_app__?: { config: { globalProperties: Record<string, unknown> } };
+      }
+    )?.__vue_app__;
+    const pinia = app?.config.globalProperties.$pinia as
+      | {
+          _s?: Map<string, Record<string, unknown>>;
+          state?: { value?: Record<string, Record<string, unknown>> };
+        }
+      | undefined;
+    const store = (pinia?._s?.get('math24') ?? pinia?.state?.value?.['math24'] ?? null) as Record<
+      string,
+      unknown
+    > | null;
+    const settings = store?.['settings'] as { hasSeenMath24Guide?: boolean } | undefined;
+    const session = store?.['activeSession'] as { mode?: string; variant?: string } | null | undefined;
+    return {
+      ready: (store?.['ready'] as boolean | undefined) ?? null,
+      memGuide: settings?.hasSeenMath24Guide ?? null,
+      memSelectedMode: (store?.['selectedMode'] as string | undefined) ?? null,
+      memSession: session ? `${session.mode}/${session.variant}` : null,
+    };
+  });
 }
 
 async function startBlitz(page: Page) {
@@ -111,12 +179,14 @@ async function startBlitz(page: Page) {
         db.close();
       }
     });
+    const mem = await readMemoryGuide(page);
     const mode = state.mode;
     if (mode === 'competition/blitz') break;
     if (attempt === 3) {
       throw new Error(
         `极限赛开局四次都不是速算赛，库里对局是 ${mode}；` +
           `hasSeenGuide=${state.hasSeenGuide} totalSolved=${state.totalSolved}；` +
+          `内存：memGuide=${mem.memGuide} memSelectedMode=${mem.memSelectedMode} memSession=${mem.memSession}；` +
           `点模式后 DOM：compSelected=${modeDiag.compSelected} trainSelected=${modeDiag.trainSelected} ` +
           `startBtn=${JSON.stringify(modeDiag.startBtnText)}`,
       );
@@ -201,7 +271,9 @@ async function reenterWithElapsed(page: Page, elapsedMs: number) {
 
 test('blitz countdown turns yellow near 60s left and red near 15s', async ({ page }, testInfo) => {
   // 两次整页重进 + 水合，并行跑时机子慢，默认 30 秒预算不够。
-  test.setTimeout(60_000);
+  // 内存落定门（最长 10 秒）+ 重进恢复（最长 15 秒）只在病态分支走，
+  // 预算放宽到 90 秒兜底。
+  test.setTimeout(90_000);
   await startBlitz(page);
 
   const timer = page.locator('.focus-timer-pill');
