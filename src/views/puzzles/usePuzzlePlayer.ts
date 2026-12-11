@@ -1,24 +1,25 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue';
 import { createTimer, type Timer } from 'animejs';
 import type { DemoStep } from '@/core/puzzles/types';
+import { silentStepMs, stepPauseMs } from '@/core/puzzles/puzzleRhythm';
 import { narrator } from '@/infrastructure/audio/narrator';
 
 export function usePuzzlePlayer(
   steps: ComputedRef<DemoStep[]>,
   reduced: ComputedRef<boolean>,
-  voiceAllowed: ComputedRef<boolean>,
+  narrationEnabled: ComputedRef<boolean>,
   onDone: () => void,
 ) {
   const stepIndex = ref(0);
   const playing = ref(false);
   const sweepIndex = ref(0);
-  const voiceOn = ref(true);
   const slow = ref(false);
   let runId = 0;
   let visualGen = 0;
   let motion: Timer | null = null;
-  let release: (() => void) | null = null;
-  let waitTimer = 0;
+  // 所有进行中的等待（画面停留、阅读停留、步间停顿、扫掠动画）的解除函数。
+  // stopMotion 统一解除并清掉对应定时器，暂停/跳转/重播/切题后不残留、不会误进下一步。
+  const pendingWaits = new Set<() => void>();
 
   const current = computed(() => steps.value[stepIndex.value] ?? null);
 
@@ -26,10 +27,9 @@ export function usePuzzlePlayer(
     visualGen += 1;
     motion?.cancel();
     motion = null;
-    if (waitTimer) window.clearTimeout(waitTimer);
-    waitTimer = 0;
-    release?.();
-    release = null;
+    const waits = [...pendingWaits];
+    pendingWaits.clear();
+    for (const finish of waits) finish();
   }
 
   function stop(): void {
@@ -49,14 +49,14 @@ export function usePuzzlePlayer(
 
   function hold(ms: number): Promise<void> {
     return new Promise((resolve) => {
-      let settled = false;
+      let timer = 0;
       const finish = (): void => {
-        if (settled) return;
-        settled = true;
+        pendingWaits.delete(finish);
+        if (timer) window.clearTimeout(timer);
         resolve();
       };
-      release = finish;
-      waitTimer = window.setTimeout(finish, ms);
+      pendingWaits.add(finish);
+      timer = window.setTimeout(finish, ms);
     });
   }
 
@@ -78,15 +78,7 @@ export function usePuzzlePlayer(
     const last = total - 1;
     sweepIndex.value = 0;
     return new Promise((resolve) => {
-      let settled = false;
-      const finish = (): void => {
-        if (settled) return;
-        settled = true;
-        release = null;
-        resolve();
-      };
-      release = finish;
-      motion = createTimer({
+      const timer = createTimer({
         duration: Math.max(32, durationOf(step)),
         onUpdate(self) {
           if (generationAtStart !== visualGen) return;
@@ -98,6 +90,13 @@ export function usePuzzlePlayer(
           finish();
         },
       });
+      motion = timer;
+      const finish = (): void => {
+        pendingWaits.delete(finish);
+        if (motion === timer) motion = null;
+        resolve();
+      };
+      pendingWaits.add(finish);
     });
   }
 
@@ -107,19 +106,36 @@ export function usePuzzlePlayer(
     const my = runId;
     playing.value = true;
     narrator.setRateScale(slow.value ? 0.85 : 1);
-    narrator.setEnabled(voiceAllowed.value && voiceOn.value);
+    narrator.setEnabled(narrationEnabled.value);
     while (playing.value && my === runId) {
       const step = steps.value[stepIndex.value];
       if (!step) break;
-      const speech = narrator.speak(step.say);
+      const narrationOn = narrationEnabled.value;
+      const stepStartedAt = Date.now();
       const visual = runVisual(step);
-      await Promise.all([speech, visual]);
+      // 讲解语音开：语音与画面并行，两者都完成才算本步播完；
+      // 讲解语音关：停留取画面时长与阅读时长的较大者，字幕能读完再走。
+      const speech = narrationOn ? narrator.speak(step.say) : Promise.resolve();
+      const reading = narrationOn ? null : hold(silentStepMs(step.say, durationOf(step)));
+      await Promise.all(reading ? [speech, visual, reading] : [speech, visual]);
       if (my !== runId || !playing.value) return;
+      // 播放中途关掉讲解语音：语音已被取消，补足本步剩余阅读时间再继续。
+      if (narrationOn && !narrationEnabled.value) {
+        const remaining = silentStepMs(step.say, durationOf(step)) - (Date.now() - stepStartedAt);
+        if (remaining > 0) {
+          await hold(remaining);
+          if (my !== runId || !playing.value) return;
+        }
+      }
       if (stepIndex.value >= steps.value.length - 1) {
         playing.value = false;
         onDone();
         return;
       }
+      // 步间消化停顿（减弱动效 0.6s，其余 1.2s）。暂停/停止/跳转/重播/切题
+      // 都会经 stop() 解除这次等待并让 runId 失效，醒来后直接返回、不误进下一步。
+      await hold(stepPauseMs(reduced.value));
+      if (my !== runId || !playing.value) return;
       stepIndex.value += 1;
       sweepIndex.value = 0;
     }
@@ -144,11 +160,9 @@ export function usePuzzlePlayer(
   });
 
   watch(
-    [voiceAllowed, voiceOn],
-    () => {
-      const on = voiceAllowed.value && voiceOn.value;
+    narrationEnabled,
+    (on) => {
       narrator.setEnabled(on);
-      if (!on) narrator.cancel();
     },
     { immediate: true },
   );
@@ -167,7 +181,6 @@ export function usePuzzlePlayer(
     stepIndex,
     playing,
     sweepIndex,
-    voiceOn,
     slow,
     current,
     toggle,

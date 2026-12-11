@@ -138,6 +138,12 @@ export interface UserProfile {
 export interface UserSettings {
   id: 'default';
   soundEnabled: boolean;
+  /**
+   * 思维动画讲解语音开关，默认开。与全局音效 soundEnabled 独立：
+   * 关音效不关讲解语音，关讲解语音也不关其他音效。
+   * 老存档缺失该字段时归一化为 true（IndexedDB 仍为 v4，仅字段加法）。
+   */
+  narrationEnabled: boolean;
   reducedMotion: boolean;
   /** 当前主题，eyeCareMode 仅为旧存档兼容字段，二者必须保持同步。 */
   themeId: ThemeId;

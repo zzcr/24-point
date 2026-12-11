@@ -74,6 +74,33 @@ describe('normalizeUserSettings', () => {
     expect(normalizeUserSettings({ fontSize: 18 as never }).fontSize).toBe('medium');
   });
 
+  it('讲解语音默认开，老存档缺字段时归一化为 true', () => {
+    expect(createDefaultSettings().narrationEnabled).toBe(true);
+    expect(normalizeUserSettings(null).narrationEnabled).toBe(true);
+    expect(normalizeUserSettings({}).narrationEnabled).toBe(true);
+  });
+
+  it('讲解语音显式关闭时保留，非法值回退到默认开', () => {
+    expect(normalizeUserSettings({ narrationEnabled: false }).narrationEnabled).toBe(false);
+    expect(normalizeUserSettings({ narrationEnabled: true }).narrationEnabled).toBe(true);
+    expect(normalizeUserSettings({ narrationEnabled: 'off' as never }).narrationEnabled).toBe(true);
+    expect(normalizeUserSettings({ narrationEnabled: 0 as never }).narrationEnabled).toBe(true);
+  });
+
+  it('讲解语音与全局音效解绑：关一个不影响另一个', () => {
+    const soundOff = normalizeUserSettings({ soundEnabled: false });
+    expect(soundOff.soundEnabled).toBe(false);
+    expect(soundOff.narrationEnabled).toBe(true);
+
+    const narrationOff = normalizeUserSettings({ narrationEnabled: false });
+    expect(narrationOff.narrationEnabled).toBe(false);
+    expect(narrationOff.soundEnabled).toBe(true);
+
+    const bothOff = normalizeUserSettings({ soundEnabled: false, narrationEnabled: false });
+    expect(bothOff.soundEnabled).toBe(false);
+    expect(bothOff.narrationEnabled).toBe(false);
+  });
+
   it('当讲解语气缺失或非法时应该回退到亲切老师', () => {
     expect(normalizeUserSettings(null).narrationStyle).toBe('teacher');
     expect(normalizeUserSettings({ narrationStyle: 'robot' as never }).narrationStyle).toBe('teacher');

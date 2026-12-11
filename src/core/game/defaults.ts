@@ -100,6 +100,7 @@ export function createDefaultSettings(): UserSettings {
   return {
     id: 'default',
     soundEnabled: true,
+    narrationEnabled: true,
     reducedMotion: prefersReducedMotion(),
     themeId: 'cosmic',
     eyeCareMode: false,
@@ -125,6 +126,10 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
   const fontSize = isFontSizeId(source.fontSize) ? source.fontSize : defaults.fontSize;
   const hasSeenMath24Guide =
     typeof source.hasSeenMath24Guide === 'boolean' ? source.hasSeenMath24Guide : defaults.hasSeenMath24Guide;
+  // 讲解语音与全局音效解绑：老存档缺字段（或非法值）归一化为默认开，
+  // 不受 soundEnabled 影响；显式存过的 false 保留。
+  const narrationEnabled =
+    typeof source.narrationEnabled === 'boolean' ? source.narrationEnabled : defaults.narrationEnabled;
 
   return {
     ...defaults,
@@ -135,5 +140,6 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     narrationStyle,
     fontSize,
     hasSeenMath24Guide,
+    narrationEnabled,
   };
 }

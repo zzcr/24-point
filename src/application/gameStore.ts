@@ -186,6 +186,7 @@ export class GameStore {
   async init(): Promise<void> {
     const hydrated = await this.repo.hydrateAll();
     soundEngine.setEnabled(hydrated.settings.soundEnabled);
+    narrator.setEnabled(hydrated.settings.narrationEnabled);
     narrator.setStyle(hydrated.settings.narrationStyle);
 
     const active = hydrated.activeSession;
@@ -1324,6 +1325,8 @@ export class GameStore {
       ...partial,
     };
     soundEngine.setEnabled(updated.soundEnabled);
+    // 讲解语音与全局音效解绑：各自只跟随自己的开关。
+    narrator.setEnabled(updated.narrationEnabled);
     narrator.setStyle(updated.narrationStyle);
     await this.repo.saveSettings(updated);
     this.patch({ settings: updated });
@@ -1335,6 +1338,7 @@ export class GameStore {
     await this.cache.clearRecentPuzzleKeys();
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
+    narrator.setEnabled(fresh.settings.narrationEnabled);
     narrator.setStyle(fresh.settings.narrationStyle);
     this.patch({
       view: 'home',
