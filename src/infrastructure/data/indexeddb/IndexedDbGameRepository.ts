@@ -41,7 +41,7 @@ export class IndexedDbGameRepository implements GameRepositoryPort {
     const profile = normalizeUserProfile(existingProfile);
     const needsProfileMigration =
       !existingProfile ||
-      (['lastActiveDate', 'streakDays', 'dailyGoal', 'todayDate', 'todaySolved', 'makeupAvailable'] as const).some(
+      (['lastActiveDate', 'activeDates', 'streakDays', 'dailyGoal', 'todayDate', 'todaySolved', 'makeupAvailable'] as const).some(
         (key) => !(key in existingProfile),
       );
     if (needsProfileMigration) {

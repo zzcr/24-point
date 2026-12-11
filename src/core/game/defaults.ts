@@ -1,4 +1,4 @@
-import { DEFAULT_DAILY_GOAL, isDateString } from './dailyGoal';
+import { ACTIVE_DATES_KEEP_DAYS, DEFAULT_DAILY_GOAL, isDateString } from './dailyGoal';
 import { DEFAULT_FONT_SIZE, isFontSizeId } from './fontSize';
 import { isNarrationStyleId } from './narrationStyle';
 import { isLightTheme, isThemeId, resolveTheme } from './theme';
@@ -19,6 +19,7 @@ export function createDefaultProfile(): UserProfile {
     fractionSolvedCount: 0,
     fastestSolveMs: null,
     lastActiveDate: null,
+    activeDates: [],
     streakDays: 0,
     dailyGoal: DEFAULT_DAILY_GOAL,
     todayDate: null,
@@ -28,6 +29,26 @@ export function createDefaultProfile(): UserProfile {
     createdAt: now,
     updatedAt: now,
   };
+}
+
+/**
+ * 归一化打卡日期：只留合法 YYYY-MM-DD，去重、升序、最多保留最近 14 条。
+ * 老存档没有该字段时，用 lastActiveDate 补 1 条（当天即为一次打卡）。
+ */
+export function normalizeActiveDates(
+  value: unknown,
+  lastActiveDate: unknown,
+): string[] {
+  const dates = new Set<string>();
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (isDateString(item)) dates.add(item);
+    }
+  }
+  if (dates.size === 0 && isDateString(lastActiveDate)) {
+    dates.add(lastActiveDate);
+  }
+  return [...dates].sort().slice(-ACTIVE_DATES_KEEP_DAYS);
 }
 
 /**
@@ -54,6 +75,7 @@ export function normalizeUserProfile(raw?: Partial<UserProfile> | null): UserPro
     ...source,
     id: defaults.id,
     lastActiveDate: isDateString(source.lastActiveDate) ? source.lastActiveDate : null,
+    activeDates: normalizeActiveDates(source.activeDates, source.lastActiveDate),
     streakDays: asNonNegativeInt(source.streakDays, defaults.streakDays),
     dailyGoal,
     todayDate: isDateString(source.todayDate) ? source.todayDate : null,
