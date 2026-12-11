@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import type { DemoStep, SegmentProblem } from '@/core/puzzles/types';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveSegment } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { animateDisplacement, animateFlipElement, flyFlipGhost, type FlipRect } from '@/views/puzzles/useFlip';
 
-const props = defineProps<{
-  problem: SegmentProblem;
-  step: DemoStep | null;
-  playing: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    problem: SegmentProblem;
+    step: DemoStep | null;
+    playing: boolean;
+    /** 减弱动效：差段不飞，150ms 淡入。 */
+    reduced?: boolean;
+    /** 讲解速度倍率：位移时长随 pace 拉长（慢放档同步变慢）。 */
+    pace?: number;
+  }>(),
+  { reduced: false, pace: 1 },
+);
+
+const stageRef = ref<HTMLElement | null>(null);
 
 const solved = computed(() => solveSegment(props.problem));
 const phase = computed(() => (props.step?.cue.type === 'segment' ? props.step.cue.phase : 'think'));
@@ -61,10 +71,122 @@ function setMethod(m: 'cut' | 'pad'): void {
   sumDiffMethod.value = m;
   soundEngine.playSelect();
 }
+
+/**
+ * 和差模式真实位移（第二批第 11 项）：只做 sum-diff，其余 mode
+ * （sum-mult / diff-mult / age-diff）没有「剪/补」动作，不做位移。
+ * - 截长法：align 步差段被「剪掉」——向右上方飞离原位再落到虚线淡影；
+ *   solve-large 步「加回剪掉的差」——差段飞回原位恢复实心。
+ * - 补短法：align 步补上的 pad 段从大数差段的位置飞到小数末尾；
+ *   切回截长法/退回 intro 时 pad 段以幽灵影子飞回差段处消失。
+ * 只动 transform（opacity 交给注意力信号高亮/变淡），减弱动效改 150ms 淡入，
+ * 时长随 pace 拉长；单步重播靠播放器 priming 回到上一步再演，本 watch 自然重演。
+ */
+const SEG_FLIP_MS = 620;
+// 截长飞离路径：原位 → 右上抬起 → 落到 is-cut 的虚线淡影位置（translateX 8px）。
+const CUT_AWAY = [
+  { x: 0, y: 0 },
+  { x: 36, y: -16 },
+  { x: 8, y: 0 },
+] as const;
+// 飞回路径：从飞离的高点弧线落回原位。
+const FLY_BACK = [
+  { x: 30, y: -14 },
+  { x: 14, y: -20 },
+  { x: 0, y: 0 },
+] as const;
+
+/** 差段已「加回」：solve-large 及之后的 answer/insight 步恢复实心贴合。 */
+const diffRestored = computed(
+  () =>
+    props.problem.mode === 'sum-diff' &&
+    (props.step?.id === 'solve-large' || props.step?.id === 'answer' || props.step?.id === 'insight'),
+);
+
+interface SegFlipState {
+  aligned: boolean;
+  restored: boolean;
+  method: 'cut' | 'pad';
+}
+
+function segState(phaseValue: string, stepId: string | null, method: 'cut' | 'pad'): SegFlipState {
+  return {
+    aligned: phaseValue !== 'think' && phaseValue !== 'intro',
+    restored: stepId === 'solve-large' || stepId === 'answer' || stepId === 'insight',
+    method,
+  };
+}
+
+function rectOfEl(el: HTMLElement | null): FlipRect | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+
+watch(
+  () => [phase.value, props.step?.id ?? null, sumDiffMethod.value, props.problem.id] as const,
+  ([nextPhase, nextStepId, nextMethod, problemId], [prevPhase, prevStepId, prevMethod, prevProblemId]) => {
+    if (props.problem.mode !== 'sum-diff' || problemId !== prevProblemId || !stageRef.value) return;
+    const prev = segState(prevPhase, prevStepId, prevMethod);
+    const next = segState(nextPhase, nextStepId, nextMethod);
+    if (prev.aligned === next.aligned && prev.restored === next.restored && prev.method === next.method) return;
+
+    const root = stageRef.value;
+    const diffEl = root.querySelector<HTMLElement>('.seg-bar.bar-diff');
+    const padEl = root.querySelector<HTMLElement>('.seg-bar.bar-pad');
+    const diffRect = rectOfEl(diffEl);
+    const padRect = rectOfEl(padEl);
+    const padClone = padEl?.cloneNode(true) as HTMLElement | undefined;
+    const opts = { pace: props.pace, reduced: props.reduced, baseMs: SEG_FLIP_MS };
+
+    void nextTick(() => {
+      const board = root.querySelector<HTMLElement>('.seg-board');
+      const diff = root.querySelector<HTMLElement>('.seg-bar.bar-diff');
+      const pad = root.querySelector<HTMLElement>('.seg-bar.bar-pad');
+      if (!board || !diff) return;
+
+      // pad 段消失（切回截长 / 退回 intro）：幽灵影子飞回差段处；
+      // 减弱动效不飞，改差段淡入。
+      const flyPadBack = (): void => {
+        if (padClone && padRect) {
+          const target = rectOfEl(diff);
+          if (target && flyFlipGhost(board, padClone, padRect, target, opts)) return;
+        }
+        if (props.reduced) animateDisplacement(diff, FLY_BACK, opts);
+      };
+
+      if (!prev.aligned && next.aligned) {
+        // intro → align：截长飞离，或补短段从差段处飞到小数末尾。
+        if (next.method === 'cut') animateDisplacement(diff, CUT_AWAY, opts);
+        else if (pad && diffRect) animateFlipElement(pad, diffRect, opts);
+      } else if (prev.aligned && !next.aligned) {
+        // 退回 intro/思考态：差段飞回贴合，或 pad 段飞回消失。
+        // 已加回（restored）的差段本就贴合，不用再飞。
+        if (prev.method === 'pad') flyPadBack();
+        else if (!prev.restored) animateDisplacement(diff, FLY_BACK, opts);
+      } else if (prev.method !== next.method && next.aligned) {
+        // 已对齐时切换截长/补短：pad 段飞入或飞回。
+        if (next.method === 'pad') {
+          if (pad && diffRect) animateFlipElement(pad, diffRect, opts);
+        } else {
+          flyPadBack();
+          if (!next.restored) animateDisplacement(diff, CUT_AWAY, opts);
+        }
+      } else if (!prev.restored && next.restored && next.method === 'cut') {
+        // solve-large「加回剪掉的差」：差段飞回原位恢复实心。
+        animateDisplacement(diff, FLY_BACK, opts);
+      } else if (prev.restored && !next.restored && next.method === 'cut') {
+        // 从 solve-large 退回 solve（或单步重播 priming）：差段再被剪掉。
+        animateDisplacement(diff, CUT_AWAY, opts);
+      }
+    });
+  },
+  { flush: 'pre' },
+);
 </script>
 
 <template>
-  <div v-if="solved" class="iq-stage">
+  <div v-if="solved" ref="stageRef" class="iq-stage">
     <!-- 1. 和差问题线段图 -->
     <template v-if="problem.mode === 'sum-diff'">
       <div class="iq-legend-row">
@@ -102,6 +224,7 @@ function setMethod(m: 'cut' | 'pad'): void {
             <div
               v-if="showAligned && sumDiffMethod === 'pad'"
               class="seg-bar bar-pad"
+              data-flip-id="segment-pad"
               data-attention="board diff"
               :style="{ width: `${(solved.diff / solved.large) * 86}%` }"
             >
@@ -122,8 +245,9 @@ function setMethod(m: 'cut' | 'pad'): void {
             </div>
             <div
               class="seg-bar bar-diff"
+              data-flip-id="segment-diff"
               data-attention="board diff"
-              :class="{ 'is-cut': showAligned && sumDiffMethod === 'cut' }"
+              :class="{ 'is-cut': showAligned && sumDiffMethod === 'cut' && !diffRestored }"
               :style="{ width: `${(solved.diff / solved.large) * 86}%` }"
             >
               <span>多 {{ solved.diff }}</span>
