@@ -61,6 +61,8 @@ test('segment align step highlights the diff bar, method toggle stays usable', a
 
 test('shape sweep dims the grid and rings the current rect', async ({ page }, testInfo) => {
   await startGuided(page, 'g1-grid22');
+  // 步内信息拆分后 intro 分成「先看整张图 / 按大小分类」两步，sweep 是第三步。
+  await page.getByRole('button', { name: '下一步' }).click();
   await page.getByRole('button', { name: '下一步' }).click();
 
   await expect(page.locator('.shape-hl')).toHaveClass(/attention-focus/);
