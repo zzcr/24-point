@@ -1,7 +1,14 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue';
 import { createTimer, type Timer } from 'animejs';
 import type { DemoStep } from '@/core/puzzles/types';
-import { silentStepMs, stepPauseMs } from '@/core/puzzles/puzzleRhythm';
+import {
+  motionDurationMs,
+  nextPuzzleSpeed,
+  puzzleSpeedOption,
+  silentStepMs,
+  stepPauseMs,
+  type PuzzleSpeed,
+} from '@/core/puzzles/puzzleRhythm';
 import { narrator } from '@/infrastructure/audio/narrator';
 
 export function usePuzzlePlayer(
@@ -13,7 +20,9 @@ export function usePuzzlePlayer(
   const stepIndex = ref(0);
   const playing = ref(false);
   const sweepIndex = ref(0);
-  const slow = ref(false);
+  // 讲解速度三档：正常 / 稍慢（1.3 倍时长、0.85 语音倍率）/ 慢放 0.5x（2 倍时长、0.7 语音倍率）。
+  const speed = ref<PuzzleSpeed>('normal');
+  const pace = computed(() => puzzleSpeedOption(speed.value).motionScale);
   // 单步重播：replayToken 每次重播递增，舞台/测试可据此识别一次新的重播；
   // priming 期间舞台先回到目标步的初态（上一步终态，首步为思考态），
   // 随后切到目标步并以 playing=true 演到终态，而不是直接跳终态。
@@ -21,6 +30,9 @@ export function usePuzzlePlayer(
   const replayToken = ref(0);
   const priming = ref(false);
   let runId = 0;
+  // 当前播放阶段：'step' 正在演一步，'pause' 步间停顿，null 未播放。
+  // 播放中切换速度档时据此决定是否重演当前步（见 setSpeed）。
+  let playbackPhase: 'step' | 'pause' | null = null;
   let visualGen = 0;
   let motion: Timer | null = null;
   // 所有进行中的等待（画面停留、阅读停留、步间停顿、扫掠动画）的解除函数。
@@ -30,9 +42,7 @@ export function usePuzzlePlayer(
   const current = computed(() => steps.value[stepIndex.value] ?? null);
   // 舞台实际渲染的步：重播 priming 时是上一步（初态），其余时候与 current 一致。
   // 字幕/圆点始终用 current，点下圆点立刻显示目标步标题。
-  const displayStep = computed(() =>
-    priming.value ? (steps.value[stepIndex.value - 1] ?? null) : current.value,
-  );
+  const displayStep = computed(() => (priming.value ? (steps.value[stepIndex.value - 1] ?? null) : current.value));
 
   function stopMotion(): void {
     visualGen += 1;
@@ -45,6 +55,7 @@ export function usePuzzlePlayer(
 
   function stop(): void {
     runId += 1;
+    playbackPhase = null;
     playing.value = false;
     replaying.value = false;
     priming.value = false;
@@ -52,12 +63,13 @@ export function usePuzzlePlayer(
     narrator.cancel();
   }
 
-  function paceOf(): number {
-    return slow.value ? 1.3 : 1;
+  function durationOf(step: DemoStep): number {
+    // 减弱动效固定 150ms 淡入（motionDurationMs 内处理），不再 20ms 瞬跳。
+    return motionDurationMs(step.motionMs, speed.value, reduced.value);
   }
 
-  function durationOf(step: DemoStep): number {
-    return reduced.value ? 20 : step.motionMs * paceOf();
+  function applyRateScale(): void {
+    narrator.setRateScale(puzzleSpeedOption(speed.value).rateScale);
   }
 
   function hold(ms: number): Promise<void> {
@@ -118,13 +130,14 @@ export function usePuzzlePlayer(
     stop();
     const my = runId;
     playing.value = true;
-    narrator.setRateScale(slow.value ? 0.85 : 1);
+    applyRateScale();
     narrator.setEnabled(narrationEnabled.value);
     while (playing.value && my === runId) {
       const step = steps.value[stepIndex.value];
       if (!step) break;
       const narrationOn = narrationEnabled.value;
       const stepStartedAt = Date.now();
+      playbackPhase = 'step';
       const visual = runVisual(step);
       // 讲解语音开：语音与画面并行，两者都完成才算本步播完；
       // 讲解语音关：停留取画面时长与阅读时长的较大者，字幕能读完再走。
@@ -142,11 +155,13 @@ export function usePuzzlePlayer(
       }
       if (stepIndex.value >= steps.value.length - 1) {
         playing.value = false;
+        playbackPhase = null;
         onDone();
         return;
       }
       // 步间消化停顿（减弱动效 0.6s，其余 1.2s）。暂停/停止/跳转/重播/切题
       // 都会经 stop() 解除这次等待并让 runId 失效，醒来后直接返回、不误进下一步。
+      playbackPhase = 'pause';
       await hold(stepPauseMs(reduced.value));
       if (my !== runId || !playing.value) return;
       stepIndex.value += 1;
@@ -185,10 +200,11 @@ export function usePuzzlePlayer(
     priming.value = false;
     replaying.value = true;
     playing.value = true;
-    narrator.setRateScale(slow.value ? 0.85 : 1);
+    applyRateScale();
     narrator.setEnabled(narrationEnabled.value);
     const narrationOn = narrationEnabled.value;
     const stepStartedAt = Date.now();
+    playbackPhase = 'step';
     const visual = runVisual(step);
     const speech = narrationOn ? narrator.speak(step.say) : Promise.resolve();
     const reading = narrationOn ? null : hold(silentStepMs(step.say, durationOf(step)));
@@ -203,6 +219,7 @@ export function usePuzzlePlayer(
     }
     playing.value = false;
     replaying.value = false;
+    playbackPhase = null;
   }
 
   function go(index: number, options?: { replay?: boolean }): void {
@@ -215,6 +232,28 @@ export function usePuzzlePlayer(
       return;
     }
     void replayStep(target);
+  }
+
+  /**
+   * 切换速度档，三种状态行为一致：
+   * - 暂停/未播放：只换档，下一次播放/单步重播按新档演；
+   * - 播放中或单步重播中（正在演一步）：当前步按新档从头重演一遍
+   *   （画面时长、舞台 pace、语音倍率同步换档，不会出现画面已切慢放、
+   *   播放器却按旧时长提前进下一步的错位）；连续播放重演后继续连播，
+   *   单步重播重演后仍停在该步；
+   * - 步间停顿中：不打断停顿，下一步直接按新档演。
+   */
+  function setSpeed(next: PuzzleSpeed): void {
+    if (next === speed.value) return;
+    speed.value = next;
+    applyRateScale();
+    if (!playing.value || playbackPhase !== 'step') return;
+    if (replaying.value) void replayStep(stepIndex.value);
+    else void play();
+  }
+
+  function cycleSpeed(): void {
+    setSpeed(nextPuzzleSpeed(speed.value));
   }
 
   function toggle(): void {
@@ -237,9 +276,9 @@ export function usePuzzlePlayer(
   );
 
   watch(
-    slow,
-    (value) => {
-      narrator.setRateScale(value ? 0.85 : 1);
+    speed,
+    () => {
+      applyRateScale();
     },
     { immediate: true },
   );
@@ -253,7 +292,10 @@ export function usePuzzlePlayer(
     replayToken,
     priming,
     sweepIndex,
-    slow,
+    speed,
+    pace,
+    setSpeed,
+    cycleSpeed,
     current,
     displayStep,
     toggle,

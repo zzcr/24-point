@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   MIN_READING_MS,
+  PUZZLE_SPEEDS,
+  REDUCED_FADE_MS,
   REDUCED_STEP_PAUSE_MS,
   STEP_PAUSE_MS,
+  motionDurationMs,
+  nextPuzzleSpeed,
+  puzzleSpeedOption,
   readingMs,
   silentStepMs,
   stepPauseMs,
@@ -63,5 +68,45 @@ describe('silentStepMs 语音关闭时的步停留', () => {
 
   it('两者相等时取该值', () => {
     expect(silentStepMs('字'.repeat(20), 5000)).toBe(5000);
+  });
+});
+
+describe('三档讲解速度', () => {
+  it('正常 / 稍慢 / 慢放的动画倍率与语音倍率', () => {
+    expect(PUZZLE_SPEEDS.map((option) => option.label)).toEqual(['正常', '稍慢', '慢放']);
+    expect(puzzleSpeedOption('normal')).toMatchObject({ motionScale: 1, rateScale: 1 });
+    // 稍慢保留原慢速档参数：动画 1.3 倍时长、语音 0.85 倍率。
+    expect(puzzleSpeedOption('slower')).toMatchObject({ motionScale: 1.3, rateScale: 0.85 });
+    // 慢放 0.5x：动画 2 倍时长、语音 0.7 倍率。
+    expect(puzzleSpeedOption('slowest')).toMatchObject({ motionScale: 2, rateScale: 0.7 });
+  });
+
+  it('循环切换：正常 → 稍慢 → 慢放 → 正常', () => {
+    expect(nextPuzzleSpeed('normal')).toBe('slower');
+    expect(nextPuzzleSpeed('slower')).toBe('slowest');
+    expect(nextPuzzleSpeed('slowest')).toBe('normal');
+  });
+
+  it('语音倍率在 narrator 既有钳制 0.6–1.4 内，风格语速范围不变', () => {
+    for (const option of PUZZLE_SPEEDS) {
+      expect(option.rateScale).toBeGreaterThanOrEqual(0.6);
+      expect(option.rateScale).toBeLessThanOrEqual(1.4);
+    }
+  });
+});
+
+describe('motionDurationMs 画面时长', () => {
+  it('按档位拉长动画时长，慢放为 2 倍', () => {
+    expect(motionDurationMs(1000, 'normal', false)).toBe(1000);
+    expect(motionDurationMs(1000, 'slower', false)).toBe(1300);
+    expect(motionDurationMs(1000, 'slowest', false)).toBe(2000);
+  });
+
+  it('减弱动效固定 150ms 淡入，与档位和原时长无关，不再瞬跳', () => {
+    expect(REDUCED_FADE_MS).toBe(150);
+    expect(motionDurationMs(1000, 'normal', true)).toBe(150);
+    expect(motionDurationMs(1000, 'slower', true)).toBe(150);
+    expect(motionDurationMs(1000, 'slowest', true)).toBe(150);
+    expect(motionDurationMs(20, 'normal', true)).toBe(150);
   });
 });

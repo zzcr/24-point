@@ -77,7 +77,7 @@ function hop(index: number): void {
   animate(el, {
     y: [0, -14, 0],
     scale: [0.86, 1.18, 1],
-    duration: 340,
+    duration: 340 * props.pace,
     ease: 'outBack',
   });
 }
