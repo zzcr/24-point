@@ -19,6 +19,7 @@ const props = defineProps<{
   anchorKey: string | null;
   sweepText: string;
   reduced: boolean;
+  pace: number;
 }>();
 
 const emit = defineEmits<{
@@ -75,7 +76,7 @@ function tile(r: number, c: number): { x: number; y: number; size: number } {
 const activeBox = computed(() => (props.active ? box(props.active) : null));
 
 watch(
-  () => props.active?.key,
+  () => [props.active?.key, props.pace] as const,
   async () => {
     await nextTick();
     drawJob?.cancel();
@@ -86,7 +87,8 @@ watch(
     if (!drawable) return;
     drawJob = animate(drawable, {
       draw: '0 1',
-      duration: props.reduced ? 16 : 320,
+      // 减弱动效保留 150ms 淡入式描画；慢放档描画时长随 pace 拉长。
+      duration: props.reduced ? 150 : 320 * props.pace,
       ease: 'outQuad',
     });
   },

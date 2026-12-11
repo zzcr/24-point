@@ -19,6 +19,8 @@ export function useClock(): {
     stop();
     const generationAtStart = generation;
     if (reduced) {
+      // 减弱动效不做连续补间：直接落终态，由舞台外壳 150ms 淡入呈现变化，
+      // 播放器侧 durationOf 同步为 150ms，不再瞬时跳变。
       apply(1);
       return;
     }

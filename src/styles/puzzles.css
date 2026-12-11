@@ -772,8 +772,8 @@
   color: var(--paper-text);
   font-size: var(--ss-font-size-base);
   transition:
-    border-color 180ms ease,
-    background 180ms ease;
+    border-color calc(180ms * var(--puzzle-pace, 1)) ease,
+    background calc(180ms * var(--puzzle-pace, 1)) ease;
 }
 .iq-formula-box.highlight {
   background: var(--paper-green-soft);
@@ -861,9 +861,9 @@
   align-items: center;
   gap: 2px;
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease;
+    transform calc(160ms * var(--puzzle-pace, 1)) ease,
+    border-color calc(160ms * var(--puzzle-pace, 1)) ease,
+    background calc(160ms * var(--puzzle-pace, 1)) ease;
 }
 .queue-person.clickable:hover {
   transform: translateY(-4px);
@@ -965,9 +965,9 @@
   justify-content: center;
   font-size: var(--ss-font-size-xl);
   transition:
-    transform 150ms ease,
-    border-color 150ms ease,
-    background 150ms ease;
+    transform calc(150ms * var(--puzzle-pace, 1)) ease,
+    border-color calc(150ms * var(--puzzle-pace, 1)) ease,
+    background calc(150ms * var(--puzzle-pace, 1)) ease;
 }
 .balance-token.clickable:hover {
   transform: translateY(-3px) scale(1.08);
@@ -1022,9 +1022,9 @@
   padding: 0 var(--ss-space-2);
   white-space: nowrap;
   transition:
-    width 260ms ease,
-    opacity 220ms ease,
-    transform 220ms ease;
+    width calc(260ms * var(--puzzle-pace, 1)) ease,
+    opacity calc(220ms * var(--puzzle-pace, 1)) ease,
+    transform calc(220ms * var(--puzzle-pace, 1)) ease;
 }
 .seg-bar.bar-small {
   background: linear-gradient(135deg, var(--accent-cyan), var(--accent-cyan));
@@ -1105,9 +1105,9 @@
   flex-direction: column;
   gap: 7px;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background 180ms ease;
+    border-color calc(180ms * var(--puzzle-pace, 1)) ease,
+    box-shadow calc(180ms * var(--puzzle-pace, 1)) ease,
+    background calc(180ms * var(--puzzle-pace, 1)) ease;
 }
 .combination-group.active {
   background: var(--paper-surface);
@@ -1141,9 +1141,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   transition:
-    transform 150ms ease,
-    background 160ms ease,
-    border-color 160ms ease;
+    transform calc(150ms * var(--puzzle-pace, 1)) ease,
+    background calc(160ms * var(--puzzle-pace, 1)) ease,
+    border-color calc(160ms * var(--puzzle-pace, 1)) ease;
 }
 .combination-item.clickable:hover {
   transform: translateY(-2px);
@@ -1177,10 +1177,10 @@
   align-items: center;
   gap: var(--ss-space-1);
   transition:
-    transform 150ms ease,
-    border-color 160ms ease,
-    background 160ms ease,
-    box-shadow 160ms ease;
+    transform calc(150ms * var(--puzzle-pace, 1)) ease,
+    border-color calc(160ms * var(--puzzle-pace, 1)) ease,
+    background calc(160ms * var(--puzzle-pace, 1)) ease,
+    box-shadow calc(160ms * var(--puzzle-pace, 1)) ease;
 }
 .substitution-link.active {
   background: var(--paper-surface);
@@ -1266,7 +1266,7 @@
   width: 100%;
   border-radius: var(--ss-radius-sm);
   background: linear-gradient(180deg, var(--accent-cyan), var(--accent-cyan));
-  transition: height 380ms ease;
+  transition: height calc(380ms * var(--puzzle-pace, 1)) ease;
 }
 .average-label {
   font-size: var(--ss-font-size-2xs);
@@ -1319,9 +1319,9 @@
   gap: 2px;
   overflow: hidden;
   transition:
-    transform 150ms ease,
-    border-color 160ms ease,
-    background 160ms ease;
+    transform calc(150ms * var(--puzzle-pace, 1)) ease,
+    border-color calc(160ms * var(--puzzle-pace, 1)) ease,
+    background calc(160ms * var(--puzzle-pace, 1)) ease;
 }
 .area-board.split .area-part {
   border-style: dashed;
@@ -1386,7 +1386,7 @@
 .remainder-bag.latest {
   border-color: var(--accent-orange);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-orange) 16%, transparent);
-  animation: remainder-pop 220ms ease;
+  animation: remainder-pop calc(220ms * var(--puzzle-pace, 1)) ease;
 }
 @keyframes remainder-pop {
   from {
@@ -1473,7 +1473,7 @@
   height: 100%;
   border-radius: var(--ss-radius-pill);
   background: linear-gradient(90deg, var(--accent-cyan), var(--accent-cyan));
-  transition: width 220ms ease;
+  transition: width calc(220ms * var(--puzzle-pace, 1)) ease;
 }
 .chicken-meter-fill.matched {
   background: linear-gradient(90deg, var(--accent-emerald), var(--accent-emerald));
@@ -1503,9 +1503,9 @@
   align-items: center;
   gap: var(--ss-space-1);
   transition:
-    transform 140ms ease,
-    background 160ms ease,
-    border-color 160ms ease;
+    transform calc(140ms * var(--puzzle-pace, 1)) ease,
+    background calc(160ms * var(--puzzle-pace, 1)) ease,
+    border-color calc(160ms * var(--puzzle-pace, 1)) ease;
 }
 .zoo-card.is-b {
   background: var(--paper-green-soft);
@@ -1833,6 +1833,14 @@
   }
 }
 
+/* 减弱动效：离散舞台不做位移/尺寸过渡，状态变化只保留 150ms 淡入。
+   全局 .reduced-motion * 把时长压到 0.01ms，这里用更高特异性 + !important
+   把舞台内的淡入恢复为 150ms（与播放器 durationOf 的 150ms 一致）。 */
+body.reduced-motion .puzzle-stage-shell *,
+body.reduced-motion .puzzle-stage-shell *::before,
+body.reduced-motion .puzzle-stage-shell *::after {
+  transition: opacity 150ms linear !important;
+}
 body.reduced-motion .combination-item,
 body.reduced-motion .combination-group,
 body.reduced-motion .substitution-link,
@@ -1840,9 +1848,11 @@ body.reduced-motion .average-bar-fill,
 body.reduced-motion .area-part,
 body.reduced-motion .remainder-bag,
 body.reduced-motion .remainder-rest {
-  transition: none !important;
   animation: none !important;
   transform: none !important;
+}
+body.reduced-motion .remainder-bag.latest {
+  animation: puzzle-stage-fade-a 150ms linear both !important;
 }
 
 /* ==========================================================================
@@ -2169,9 +2179,9 @@ body.reduced-motion .remainder-rest {
 }
 .attention-frame [data-attention] {
   transition:
-    opacity 240ms ease,
-    box-shadow 240ms ease,
-    filter 240ms ease;
+    opacity calc(240ms * var(--puzzle-pace, 1)) ease,
+    box-shadow calc(240ms * var(--puzzle-pace, 1)) ease,
+    filter calc(240ms * var(--puzzle-pace, 1)) ease;
 }
 /* 提高特异性，压过舞台自身的状态透明度（如线段图 is-cut 的 0.35）。 */
 .attention-frame [data-attention].attention-dim {
@@ -2201,7 +2211,7 @@ body.reduced-motion .remainder-rest {
   line-height: 1.5;
   white-space: nowrap;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-gold) 45%, transparent);
-  animation: attention-badge-in 240ms ease both;
+  animation: attention-badge-in calc(240ms * var(--puzzle-pace, 1)) ease both;
 }
 .attention-badge::after {
   content: '';
@@ -2234,8 +2244,35 @@ body.reduced-motion .remainder-rest {
 /* 减弱动效：不用滑动/缩放，只保留 150ms 短淡入。 */
 body.reduced-motion .attention-frame [data-attention],
 body.reduced-motion .attention-badge {
-  transition: opacity 150ms linear;
-  animation: attention-badge-fade 150ms linear both;
+  transition: opacity 150ms linear !important;
+  animation: attention-badge-fade 150ms linear both !important;
+}
+/* 舞台外壳：每步状态变化（连续补间终态、离散 class 切换、新元素出现）
+   统一 150ms 淡入；a/b 两个动画名交替，步进/重播时能重新触发。 */
+.puzzle-stage-shell {
+  --puzzle-pace: 1;
+}
+body.reduced-motion .puzzle-stage-shell.reduced-fade-a {
+  animation: puzzle-stage-fade-a 150ms linear both !important;
+}
+body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
+  animation: puzzle-stage-fade-b 150ms linear both !important;
+}
+@keyframes puzzle-stage-fade-a {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes puzzle-stage-fade-b {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes attention-badge-fade {
   from {
@@ -2250,5 +2287,11 @@ body.reduced-motion .attention-badge {
   .attention-badge {
     transition: opacity 150ms linear;
     animation: attention-badge-fade 150ms linear both;
+  }
+  .puzzle-stage-shell.reduced-fade-a {
+    animation: puzzle-stage-fade-a 150ms linear both;
+  }
+  .puzzle-stage-shell.reduced-fade-b {
+    animation: puzzle-stage-fade-b 150ms linear both;
   }
 }

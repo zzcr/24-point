@@ -34,6 +34,7 @@ import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
 import AttentionFrame from '@/views/puzzles/AttentionFrame.vue';
 import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
+import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
 
 const props = defineProps<{
@@ -101,6 +102,20 @@ const stageStep = computed(() => (guided.value ? player.displayStep.value : null
 // 注意力信号跟随舞台实际渲染步：思考态不传信号（全亮可动手），
 // 重播 priming 时按初态聚焦，切到目标步后再同步切换，避免提前高亮。
 const attentionSignal = computed(() => (stageStep.value ? attentionForCue(stageStep.value.cue) : null));
+const speedOption = computed(() => puzzleSpeedOption(player.speed.value));
+// 减弱动效：舞台状态变化用 150ms 淡入替代补间/瞬跳。舞台实际显示步
+// （含单步重播的初态→目标步）每次变化都翻转淡入动画名，重新触发淡入。
+const fadeTick = ref(0);
+watch(
+  () => stageStep.value?.id,
+  () => {
+    fadeTick.value += 1;
+  },
+);
+const reducedFadeClass = computed(() => {
+  if (!guided.value || !reduced.value) return '';
+  return fadeTick.value % 2 === 0 ? 'reduced-fade-a' : 'reduced-fade-b';
+});
 const stepProgressPct = computed(() =>
   guided.value && steps.value.length > 0 ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100) : 0,
 );
@@ -324,8 +339,9 @@ function toggleVoice(): void {
   soundEngine.playSelect();
 }
 
-function toggleSlow(): void {
-  player.slow.value = !player.slow.value;
+function cycleSpeed(): void {
+  // 三档循环：正常 → 稍慢 → 慢放 → 正常；播放中切换会按新档重演当前步。
+  player.cycleSpeed();
   soundEngine.playSelect();
 }
 
@@ -441,107 +457,116 @@ onBeforeUnmount(() => {
           <p>{{ problem.question }}</p>
         </div>
 
-        <AttentionFrame :signal="attentionSignal" :active="guided">
-          <ShapeStage
-            v-if="problem.kind === 'shape'"
-            :cells="problem.cells"
-            :phase="shapePhase"
-            :ask="problem.ask"
-            :grade="problem.grade"
-            :active="activeRect"
-            :found="foundRects"
-            :preview="preview"
-            :hint="hint"
-            :anchor-key="anchor ? `${anchor.r},${anchor.c}` : null"
-            :sweep-text="sweepText"
-            :reduced="reduced"
-            @pick="onPick"
-            @hover="hover = $event"
-          />
-          <ChickenStage
-            v-else-if="problem.kind === 'chicken'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-            :reduced="reduced"
-            :pace="player.slow.value ? 1.3 : 1"
-          />
-          <TreeStage
-            v-else-if="problem.kind === 'trees'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-            :reduced="reduced"
-          />
-          <TriangleStage
-            v-else-if="problem.kind === 'triangles'"
-            :problem="problem"
-            :step="stageStep"
-            :sweep-index="player.sweepIndex.value"
-            :found-ids="triFound"
-            @pick="onTri"
-          />
-          <JourneyStage
-            v-else-if="problem.kind === 'journey'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-            :reduced="reduced"
-            :pace="player.slow.value ? 1.3 : 1"
-          />
-          <TankStage
-            v-else-if="problem.kind === 'tank'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-            :reduced="reduced"
-            :pace="player.slow.value ? 1.3 : 1"
-          />
-          <QueueStage
-            v-else-if="problem.kind === 'queue'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-          />
-          <BalanceStage
-            v-else-if="problem.kind === 'balance'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-          />
-          <CombinationStage
-            v-else-if="problem.kind === 'combination'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-          />
-          <SubstitutionStage
-            v-else-if="problem.kind === 'substitution'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-          />
-          <AverageStage
-            v-else-if="problem.kind === 'average'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-          />
-          <AreaStage
-            v-else-if="problem.kind === 'area'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-          />
-          <RemainderStage
-            v-else-if="problem.kind === 'remainder'"
-            :problem="problem"
-            :step="stageStep"
-            :playing="player.playing.value"
-            :sweep-index="player.sweepIndex.value"
-          />
-          <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
-        </AttentionFrame>
+        <div
+          class="puzzle-stage-shell"
+          :class="reducedFadeClass"
+          :style="{ '--puzzle-pace': player.pace.value }"
+          :data-speed="player.speed.value"
+          :data-reduced-fade="reducedFadeClass ? 'true' : 'false'"
+        >
+          <AttentionFrame :signal="attentionSignal" :active="guided">
+            <ShapeStage
+              v-if="problem.kind === 'shape'"
+              :cells="problem.cells"
+              :phase="shapePhase"
+              :ask="problem.ask"
+              :grade="problem.grade"
+              :active="activeRect"
+              :found="foundRects"
+              :preview="preview"
+              :hint="hint"
+              :anchor-key="anchor ? `${anchor.r},${anchor.c}` : null"
+              :sweep-text="sweepText"
+              :reduced="reduced"
+              :pace="player.pace.value"
+              @pick="onPick"
+              @hover="hover = $event"
+            />
+            <ChickenStage
+              v-else-if="problem.kind === 'chicken'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+              :reduced="reduced"
+              :pace="player.pace.value"
+            />
+            <TreeStage
+              v-else-if="problem.kind === 'trees'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+              :reduced="reduced"
+            />
+            <TriangleStage
+              v-else-if="problem.kind === 'triangles'"
+              :problem="problem"
+              :step="stageStep"
+              :sweep-index="player.sweepIndex.value"
+              :found-ids="triFound"
+              @pick="onTri"
+            />
+            <JourneyStage
+              v-else-if="problem.kind === 'journey'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+              :reduced="reduced"
+              :pace="player.pace.value"
+            />
+            <TankStage
+              v-else-if="problem.kind === 'tank'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+              :reduced="reduced"
+              :pace="player.pace.value"
+            />
+            <QueueStage
+              v-else-if="problem.kind === 'queue'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <BalanceStage
+              v-else-if="problem.kind === 'balance'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <CombinationStage
+              v-else-if="problem.kind === 'combination'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <SubstitutionStage
+              v-else-if="problem.kind === 'substitution'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <AverageStage
+              v-else-if="problem.kind === 'average'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <AreaStage
+              v-else-if="problem.kind === 'area'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <RemainderStage
+              v-else-if="problem.kind === 'remainder'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+              :sweep-index="player.sweepIndex.value"
+            />
+            <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
+          </AttentionFrame>
+        </div>
         <div
           v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"
           class="puzzle-takeaway-card"
@@ -738,11 +763,15 @@ onBeforeUnmount(() => {
                 </button>
                 <button
                   class="btn-soft mini-pop-chip"
-                  :class="{ 'active-chip': player.slow.value }"
-                  @click="toggleSlow"
+                  :class="{ 'active-chip': player.speed.value !== 'normal' }"
+                  :aria-label="`讲解速度：${speedOption.label}，点击切换`"
+                  :title="`讲解速度：${speedOption.label}（正常 / 稍慢 / 慢放）`"
+                  data-speed-toggle
+                  :data-speed="player.speed.value"
+                  @click="cycleSpeed"
                 >
-                  <ControlIconSvg :name="player.slow.value ? 'slow' : 'bolt'" :size="14" />
-                  {{ player.slow.value ? '慢速' : '正常' }}
+                  <ControlIconSvg :name="player.speed.value === 'normal' ? 'bolt' : 'slow'" :size="14" />
+                  {{ speedOption.label }}
                 </button>
                 <button class="btn-soft mini-pop-chip" @click="resetToThink">
                   <ControlIconSvg name="eye-off" :size="14" />

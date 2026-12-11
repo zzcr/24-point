@@ -45,7 +45,7 @@ function getBaseUrl(): string {
 class Narrator {
   private enabled = true;
   private styleId: NarrationStyleId = 'teacher';
-  /** 叠在风格 rate 上的缩放（慢速讲解约 0.85） */
+  /** 叠在风格 rate 上的缩放（稍慢 0.85、慢放 0.7；风格语速 0.84–1.12 不变） */
   private rateScale = 1;
   private resolveCurrent: (() => void) | null = null;
   private activeAudio: HTMLAudioElement | null = null;
