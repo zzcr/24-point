@@ -90,6 +90,8 @@ export const ATTENTION_MAP: Record<DemoCue['type'], PhaseMap> = {
     answer: sig(['board'], '两排一样多'),
   },
   segment: {
+    concrete: sig(['cpa-pile'], '先看实物'),
+    morph: sig(['cpa-bar'], '变成线段'),
     intro: sig(['board'], '两条线段'),
     align: sig(['diff', 'extra-unit'], '差', 'diff'),
     solve: sig(['formula'], '1 份是多少', 'unknown'),
@@ -108,6 +110,8 @@ export const ATTENTION_MAP: Record<DemoCue['type'], PhaseMap> = {
     answer: sig(['formula'], '答案'),
   },
   average: {
+    concrete: sig(['cpa-pile'], '先看方块堆'),
+    morph: sig(['cpa-bar'], '变成条形'),
     intro: sig(['board'], '每一列'),
     total: sig(['formula'], '先求总数'),
     level: sig(['board'], '平均数', 'unknown'),

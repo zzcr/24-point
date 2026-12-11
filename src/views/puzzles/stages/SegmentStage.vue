@@ -44,14 +44,15 @@ watch(
     if (props.problem.mode !== 'age-diff') return;
     if (phase.value === 'solve' || phase.value === 'answer') {
       tryYears.value = solved.value?.yearsLater ?? 0;
-    } else if (phase.value === 'intro') {
+    } else if (phase.value === 'concrete' || phase.value === 'morph' || phase.value === 'intro') {
       tryYears.value = 0;
     }
   },
   { immediate: true },
 );
 
-const showAligned = computed(() => isGuided.value && phase.value !== 'intro');
+const isCpa = computed(() => phase.value === 'concrete' || phase.value === 'morph');
+const showAligned = computed(() => isGuided.value && !isCpa.value && phase.value !== 'intro');
 const showNumbers = computed(() => phase.value === 'solve' || phase.value === 'answer');
 
 // age-diff 实时年龄
@@ -66,6 +67,57 @@ const ageMatched = computed(
 
 const partCount = computed(() => Math.max(2, Math.round(solved.value?.mult ?? 2)));
 const partsList = computed(() => Array.from({ length: partCount.value }, (_, i) => i));
+
+/**
+ * CPA 过渡板（第三批第 16 项）：concrete 步把未知量摆成方块堆
+ * （只画已知关系：同样一堆 + 多出的一截，或 1 堆对几堆，不报答案数），
+ * morph 步方块堆连成实心线段。宽度口径与 intro 线段一致（大数占 86%），
+ * 变形前后长短不变；单步重播 priming 回到 concrete 再演 morph。
+ */
+interface CpaPile {
+  text: string;
+  widthPct: number;
+  tone: 'small' | 'large' | 'extra';
+}
+const cpaRows = computed<{ name: string; piles: CpaPile[] }[]>(() => {
+  const s = solved.value;
+  if (!s) return [];
+  const p = props.problem;
+  if (p.mode === 'sum-mult' || p.mode === 'diff-mult') {
+    const unit = 86 / partCount.value;
+    return [
+      { name: p.labelSmall, piles: [{ text: '1 堆', widthPct: unit, tone: 'small' }] },
+      {
+        name: p.labelLarge,
+        piles: partsList.value.map(() => ({ text: '1 堆', widthPct: unit, tone: 'large' as const })),
+      },
+    ];
+  }
+  if (p.mode === 'age-diff') {
+    const base = (p.valA / p.valB) * 86;
+    return [
+      { name: p.labelSmall, piles: [{ text: `${p.valA} 岁`, widthPct: base, tone: 'small' }] },
+      {
+        name: p.labelLarge,
+        piles: [
+          { text: `${p.valA} 岁`, widthPct: base, tone: 'large' },
+          { text: `差 ${s.diff} 岁`, widthPct: (s.diff / p.valB) * 86, tone: 'extra' },
+        ],
+      },
+    ];
+  }
+  const base = (s.small / s.large) * 86;
+  return [
+    { name: p.labelSmall, piles: [{ text: '一堆', widthPct: base, tone: 'small' }] },
+    {
+      name: p.labelLarge,
+      piles: [
+        { text: '同样一堆', widthPct: base, tone: 'large' },
+        { text: `多 ${s.diff}`, widthPct: (s.diff / s.large) * 86, tone: 'extra' },
+      ],
+    },
+  ];
+});
 
 function setMethod(m: 'cut' | 'pad'): void {
   sumDiffMethod.value = m;
@@ -111,7 +163,7 @@ interface SegFlipState {
 
 function segState(phaseValue: string, stepId: string | null, method: 'cut' | 'pad'): SegFlipState {
   return {
-    aligned: phaseValue !== 'think' && phaseValue !== 'intro',
+    aligned: phaseValue !== 'think' && phaseValue !== 'concrete' && phaseValue !== 'morph' && phaseValue !== 'intro',
     restored: stepId === 'solve-large' || stepId === 'answer' || stepId === 'insight',
     method,
   };
@@ -187,8 +239,42 @@ watch(
 
 <template>
   <div v-if="solved" ref="stageRef" class="iq-stage">
+    <!-- 0. CPA 过渡：实物方块堆 → 线段（intro 之前两步，四种 mode 共用） -->
+    <template v-if="isCpa">
+      <div class="seg-board cpa-board" data-attention="board">
+        <div class="cpa-caption">
+          <span class="cpa-caption-chip" :class="{ morph: phase === 'morph' }">
+            {{
+              phase === 'morph'
+                ? '变形：方块连成线段'
+                : problem.mode === 'age-diff'
+                  ? '具体量：岁数'
+                  : '实物：一堆一堆摆好'
+            }}
+          </span>
+        </div>
+        <div v-for="row in cpaRows" :key="row.name" class="seg-row">
+          <div class="seg-name" data-attention="board label">{{ row.name }}</div>
+          <div class="seg-track">
+            <div
+              v-for="(pile, index) in row.piles"
+              :key="index"
+              class="cpa-pile"
+              :class="[`tone-${pile.tone}`, { morph: phase === 'morph' }]"
+              data-attention="board cpa-pile cpa-bar"
+              :style="{ width: `${pile.widthPct}%` }"
+            >
+              <span class="cpa-pile-blocks"></span>
+              <span class="cpa-pile-solid"></span>
+              <span class="cpa-pile-label">{{ pile.text }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
     <!-- 1. 和差问题线段图 -->
-    <template v-if="problem.mode === 'sum-diff'">
+    <template v-else-if="problem.mode === 'sum-diff'">
       <div class="iq-legend-row">
         <span class="iq-pill blue" data-attention="legend">两数总和：{{ solved.sum }} {{ problem.unitLabel }}</span>
         <span class="iq-pill coral" data-attention="legend">两数相差：{{ solved.diff }} {{ problem.unitLabel }}</span>

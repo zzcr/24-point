@@ -140,7 +140,9 @@ test('segment 和差：截长飞离、补短飞入、切回飞回、加回时飞
   await openGuided(page, 'g3-sum-diff-1');
   await setSlowest(page);
 
-  // intro → align（截长法默认）：差段被剪掉，向右上方飞离。
+  // CPA 过渡两步 + intro → align（截长法默认）：差段被剪掉，向右上方飞离。
+  await page.getByRole('button', { name: '下一步' }).click();
+  await page.getByRole('button', { name: '下一步' }).click();
   await page.getByRole('button', { name: '下一步' }).click();
   await expectFlying(page, '.seg-bar.bar-diff');
   await page.screenshot({ path: testInfo.outputPath('flip-segment-cut-mid-flight.png'), fullPage: true });

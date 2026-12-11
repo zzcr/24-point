@@ -585,6 +585,66 @@ function buildBalance(problem: Extract<PuzzleProblem, { kind: 'balance' }>): Dem
   ];
 }
 
+/**
+ * CPA 过渡（第三批第 16 项）：segment / average 入门即抽象图形，
+ * 在 intro 前加「具体 → 变形」两步：先摆实物/具体量（方块堆），
+ * 再变形为线段/条形，长短高矮不变，之后 intro 才讲抽象图。
+ * 过渡步只复述题面已知关系，不报未知量答案（检查点在揭晓步前，
+ * 过渡步在 intro 前，触发步序不变）；say 守 60 字上限。
+ */
+function segmentCpaSteps(
+  problem: Extract<PuzzleProblem, { kind: 'segment' }>,
+  solved: { diff: number; mult: number },
+): DemoStep[] {
+  const u = problem.unitLabel;
+  const concreteSay =
+    problem.mode === 'sum-diff'
+      ? `先看实物：${problem.labelSmall}是一堆，${problem.labelLarge}是同样的一堆，还多出 ${solved.diff} ${u}。`
+      : problem.mode === 'sum-mult'
+        ? `先看实物：${problem.labelSmall}是 1 堆，${problem.labelLarge}是同样大小的 ${solved.mult} 堆。`
+        : problem.mode === 'diff-mult'
+          ? `先看实物：${problem.labelSmall}是 1 堆，${problem.labelLarge}有 ${solved.mult} 堆，比它多 ${solved.diff} ${u}。`
+          : `先看具体岁数：${problem.labelSmall} ${problem.valA} 岁，${problem.labelLarge} ${problem.valB} 岁，多出的那截是年龄差。`;
+  return [
+    step({
+      id: 'cpa-concrete',
+      title: problem.mode === 'age-diff' ? '先看具体岁数' : '先看实物',
+      say: concreteSay,
+      motionMs: 700,
+      cue: { type: 'segment', phase: 'concrete' },
+    }),
+    step({
+      id: 'cpa-morph',
+      title: '实物变线段',
+      say:
+        problem.mode === 'age-diff'
+          ? '把岁数拉直、连成线段，长短没变，多出的那截就是年龄差。'
+          : '把每一堆拉直、连成一条，就是线段。长短没变，关系也没变。',
+      motionMs: 900,
+      cue: { type: 'segment', phase: 'morph' },
+    }),
+  ];
+}
+
+function averageCpaSteps(problem: Extract<PuzzleProblem, { kind: 'average' }>): DemoStep[] {
+  return [
+    step({
+      id: 'cpa-concrete',
+      title: '先看方块堆',
+      say: `先看具体量：${problem.rowLabel}一列一列摆成方块堆，高矮就是多少。`,
+      motionMs: 700,
+      cue: { type: 'average', phase: 'concrete' },
+    }),
+    step({
+      id: 'cpa-morph',
+      title: '方块变条形',
+      say: '把方块堆连成一整条，就是条形图。高矮没变，还是原来的数。',
+      motionMs: 900,
+      cue: { type: 'average', phase: 'morph' },
+    }),
+  ];
+}
+
 function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): DemoStep[] {
   const solved = solveSegment(problem);
   if (!solved) throw new Error(`线段图题无解：${problem.id}`);
@@ -592,6 +652,7 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
 
   if (problem.mode === 'sum-diff') {
     return [
+      ...segmentCpaSteps(problem, solved),
       step({
         id: 'intro',
         title: '画出两条线段',
@@ -634,6 +695,7 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
   if (problem.mode === 'sum-mult') {
     const totalParts = solved.mult + 1;
     return [
+      ...segmentCpaSteps(problem, solved),
       step({
         id: 'intro',
         title: '把小数看成 1 份',
@@ -676,6 +738,7 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
   if (problem.mode === 'diff-mult') {
     const diffParts = solved.mult - 1;
     return [
+      ...segmentCpaSteps(problem, solved),
       step({
         id: 'intro',
         title: '按倍数画线段',
@@ -718,6 +781,7 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
   // age-diff
   const years = solved.yearsLater ?? 0;
   return [
+    ...segmentCpaSteps(problem, solved),
     step({
       id: 'intro',
       title: '先算年龄差',
@@ -870,6 +934,7 @@ function buildAverage(problem: Extract<PuzzleProblem, { kind: 'average' }>): Dem
   const solved = solveAverage(problem.values);
   if (!solved) throw new Error(`平均数题无解：${problem.id}`);
   return [
+    ...averageCpaSteps(problem),
     step({
       id: 'intro',
       title: '先看每列',

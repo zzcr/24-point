@@ -7,6 +7,9 @@ test('average puzzle reveals the total before the average', async ({ page }) => 
   await page.getByRole('button', { name: /开始分步引导/ }).click();
 
   const formula = page.locator('.iq-formula-box');
+  // CPA 过渡两步 + intro 之后才是 total 步。
+  await page.getByRole('button', { name: '下一步' }).click();
+  await page.getByRole('button', { name: '下一步' }).click();
   await page.getByRole('button', { name: '下一步' }).click();
   await expect(formula).toContainText('88 + 96 + 92 + 84 = 360 分');
   await expect(formula).not.toContainText('360 ÷ 4');
@@ -208,15 +211,15 @@ test.describe('single-step replay', () => {
     });
     const finalHeight = samples[samples.length - 1] ?? 0;
     expect(Math.min(...samples)).toBeLessThan(finalHeight - 2);
-    await expect(page.locator('.mini-step-tag')).toContainText('3/4');
+    await expect(page.locator('.mini-step-tag')).toContainText('5/6');
 
     // 快速连点圆点：只演最后一步，不串步、不连播
-    await page.locator('.mini-step-dot').nth(3).click();
+    await page.locator('.mini-step-dot').nth(5).click();
     await page.locator('.mini-step-dot').nth(0).click();
-    await page.locator('.mini-step-dot').nth(1).click();
-    await expect(page.locator('.mini-step-tag')).toContainText('2/4');
+    await page.locator('.mini-step-dot').nth(3).click();
+    await expect(page.locator('.mini-step-tag')).toContainText('4/6');
     await expect(page.locator('.iq-formula-box')).toContainText('88 + 96 + 92 + 84 = 360 分');
     await page.waitForTimeout(1500);
-    await expect(page.locator('.mini-step-tag')).toContainText('2/4');
+    await expect(page.locator('.mini-step-tag')).toContainText('4/6');
   });
 });

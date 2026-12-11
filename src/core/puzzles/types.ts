@@ -234,10 +234,10 @@ export type DemoCue =
   | { type: 'tank'; phase: 'intro' | 'a' | 'b' | 'together' | 'answer' }
   | { type: 'queue'; phase: 'intro' | 'mark' | 'adjust' | 'answer' }
   | { type: 'balance'; phase: 'intro' | 'diff' | 'move' | 'answer' }
-  | { type: 'segment'; phase: 'intro' | 'align' | 'solve' | 'answer' }
+  | { type: 'segment'; phase: 'concrete' | 'morph' | 'intro' | 'align' | 'solve' | 'answer' }
   | { type: 'combination'; phase: 'intro' | 'group' | 'pairs' | 'answer'; groupIndex: number }
   | { type: 'substitution'; phase: 'intro' | 'link' | 'multiply' | 'answer'; linkIndex: number }
-  | { type: 'average'; phase: 'intro' | 'total' | 'level' | 'answer' }
+  | { type: 'average'; phase: 'concrete' | 'morph' | 'intro' | 'total' | 'level' | 'answer' }
   | { type: 'area'; phase: 'intro' | 'split' | 'calculate' | 'answer'; partIndex: number }
   | {
       type: 'remainder';

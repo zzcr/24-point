@@ -45,6 +45,9 @@ test('balance diff step spotlights the excess with a bracket badge', async ({ pa
 
 test('segment align step highlights the diff bar, method toggle stays usable', async ({ page }, testInfo) => {
   await startGuided(page, 'g3-sum-diff-1');
+  // CPA 过渡两步 + intro 之后才是 align 步。
+  await page.getByRole('button', { name: '下一步' }).click();
+  await page.getByRole('button', { name: '下一步' }).click();
   await page.getByRole('button', { name: '下一步' }).click();
 
   await expect(page.locator('.seg-bar.bar-diff')).toHaveClass(/attention-focus/);
@@ -74,6 +77,9 @@ test('shape sweep dims the grid and rings the current rect', async ({ page }, te
 
 test('average total step focuses the formula and keeps the slider usable', async ({ page }) => {
   await startGuided(page, 'g5-average-climb');
+  // CPA 过渡两步 + intro 之后才是 total 步。
+  await page.getByRole('button', { name: '下一步' }).click();
+  await page.getByRole('button', { name: '下一步' }).click();
   await page.getByRole('button', { name: '下一步' }).click();
 
   await expect(page.locator('.iq-formula-box')).toHaveClass(/attention-focus/);
