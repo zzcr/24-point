@@ -119,6 +119,35 @@ async function readMemoryGuide(page: Page) {
   });
 }
 
+/** 读库里对局/设置/档案（startBlitz 验局用）。 */
+async function readDbState(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('star24_cosmos_db');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      const read = <T>(store: string, key: string) =>
+        new Promise<T | undefined>((resolve, reject) => {
+          const req = db.transaction(store, 'readonly').objectStore(store).get(key);
+          req.onsuccess = () => resolve(req.result as T | undefined);
+          req.onerror = () => reject(req.error);
+        });
+      const session = await read<{ mode?: string; variant?: string }>('active_session', 'current');
+      const settings = await read<{ hasSeenMath24Guide?: boolean }>('settings', 'default');
+      const profile = await read<{ totalSolved?: number }>('profile', 'default');
+      return {
+        mode: `${session?.mode ?? ''}/${session?.variant ?? ''}`,
+        hasSeenGuide: settings?.hasSeenMath24Guide ?? null,
+        totalSolved: profile?.totalSolved ?? null,
+      };
+    } finally {
+      db.close();
+    }
+  });
+}
+
 async function startBlitz(page: Page) {
   await completeTutorialGuide(page);
   // 正常只开一次；但 updateSettings 是先写库后改内存，极慢的机子上大厅开局
@@ -154,31 +183,16 @@ async function startBlitz(page: Page) {
     await expect(blitzPill).toHaveClass(/active/);
     await page.getByRole('button', { name: /开启「上手」银河速算赛/ }).click();
     await expect(page).toHaveURL(/#\/math24\/play$/);
-    const state = await page.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const req = indexedDB.open('star24_cosmos_db');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      try {
-        const read = <T>(store: string, key: string) =>
-          new Promise<T | undefined>((resolve, reject) => {
-            const req = db.transaction(store, 'readonly').objectStore(store).get(key);
-            req.onsuccess = () => resolve(req.result as T | undefined);
-            req.onerror = () => reject(req.error);
-          });
-        const session = await read<{ mode?: string; variant?: string }>('active_session', 'current');
-        const settings = await read<{ hasSeenMath24Guide?: boolean }>('settings', 'default');
-        const profile = await read<{ totalSolved?: number }>('profile', 'default');
-        return {
-          mode: `${session?.mode ?? ''}/${session?.variant ?? ''}`,
-          hasSeenGuide: settings?.hasSeenMath24Guide ?? null,
-          totalSolved: profile?.totalSolved ?? null,
-        };
-      } finally {
-        db.close();
-      }
-    });
+    // 新证据（run 48715899375 第一轮）：内存全对（memGuide/memSelectedMode/
+    // memSession 都是速算赛），库里对局仍是旧的 training/mission——对局在
+    // 内存里建好了，库里那条记录还没跟上。单次读库会把“写库滞后”误判成
+    // “开错了局”而重开整个流程。开局后先轮询库记录直到读到速算赛（最长
+    // 10 秒），读到了再往下走；超时仍是旧值才走重开流程。
+    let state = await readDbState(page);
+    for (let i = 0; i < 50 && state.mode !== 'competition/blitz'; i += 1) {
+      await page.waitForTimeout(200);
+      state = await readDbState(page);
+    }
     const mem = await readMemoryGuide(page);
     const mode = state.mode;
     if (mode === 'competition/blitz') break;
@@ -271,9 +285,9 @@ async function reenterWithElapsed(page: Page, elapsedMs: number) {
 
 test('blitz countdown turns yellow near 60s left and red near 15s', async ({ page }, testInfo) => {
   // 两次整页重进 + 水合，并行跑时机子慢，默认 30 秒预算不够。
-  // 内存落定门（最长 10 秒）+ 重进恢复（最长 15 秒）只在病态分支走，
-  // 预算放宽到 90 秒兜底。
-  test.setTimeout(90_000);
+  // 内存落定门（最长 10 秒）+ 重进恢复（最长 15 秒）+ 每轮开局后库记录
+  // 轮询（最长 10 秒 × 4 次）只在病态分支走，预算放宽到 120 秒兜底。
+  test.setTimeout(120_000);
   await startBlitz(page);
 
   const timer = page.locator('.focus-timer-pill');
