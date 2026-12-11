@@ -510,6 +510,97 @@ body.reduced-motion .error-scaffold-similar {
   }
 }
 
+/* 思考态脚手架（第二批第 10 项）：统一提示面板，渐进展开、无惩罚 */
+.thinking-hint {
+  margin-top: var(--ss-space-2);
+  padding: 8px 12px;
+  border-radius: var(--ss-radius-md);
+  border: 1.5px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
+}
+.thinking-hint-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.thinking-hint-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-cyan-deep);
+}
+.thinking-hint-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+}
+.thinking-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.thinking-hint-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.thinking-hint-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  animation: thinking-hint-in 240ms ease both;
+}
+.thinking-hint-chip {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--paper-cyan-soft);
+  color: var(--paper-cyan-deep);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  white-space: nowrap;
+}
+.thinking-hint-text {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.45;
+  color: var(--paper-text-strong);
+}
+.thinking-hint-done {
+  margin: 8px 0 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.45;
+  color: var(--paper-green-deep);
+}
+@keyframes thinking-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+body.reduced-motion .thinking-hint-item {
+  animation: attention-badge-fade 150ms linear both !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking-hint-item {
+    animation: attention-badge-fade 150ms linear both;
+  }
+}
+
 .shape-layout,
 .tri-wrap {
   display: grid;
