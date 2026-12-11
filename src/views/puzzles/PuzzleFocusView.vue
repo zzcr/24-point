@@ -93,10 +93,12 @@ const player = usePuzzlePlayer(steps, reduced, narrationEnabled, () => {
 });
 
 const current = computed(() => (guided.value ? player.current.value : null));
+// 舞台渲染步：单步重播 priming 时先回上一步终态（初态），再演到目标步终态。
+const stageStep = computed(() => (guided.value ? player.displayStep.value : null));
 const stepProgressPct = computed(() =>
   guided.value && steps.value.length > 0 ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100) : 0,
 );
-const shapePhase = computed(() => (current.value?.cue.type === 'shape' ? current.value.cue.phase : 'intro'));
+const shapePhase = computed(() => (stageStep.value?.cue.type === 'shape' ? stageStep.value.cue.phase : 'intro'));
 const targets = computed(() => {
   if (problem.value.kind !== 'shape') return [];
   return tallyShapes(problem.value.cells)
@@ -119,12 +121,12 @@ const preview = computed(() => {
   };
 });
 const activeRect = computed(() => {
-  const step = current.value;
+  const step = stageStep.value;
   if (!step || step.cue.type !== 'shape' || step.cue.phase !== 'sweep') return null;
   return step.cue.rects[player.sweepIndex.value] ?? null;
 });
 const sweepText = computed(() => {
-  const step = current.value;
+  const step = stageStep.value;
   if (!step || step.cue.type !== 'shape' || step.cue.phase !== 'sweep') return '';
   const rect = step.cue.rects[player.sweepIndex.value];
   if (!rect) return '';
@@ -162,13 +164,13 @@ function startGuided(autoPlay: boolean): void {
   if (autoPlay) {
     player.replay();
   } else {
-    player.go(0);
+    player.go(0, { replay: false });
   }
 }
 
 function resetToThink(): void {
   if (player.playing.value) player.toggle();
-  player.go(0);
+  player.go(0, { replay: false });
   moreMenuOpen.value = false;
   variantMenuOpen.value = false;
   guided.value = false;
@@ -452,7 +454,7 @@ onBeforeUnmount(() => {
         <ChickenStage
           v-else-if="problem.kind === 'chicken'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
           :reduced="reduced"
           :pace="player.slow.value ? 1.3 : 1"
@@ -460,14 +462,14 @@ onBeforeUnmount(() => {
         <TreeStage
           v-else-if="problem.kind === 'trees'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
           :reduced="reduced"
         />
         <TriangleStage
           v-else-if="problem.kind === 'triangles'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :sweep-index="player.sweepIndex.value"
           :found-ids="triFound"
           @pick="onTri"
@@ -475,7 +477,7 @@ onBeforeUnmount(() => {
         <JourneyStage
           v-else-if="problem.kind === 'journey'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
           :reduced="reduced"
           :pace="player.slow.value ? 1.3 : 1"
@@ -483,7 +485,7 @@ onBeforeUnmount(() => {
         <TankStage
           v-else-if="problem.kind === 'tank'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
           :reduced="reduced"
           :pace="player.slow.value ? 1.3 : 1"
@@ -491,47 +493,47 @@ onBeforeUnmount(() => {
         <QueueStage
           v-else-if="problem.kind === 'queue'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
         />
         <BalanceStage
           v-else-if="problem.kind === 'balance'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
         />
         <CombinationStage
           v-else-if="problem.kind === 'combination'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
         />
         <SubstitutionStage
           v-else-if="problem.kind === 'substitution'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
         />
         <AverageStage
           v-else-if="problem.kind === 'average'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
         />
         <AreaStage
           v-else-if="problem.kind === 'area'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
         />
         <RemainderStage
           v-else-if="problem.kind === 'remainder'"
           :problem="problem"
-          :step="current"
+          :step="stageStep"
           :playing="player.playing.value"
           :sweep-index="player.sweepIndex.value"
         />
-        <SegmentStage v-else :problem="problem" :step="current" :playing="player.playing.value" />
+        <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
 
         <div
           v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"

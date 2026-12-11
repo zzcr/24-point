@@ -87,3 +87,84 @@ test.describe('mobile puzzle stage', () => {
     }
   });
 });
+
+test.describe('single-step replay', () => {
+  test.beforeEach(async ({ page }) => {
+    // 关音效即关讲解语音，重播时长只由动画决定，采样更稳定
+    await page.goto('/#/puzzles/g4-meet');
+    await page.getByRole('button', { name: '切换音效' }).click();
+  });
+
+  test('journey dot replays the move tween from the start state', async ({ page }, testInfo) => {
+    await page.getByRole('button', { name: /开始分步引导/ }).click();
+    // 先到终态（答案步），再点中间的 move 步圆点
+    await page.locator('.mini-step-dot').last().click();
+    await expect(page.locator('.iq-legend-row')).toContainText('已走 120 km');
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __samples: number[]; __timer: number };
+      w.__samples = [];
+      w.__timer = window.setInterval(() => {
+        const text = document.querySelector('.iq-legend-row')?.textContent ?? '';
+        const match = text.match(/已走 (\d+) km/);
+        if (match) w.__samples.push(Number(match[1]));
+      }, 30);
+    });
+    await page.locator('.mini-step-dot').nth(1).click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: testInfo.outputPath('journey-replay-mid.png') });
+    await expect(page.locator('.iq-legend-row')).toContainText('已走 120 km', { timeout: 5000 });
+    const samples = await page.evaluate(() => {
+      const w = window as unknown as { __samples: number[]; __timer: number };
+      window.clearInterval(w.__timer);
+      return w.__samples;
+    });
+    // 经历了初态（接近 0）和中间值，而不是瞬间跳到终态 120
+    expect(Math.min(...samples)).toBeLessThan(20);
+    expect(samples.some((value) => value > 20 && value < 110)).toBe(true);
+    expect(samples[samples.length - 1]).toBe(120);
+    // 重播完停在该步，不自动连播到答案步
+    await expect(page.locator('.mini-step-tag')).toContainText('2/3');
+  });
+
+  test('average prev replays the discrete level transition; rapid dots do not cross steps', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/#/puzzles/g5-average-climb');
+    await expect(page.getByRole('heading', { name: '四次攀岩得分' })).toBeVisible();
+    await page.getByRole('button', { name: /开始分步引导/ }).click();
+    await page.locator('.mini-step-dot').last().click();
+    await expect(page.locator('.average-value').first()).toHaveText('90');
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __samples: number[]; __timer: number };
+      w.__samples = [];
+      w.__timer = window.setInterval(() => {
+        const el = document.querySelector('.average-bar-fill');
+        if (el) w.__samples.push(el.getBoundingClientRect().height);
+      }, 16);
+    });
+    // 上一步回到 level 步：柱子先回原始高度（88）再过渡到平均高度（90）
+    await page.getByRole('button', { name: '上一步' }).click();
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: testInfo.outputPath('average-replay-mid.png') });
+    await page.waitForTimeout(1600);
+    const samples = await page.evaluate(() => {
+      const w = window as unknown as { __samples: number[]; __timer: number };
+      window.clearInterval(w.__timer);
+      return w.__samples;
+    });
+    const finalHeight = samples[samples.length - 1] ?? 0;
+    expect(Math.min(...samples)).toBeLessThan(finalHeight - 2);
+    await expect(page.locator('.mini-step-tag')).toContainText('3/4');
+
+    // 快速连点圆点：只演最后一步，不串步、不连播
+    await page.locator('.mini-step-dot').nth(3).click();
+    await page.locator('.mini-step-dot').nth(0).click();
+    await page.locator('.mini-step-dot').nth(1).click();
+    await expect(page.locator('.mini-step-tag')).toContainText('2/4');
+    await expect(page.locator('.iq-formula-box')).toContainText('88 + 96 + 92 + 84 = 360 分');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('.mini-step-tag')).toContainText('2/4');
+  });
+});

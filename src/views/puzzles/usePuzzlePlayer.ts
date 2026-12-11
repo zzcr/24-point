@@ -14,6 +14,12 @@ export function usePuzzlePlayer(
   const playing = ref(false);
   const sweepIndex = ref(0);
   const slow = ref(false);
+  // 单步重播：replayToken 每次重播递增，舞台/测试可据此识别一次新的重播；
+  // priming 期间舞台先回到目标步的初态（上一步终态，首步为思考态），
+  // 随后切到目标步并以 playing=true 演到终态，而不是直接跳终态。
+  const replaying = ref(false);
+  const replayToken = ref(0);
+  const priming = ref(false);
   let runId = 0;
   let visualGen = 0;
   let motion: Timer | null = null;
@@ -22,6 +28,11 @@ export function usePuzzlePlayer(
   const pendingWaits = new Set<() => void>();
 
   const current = computed(() => steps.value[stepIndex.value] ?? null);
+  // 舞台实际渲染的步：重播 priming 时是上一步（初态），其余时候与 current 一致。
+  // 字幕/圆点始终用 current，点下圆点立刻显示目标步标题。
+  const displayStep = computed(() =>
+    priming.value ? (steps.value[stepIndex.value - 1] ?? null) : current.value,
+  );
 
   function stopMotion(): void {
     visualGen += 1;
@@ -35,6 +46,8 @@ export function usePuzzlePlayer(
   function stop(): void {
     runId += 1;
     playing.value = false;
+    replaying.value = false;
+    priming.value = false;
     stopMotion();
     narrator.cancel();
   }
@@ -141,11 +154,67 @@ export function usePuzzlePlayer(
     }
   }
 
-  function go(index: number): void {
+  // 等舞台把初态画出来（两帧），再切到目标步，CSS 过渡/补间才有起点。
+  function nextFrames(): Promise<void> {
+    return new Promise((resolve) => {
+      if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+        resolve();
+        return;
+      }
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
+    });
+  }
+
+  /**
+   * 单步重播：先回到该步初态，再把该步动画（与朗读）完整演一遍后停住，
+   * 不自动连播下一步。连续补间舞台靠 playing=true 重新补间，离散舞台靠
+   * 初态→目标步的 phase 变化触发 CSS 过渡，扫掠类靠 sweepIndex 从 0 重跑。
+   * 朗读与普通播放同语义：只念这一句，stop() 先取消上一句，不会双重朗读。
+   */
+  async function replayStep(target: number): Promise<void> {
+    const step = steps.value[target];
+    if (!step) return;
     stop();
-    const max = Math.max(0, steps.value.length - 1);
-    stepIndex.value = Math.min(max, Math.max(0, index));
+    const my = runId;
+    replayToken.value += 1;
+    stepIndex.value = target;
     sweepIndex.value = 0;
+    priming.value = true;
+    await nextFrames();
+    if (my !== runId) return;
+    priming.value = false;
+    replaying.value = true;
+    playing.value = true;
+    narrator.setRateScale(slow.value ? 0.85 : 1);
+    narrator.setEnabled(narrationEnabled.value);
+    const narrationOn = narrationEnabled.value;
+    const stepStartedAt = Date.now();
+    const visual = runVisual(step);
+    const speech = narrationOn ? narrator.speak(step.say) : Promise.resolve();
+    const reading = narrationOn ? null : hold(silentStepMs(step.say, durationOf(step)));
+    await Promise.all(reading ? [speech, visual, reading] : [speech, visual]);
+    if (my !== runId) return;
+    if (narrationOn && !narrationEnabled.value) {
+      const remaining = silentStepMs(step.say, durationOf(step)) - (Date.now() - stepStartedAt);
+      if (remaining > 0) {
+        await hold(remaining);
+        if (my !== runId) return;
+      }
+    }
+    playing.value = false;
+    replaying.value = false;
+  }
+
+  function go(index: number, options?: { replay?: boolean }): void {
+    const max = Math.max(0, steps.value.length - 1);
+    const target = Math.min(max, Math.max(0, index));
+    if (options?.replay === false) {
+      stop();
+      stepIndex.value = target;
+      sweepIndex.value = 0;
+      return;
+    }
+    void replayStep(target);
   }
 
   function toggle(): void {
@@ -180,15 +249,19 @@ export function usePuzzlePlayer(
   return {
     stepIndex,
     playing,
+    replaying,
+    replayToken,
+    priming,
     sweepIndex,
     slow,
     current,
+    displayStep,
     toggle,
     go,
     next: () => go(stepIndex.value + 1),
     prev: () => go(stepIndex.value - 1),
     replay: () => {
-      go(0);
+      go(0, { replay: false });
       void play();
     },
   };
