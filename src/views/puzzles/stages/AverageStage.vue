@@ -37,15 +37,15 @@ function updateGuess(event: Event): void {
 
 <template>
   <div class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">{{ problem.rowLabel }}</span>
       <span v-if="showFormula && solved" class="iq-pill emerald">总数 {{ solved.total }} {{ problem.unitLabel }}</span>
       <span v-if="!levelled" class="iq-pill amber">现在猜 {{ guess }} {{ problem.unitLabel }}</span>
       <span v-if="balanced" class="iq-pill gold"> <ControlIconSvg name="check" :size="12" /> 这条线正好平了 </span>
     </div>
 
-    <div class="average-chart" :style="{ '--max-value': maxValue }">
-      <div v-for="(value, index) in problem.values" :key="index" class="average-column">
+    <div class="average-chart" data-attention="board" :style="{ '--max-value': maxValue }">
+      <div v-for="(value, index) in problem.values" :key="index" class="average-column" data-attention="board column">
         <span class="average-value">{{ levelled ? solved?.average : value }}</span>
         <div class="average-bar">
           <div
@@ -55,10 +55,15 @@ function updateGuess(event: Event): void {
         </div>
         <span class="average-label">第{{ index + 1 }}次</span>
       </div>
-      <div v-if="!levelled" class="average-guess-line" :style="{ '--guess-ratio': guess / maxValue }"></div>
+      <div
+        v-if="!levelled"
+        class="average-guess-line"
+        data-attention="board guess"
+        :style="{ '--guess-ratio': guess / maxValue }"
+      ></div>
     </div>
 
-    <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: phase === 'answer' }">
+    <div v-if="showFormula" data-attention="formula" class="iq-formula-box" :class="{ highlight: phase === 'answer' }">
       <template v-if="phase === 'total'">
         <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 先求总数</span>
         <strong v-if="solved"> {{ problem.values.join(' + ') }} = {{ solved.total }} {{ problem.unitLabel }} </strong>

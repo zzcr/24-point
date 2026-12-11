@@ -13,9 +13,7 @@ const props = defineProps<{
 
 const solved = computed(() => solveBalance(props.problem.countA, props.problem.countB));
 const phase = computed(() => (props.step?.cue.type === 'balance' ? props.step.cue.phase : 'think'));
-const showFormula = computed(
-  () => isBalanced.value || phase.value === 'move' || phase.value === 'answer',
-);
+const showFormula = computed(() => isBalanced.value || phase.value === 'move' || phase.value === 'answer');
 
 // 孩子手动搬动的数量（非自动播放时可自由交互）
 const manualMoved = ref<number | null>(null);
@@ -74,7 +72,7 @@ function moveOneUp(): void {
 <template>
   <div class="iq-stage">
     <!-- 状态指示条 -->
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">{{ problem.rowALabel }}：{{ currentA }} 个</span>
       <span class="iq-pill emerald">{{ problem.rowBLabel }}：{{ currentB }} 个</span>
       <span v-if="isBalanced" class="iq-pill gold">
@@ -86,13 +84,14 @@ function moveOneUp(): void {
     </div>
 
     <!-- 对齐的两排积木 -->
-    <div class="balance-board">
+    <div class="balance-board" data-attention="board">
       <div class="balance-row">
-        <div class="balance-label">{{ problem.rowALabel }}</div>
+        <div class="balance-label" data-attention="board label">{{ problem.rowALabel }}</div>
         <div class="balance-items" :style="{ '--cols': maxCols }">
           <button
             v-for="i in currentA"
             :key="`a-${i}`"
+            :data-attention="showDiffGuide && i > problem.countB && !isBalanced ? 'board excess' : 'board row-a'"
             class="balance-token row-a"
             :class="{
               'is-excess': showDiffGuide && i > problem.countB && !isBalanced,
@@ -107,11 +106,12 @@ function moveOneUp(): void {
       </div>
 
       <div class="balance-row">
-        <div class="balance-label">{{ problem.rowBLabel }}</div>
+        <div class="balance-label" data-attention="board label">{{ problem.rowBLabel }}</div>
         <div class="balance-items" :style="{ '--cols': maxCols }">
           <button
             v-for="i in currentB"
             :key="`b-${i}`"
+            :data-attention="i > problem.countB ? 'board moved' : 'board row-b'"
             class="balance-token row-b"
             :class="{
               'is-moved': i > problem.countB,
@@ -127,10 +127,11 @@ function moveOneUp(): void {
     </div>
 
     <!-- 实时算式黑板（仅自己配平或引导到移动步骤才显示） -->
-    <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: isBalanced }">
+    <div v-if="showFormula" data-attention="formula" class="iq-formula-box" :class="{ highlight: isBalanced }">
       <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 口诀</span>
       <strong v-if="solved">
-        多出 {{ problem.countA }} − {{ problem.countB }} = {{ solved.diff }} 个 → 平分一半：{{ solved.diff }} ÷ 2 = {{ solved.moveCount }} 个
+        多出 {{ problem.countA }} − {{ problem.countB }} = {{ solved.diff }} 个 → 平分一半：{{ solved.diff }} ÷ 2 =
+        {{ solved.moveCount }} 个
       </strong>
     </div>
 
@@ -144,13 +145,7 @@ function moveOneUp(): void {
         <button class="btn-soft iq-mini-btn" :disabled="playing || movedCount <= 0" @click="moveOneUp">
           <ControlIconSvg name="chevron-up" :size="13" /> 放回 1 个
         </button>
-        <button
-          v-if="manualMoved !== null"
-          class="btn-soft iq-mini-btn"
-          @click="manualMoved = null"
-        >
-          重置
-        </button>
+        <button v-if="manualMoved !== null" class="btn-soft iq-mini-btn" @click="manualMoved = null">重置</button>
       </div>
     </div>
   </div>

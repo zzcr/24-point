@@ -2158,3 +2158,97 @@ body.reduced-motion .remainder-rest {
     border-radius: var(--ss-radius-lg);
   }
 }
+
+/* ==========================================================================
+   注意力信号统一组件（第一批第 3 项）：AttentionFrame + PuzzleCaption
+   每步只高亮当前元素、其余已标记元素降到约 40% 不透明度；
+   只动 opacity / 描边 / transform，绝不拦截点击。
+   ========================================================================== */
+.attention-frame {
+  position: relative;
+}
+.attention-frame [data-attention] {
+  transition:
+    opacity 240ms ease,
+    box-shadow 240ms ease,
+    filter 240ms ease;
+}
+/* 提高特异性，压过舞台自身的状态透明度（如线段图 is-cut 的 0.35）。 */
+.attention-frame [data-attention].attention-dim {
+  opacity: 0.4;
+}
+.attention-frame [data-attention].attention-focus {
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-gold) 85%, transparent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-gold) 65%, transparent));
+}
+/* SVG 元素没有 box-shadow，靠上面的 drop-shadow 描边；HTML 元素两者叠加也无妨。 */
+/* 侧栏是整块文字区，聚焦时只保持全亮，不套大描边框。 */
+.attention-frame [data-attention~='side'].attention-focus {
+  box-shadow: none;
+  filter: none;
+}
+.attention-badge {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  padding: 2px 9px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--accent-gold);
+  color: var(--text-on-brand);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-gold) 45%, transparent);
+  animation: attention-badge-in 240ms ease both;
+}
+.attention-badge::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.attention-badge-below::after {
+  bottom: auto;
+  top: -5px;
+}
+@keyframes attention-badge-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.puzzle-caption-key {
+  font-weight: var(--ss-weight-black);
+  color: var(--accent-gold);
+}
+/* 减弱动效：不用滑动/缩放，只保留 150ms 短淡入。 */
+body.reduced-motion .attention-frame [data-attention],
+body.reduced-motion .attention-badge {
+  transition: opacity 150ms linear;
+  animation: attention-badge-fade 150ms linear both;
+}
+@keyframes attention-badge-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .attention-frame [data-attention],
+  .attention-badge {
+    transition: opacity 150ms linear;
+    animation: attention-badge-fade 150ms linear both;
+  }
+}

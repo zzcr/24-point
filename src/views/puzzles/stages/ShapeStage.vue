@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { animate, createDrawable } from 'animejs';
-import {
-  gridBounds,
-  squareFormulaLines,
-  tallyShapes,
-  type FoundRect,
-  type GridCell,
-} from '@/core/puzzles/geometry';
+import { gridBounds, squareFormulaLines, tallyShapes, type FoundRect, type GridCell } from '@/core/puzzles/geometry';
 import type { ShapeAsk } from '@/core/puzzles/types';
 
 const CELL = 58;
@@ -109,6 +103,7 @@ function onKey(event: KeyboardEvent, cell: GridCell): void {
   <div class="shape-layout">
     <svg
       class="shape-svg"
+      data-attention="board"
       :viewBox="`0 0 ${width} ${height}`"
       role="img"
       aria-label="方格图，可以点格子圈出长方形"
@@ -117,6 +112,7 @@ function onKey(event: KeyboardEvent, cell: GridCell): void {
         v-for="slot in slots"
         :key="slot.key"
         class="shape-cell"
+        data-attention="board cell"
         :class="{ on: slot.on, hole: !slot.on, anchor: anchorKey === slot.key }"
         :x="tile(slot.r, slot.c).x"
         :y="tile(slot.r, slot.c).y"
@@ -134,22 +130,18 @@ function onKey(event: KeyboardEvent, cell: GridCell): void {
         v-for="rect in found"
         :key="rect.key"
         class="shape-found"
+        data-attention="board found"
         :class="{ square: rect.square }"
         v-bind="box(rect)"
         rx="10"
       />
-      <rect
-        v-if="preview"
-        class="shape-preview"
-        :class="{ bad: !preview.solid }"
-        v-bind="box(preview.rect)"
-        rx="10"
-      />
+      <rect v-if="preview" class="shape-preview" :class="{ bad: !preview.solid }" v-bind="box(preview.rect)" rx="10" />
       <rect v-if="hint" class="shape-hint" v-bind="box(hint)" rx="10" />
       <rect
         v-show="activeBox"
         ref="hlRef"
         class="shape-hl"
+        data-attention="board active-shape"
         :class="{ square: active?.square }"
         :x="activeBox?.x ?? 0"
         :y="activeBox?.y ?? 0"
@@ -159,7 +151,7 @@ function onKey(event: KeyboardEvent, cell: GridCell): void {
       />
     </svg>
 
-    <div class="shape-side">
+    <div class="shape-side" data-attention="side">
       <p v-if="phase === 'sweep'" class="shape-live">{{ sweepText }}</p>
       <p v-else-if="phase === 'intro'" class="shape-live">点一个角，再点对角，就能圈出一个图形。</p>
       <div v-else class="shape-card">

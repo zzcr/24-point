@@ -27,9 +27,7 @@ watch(
 
 const totalPeople = computed(() => solved.value?.total ?? 8);
 const activeHeroIdx = computed(() =>
-  !props.playing && customHeroIdx.value !== null
-    ? customHeroIdx.value
-    : (solved.value?.heroIndex ?? 0),
+  !props.playing && customHeroIdx.value !== null ? customHeroIdx.value : (solved.value?.heroIndex ?? 0),
 );
 const partnerIdx = computed(() => solved.value?.partnerIndex ?? -1);
 
@@ -76,7 +74,7 @@ const liveFormula = computed(() => {
 <template>
   <div class="iq-stage">
     <!-- 顶部可视化括号标注 -->
-    <div v-if="showMarks" class="iq-legend-row">
+    <div v-if="showMarks" class="iq-legend-row" data-attention="legend">
       <template v-if="problem.mode === 'front-back'">
         <span class="iq-pill blue">前面 {{ leftCount }} 人</span>
         <span class="iq-pill gold"><ControlIconSvg name="user" :size="12" /> {{ problem.heroName }} (+1)</span>
@@ -95,10 +93,11 @@ const liveFormula = computed(() => {
     </div>
 
     <!-- 卡通排队舞台 -->
-    <div class="queue-track">
+    <div class="queue-track" data-attention="board">
       <button
         v-for="idx in people"
         :key="idx"
+        :data-attention="`board ${personRole(idx)}`"
         class="queue-person"
         :class="[
           personRole(idx),
@@ -133,20 +132,18 @@ const liveFormula = computed(() => {
     </div>
 
     <!-- 实时算式黑板（仅引导到算式步骤才揭晓，不提前剧透） -->
-    <div v-if="showFormula" class="iq-formula-box highlight">
+    <div v-if="showFormula" data-attention="formula" class="iq-formula-box highlight">
       <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 算式</span>
       <strong>{{ liveFormula }}</strong>
     </div>
 
     <div v-if="problem.mode !== 'between'" class="iq-interactive-tip">
-      <span><ControlIconSvg name="footprints" :size="12" /> 动手试一试：点击队列里的任意小朋友，看看{{ problem.heroName }}换位置后算式怎么变！</span>
-      <button
-        v-if="customHeroIdx !== null"
-        class="btn-soft iq-mini-btn"
-        @click="customHeroIdx = null"
+      <span
+        ><ControlIconSvg name="footprints" :size="12" /> 动手试一试：点击队列里的任意小朋友，看看{{
+          problem.heroName
+        }}换位置后算式怎么变！</span
       >
-        还原原题
-      </button>
+      <button v-if="customHeroIdx !== null" class="btn-soft iq-mini-btn" @click="customHeroIdx = null">还原原题</button>
     </div>
   </div>
 </template>

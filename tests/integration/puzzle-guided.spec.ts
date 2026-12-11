@@ -90,13 +90,16 @@ test.describe('mobile puzzle stage', () => {
 
 test.describe('single-step replay', () => {
   test.beforeEach(async ({ page }) => {
-    // 关音效即关讲解语音，重播时长只由动画决定，采样更稳定
+    // 讲解语音已与全局音效解绑：显式关讲解语音，重播采样只受动画与阅读停留影响。
     await page.goto('/#/puzzles/g4-meet');
-    await page.getByRole('button', { name: '切换音效' }).click();
+    await page.getByRole('button', { name: /开始分步引导/ }).click();
+    await page.getByRole('button', { name: '更多设置' }).click();
+    await page.locator('[data-narration-toggle]').click();
+    await expect(page.locator('[data-narration-toggle]')).toContainText('讲解语音关');
+    await page.getByRole('button', { name: '更多设置' }).click();
   });
 
   test('journey dot replays the move tween from the start state', async ({ page }, testInfo) => {
-    await page.getByRole('button', { name: /开始分步引导/ }).click();
     // 先到终态（答案步），再点中间的 move 步圆点
     await page.locator('.mini-step-dot').last().click();
     await expect(page.locator('.iq-legend-row')).toContainText('已走 120 km');
