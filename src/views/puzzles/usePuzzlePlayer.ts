@@ -11,11 +11,21 @@ import {
 } from '@/core/puzzles/puzzleRhythm';
 import { narrator } from '@/infrastructure/audio/narrator';
 
+/**
+ * 讲中检查点门控：连续播放将要推进到 nextIndex 这一步时调用。
+ * 返回 null 表示不拦截；返回 Promise 表示先停下等孩子作答，
+ * resolve(true) 后才进入该步。暂停/跳转/重播/切题经 stop() 解除等待，
+ * 此时门控 Promise 即使永不 resolve 也不会卡住播放器。
+ * 手动下一步、点圆点、单步重播不走连续播放路径，永不触发门控。
+ */
+export type CheckpointGate = (nextIndex: number) => Promise<boolean> | null;
+
 export function usePuzzlePlayer(
   steps: ComputedRef<DemoStep[]>,
   reduced: ComputedRef<boolean>,
   narrationEnabled: ComputedRef<boolean>,
   onDone: () => void,
+  options?: { checkpointGate?: CheckpointGate },
 ) {
   const stepIndex = ref(0);
   const playing = ref(false);
@@ -29,10 +39,13 @@ export function usePuzzlePlayer(
   const replaying = ref(false);
   const replayToken = ref(0);
   const priming = ref(false);
+  // 讲中检查点等待中：画面停在揭晓步的前一步，等孩子选一步。
+  const waitingCheckpoint = ref(false);
   let runId = 0;
-  // 当前播放阶段：'step' 正在演一步，'pause' 步间停顿，null 未播放。
+  // 当前播放阶段：'step' 正在演一步，'pause' 步间停顿，
+  // 'checkpoint' 检查点等待作答，null 未播放。
   // 播放中切换速度档时据此决定是否重演当前步（见 setSpeed）。
-  let playbackPhase: 'step' | 'pause' | null = null;
+  let playbackPhase: 'step' | 'pause' | 'checkpoint' | null = null;
   let visualGen = 0;
   let motion: Timer | null = null;
   // 所有进行中的等待（画面停留、阅读停留、步间停顿、扫掠动画）的解除函数。
@@ -59,8 +72,31 @@ export function usePuzzlePlayer(
     playing.value = false;
     replaying.value = false;
     priming.value = false;
+    waitingCheckpoint.value = false;
     stopMotion();
     narrator.cancel();
+  }
+
+  /**
+   * 等检查点作答：与 pendingWaits 竞速，stop()（暂停/跳转/重播/切题）
+   * 会解除等待并返回 false，播放循环随即退出、不误进揭晓步。
+   */
+  function waitCheckpoint(gate: Promise<boolean>): Promise<boolean> {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (proceed: boolean): void => {
+        if (settled) return;
+        settled = true;
+        pendingWaits.delete(abort);
+        resolve(proceed);
+      };
+      const abort = (): void => finish(false);
+      pendingWaits.add(abort);
+      void gate.then(
+        (proceed) => finish(proceed),
+        () => finish(false),
+      );
+    });
   }
 
   function durationOf(step: DemoStep): number {
@@ -164,6 +200,16 @@ export function usePuzzlePlayer(
       playbackPhase = 'pause';
       await hold(stepPauseMs(reduced.value));
       if (my !== runId || !playing.value) return;
+      // 讲中检查点：进入关键揭晓步之前先停下提问，画面与字幕仍停在
+      // 当前步，不泄露揭晓步的答案；答对或跳过后才推进。
+      const gate = options?.checkpointGate?.(stepIndex.value + 1) ?? null;
+      if (gate) {
+        playbackPhase = 'checkpoint';
+        waitingCheckpoint.value = true;
+        const proceed = await waitCheckpoint(gate);
+        waitingCheckpoint.value = false;
+        if (!proceed || my !== runId || !playing.value) return;
+      }
       stepIndex.value += 1;
       sweepIndex.value = 0;
     }
@@ -241,7 +287,7 @@ export function usePuzzlePlayer(
    *   （画面时长、舞台 pace、语音倍率同步换档，不会出现画面已切慢放、
    *   播放器却按旧时长提前进下一步的错位）；连续播放重演后继续连播，
    *   单步重播重演后仍停在该步；
-   * - 步间停顿中：不打断停顿，下一步直接按新档演。
+   * - 步间停顿或检查点等待中：不打断停顿/作答，下一步直接按新档演。
    */
   function setSpeed(next: PuzzleSpeed): void {
     if (next === speed.value) return;
@@ -291,6 +337,7 @@ export function usePuzzlePlayer(
     replaying,
     replayToken,
     priming,
+    waitingCheckpoint,
     sweepIndex,
     speed,
     pace,
