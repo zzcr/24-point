@@ -116,7 +116,8 @@ function stableValue(value: unknown): unknown {
  * 用于保证变式真的换了数字，而不是只换标题。
  */
 export function variantParamsKey(problem: PuzzleProblem): string {
-  const { id, title, question, formula, insight, variantOf, variantNo, ...params } = problem;
+  const { id, title, question, formula, insight, variantOf, variantNo, difficulty, knowledgePoints, ...params } =
+    problem;
   void id;
   void title;
   void question;
@@ -124,6 +125,9 @@ export function variantParamsKey(problem: PuzzleProblem): string {
   void insight;
   void variantOf;
   void variantNo;
+  // 难度/知识点是元数据（第 13 项），不参与求解参数比较。
+  void difficulty;
+  void knowledgePoints;
   return JSON.stringify(stableValue(params));
 }
 
@@ -631,6 +635,9 @@ export function buildVariant(
       id: variantId(example.id, index),
       variantOf: example.id,
       variantNo: index,
+      // 变式继承例题的难度与知识点元数据（第 13 项）。
+      difficulty: example.difficulty,
+      knowledgePoints: example.knowledgePoints,
     };
   }
   return null;
@@ -654,6 +661,8 @@ export function buildRandomVariant(
       id: variantId(example.id, 0, seed),
       variantOf: example.id,
       variantNo: 0,
+      difficulty: example.difficulty,
+      knowledgePoints: example.knowledgePoints,
     };
   }
   return null;

@@ -3043,3 +3043,131 @@ body.reduced-motion .mastery-option-btn:hover {
     padding: 6px 10px;
   }
 }
+
+/* 难度分层与大厅推荐（第三批第 13 项）：基础/进阶标识 + 知识点 + 推荐卡。
+   动效只用 transform/opacity，减弱动效下短淡入替代；字号一律用 token。 */
+.puzzle-difficulty-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--ss-space-2);
+  border-radius: var(--ss-radius-pill);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-extrabold);
+  white-space: nowrap;
+}
+
+.puzzle-difficulty-pill.basic {
+  background: color-mix(in srgb, var(--accent-cyan) 18%, var(--bg-deep));
+  color: var(--accent-cyan-bright);
+}
+
+.puzzle-difficulty-pill.advanced {
+  background: color-mix(in srgb, var(--accent-gold) 24%, var(--bg-deep));
+  color: var(--accent-gold-bright);
+}
+
+.puzzle-knowledge-points {
+  margin-top: 2px;
+  font-size: var(--ss-font-size-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.puzzle-recommend-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: var(--ss-space-4);
+  animation: puzzle-recommend-in 240ms ease both;
+}
+
+@keyframes puzzle-recommend-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.puzzle-recommend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ss-space-3);
+}
+
+.puzzle-recommend-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--ss-space-3);
+  border-radius: var(--ss-radius-lg);
+  background: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan-bright) 22%, transparent);
+  text-align: left;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.puzzle-recommend-card:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+
+.puzzle-recommend-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.puzzle-recommend-title {
+  font-size: var(--ss-font-size-md);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-primary);
+}
+
+.puzzle-recommend-meta {
+  font-size: var(--ss-font-size-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.puzzle-recommend-reason {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  color: var(--accent-emerald);
+}
+
+@media (max-width: 780px) {
+  .puzzle-recommend-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-recommend-section {
+    animation: puzzle-recommend-fade 150ms linear both;
+  }
+
+  .puzzle-recommend-card {
+    transition: border-color 150ms linear;
+  }
+
+  .puzzle-recommend-card:hover {
+    transform: none;
+  }
+}
+
+@keyframes puzzle-recommend-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

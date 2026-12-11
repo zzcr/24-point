@@ -1,5 +1,7 @@
+import { applyPuzzleMeta, sortWithinTopicByDifficulty } from '@/core/puzzles/difficulty';
 import { fullGrid, gridWithout } from '@/core/puzzles/geometry';
 import type { GradeId, PuzzleProblem } from '@/core/puzzles/types';
+import { PUZZLE_METADATA } from './metadata';
 
 /**
  * 参考《小学奥数举一反三》知识体系，按一到六年级系统编排的 122 道原创互动思维题。
@@ -1749,7 +1751,13 @@ const MORE_PUZZLES: PuzzleProblem[] = [
   },
 ];
 
-export const PUZZLE_BANK: PuzzleProblem[] = [...BASE_PUZZLES, ...EXPANDED_PUZZLES, ...MORE_PUZZLES];
+/**
+ * 题面与元数据分离：难度/知识点从 metadata.ts 套上（第 13 项），
+ * 新题元数据未补齐时 applyPuzzleMeta 给归一化默认（基础 + [专题]），不崩。
+ */
+export const PUZZLE_BANK: PuzzleProblem[] = [...BASE_PUZZLES, ...EXPANDED_PUZZLES, ...MORE_PUZZLES].map(
+  (problem) => applyPuzzleMeta(problem, PUZZLE_METADATA[problem.id]),
+);
 
 export const GRADE_META: { id: GradeId; label: string; hint: string }[] = [
   { id: 1, label: '一年级', hint: '排队 · 移多补少 · 搭配 · 余数' },
@@ -1761,5 +1769,6 @@ export const GRADE_META: { id: GradeId; label: string; hint: string }[] = [
 ];
 
 export function problemsByGrade(grade: GradeId): PuzzleProblem[] {
-  return PUZZLE_BANK.filter((problem) => problem.grade === grade);
+  // 专题内按难度排序：基础在前、进阶在后（第 13 项）。
+  return sortWithinTopicByDifficulty(PUZZLE_BANK.filter((problem) => problem.grade === grade));
 }

@@ -9,7 +9,8 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
 import { variantId } from '@/core/puzzles/variants';
 import { sharedActivityCache } from '@/stores';
-import { isMastered, loadMastery } from '@/core/puzzles/masteryCheck';
+import { isMastered, loadMastery, masteredIds } from '@/core/puzzles/masteryCheck';
+import { problemMeta, recommendProblems } from '@/core/puzzles/difficulty';
 
 const route = useRoute();
 const router = useRouter();
@@ -53,6 +54,15 @@ const topics = computed(() => {
 });
 const filteredProblems = computed(() =>
   activeTopic.value === '全部' ? gradeProblems.value : gradeProblems.value.filter((p) => p.topic === activeTopic.value),
+);
+// 大厅推荐（第 13 项）：按当前年级的听完/掌握记录挑下一题，
+// 听过没掌握先巩固、基础掌握了推同专题进阶、没听过从基础开始。
+const recommendations = computed(() =>
+  recommendProblems(gradeProblems.value, {
+    seenIds: seen.value,
+    masteredIds: masteredIds(mastery.value),
+    limit: 3,
+  }),
 );
 
 function heardCountFor(g: GradeId): number {
@@ -170,6 +180,44 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
+    <!-- 为你推荐：按掌握情况挑下一题（第 13 项），全部掌握后自动隐藏 -->
+    <section v-if="recommendations.length > 0" class="glass-panel puzzle-recommend-section" data-recommendations>
+      <div class="puzzle-lobby-head">
+        <div>
+          <h2 class="section-title">
+            <ControlIconSvg name="medal" :size="16" />
+            为你推荐 · {{ grade }} 年级
+          </h2>
+          <p class="list-meta">按听完与掌握情况挑的：先巩固听过的，基础掌握了再挑战同专题进阶</p>
+        </div>
+      </div>
+      <div class="puzzle-recommend-grid">
+        <button
+          v-for="rec in recommendations"
+          :key="rec.problem.id"
+          class="puzzle-recommend-card"
+          data-recommendation
+          :data-problem-id="rec.problem.id"
+          :data-reason="rec.reason"
+          @click="openProblem(rec.problem.id)"
+        >
+          <span class="puzzle-recommend-top">
+            <span class="item-topic">{{ rec.problem.topic }}</span>
+            <span
+              class="puzzle-difficulty-pill"
+              :class="problemMeta(rec.problem).difficulty"
+              :data-difficulty="problemMeta(rec.problem).difficulty"
+            >
+              {{ problemMeta(rec.problem).difficulty === 'advanced' ? '进阶' : '基础' }}
+            </span>
+          </span>
+          <span class="puzzle-recommend-title">{{ rec.problem.title }}</span>
+          <span class="puzzle-recommend-meta">{{ problemMeta(rec.problem).knowledgePoints.join(' · ') }}</span>
+          <span class="puzzle-recommend-reason">{{ rec.reasonLabel }}</span>
+        </button>
+      </div>
+    </section>
+
     <!-- 年级 → 专题 → 题目 分步弹窗（桌面居中 / 手机底部抽屉） -->
     <Teleport to="body">
       <Transition name="launch-modal-fade">
@@ -232,8 +280,15 @@ onBeforeUnmount(() => {
               <div v-for="(item, idx) in filteredProblems" :key="item.id" class="grade-modal-item">
                 <button class="grade-modal-item-main" @click="openProblem(item.id)">
                   <div style="min-width: 0">
-                    <div style="display: flex; align-items: center; gap: 6px">
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                       <span class="item-topic">{{ item.topic }}</span>
+                      <span
+                        class="puzzle-difficulty-pill"
+                        :class="problemMeta(item).difficulty"
+                        :data-difficulty="problemMeta(item).difficulty"
+                      >
+                        {{ problemMeta(item).difficulty === 'advanced' ? '进阶' : '基础' }}
+                      </span>
                       <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">
                         <ControlIconSvg name="check" :size="11" /> 已听完
                       </span>
@@ -242,6 +297,7 @@ onBeforeUnmount(() => {
                       </span>
                     </div>
                     <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
+                    <div class="puzzle-knowledge-points">{{ problemMeta(item).knowledgePoints.join(' · ') }}</div>
                   </div>
                   <span class="grade-modal-item-go"> 进入 <ControlIconSvg name="arrow-right" :size="12" /> </span>
                 </button>
