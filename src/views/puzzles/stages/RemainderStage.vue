@@ -50,7 +50,7 @@ function unpackOne(): void {
 
 <template>
   <div class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">{{ problem.totalItems }} 个{{ problem.itemName }}</span>
       <span class="iq-pill emerald">每{{ problem.containerName }} {{ problem.groupSize }} 个</span>
       <span v-if="phase === 'answer' && solved" class="iq-pill gold">
@@ -58,10 +58,11 @@ function unpackOne(): void {
       </span>
     </div>
 
-    <div class="remainder-board">
+    <div class="remainder-board" data-attention="board">
       <div
         v-for="group in currentPacked"
         :key="`bag-${group}`"
+        :data-attention="phase === 'groups' && group === currentPacked ? 'board latest-bag' : 'board bag'"
         class="remainder-bag"
         :class="{ latest: phase === 'groups' && group === currentPacked }"
       >
@@ -71,13 +72,13 @@ function unpackOne(): void {
           <i v-if="hiddenEmojiCount > 0" class="remainder-more">+{{ hiddenEmojiCount }}</i>
         </span>
       </div>
-      <div class="remainder-rest">
+      <div class="remainder-rest" data-attention="board rest">
         <span>还没装进去</span>
         <strong>{{ left }} 个</strong>
       </div>
     </div>
 
-    <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: phase === 'answer' }">
+    <div v-if="showFormula" data-attention="formula" class="iq-formula-box" :class="{ highlight: phase === 'answer' }">
       <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 有余数除法</span>
       <strong v-if="solved">
         {{ problem.totalItems }} ÷ {{ problem.groupSize }} = {{ solved.groups }} 袋 …… {{ solved.remainder }} 个

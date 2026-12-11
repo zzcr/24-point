@@ -68,8 +68,8 @@ function setMethod(m: 'cut' | 'pad'): void {
     <!-- 1. 和差问题线段图 -->
     <template v-if="problem.mode === 'sum-diff'">
       <div class="iq-legend-row">
-        <span class="iq-pill blue">两数总和：{{ solved.sum }} {{ problem.unitLabel }}</span>
-        <span class="iq-pill coral">两数相差：{{ solved.diff }} {{ problem.unitLabel }}</span>
+        <span class="iq-pill blue" data-attention="legend">两数总和：{{ solved.sum }} {{ problem.unitLabel }}</span>
+        <span class="iq-pill coral" data-attention="legend">两数相差：{{ solved.diff }} {{ problem.unitLabel }}</span>
         <div class="iq-btn-group">
           <button
             class="btn-soft iq-mini-btn"
@@ -88,16 +88,21 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
       </div>
 
-      <div class="seg-board">
+      <div class="seg-board" data-attention="board">
         <div class="seg-row">
-          <div class="seg-name">{{ problem.labelSmall }}</div>
+          <div class="seg-name" data-attention="board label">{{ problem.labelSmall }}</div>
           <div class="seg-track">
-            <div class="seg-bar bar-small" :style="{ width: `${(solved.small / solved.large) * 86}%` }">
+            <div
+              class="seg-bar bar-small"
+              data-attention="board small"
+              :style="{ width: `${(solved.small / solved.large) * 86}%` }"
+            >
               <span>{{ showNumbers ? `${solved.small} ${problem.unitLabel}` : '1 段' }}</span>
             </div>
             <div
               v-if="showAligned && sumDiffMethod === 'pad'"
               class="seg-bar bar-pad"
+              data-attention="board diff"
               :style="{ width: `${(solved.diff / solved.large) * 86}%` }"
             >
               <span>+{{ solved.diff }}</span>
@@ -106,13 +111,18 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
 
         <div class="seg-row">
-          <div class="seg-name">{{ problem.labelLarge }}</div>
+          <div class="seg-name" data-attention="board label">{{ problem.labelLarge }}</div>
           <div class="seg-track">
-            <div class="seg-bar bar-large" :style="{ width: `${(solved.small / solved.large) * 86}%` }">
+            <div
+              class="seg-bar bar-large"
+              data-attention="board large"
+              :style="{ width: `${(solved.small / solved.large) * 86}%` }"
+            >
               <span>{{ showNumbers ? `${solved.small} ${problem.unitLabel}` : '同样长' }}</span>
             </div>
             <div
               class="seg-bar bar-diff"
+              data-attention="board diff"
               :class="{ 'is-cut': showAligned && sumDiffMethod === 'cut' }"
               :style="{ width: `${(solved.diff / solved.large) * 86}%` }"
             >
@@ -122,7 +132,7 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
       </div>
 
-      <div v-if="showNumbers" class="iq-formula-box highlight">
+      <div v-if="showNumbers" data-attention="formula" class="iq-formula-box highlight">
         <span class="iq-formula-tag">
           <ControlIconSvg name="ruler" :size="13" /> {{ sumDiffMethod === 'cut' ? '截长法' : '补短法' }}
         </span>
@@ -140,31 +150,34 @@ function setMethod(m: 'cut' | 'pad'): void {
     <!-- 2. 和倍 / 差倍问题线段图 -->
     <template v-else-if="problem.mode === 'sum-mult' || problem.mode === 'diff-mult'">
       <div class="iq-legend-row">
-        <span class="iq-pill blue">{{ problem.labelLarge }} = {{ problem.labelSmall }} × {{ solved.mult }}</span>
-        <span v-if="problem.mode === 'sum-mult'" class="iq-pill emerald">
+        <span class="iq-pill blue" data-attention="legend"
+          >{{ problem.labelLarge }} = {{ problem.labelSmall }} × {{ solved.mult }}</span
+        >
+        <span v-if="problem.mode === 'sum-mult'" class="iq-pill emerald" data-attention="legend">
           一共 1 + {{ solved.mult }} = {{ solved.mult + 1 }} 份 = {{ solved.sum }} {{ problem.unitLabel }}
         </span>
-        <span v-else class="iq-pill coral">
+        <span v-else class="iq-pill coral" data-attention="legend">
           多出 {{ solved.mult }} − 1 = {{ solved.mult - 1 }} 份 = {{ solved.diff }} {{ problem.unitLabel }}
         </span>
       </div>
 
-      <div class="seg-board">
+      <div class="seg-board" data-attention="board">
         <div class="seg-row">
-          <div class="seg-name">{{ problem.labelSmall }} (1份)</div>
+          <div class="seg-name" data-attention="board label">{{ problem.labelSmall }} (1份)</div>
           <div class="seg-parts-track" :style="{ '--parts': partCount }">
-            <div class="seg-unit-block block-small">
+            <div class="seg-unit-block block-small" data-attention="board unit">
               {{ showNumbers ? `${solved.small}${problem.unitLabel}` : '1份' }}
             </div>
           </div>
         </div>
 
         <div class="seg-row">
-          <div class="seg-name">{{ problem.labelLarge }} ({{ partCount }}份)</div>
+          <div class="seg-name" data-attention="board label">{{ problem.labelLarge }} ({{ partCount }}份)</div>
           <div class="seg-parts-track" :style="{ '--parts': partCount }">
             <div
               v-for="idx in partsList"
               :key="idx"
+              :data-attention="idx > 0 ? 'board extra-unit' : 'board unit'"
               class="seg-unit-block"
               :class="{
                 'block-match': idx === 0,
@@ -178,7 +191,7 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
       </div>
 
-      <div v-if="showNumbers" class="iq-formula-box highlight">
+      <div v-if="showNumbers" data-attention="formula" class="iq-formula-box highlight">
         <span class="iq-formula-tag">
           <ControlIconSvg name="ruler" :size="13" /> {{ problem.mode === 'sum-mult' ? '和倍' : '差倍' }}
         </span>
@@ -196,21 +209,22 @@ function setMethod(m: 'cut' | 'pad'): void {
     <!-- 3. 年龄问题（差不变动态滑块） -->
     <template v-else>
       <div class="iq-legend-row">
-        <span class="iq-pill gold">
+        <span class="iq-pill gold" data-attention="legend">
           <ControlIconSvg name="lock" :size="12" /> 年龄差永远 = {{ ageDiff }} 岁
         </span>
-        <span class="iq-pill" :class="ageMatched ? 'emerald' : 'blue'">
+        <span class="iq-pill" data-attention="legend" :class="ageMatched ? 'emerald' : 'blue'">
           当前倍数：{{ Number.isInteger(ageRatio) ? `${ageRatio} 倍` : `${ageRatio.toFixed(1)} 倍` }}
           <template v-if="ageMatched"> · <ControlIconSvg name="target" :size="12" /> 正好达标！</template>
         </span>
       </div>
 
-      <div class="seg-board">
+      <div class="seg-board" data-attention="board">
         <div class="seg-row">
-          <div class="seg-name">{{ problem.labelSmall }}</div>
+          <div class="seg-name" data-attention="board label">{{ problem.labelSmall }}</div>
           <div class="seg-track">
             <div
               class="seg-bar bar-small"
+              data-attention="board small"
               :style="{ width: `${Math.min(92, (ageSmall / Math.max(ageLarge, solved.large)) * 88)}%` }"
             >
               <span>{{ ageSmall }} 岁</span>
@@ -219,16 +233,18 @@ function setMethod(m: 'cut' | 'pad'): void {
         </div>
 
         <div class="seg-row">
-          <div class="seg-name">{{ problem.labelLarge }}</div>
+          <div class="seg-name" data-attention="board label">{{ problem.labelLarge }}</div>
           <div class="seg-track">
             <div
               class="seg-bar bar-large"
+              data-attention="board large"
               :style="{ width: `${Math.min(92, (ageSmall / Math.max(ageLarge, solved.large)) * 88)}%` }"
             >
               <span>{{ ageSmall }} 岁</span>
             </div>
             <div
               class="seg-bar bar-diff age-locked"
+              data-attention="board diff"
               :style="{ width: `${Math.min(80, (ageDiff / Math.max(ageLarge, solved.large)) * 88)}%` }"
             >
               <span>差 {{ ageDiff }} 岁</span>
@@ -239,22 +255,19 @@ function setMethod(m: 'cut' | 'pad'): void {
 
       <div class="try-panel iq-slider-panel">
         <div class="try-title">
-          <ControlIconSvg name="hourglass" :size="13" /> 拖动时间滑块：<b>{{ tryYears === 0 ? '今年（0年后）' : `${tryYears} 年后` }}</b>
+          <ControlIconSvg name="hourglass" :size="13" /> 拖动时间滑块：<b>{{
+            tryYears === 0 ? '今年（0年后）' : `${tryYears} 年后`
+          }}</b>
           （{{ problem.labelSmall }} {{ ageSmall }} 岁，{{ problem.labelLarge }} {{ ageLarge }} 岁）
         </div>
-        <input
-          v-model.number="tryYears"
-          class="try-range"
-          type="range"
-          min="0"
-          :max="maxSliderYears"
-        />
+        <input v-model.number="tryYears" class="try-range" type="range" min="0" :max="maxSliderYears" />
       </div>
 
-      <div v-if="ageMatched || showNumbers" class="iq-formula-box highlight">
+      <div v-if="ageMatched || showNumbers" data-attention="formula" class="iq-formula-box highlight">
         <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 差不变</span>
         <strong>
-          差 {{ ageDiff }} ÷ ({{ solved.mult }} − 1) = {{ solved.small }} 岁 → {{ solved.small }} − {{ problem.valA }} = {{ solved.yearsLater }} 年后
+          差 {{ ageDiff }} ÷ ({{ solved.mult }} − 1) = {{ solved.small }} 岁 → {{ solved.small }} − {{ problem.valA }} =
+          {{ solved.yearsLater }} 年后
         </strong>
       </div>
     </template>

@@ -105,7 +105,7 @@ const isCompact = computed(() => props.problem.heads > 14);
 <template>
   <div ref="root" class="iq-stage">
     <!-- 顶部实时腿数对比仪表盘 -->
-    <div class="chicken-meter-card" :class="{ matched }">
+    <div class="chicken-meter-card" data-attention="meter" :class="{ matched }">
       <div class="chicken-meter-head">
         <span>
           {{ problem.animalA.emoji }} {{ problem.animalA.name }} <b>{{ shownACount }}</b> · {{ problem.animalB.emoji }}
@@ -128,11 +128,12 @@ const isCompact = computed(() => props.problem.heads > 14);
     </div>
 
     <!-- 可点击翻牌的动物卡片网格 -->
-    <div class="zoo-grid" :class="{ compact: isCompact }">
+    <div class="zoo-grid" data-attention="board" :class="{ compact: isCompact }">
       <button
         v-for="index in indexes"
         :key="index"
         :data-i="index"
+        :data-attention="index < shownBCount ? 'board animal-b' : 'board animal-a'"
         class="zoo-card"
         :class="{ 'is-b': index < shownBCount, clickable: !playing }"
         :title="`点我切换成${index < shownBCount ? problem.animalA.name : problem.animalB.name}`"
@@ -170,7 +171,7 @@ const isCompact = computed(() => props.problem.heads > 14);
     </div>
 
     <!-- 实时算式黑板（引导到替换/揭晓步骤或自己配平后展示，不提前剧透） -->
-    <div v-if="solved && showFormula" class="iq-formula-box highlight">
+    <div v-if="solved && showFormula" data-attention="formula" class="iq-formula-box highlight">
       <span class="iq-formula-tag"><ControlIconSvg name="flask" :size="13" /> 假设法</span>
       <strong>
         ({{ problem.legs }} − {{ problem.heads }}×{{ problem.animalA.legs }}) ÷ ({{ problem.animalB.legs }} −
@@ -178,14 +179,14 @@ const isCompact = computed(() => props.problem.heads > 14);
         {{ solved.countA }}
       </strong>
     </div>
-    <div v-else-if="solved && phase === 'assume'" class="iq-formula-box">
+    <div v-else-if="solved && phase === 'assume'" data-attention="formula" class="iq-formula-box">
       <span class="iq-formula-tag"><ControlIconSvg name="lightbulb" :size="13" /> 第 1 步</span>
       <strong
         >假设全是{{ problem.animalA.name }}：{{ problem.heads }} × {{ problem.animalA.legs }} =
         {{ solved.assumedLegs }}</strong
       >
     </div>
-    <div v-else-if="solved && phase === 'extra'" class="iq-formula-box">
+    <div v-else-if="solved && phase === 'extra'" data-attention="formula" class="iq-formula-box">
       <span class="iq-formula-tag"><ControlIconSvg name="lightbulb" :size="13" /> 第 2 步</span>
       <strong
         >比题目少了：{{ problem.legs }} − {{ solved.assumedLegs }} = {{ solved.extraLegs }}（想想该换几{{

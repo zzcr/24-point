@@ -28,11 +28,12 @@ const found = computed(() => new Set(props.foundIds));
 
 <template>
   <div class="tri-wrap">
-    <svg class="tri-svg" :viewBox="figure.viewBox" role="img" aria-label="三角形图">
+    <svg class="tri-svg" data-attention="board" :viewBox="figure.viewBox" role="img" aria-label="三角形图">
       <polygon
         v-for="tri in drawOrder"
         :key="tri.id"
         :points="pointsAttr(tri.points)"
+        :data-attention="tri.id === activeId ? 'board active-tri' : 'board tri'"
         class="tri-shape"
         :class="{
           hot: tri.id === activeId,
@@ -49,6 +50,7 @@ const found = computed(() => new Set(props.foundIds));
         :x2="edge.x2"
         :y2="edge.y2"
         class="tri-line"
+        data-attention="board line"
       />
     </svg>
     <div class="tri-picks">
@@ -62,7 +64,9 @@ const found = computed(() => new Set(props.foundIds));
         >
           {{ tri.name }}
         </button>
-        <p class="tri-progress">已点出 {{ foundIds.length }} / {{ figure.triangles.length }} 个</p>
+        <p class="tri-progress" data-attention="side">
+          已点出 {{ foundIds.length }} / {{ figure.triangles.length }} 个
+        </p>
       </template>
       <p v-else class="tri-progress">
         <ControlIconSvg name="footprints" :size="12" /> 先直接在左图里点出你找到的三角形（已点出

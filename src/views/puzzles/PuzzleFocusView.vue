@@ -31,6 +31,9 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { sharedActivityCache } from '@/stores';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
+import AttentionFrame from '@/views/puzzles/AttentionFrame.vue';
+import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
+import { attentionForCue } from '@/core/puzzles/attention';
 import { variantId } from '@/core/puzzles/variants';
 
 const props = defineProps<{
@@ -95,6 +98,9 @@ const player = usePuzzlePlayer(steps, reduced, narrationEnabled, () => {
 const current = computed(() => (guided.value ? player.current.value : null));
 // 舞台渲染步：单步重播 priming 时先回上一步终态（初态），再演到目标步终态。
 const stageStep = computed(() => (guided.value ? player.displayStep.value : null));
+// 注意力信号跟随舞台实际渲染步：思考态不传信号（全亮可动手），
+// 重播 priming 时按初态聚焦，切到目标步后再同步切换，避免提前高亮。
+const attentionSignal = computed(() => (stageStep.value ? attentionForCue(stageStep.value.cue) : null));
 const stepProgressPct = computed(() =>
   guided.value && steps.value.length > 0 ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100) : 0,
 );
@@ -435,106 +441,107 @@ onBeforeUnmount(() => {
           <p>{{ problem.question }}</p>
         </div>
 
-        <ShapeStage
-          v-if="problem.kind === 'shape'"
-          :cells="problem.cells"
-          :phase="shapePhase"
-          :ask="problem.ask"
-          :grade="problem.grade"
-          :active="activeRect"
-          :found="foundRects"
-          :preview="preview"
-          :hint="hint"
-          :anchor-key="anchor ? `${anchor.r},${anchor.c}` : null"
-          :sweep-text="sweepText"
-          :reduced="reduced"
-          @pick="onPick"
-          @hover="hover = $event"
-        />
-        <ChickenStage
-          v-else-if="problem.kind === 'chicken'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-          :reduced="reduced"
-          :pace="player.slow.value ? 1.3 : 1"
-        />
-        <TreeStage
-          v-else-if="problem.kind === 'trees'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-          :reduced="reduced"
-        />
-        <TriangleStage
-          v-else-if="problem.kind === 'triangles'"
-          :problem="problem"
-          :step="stageStep"
-          :sweep-index="player.sweepIndex.value"
-          :found-ids="triFound"
-          @pick="onTri"
-        />
-        <JourneyStage
-          v-else-if="problem.kind === 'journey'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-          :reduced="reduced"
-          :pace="player.slow.value ? 1.3 : 1"
-        />
-        <TankStage
-          v-else-if="problem.kind === 'tank'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-          :reduced="reduced"
-          :pace="player.slow.value ? 1.3 : 1"
-        />
-        <QueueStage
-          v-else-if="problem.kind === 'queue'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-        />
-        <BalanceStage
-          v-else-if="problem.kind === 'balance'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-        />
-        <CombinationStage
-          v-else-if="problem.kind === 'combination'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-        />
-        <SubstitutionStage
-          v-else-if="problem.kind === 'substitution'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-        />
-        <AverageStage
-          v-else-if="problem.kind === 'average'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-        />
-        <AreaStage
-          v-else-if="problem.kind === 'area'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-        />
-        <RemainderStage
-          v-else-if="problem.kind === 'remainder'"
-          :problem="problem"
-          :step="stageStep"
-          :playing="player.playing.value"
-          :sweep-index="player.sweepIndex.value"
-        />
-        <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
-
+        <AttentionFrame :signal="attentionSignal" :active="guided">
+          <ShapeStage
+            v-if="problem.kind === 'shape'"
+            :cells="problem.cells"
+            :phase="shapePhase"
+            :ask="problem.ask"
+            :grade="problem.grade"
+            :active="activeRect"
+            :found="foundRects"
+            :preview="preview"
+            :hint="hint"
+            :anchor-key="anchor ? `${anchor.r},${anchor.c}` : null"
+            :sweep-text="sweepText"
+            :reduced="reduced"
+            @pick="onPick"
+            @hover="hover = $event"
+          />
+          <ChickenStage
+            v-else-if="problem.kind === 'chicken'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+            :reduced="reduced"
+            :pace="player.slow.value ? 1.3 : 1"
+          />
+          <TreeStage
+            v-else-if="problem.kind === 'trees'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+            :reduced="reduced"
+          />
+          <TriangleStage
+            v-else-if="problem.kind === 'triangles'"
+            :problem="problem"
+            :step="stageStep"
+            :sweep-index="player.sweepIndex.value"
+            :found-ids="triFound"
+            @pick="onTri"
+          />
+          <JourneyStage
+            v-else-if="problem.kind === 'journey'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+            :reduced="reduced"
+            :pace="player.slow.value ? 1.3 : 1"
+          />
+          <TankStage
+            v-else-if="problem.kind === 'tank'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+            :reduced="reduced"
+            :pace="player.slow.value ? 1.3 : 1"
+          />
+          <QueueStage
+            v-else-if="problem.kind === 'queue'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+          />
+          <BalanceStage
+            v-else-if="problem.kind === 'balance'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+          />
+          <CombinationStage
+            v-else-if="problem.kind === 'combination'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+          />
+          <SubstitutionStage
+            v-else-if="problem.kind === 'substitution'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+          />
+          <AverageStage
+            v-else-if="problem.kind === 'average'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+          />
+          <AreaStage
+            v-else-if="problem.kind === 'area'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+          />
+          <RemainderStage
+            v-else-if="problem.kind === 'remainder'"
+            :problem="problem"
+            :step="stageStep"
+            :playing="player.playing.value"
+            :sweep-index="player.sweepIndex.value"
+          />
+          <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
+        </AttentionFrame>
         <div
           v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"
           class="puzzle-takeaway-card"
@@ -624,10 +631,11 @@ onBeforeUnmount(() => {
           ></button>
         </div>
 
-        <p class="dock-caption mini-dock-caption">
-          <span class="mini-step-tag">{{ player.stepIndex.value + 1 }}/{{ steps.length }} {{ current?.title }}</span>
-          {{ current?.say }}
-        </p>
+        <PuzzleCaption
+          :tag="`${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
+          :text="current?.say ?? ''"
+          :kind="problem.kind"
+        />
         <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
 
         <!-- 单行精简控制条 -->

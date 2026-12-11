@@ -43,7 +43,7 @@ function selectPart(index: number): void {
 
 <template>
   <div class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">先拆分</span>
       <span class="iq-pill emerald">分别算面积</span>
       <span v-if="phase === 'answer' && solved" class="iq-pill gold">
@@ -51,10 +51,11 @@ function selectPart(index: number): void {
       </span>
     </div>
 
-    <div class="area-board" :class="{ split: phase !== 'intro' }">
+    <div class="area-board" data-attention="board" :class="{ split: phase !== 'intro' }">
       <button
         v-for="(part, index) in problem.parts"
         :key="part.label"
+        :data-attention="`board part-${index}`"
         class="area-part"
         :class="{ active: currentPart === index, clickable: !playing }"
         :style="{
@@ -70,7 +71,7 @@ function selectPart(index: number): void {
       </button>
     </div>
 
-    <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: phase === 'answer' }">
+    <div v-if="showFormula" data-attention="formula" class="iq-formula-box" :class="{ highlight: phase === 'answer' }">
       <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 面积</span>
       <strong v-if="solved">{{ solved.parts.join(' + ') }} = {{ solved.total }} 平方米</strong>
     </div>

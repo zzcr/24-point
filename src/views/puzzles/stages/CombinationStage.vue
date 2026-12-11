@@ -45,7 +45,7 @@ function pick(groupIndex: number, itemIndex: number): void {
 
 <template>
   <div class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span
         v-for="(group, index) in problem.groups"
         :key="group.label"
@@ -62,10 +62,11 @@ function pick(groupIndex: number, itemIndex: number): void {
       <span v-if="completed" class="iq-pill gold"> <ControlIconSvg name="check" :size="12" /> 已选齐一组 </span>
     </div>
 
-    <div class="combination-board" :style="{ '--groups': problem.groups.length }">
+    <div class="combination-board" data-attention="board" :style="{ '--groups': problem.groups.length }">
       <section
         v-for="(group, groupIndex) in problem.groups"
         :key="group.label"
+        :data-attention="`board group-${groupIndex}`"
         class="combination-group"
         :class="{ active: activeIndex === groupIndex }"
       >
@@ -83,7 +84,12 @@ function pick(groupIndex: number, itemIndex: number): void {
       </section>
     </div>
 
-    <div v-if="showFormula" class="iq-formula-box" :class="{ highlight: phase === 'answer' || completed }">
+    <div
+      v-if="showFormula"
+      data-attention="formula"
+      class="iq-formula-box"
+      :class="{ highlight: phase === 'answer' || completed }"
+    >
       <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 搭配算式</span>
       <strong v-if="solved">
         {{ problem.groups.map((group) => group.items.length).join(' × ') }} = {{ solved.total }} 种

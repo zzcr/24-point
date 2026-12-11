@@ -42,7 +42,7 @@ function selectLink(index: number): void {
 
 <template>
   <div class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">先读关系</span>
       <span class="iq-pill emerald">再串起来换</span>
       <span v-if="showFormula && solved" class="iq-pill gold">
@@ -50,10 +50,11 @@ function selectLink(index: number): void {
       </span>
     </div>
 
-    <div class="substitution-chain">
+    <div class="substitution-chain" data-attention="board">
       <button
         v-for="(link, index) in problem.chain"
         :key="`${link.fromName}-${link.toName}`"
+        :data-attention="`board link-${index}`"
         class="substitution-link"
         :class="{ active: currentIndex === index, clickable: !playing }"
         :title="`${link.fromCount} 个${link.fromName} = ${link.toCount} 个${link.toName}`"
@@ -75,7 +76,7 @@ function selectLink(index: number): void {
       </button>
     </div>
 
-    <div v-if="showFormula" class="iq-formula-box highlight">
+    <div v-if="showFormula" data-attention="formula" class="iq-formula-box highlight">
       <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 等量代换</span>
       <strong v-if="solved">
         {{ problem.chain.map((link) => `${link.fromCount}÷${link.toCount}`).join(' × ') }} =

@@ -104,7 +104,7 @@ const formulaText = computed(() => {
 
 <template>
   <div class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">
         总长 {{ problem.lengthMeters }}m · 间隔 {{ problem.gapMeters }}m{{ showSegments ? ` = ${segments} 段` : '' }}
       </span>
@@ -123,7 +123,7 @@ const formulaText = computed(() => {
     </div>
 
     <!-- 精致 SVG 植树场景 -->
-    <div class="scenic-svg-box">
+    <div class="scenic-svg-box" data-attention="board">
       <svg v-if="shownMode !== 'loop'" viewBox="0 0 360 190" class="scenic-svg" role="img" aria-label="植树问题交互图">
         <defs>
           <linearGradient id="treeSky" x1="0" y1="0" x2="0" y2="1">
@@ -131,15 +131,20 @@ const formulaText = computed(() => {
             <stop offset="100%" stop-color="#ecfccb" />
           </linearGradient>
         </defs>
-        <rect x="0" y="0" width="360" height="190" rx="16" fill="url(#treeSky)" />
+        <rect x="0" y="0" width="360" height="190" rx="16" fill="url(#treeSky)" data-attention="board scenery" />
         <!-- 远景草坡 -->
-        <path d="M0 135 Q90 115 180 132 T360 128 L360 190 L0 190 Z" fill="#86efac" opacity="0.6" />
+        <path
+          d="M0 135 Q90 115 180 132 T360 128 L360 190 L0 190 Z"
+          fill="#86efac"
+          opacity="0.6"
+          data-attention="board scenery"
+        />
         <!-- 小路 -->
-        <rect x="24" y="122" width="312" height="16" rx="8" fill="#a8a29e" />
+        <rect x="24" y="122" width="312" height="16" rx="8" fill="#a8a29e" data-attention="board scenery" />
         <line x1="34" y1="130" x2="326" y2="130" stroke="#e7e5e4" stroke-width="2" stroke-dasharray="8 6" />
 
         <!-- 彩色弧线标注每一段 -->
-        <g v-if="showSegments">
+        <g v-if="showSegments" data-attention="board segments">
           <g v-for="s in segIndexes" :key="`seg-${s}`">
             <path
               :d="`M ${pitX(s)} 142 Q ${(pitX(s) + pitX(s + 1)) / 2} 164 ${pitX(s + 1)} 142`"
@@ -165,6 +170,7 @@ const formulaText = computed(() => {
           v-for="idx in pitIndexes"
           :key="`pit-${idx}`"
           :style="{ cursor: canClickPits ? 'pointer' : 'default' }"
+          data-attention="board pits"
           @click="togglePit(idx)"
         >
           <!-- 树坑圆点 -->
@@ -214,7 +220,16 @@ const formulaText = computed(() => {
       <svg v-else viewBox="0 0 360 210" class="scenic-svg" role="img" aria-label="环形植树图">
         <rect x="0" y="0" width="360" height="210" rx="16" fill="#dcfce7" />
         <ellipse cx="180" cy="105" rx="92" ry="68" fill="#bbf7d0" stroke="#78716c" stroke-width="10" />
-        <ellipse cx="180" cy="105" rx="92" ry="68" fill="none" stroke="#e7e5e4" stroke-width="2" stroke-dasharray="6 5" />
+        <ellipse
+          cx="180"
+          cy="105"
+          rx="92"
+          ry="68"
+          fill="none"
+          stroke="#e7e5e4"
+          stroke-width="2"
+          stroke-dasharray="6 5"
+        />
         <text x="180" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#166534">
           周长 {{ problem.lengthMeters }}m
         </text>
@@ -245,7 +260,7 @@ const formulaText = computed(() => {
       </button>
     </div>
 
-    <div v-if="showAnswer" class="iq-formula-box highlight">
+    <div v-if="showAnswer" data-attention="formula" class="iq-formula-box highlight">
       <span class="iq-formula-tag"><ControlIconSvg name="book" :size="13" /> 口诀</span>
       <strong>{{ formulaText }}</strong>
     </div>

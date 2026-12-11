@@ -51,7 +51,13 @@ watch(
     if (current === 'headstart') {
       currentHour.value = 0;
       if (props.playing) {
-        clock.tween(duration, (p) => { headProgress.value = p; }, props.reduced);
+        clock.tween(
+          duration,
+          (p) => {
+            headProgress.value = p;
+          },
+          props.reduced,
+        );
       } else {
         headProgress.value = 1;
       }
@@ -117,7 +123,7 @@ function onScrub(val: number): void {
 
 <template>
   <div v-if="solved" class="iq-stage">
-    <div class="iq-legend-row">
+    <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">{{ problem.nameA }}：{{ problem.speedA }} km/时（已走 {{ metrics.distA }} km）</span>
       <span class="iq-pill coral">{{ problem.nameB }}：{{ problem.speedB }} km/时（已走 {{ metrics.distB }} km）</span>
       <span class="iq-pill" :class="metrics.remain === 0 ? 'emerald' : 'gold'">
@@ -129,7 +135,7 @@ function onScrub(val: number): void {
     </div>
 
     <!-- 精致 SVG 行程线段图与公路 -->
-    <div class="scenic-svg-box">
+    <div class="scenic-svg-box" data-attention="board">
       <svg viewBox="0 0 360 175" class="scenic-svg" role="img" aria-label="行程相遇追及动态图">
         <defs>
           <linearGradient id="roadSky" x1="0" y1="0" x2="0" y2="1">
@@ -137,14 +143,32 @@ function onScrub(val: number): void {
             <stop offset="100%" stop-color="#f0fdf4" />
           </linearGradient>
         </defs>
-        <rect x="0" y="0" width="360" height="175" rx="16" fill="url(#roadSky)" />
+        <rect x="0" y="0" width="360" height="175" rx="16" fill="url(#roadSky)" data-attention="board scenery" />
 
         <!-- 公路底条 -->
-        <rect x="24" y="96" width="312" height="22" rx="11" fill="#64748b" />
-        <line x1="34" y1="107" x2="326" y2="107" stroke="#f8fafc" stroke-width="2" stroke-dasharray="10 8" opacity="0.85" />
+        <rect x="24" y="96" width="312" height="22" rx="11" fill="#64748b" data-attention="board scenery" />
+        <line
+          x1="34"
+          y1="107"
+          x2="326"
+          y2="107"
+          stroke="#f8fafc"
+          stroke-width="2"
+          stroke-dasharray="10 8"
+          opacity="0.85"
+        />
 
         <!-- A 走过的蓝色轨迹带 -->
-        <rect x="30" y="100" :width="Math.max(0, metrics.xA - 30)" height="14" rx="7" fill="#38bdf8" opacity="0.9" />
+        <rect
+          x="30"
+          y="100"
+          :width="Math.max(0, metrics.xA - 30)"
+          height="14"
+          rx="7"
+          fill="#38bdf8"
+          opacity="0.9"
+          data-attention="board person-a"
+        />
 
         <!-- B 走过的粉色轨迹带 -->
         <rect
@@ -156,6 +180,7 @@ function onScrub(val: number): void {
           rx="7"
           fill="#f472b6"
           opacity="0.9"
+          data-attention="board person-b"
         />
         <rect
           v-else
@@ -166,10 +191,11 @@ function onScrub(val: number): void {
           rx="3"
           fill="#f472b6"
           opacity="0.85"
+          data-attention="board person-b"
         />
 
         <!-- 实时距离标注线 -->
-        <g v-if="metrics.remain > 0 && Math.abs(metrics.xB - metrics.xA) > 14">
+        <g v-if="metrics.remain > 0 && Math.abs(metrics.xB - metrics.xA) > 14" data-attention="board gap">
           <line
             :x1="Math.min(metrics.xA, metrics.xB)"
             y1="38"
@@ -202,13 +228,13 @@ function onScrub(val: number): void {
         </g>
 
         <!-- 相遇/追及旗帜（仅引导推进或到达后展示） -->
-        <g v-if="showAnswer" :transform="`translate(${metrics.meetX}, 94)`">
+        <g v-if="showAnswer" :transform="`translate(${metrics.meetX}, 94)`" data-attention="board scenery">
           <line x1="0" y1="0" x2="0" y2="-26" stroke="#dc2626" stroke-width="2.5" />
           <polygon points="0,-26 16,-20 0,-14" fill="#ef4444" />
         </g>
 
         <!-- 人物 A -->
-        <g :transform="`translate(${metrics.xA}, 88)`">
+        <g :transform="`translate(${metrics.xA}, 88)`" data-attention="board person-a">
           <circle cx="0" cy="-12" r="15" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
           <text x="0" y="-7" text-anchor="middle" font-size="15">🧒</text>
           <text x="0" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0369a1">
@@ -217,7 +243,7 @@ function onScrub(val: number): void {
         </g>
 
         <!-- 人物 B -->
-        <g :transform="`translate(${metrics.xB}, 88)`">
+        <g :transform="`translate(${metrics.xB}, 88)`" data-attention="board person-b">
           <circle cx="0" cy="-12" r="15" fill="#db2777" stroke="#ffffff" stroke-width="2.5" />
           <text x="0" y="-7" text-anchor="middle" font-size="15">👧</text>
           <text x="0" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#be185d">
@@ -226,7 +252,7 @@ function onScrub(val: number): void {
         </g>
 
         <!-- 底部时间刻度尺（仅引导后显示总小时刻度，不提前剧透答案） -->
-        <g v-if="showAnswer" transform="translate(0, 148)">
+        <g v-if="showAnswer" transform="translate(0, 148)" data-attention="board scenery">
           <line x1="30" y1="0" x2="330" y2="0" stroke="#94a3b8" stroke-width="2" />
           <text x="30" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">0h</text>
           <g v-for="h in hourTicks" :key="h">
@@ -256,7 +282,8 @@ function onScrub(val: number): void {
     <!-- 交互式时间拖动条 -->
     <div class="try-panel iq-slider-panel">
       <div class="try-title">
-        <ControlIconSvg name="timer" :size="13" /> 拖动时间滑块自己试一试：当前第 <b>{{ currentHour.toFixed(1) }}</b> 小时
+        <ControlIconSvg name="timer" :size="13" /> 拖动时间滑块自己试一试：当前第
+        <b>{{ currentHour.toFixed(1) }}</b> 小时
         <template v-if="showAnswer">（共 {{ totalHours }} 小时）</template>
       </div>
       <input
@@ -271,7 +298,7 @@ function onScrub(val: number): void {
       />
     </div>
 
-    <div v-if="showAnswer" class="iq-formula-box" :class="{ highlight: metrics.remain === 0 }">
+    <div v-if="showAnswer" data-attention="formula" class="iq-formula-box" :class="{ highlight: metrics.remain === 0 }">
       <span class="iq-formula-tag">
         <ControlIconSvg name="ruler" :size="13" /> {{ problem.mode === 'meet' ? '速度和' : '速度差' }}
       </span>
