@@ -46,6 +46,7 @@ import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
 import MasteryCheckPanel from '@/views/puzzles/MasteryCheckPanel.vue';
 import { isMastered, loadMastery, markMastered, type MasteryScaffoldRequest } from '@/core/puzzles/masteryCheck';
+import { recordPuzzleListen } from '@/core/puzzles/puzzleStats';
 
 const props = defineProps<{
   id: string;
@@ -145,15 +146,60 @@ function resetCheckpoint(): void {
   checkpointResolve = null;
 }
 
+/**
+ * 学习统计（第 15 项）：一轮连续播放完整播完（onDone）记 1 次听讲，
+ * 时长为本轮实际播放累计——playing 且不在检查点等待时计时，
+ * 暂停/检查点作答/切题（未播完）的时间不计、未播完的累计丢弃。
+ * 手动翻到最后一步只标听完（下方 watch），不计听讲次数与时长。
+ */
+let listenAccumMs = 0;
+let listenStartedAt: number | null = null;
+// 本轮是否从第 1 步开始连续播放过：只播最后一步到结束不算一次听讲，
+// 暂停后继续仍算同一轮。
+let listenFromStart = false;
+
+function resetListenRound(): void {
+  listenAccumMs = 0;
+  listenStartedAt = null;
+  listenFromStart = false;
+}
+
+function flushListenInterval(): void {
+  if (listenStartedAt === null) return;
+  listenAccumMs += Math.max(0, Date.now() - listenStartedAt);
+  listenStartedAt = null;
+}
+
 const player = usePuzzlePlayer(
   steps,
   reduced,
   narrationEnabled,
   () => {
     markSeen(problem.value.id);
+    flushListenInterval();
+    if (listenFromStart) {
+      recordPuzzleListen({
+        grade: problem.value.grade,
+        topic: problem.value.topic,
+        durationMs: listenAccumMs,
+      });
+    }
+    resetListenRound();
     soundEngine.playSolved();
   },
   { checkpointGate },
+);
+
+watch(
+  () => [player.playing.value, player.waitingCheckpoint.value, player.stepIndex.value] as const,
+  ([playing, waiting, index]) => {
+    if (playing && !waiting) {
+      if (index === 0) listenFromStart = true;
+      if (listenStartedAt === null) listenStartedAt = Date.now();
+    } else {
+      flushListenInterval();
+    }
+  },
 );
 
 // 检查点等待中按暂停/点圆点/切题：播放器已解除等待，卡片随之收起，
@@ -244,6 +290,8 @@ const sweepText = computed(() => {
 watch(
   () => problem.value.id,
   () => {
+    // 切题时未播完的听讲不计数，累计时长一并丢弃。
+    resetListenRound();
     guided.value = false;
     moreMenuOpen.value = false;
     variantMenuOpen.value = false;
@@ -325,6 +373,7 @@ function resetHints(): void {
 }
 
 function startGuided(autoPlay: boolean): void {
+  resetListenRound();
   scaffoldOpen.value = false;
   scaffoldHint.value = '';
   hintLevel.value = 0;
@@ -339,6 +388,7 @@ function startGuided(autoPlay: boolean): void {
 }
 
 function resetToThink(): void {
+  resetListenRound();
   if (player.playing.value) player.toggle();
   resetCheckpoint();
   player.go(0, { replay: false });

@@ -2,12 +2,7 @@ import { ACHIEVEMENT_DEFS } from '../../data/math24/achievements';
 import { DIFFICULTY_LIST, type DifficultyId } from '../../data/math24/difficulties';
 import { addDaysToDateString, isDateString, toLocalDateString } from '../game/dailyGoal';
 import { dueReviewCount, isMistakeRecord } from '../game/mistakeReview';
-import type {
-  ReviewPuzzleRecord,
-  SessionHistoryRecord,
-  UnlockedAchievement,
-  UserProfile,
-} from '../game/types';
+import type { ReviewPuzzleRecord, SessionHistoryRecord, UnlockedAchievement, UserProfile } from '../game/types';
 import { ARCADE_GAME_IDS } from '../games/types';
 import type { ArcadeStatsRecord } from '../games/arcadeStats';
 
@@ -24,7 +19,11 @@ import type { ArcadeStatsRecord } from '../games/arcadeStats';
  *   不进复习排期；
  * - 各模块分布：累计占比（各模块累计答题/局数占总和的比例），不按天拆——
  *   现在没有“每天各模块玩了多久”的时间戳数据源；
- * - 思维动画馆没有游玩次数统计，报告里标注“暂无统计”，不编数字。
+ * - 思维动画馆（第三批第 15 项）：听讲 = 连续播放把一题讲解完整播完
+ *   （重听重复计数，手动翻到最后一步不算）；时长 = 累计讲解播放时长
+ *   （不含暂停与检查点等待）；「听完」= 听完过的例题数，「掌握」=
+ *   理解检验 3 道变式全对的例题数，两者分开呈现、互不替代。
+ *   统计只存本机 localStorage，老存档无统计时按 0 显示，不编数字。
  *
  * 地球/宇宙赛题统计的持久化位置（实施前已核实）：
  * 三者都落在同一个 `world_quiz` store，只是 key 不同——世界 `default`、
@@ -56,6 +55,54 @@ export interface ParentReportInput {
   };
   arcade: ArcadeStatsRecord;
   achievements: readonly UnlockedAchievement[];
+  /**
+   * 思维动画馆学习统计（第 15 项）。老调用方不传时按全零处理，
+   * 与老存档无统计数据时的显示一致。
+   */
+  puzzles?: PuzzleLearningInput;
+}
+
+/** 思维动画馆统计输入：调用方从 localStorage 三个键 + 题库汇总后传入。 */
+export interface PuzzleLearningInput {
+  /** 累计听讲次数（完整播完一题计 1 次，重听重复计数）。 */
+  totalListens: number;
+  /** 累计讲解播放时长（毫秒）。 */
+  totalDurationMs: number;
+  /** 按年级（键 '1'..'6'）的听讲次数与时长。 */
+  byGrade: Readonly<Record<string, { listens: number; durationMs: number }>>;
+  /** 按专题的听讲次数与时长。 */
+  byTopic: Readonly<Record<string, { listens: number; durationMs: number }>>;
+  /** 已听完的例题数（seen 与题库取交集后计数）。 */
+  seenCount: number;
+  /** 已掌握的例题数（mastery 与题库取交集后计数）。 */
+  masteredCount: number;
+  /** 题库例题总数。 */
+  totalProblems: number;
+}
+
+export interface PuzzleGradeStat {
+  grade: number;
+  listens: number;
+  durationMs: number;
+}
+
+export interface PuzzleTopicStat {
+  topic: string;
+  listens: number;
+  durationMs: number;
+}
+
+export interface PuzzleLearningSummary {
+  totalListens: number;
+  totalDurationMs: number;
+  /** 已听完例题数 / 已掌握例题数 / 例题总数，分开呈现。 */
+  seenCount: number;
+  masteredCount: number;
+  totalProblems: number;
+  /** 1..6 年级齐全（含 0 次）。 */
+  byGrade: PuzzleGradeStat[];
+  /** 只列听过的专题，按次数降序（同次数按时长降序）。 */
+  byTopic: PuzzleTopicStat[];
 }
 
 export interface CheckinDay {
@@ -86,8 +133,8 @@ export type ModuleShareId = 'math24' | 'science' | 'world' | 'cosmos' | 'arcade'
 export interface ModuleShare {
   id: ModuleShareId;
   title: string;
-  /** 累计答题/局数；思维动画馆无统计时为 null。 */
-  count: number | null;
+  /** 累计答题/局数/听讲次数；无统计数据时为 0（不再用 null）。 */
+  count: number;
   /** 占全部模块累计量之比 0..1；无统计或总量为 0 时为 0。 */
   share: number;
   /** 该模块是否有统计数据。 */
@@ -131,6 +178,8 @@ export interface ParentReport {
   review: ReviewSummary;
   /** 各模块累计占比（24 点 / 地球 / 世界 / 宇宙 / 街机 / 思维动画馆）。 */
   modules: ModuleShare[];
+  /** 思维动画馆学习统计（听讲次数/时长/年级专题分布/听完与掌握）。 */
+  puzzleLearning: PuzzleLearningSummary;
   /** 已解锁成就数。 */
   unlockedAchievements: number;
   /** 成就总数（8 枚）。 */
@@ -161,10 +210,7 @@ function buildCheckinDays(activeDates: readonly string[], today: string): Checki
   return days;
 }
 
-function buildReviewSummary(
-  reviewBank: readonly ReviewPuzzleRecord[],
-  nowMs: number,
-): ReviewSummary {
+function buildReviewSummary(reviewBank: readonly ReviewPuzzleRecord[], nowMs: number): ReviewSummary {
   const mistakes = reviewBank.filter((record) => isMistakeRecord(record));
   const mastered = mistakes.filter((record) => record.mastered).length;
   const byDifficulty: Record<DifficultyId, number> = {
@@ -188,48 +234,69 @@ function buildReviewSummary(
 }
 
 function buildModuleShares(input: ParentReportInput): ModuleShare[] {
-  const arcadePlays = ARCADE_GAME_IDS.reduce(
-    (sum, id) => sum + (input.arcade.games[id]?.plays ?? 0),
-    0,
-  );
-  const counts: Array<{ id: ModuleShareId; title: string; count: number | null }> = [
+  const arcadePlays = ARCADE_GAME_IDS.reduce((sum, id) => sum + (input.arcade.games[id]?.plays ?? 0), 0);
+  const counts: Array<{ id: ModuleShareId; title: string; count: number }> = [
     { id: 'math24', title: '24 点', count: input.profile.totalSolved },
     { id: 'science', title: '地球课堂', count: input.quizStats.science.totalAnswered },
     { id: 'world', title: '世界之最', count: input.quizStats.world.totalAnswered },
     { id: 'cosmos', title: '宇宙科普', count: input.quizStats.cosmos.totalAnswered },
     { id: 'arcade', title: '益智游戏馆', count: arcadePlays },
-    // 思维动画馆没有游玩次数统计，不编数字。
-    { id: 'puzzles', title: '思维动画馆', count: null },
+    // 思维动画馆按听讲次数计（完整播完一题计 1 次）；无统计的老存档为 0。
+    { id: 'puzzles', title: '思维动画馆', count: toCount(input.puzzles?.totalListens) },
   ];
-  const total = counts.reduce((sum, entry) => sum + (entry.count ?? 0), 0);
+  const total = counts.reduce((sum, entry) => sum + entry.count, 0);
   return counts.map((entry) => ({
     id: entry.id,
     title: entry.title,
     count: entry.count,
-    share: entry.count === null || total === 0 ? 0 : entry.count / total,
-    hasStats: entry.count !== null,
+    share: total === 0 ? 0 : entry.count / total,
+    hasStats: true,
   }));
 }
 
-function buildLatestAchievement(
-  achievements: readonly UnlockedAchievement[],
-): LatestAchievement | null {
+/** 非负有限数归一化：老存档缺字段/垃圾值归 0，不编数字。 */
+function toCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function buildPuzzleLearning(input: ParentReportInput): PuzzleLearningSummary {
+  const puzzles = input.puzzles;
+  const byGrade: PuzzleGradeStat[] = [1, 2, 3, 4, 5, 6].map((grade) => {
+    const bucket = puzzles?.byGrade[String(grade)];
+    return {
+      grade,
+      listens: toCount(bucket?.listens),
+      durationMs: toCount(bucket?.durationMs),
+    };
+  });
+  const byTopic: PuzzleTopicStat[] = Object.entries(puzzles?.byTopic ?? {})
+    .map(([topic, bucket]) => ({
+      topic,
+      listens: toCount(bucket?.listens),
+      durationMs: toCount(bucket?.durationMs),
+    }))
+    .filter((entry) => entry.topic && entry.listens > 0)
+    .sort((a, b) => b.listens - a.listens || b.durationMs - a.durationMs);
+  return {
+    totalListens: toCount(puzzles?.totalListens),
+    totalDurationMs: toCount(puzzles?.totalDurationMs),
+    seenCount: toCount(puzzles?.seenCount),
+    masteredCount: toCount(puzzles?.masteredCount),
+    totalProblems: toCount(puzzles?.totalProblems),
+    byGrade,
+    byTopic,
+  };
+}
+
+function buildLatestAchievement(achievements: readonly UnlockedAchievement[]): LatestAchievement | null {
   if (achievements.length === 0) return null;
-  const latest = achievements.reduce((best, current) =>
-    current.unlockedAt > best.unlockedAt ? current : best,
-  );
+  const latest = achievements.reduce((best, current) => (current.unlockedAt > best.unlockedAt ? current : best));
   const def = ACHIEVEMENT_DEFS.find((item) => item.id === latest.id);
   return { id: latest.id, title: def?.title ?? latest.id, unlockedAt: latest.unlockedAt };
 }
 
-function buildWeekSummary(
-  history: readonly SessionHistoryRecord[],
-  weekStartMs: number,
-  nowMs: number,
-): WeekSummary {
-  const weekSessions = history.filter(
-    (record) => record.completedAt >= weekStartMs && record.completedAt <= nowMs,
-  );
+function buildWeekSummary(history: readonly SessionHistoryRecord[], weekStartMs: number, nowMs: number): WeekSummary {
+  const weekSessions = history.filter((record) => record.completedAt >= weekStartMs && record.completedAt <= nowMs);
   return {
     sessions: weekSessions.length,
     solved: weekSessions.reduce((sum, record) => sum + record.solvedCount, 0),
@@ -261,6 +328,7 @@ export function buildParentReport(input: ParentReportInput, now = new Date()): P
     makeupAvailable: profile.makeupAvailable,
     review: buildReviewSummary(input.reviewBank, nowMs),
     modules: buildModuleShares(input),
+    puzzleLearning: buildPuzzleLearning(input),
     unlockedAchievements: input.achievements.length,
     totalAchievements: ACHIEVEMENT_DEFS.length,
     latestAchievement: buildLatestAchievement(input.achievements),
