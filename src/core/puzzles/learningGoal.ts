@@ -29,6 +29,10 @@ export function learningGoal(problem: PuzzleProblem): string {
         midpoint: '连起三边中点的大三角形',
         fan: '从顶点引出两条线的大三角形',
         'square-cross': '画了两条对角线的正方形',
+        'fan-one': '从顶点引出一条线的大三角形',
+        'center-point': '中心点连起三个顶点的大三角形',
+        'fan-three': '从顶点引出三条线的大三角形',
+        'tri-grid-3': '边长三等分的三角格',
       }[problem.figureId];
       return `学会先找最小的三角形，再看几个小三角形能拼成更大的：在${figureText}里不重不漏地数清。`;
     }

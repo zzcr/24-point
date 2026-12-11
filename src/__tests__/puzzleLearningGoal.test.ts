@@ -26,8 +26,8 @@ function expectValidGoal(problem: PuzzleProblem): string {
 }
 
 describe('思维动画馆学习目标', () => {
-  it('96 道原题、14 类题型都有具体非空的目标句', () => {
-    expect(PUZZLE_BANK).toHaveLength(96);
+  it('122 道原题、14 类题型都有具体非空的目标句', () => {
+    expect(PUZZLE_BANK).toHaveLength(122);
     expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(14);
     for (const problem of PUZZLE_BANK) {
       expectValidGoal(problem);

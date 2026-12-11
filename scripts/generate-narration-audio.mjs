@@ -16,7 +16,7 @@
  *   --endpoint=<url>              OpenAI 兼容接口地址（默认读取 TTS_API_URL 或 http://127.0.0.1:8000/v1/audio/speech）
  *   --api-key=<key>               可选 Bearer Token（默认读取 TTS_API_KEY）
  *   --model=<model>               模型名（默认 cosyvoice-v2）
- *   --scope=preview|examples      生成范围（默认 preview；examples 会扫描全部 96 道思维题例题）
+ *   --scope=preview|examples      生成范围（默认 preview；examples 会扫描全部 122 道思维题例题）
  *   --styles=teacher,lively,...   要生成的语气列表（默认全部 4 种）
  *   --force                       忽略已有缓存强制重生成
  */

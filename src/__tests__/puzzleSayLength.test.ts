@@ -12,7 +12,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
  * 步内信息拆分护栏（思维动画馆第一批第 6 项）：
  * 一步只讲一件事，单步讲解词 say 不超过 60 字。
  * 字数口径与 puzzleRhythm.readingMs 一致：去空白后的 Unicode 码点数。
- * 覆盖 96 道原题 + 每题固定变式 1/2 + 随机变式（固定种子 1..20 与最大种子，
+ * 覆盖 122 道原题 + 每题固定变式 1/2 + 随机变式（固定种子 1..20 与最大种子，
  * 每题 21 个样本；变式数字范围有界，种子样本足以暴露位数变长导致的超载）。
  *
  * 复现审计：PUZZLE_SAY_AUDIT_OUT=/path/audit.txt pnpm vitest run src/__tests__/puzzleSayLength.test.ts
@@ -143,5 +143,5 @@ describe('讲解步内信息拆分', () => {
     expect(overloads, `共 ${overloads.length} 步 say 超过 ${MAX_SAY_CODEPOINTS} 字：\n${overloads.join('\n')}`).toEqual(
       [],
     );
-  });
+  }, 20_000);
 });

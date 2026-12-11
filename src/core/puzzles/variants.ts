@@ -31,13 +31,26 @@ export interface ParsedVariantId {
   seed?: number;
 }
 
-const TRIANGLE_FIGURES: TriangleProblem['figureId'][] = ['diagonal', 'midpoint', 'fan', 'square-cross'];
+const TRIANGLE_FIGURES: TriangleProblem['figureId'][] = [
+  'diagonal',
+  'midpoint',
+  'fan',
+  'square-cross',
+  'fan-one',
+  'center-point',
+  'fan-three',
+  'tri-grid-3',
+];
 
 const TRIANGLE_LABELS: Record<TriangleProblem['figureId'], string> = {
   diagonal: '一条对角线',
   midpoint: '三条中点连线',
   fan: '顶点引出两条线',
   'square-cross': '两条对角线',
+  'fan-one': '顶点引出一条线',
+  'center-point': '中心点连三个顶点',
+  'fan-three': '顶点引出三条线',
+  'tri-grid-3': '边长三等分的三角格',
 };
 
 function hashString(text: string): number {

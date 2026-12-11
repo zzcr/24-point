@@ -26,7 +26,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 讲后理解检验（第二批第 8 项）：
- * 96 道原题 + 固定变式 1/2 + 随机变式抽样（种子 1..20 与最大种子），
+ * 122 道原题 + 固定变式 1/2 + 随机变式抽样（种子 1..20 与最大种子），
  * 每题恰好 3 道检查题（同模型换数字/同数字换情境/未知量换位置），
  * 答案为非负整数、选项含答案且不重复、文案 ≤60 字（去空白口径，
  * 与 puzzleSayLength.test.ts 一致）、不出现负数文案
@@ -60,10 +60,10 @@ function collectProblems(): PuzzleProblem[] {
 }
 
 describe('讲后检查题生成', () => {
-  it('96 题及变式每题恰好 3 道，覆盖三种变式，文案与选项都合规', () => {
+  it('122 题及变式每题恰好 3 道，覆盖三种变式，文案与选项都合规', () => {
     const problems = collectProblems();
-    expect(PUZZLE_BANK).toHaveLength(96);
-    expect(problems).toHaveLength(96 * (1 + 2 + RANDOM_SEEDS.length));
+    expect(PUZZLE_BANK).toHaveLength(122);
+    expect(problems).toHaveLength(122 * (1 + 2 + RANDOM_SEEDS.length));
     const kinds = new Set<string>();
     for (const problem of problems) {
       kinds.add(problem.kind);
@@ -87,7 +87,7 @@ describe('讲后检查题生成', () => {
       expect(buildMasteryChecks(problem, figures)).toEqual(checks);
     }
     expect(kinds.size).toBe(14);
-  });
+  }, 20_000);
 
   it('代表题答案经 solver 独立验算正确', () => {
     const byId = (id: string) => {

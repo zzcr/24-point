@@ -166,6 +166,10 @@ const TRI_FIGURE_TEXT: Record<string, string> = {
   midpoint: '连起三边中点的大三角形',
   fan: '从顶点引出两条线的大三角形',
   'square-cross': '画了两条对角线的正方形',
+  'fan-one': '从顶点引出一条线的大三角形',
+  'center-point': '中心点连起三个顶点的大三角形',
+  'fan-three': '从顶点引出三条线的大三角形',
+  'tri-grid-3': '边长三等分的三角格',
 };
 
 function triangleChecks(

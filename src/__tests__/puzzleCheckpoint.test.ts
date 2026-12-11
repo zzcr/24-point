@@ -8,7 +8,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 讲中检查点护栏（思维动画馆第二批第 7 项）：
- * 96 道原题 + 固定变式 1/2 + 随机变式抽样，每题恰好 1 个检查点；
+ * 122 道原题 + 固定变式 1/2 + 随机变式抽样，每题恰好 1 个检查点；
  * 触发步是讲解中真实存在的关键揭晓步（不是第一步，前面至少讲过一步）；
  * 3 个选项含 1 个正确答案与 2 个带错法说明的易错项，互不重合、无负数；
  * prompt / hint 文案不超过 60 字（去空白码点数，与 say 同口径）。
@@ -41,9 +41,9 @@ function collectProblems(): { source: string; problem: PuzzleProblem }[] {
 }
 
 describe('思维动画馆讲中检查点', () => {
-  it('96 题与全部变式抽样每题恰好 1 个检查点，选项与文案合规', () => {
+  it('122 题与全部变式抽样每题恰好 1 个检查点，选项与文案合规', () => {
     const collected = collectProblems();
-    expect(PUZZLE_BANK).toHaveLength(96);
+    expect(PUZZLE_BANK).toHaveLength(122);
     expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(14);
 
     const failures: string[] = [];
@@ -88,7 +88,7 @@ describe('思维动画馆讲中检查点', () => {
         failures.push(`${where} prompt 缺少「你来做一步」：${checkpoint.prompt}`);
     }
     expect(failures, failures.join('\n')).toEqual([]);
-  });
+  }, 20_000);
 
   it('各题型检查点问的是关键揭晓步的量，易错项对应典型错法', () => {
     const byId = new Map(PUZZLE_BANK.map((problem) => [problem.id, problem]));
