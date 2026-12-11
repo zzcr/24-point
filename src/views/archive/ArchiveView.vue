@@ -11,9 +11,10 @@ import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import ParentReportPanel from './ParentReportPanel.vue';
 import { formatClock } from '@/utils/format';
 
-type ArchiveTab = 'overview' | 'review' | 'history' | 'badges';
+type ArchiveTab = 'overview' | 'review' | 'history' | 'badges' | 'report';
 type ReviewFilter = 'all' | 'favorites' | 'pending';
 
 const route = useRoute();
@@ -29,7 +30,7 @@ const achievementDefs = computed(() => contentCatalog.math24.achievements);
 const activeTab = ref<ArchiveTab>('overview');
 const activeReviewFilter = ref<ReviewFilter>('all');
 
-const archiveTabs: readonly ArchiveTab[] = ['overview', 'review', 'history', 'badges'];
+const archiveTabs: readonly ArchiveTab[] = ['overview', 'review', 'history', 'badges', 'report'];
 const reviewFilters: readonly ReviewFilter[] = ['all', 'favorites', 'pending'];
 
 function queryText(value: unknown): string | undefined {
@@ -166,6 +167,10 @@ async function startDueReview(): Promise<void> {
       <button class="nav-pill" :class="{ active: activeTab === 'badges' }" @click="activeTab = 'badges'">
         <ControlIconSvg name="medal" :size="14" />
         勋章 ({{ math24.achievements.length }})
+      </button>
+      <button class="nav-pill" :class="{ active: activeTab === 'report' }" @click="activeTab = 'report'">
+        <ControlIconSvg name="chart" :size="14" />
+        家长报告
       </button>
     </div>
   </div>
@@ -447,6 +452,9 @@ async function startDueReview(): Promise<void> {
       </div>
     </div>
   </div>
+
+  <!-- 5. 家长报告（本地聚合，见 ParentReportPanel.vue） -->
+  <ParentReportPanel v-else-if="activeTab === 'report'" />
 
   <!-- 4. 宇宙勋章墙 -->
   <div v-else class="glass-panel">

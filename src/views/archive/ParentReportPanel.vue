@@ -1,0 +1,537 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import {
+  DIFFICULTY_LABELS,
+  buildParentReport,
+  type ModuleShare,
+} from '@/core/report/parentReport';
+import { DIFFICULTY_LIST } from '@/data/math24/difficulties';
+import { useArcadeStore } from '@/stores/useArcadeStore';
+import { useCosmosStore } from '@/stores/useCosmosStore';
+import { useMath24Store } from '@/stores/useMath24Store';
+import { useScienceStore } from '@/stores/useScienceStore';
+import { useWorldStore } from '@/stores/useWorldStore';
+
+const math24 = useMath24Store();
+const science = useScienceStore();
+const world = useWorldStore();
+const cosmos = useCosmosStore();
+const arcade = useArcadeStore();
+
+/**
+ * 家长报告页（第 ② 项）：只负责从各 store 取数并调用第 ① 项的纯函数聚合，
+ * 打开即算，不缓存。口径小字与隐私文案见模板底部。
+ */
+const report = computed(() =>
+  buildParentReport({
+    profile: math24.profile,
+    history: math24.history,
+    reviewBank: math24.reviewBank,
+    quizStats: {
+      science: science.quizStats,
+      world: world.quizStats,
+      cosmos: cosmos.quizStats,
+    },
+    arcade: arcade.stats,
+    achievements: math24.achievements,
+  }),
+);
+
+/** 任一模块有过记录即视为有数据；全新档案显示空态横幅，各块仍按 0 渲染。 */
+const hasAnyData = computed(
+  () =>
+    math24.profile.totalSolved > 0 ||
+    math24.history.length > 0 ||
+    math24.reviewBank.length > 0 ||
+    math24.achievements.length > 0 ||
+    report.value.modules.some((entry) => (entry.count ?? 0) > 0),
+);
+
+const masteryRateText = computed(() =>
+  report.value.review.masteryRate === null
+    ? '暂无错题'
+    : `${Math.round(report.value.review.masteryRate * 100)}%`,
+);
+
+/** 今日目标进度环：r=26，周长约 163.36。 */
+const RING_CIRCUMFERENCE = 2 * Math.PI * 26;
+const goalProgress = computed(() =>
+  report.value.dailyGoal <= 0
+    ? 0
+    : Math.min(1, report.value.todaySolved / report.value.dailyGoal),
+);
+const ringDashOffset = computed(() => RING_CIRCUMFERENCE * (1 - goalProgress.value));
+
+function moduleCountText(entry: ModuleShare): string {
+  if (!entry.hasStats || entry.count === null) return '暂无统计';
+  return entry.id === 'arcade' ? `${entry.count} 局` : `${entry.count} 题`;
+}
+
+function formatUnlockDate(ts: number): string {
+  return new Date(ts).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
+}
+
+/** 清空全部数据：复用现有的 resetAllProgress（与设置弹窗同一入口），两步确认。 */
+const confirmResetArmed = ref(false);
+
+async function handleResetAll(): Promise<void> {
+  if (!confirmResetArmed.value) {
+    confirmResetArmed.value = true;
+    math24.showToast('请再点一次确认清空全部本地存档', 'warning');
+    return;
+  }
+  confirmResetArmed.value = false;
+  await math24.resetAllProgress();
+}
+</script>
+
+<template>
+  <div class="glass-panel parent-report-panel" data-testid="parent-report-panel">
+    <div v-if="!hasAnyData" class="report-empty" data-testid="report-empty" role="status">
+      还没有可以汇总的学习记录，先去玩一局 24 点吧！
+    </div>
+
+    <!-- 1. 打卡与目标 -->
+    <section class="report-section" data-testid="report-checkin" aria-label="打卡与目标">
+      <h3 class="section-title">
+        <ControlIconSvg name="flame" :size="18" />
+        打卡与目标
+      </h3>
+      <div class="report-checkin-grid">
+        <div class="report-streak">
+          <div class="report-big-num">{{ report.streakDays }}</div>
+          <div class="report-caption">连续打卡天数</div>
+        </div>
+        <div class="report-week-grid" role="list" aria-label="本周打卡">
+          <div
+            v-for="day in report.checkinDays"
+            :key="day.date"
+            class="report-day-cell"
+            :class="{ checked: day.checkedIn, today: day.isToday }"
+            role="listitem"
+          >
+            <span class="report-day-date">{{ day.date.slice(5) }}</span>
+            <ControlIconSvg v-if="day.checkedIn" name="check" :size="14" />
+            <span v-else class="report-day-empty">·</span>
+            <span v-if="day.isToday" class="report-day-today">今天</span>
+          </div>
+        </div>
+        <div class="report-goal">
+          <svg class="report-ring" viewBox="0 0 64 64" role="img" :aria-label="`今日目标 ${report.todaySolved}/${report.dailyGoal}`">
+            <circle class="report-ring-track" cx="32" cy="32" r="26" />
+            <circle
+              class="report-ring-value"
+              cx="32"
+              cy="32"
+              r="26"
+              :stroke-dasharray="RING_CIRCUMFERENCE"
+              :stroke-dashoffset="ringDashOffset"
+            />
+          </svg>
+          <div class="report-goal-text">
+            <strong>{{ report.todaySolved }}/{{ report.dailyGoal }}</strong>
+            <span class="report-caption">今日目标</span>
+          </div>
+        </div>
+      </div>
+      <p v-if="report.makeupAvailable" class="report-note" data-testid="report-makeup">
+        上次断签了，本周还有一次补签机会，玩一局就能补上。
+      </p>
+      <p class="report-note">本周打卡 {{ report.checkinCount }} 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}）。</p>
+      <p class="report-footnote">口径：打卡 = 当天至少做对 1 道 24 点题。</p>
+    </section>
+
+    <!-- 2. 错题掌握 -->
+    <section class="report-section" data-testid="report-review" aria-label="错题掌握">
+      <h3 class="section-title">
+        <ControlIconSvg name="book" :size="18" />
+        错题掌握
+      </h3>
+      <div class="stats-cards-grid">
+        <div class="stat-box">
+          <div class="stat-box-val">{{ report.review.total }}</div>
+          <div class="stat-box-label">错题总数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-emerald)">{{ report.review.mastered }}</div>
+          <div class="stat-box-label">已掌握</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-orange)">{{ report.review.pending }}</div>
+          <div class="stat-box-label">待复习</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-danger)">{{ report.review.dueToday }}</div>
+          <div class="stat-box-label">今日到期</div>
+        </div>
+      </div>
+      <p class="report-line">
+        掌握率 <strong>{{ masteryRateText }}</strong>
+      </p>
+      <ul class="report-diff-list">
+        <li v-for="item in DIFFICULTY_LIST" :key="item.id" class="report-diff-row">
+          <span>{{ DIFFICULTY_LABELS[item.id] }}</span>
+          <strong>{{ report.review.byDifficulty[item.id] }} 道待复习</strong>
+        </li>
+      </ul>
+      <p class="report-footnote">口径：掌握 = 错题复习连续答对 2 次；收藏题不算错题，不进复习排期。</p>
+    </section>
+
+    <!-- 3. 各模块游玩分布 -->
+    <section class="report-section" data-testid="report-modules" aria-label="各模块游玩分布">
+      <h3 class="section-title">
+        <ControlIconSvg name="chart" :size="18" />
+        各模块游玩分布
+      </h3>
+      <ul class="report-module-list">
+        <li v-for="entry in report.modules" :key="entry.id" class="report-module-row">
+          <span class="report-module-title">{{ entry.title }}</span>
+          <span class="report-module-bar" aria-hidden="true">
+            <span
+              v-if="entry.hasStats"
+              class="report-module-fill"
+              :style="{ width: `${Math.round(entry.share * 100)}%` }"
+            />
+          </span>
+          <span class="report-module-count">{{ moduleCountText(entry) }}</span>
+          <span v-if="entry.hasStats" class="report-module-share">{{ Math.round(entry.share * 100) }}%</span>
+        </li>
+      </ul>
+      <p class="report-footnote">累计占比：各模块累计答题 / 局数占全部模块的比例；思维动画馆暂无统计。</p>
+    </section>
+
+    <!-- 4. 成就 -->
+    <section class="report-section" data-testid="report-achievements" aria-label="成就">
+      <h3 class="section-title">
+        <ControlIconSvg name="medal" :size="18" />
+        成就
+      </h3>
+      <p class="report-line">
+        已解锁 <strong>{{ report.unlockedAchievements }}/{{ report.totalAchievements }}</strong> 枚
+      </p>
+      <p v-if="report.latestAchievement" class="report-line" data-testid="report-latest-achievement">
+        最近解锁：<strong>{{ report.latestAchievement.title }}</strong>
+        <span class="report-caption">（{{ formatUnlockDate(report.latestAchievement.unlockedAt) }}）</span>
+      </p>
+      <p v-else class="report-line">还没有解锁勋章，去玩一局吧。</p>
+    </section>
+
+    <!-- 5. 本周 24 点小结 -->
+    <section class="report-section" data-testid="report-week" aria-label="本周 24 点小结">
+      <h3 class="section-title">
+        <ControlIconSvg name="clipboard" :size="18" />
+        本周 24 点小结
+      </h3>
+      <div class="stats-cards-grid">
+        <div class="stat-box">
+          <div class="stat-box-val">{{ report.week.sessions }}</div>
+          <div class="stat-box-label">本周局数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-emerald)">{{ report.week.solved }}</div>
+          <div class="stat-box-label">做对题数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ report.week.bestScore }}</div>
+          <div class="stat-box-label">最高分</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-cyan)">{{ report.week.bestCombo }}</div>
+          <div class="stat-box-label">最高连击</div>
+        </div>
+      </div>
+      <p class="report-footnote">本周 = 过去 7 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}），只按对局完成时间统计。</p>
+    </section>
+
+    <!-- 隐私说明 + 清空 -->
+    <footer class="report-privacy" data-testid="report-privacy">
+      <p>
+        全部数据只保存在这台设备的浏览器里（IndexedDB），不注册、不登录、不上传；换设备看不到。
+      </p>
+      <button class="btn-soft danger report-reset-btn" @click="handleResetAll">
+        <ControlIconSvg :name="confirmResetArmed ? 'warning' : 'trash'" :size="16" />
+        {{ confirmResetArmed ? '再点一次确认清空全部数据' : '清空全部数据' }}
+      </button>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.parent-report-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: parent-report-fade var(--ss-duration-fast) var(--ss-easing-standard);
+}
+
+/** 减弱动效下仍只用最短档淡入（120ms ≤ 150ms），不做位移与缩放。 */
+body.reduced-motion .parent-report-panel {
+  animation-duration: var(--ss-duration-fast);
+}
+
+@keyframes parent-report-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.report-empty {
+  padding: 20px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-soft);
+  background: var(--surface-inverse);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: var(--ss-font-size-base);
+}
+
+.report-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-inverse);
+}
+
+.report-checkin-grid {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.report-streak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 72px;
+}
+
+.report-big-num {
+  color: var(--accent-orange);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: var(--ss-weight-black);
+  line-height: 1.1;
+}
+
+.report-caption {
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-xs);
+}
+
+.report-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(36px, 1fr));
+  gap: 4px;
+  flex: 1 1 280px;
+}
+
+.report-day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-xs);
+}
+
+.report-day-cell.checked {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
+.report-day-cell.today {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: -2px;
+}
+
+.report-day-date {
+  font-weight: var(--ss-weight-bold);
+}
+
+.report-day-empty {
+  line-height: 1;
+}
+
+.report-day-today {
+  color: var(--accent-cyan);
+  font-size: var(--ss-font-size-3xs);
+  font-weight: var(--ss-weight-bold);
+}
+
+.report-goal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.report-ring {
+  width: 64px;
+  height: 64px;
+  transform: rotate(-90deg);
+}
+
+.report-ring-track {
+  fill: none;
+  stroke: var(--surface-sunken);
+  stroke-width: 6;
+}
+
+.report-ring-value {
+  fill: none;
+  stroke: var(--accent-emerald);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--transition-fast);
+}
+
+.report-goal-text {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: var(--ss-font-size-sm);
+}
+
+.report-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.5;
+}
+
+.report-footnote {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-xs);
+  line-height: 1.5;
+}
+
+.report-line {
+  margin: 0;
+  font-size: var(--ss-font-size-base);
+}
+
+.report-diff-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: var(--ss-font-size-sm);
+}
+
+.report-diff-row:last-child {
+  border-bottom: 0;
+}
+
+.report-module-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-module-row {
+  display: grid;
+  grid-template-columns: 88px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--ss-font-size-sm);
+}
+
+.report-module-title {
+  font-weight: var(--ss-weight-bold);
+  white-space: nowrap;
+}
+
+.report-module-bar {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+}
+
+.report-module-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent-cyan);
+}
+
+.report-module-count,
+.report-module-share {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.report-module-share {
+  min-width: 36px;
+  text-align: right;
+  font-weight: var(--ss-weight-bold);
+}
+
+.report-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-sunken);
+}
+
+.report-privacy p {
+  margin: 0;
+  flex: 1 1 280px;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.5;
+}
+
+.report-reset-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 640px) {
+  .report-week-grid {
+    flex-basis: 100%;
+  }
+
+  .report-module-row {
+    grid-template-columns: 76px 1fr auto;
+  }
+
+  .report-module-share {
+    display: none;
+  }
+}
+</style>
