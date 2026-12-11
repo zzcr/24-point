@@ -58,7 +58,7 @@ export interface TreeProblem extends ProblemBase {
 
 export interface TriangleProblem extends ProblemBase {
   kind: 'triangles';
-  figureId: 'diagonal' | 'midpoint' | 'fan' | 'square-cross';
+  figureId: 'diagonal' | 'midpoint' | 'fan' | 'square-cross' | 'fan-one' | 'center-point' | 'fan-three' | 'tri-grid-3';
 }
 
 export interface JourneyProblem extends ProblemBase {

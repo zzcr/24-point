@@ -146,11 +146,20 @@ describe('应用题演算', () => {
 
 describe('六年题库都能生成讲解', () => {
   it('题库数量、年级分布、ID 和题目类型完整', () => {
-    expect(PUZZLE_BANK).toHaveLength(96);
+    expect(PUZZLE_BANK).toHaveLength(122);
+    const gradeCounts: Record<number, number> = { 1: 21, 2: 21, 3: 20, 4: 20, 5: 20, 6: 20 };
     for (const grade of GRADE_META) {
-      expect(PUZZLE_BANK.filter((problem) => problem.grade === grade.id)).toHaveLength(16);
+      expect(PUZZLE_BANK.filter((problem) => problem.grade === grade.id)).toHaveLength(gradeCounts[grade.id] ?? 0);
     }
     expect(new Set(PUZZLE_BANK.map((problem) => problem.id)).size).toBe(PUZZLE_BANK.length);
+    expect(new Set(PUZZLE_BANK.map((problem) => problem.topic)).size).toBe(19);
+    const figures = Object.values(TRI_FIGURES);
+    expect(figures).toHaveLength(8);
+    expect(new Set(figures.map((figure) => figure.id)).size).toBe(8);
+    for (const figure of figures) {
+      expect(figure.triangles.length).toBeGreaterThan(0);
+      expect(new Set(figure.triangles.map((item) => item.id)).size).toBe(figure.triangles.length);
+    }
     expect(new Set(PUZZLE_BANK.map((problem) => problem.kind))).toEqual(
       new Set([
         'shape',

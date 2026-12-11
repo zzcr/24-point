@@ -93,7 +93,7 @@ function expectSolvable(problem: PuzzleProblem): void {
 }
 
 describe('思维题变式', () => {
-  it('96 道例题都能生成两道固定变式', () => {
+  it('122 道例题都能生成两道固定变式', () => {
     const ids = new Set<string>();
 
     for (const example of PUZZLE_BANK) {

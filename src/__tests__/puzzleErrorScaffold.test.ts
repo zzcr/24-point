@@ -23,7 +23,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 错题拆解支架护栏（思维动画馆第二批第 9 项）：
- * 96 道原题 + 固定变式 + 随机变式（种子 1..20）全覆盖生成不崩；
+ * 122 道原题 + 固定变式 + 随机变式（种子 1..20）全覆盖生成不崩；
  * 每步 say 去空白不超过 60 字；拆解不泄露原题答案。
  */
 const figures = Object.values(TRI_FIGURES);
@@ -153,13 +153,13 @@ describe('错题拆解支架', () => {
     }
   });
 
-  it('96 道原题拆解完整、不超字、不泄露答案', () => {
-    expect(PUZZLE_BANK).toHaveLength(96);
+  it('122 道原题拆解完整、不超字、不泄露答案', () => {
+    expect(PUZZLE_BANK).toHaveLength(122);
     expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(14);
     for (const problem of PUZZLE_BANK) {
       expectValidScaffold(problem, problem);
     }
-  });
+  }, 20_000);
 
   it('固定变式与随机变式拆解不崩、不泄露答案', () => {
     for (const example of PUZZLE_BANK) {
@@ -174,7 +174,7 @@ describe('错题拆解支架', () => {
         expectValidScaffold(variant, example);
       }
     }
-  });
+  }, 20_000);
 
   it('balance 负数 countB 的既有 bug 不被拆解复述出来', () => {
     const example = PUZZLE_BANK.find((problem) => problem.kind === 'balance');
