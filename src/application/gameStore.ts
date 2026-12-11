@@ -35,6 +35,7 @@ import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
 import { shouldPlayCountdownTick } from '../core/game/countdown';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
+import { clearPuzzleStats } from '../core/puzzles/puzzleStats';
 import {
   isMistakeRecord,
   normalizeReviewRecord,
@@ -557,9 +558,7 @@ export class GameStore {
   async startReviewSession(count = 3): Promise<boolean> {
     const queue = sortReviewQueue(this.state.reviewBank).slice(0, count);
     if (queue.length === 0) return false;
-    const puzzles = queue.map((record) =>
-      createSinglePuzzleFromNumbers(record.numbers, record.difficulty),
-    );
+    const puzzles = queue.map((record) => createSinglePuzzleFromNumbers(record.numbers, record.difficulty));
     await this.startNewSession({
       mode: 'training',
       difficulty: puzzles[0]!.difficulty,
@@ -643,9 +642,7 @@ export class GameStore {
     if (outcome.event === 'merged') {
       soundEngine.playMerge(usedOp);
       // 第 11 项：每次融合后对剩余牌跑一次求解器；无解时立即提醒，不自动撤回。
-      const remaining = solveRemainingCards(
-        updatedSession.board.cards.map((c) => ({ id: c.id, value: c.value })),
-      );
+      const remaining = solveRemainingCards(updatedSession.board.cards.map((c) => ({ id: c.id, value: c.value })));
       if (remaining === null) {
         const deadEndSession: ActiveSession = {
           ...updatedSession,
@@ -1336,6 +1333,8 @@ export class GameStore {
     this.stopTimerLoop();
     this.clearAutoAdvance();
     await this.cache.clearRecentPuzzleKeys();
+    // 思维动画馆听讲统计（localStorage）随全部数据一起清空。
+    clearPuzzleStats();
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
     narrator.setEnabled(fresh.settings.narrationEnabled);

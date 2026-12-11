@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { contentCatalog, ensureContentModule, isContentModuleLoaded } from '@/application/contentCatalog';
+import { isMastered, loadMastery } from '@/core/puzzles/masteryCheck';
+import { formatPuzzleDuration, loadPuzzleStats } from '@/core/puzzles/puzzleStats';
+import { sharedActivityCache } from '@/stores';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
-import {
-  DIFFICULTY_LABELS,
-  buildParentReport,
-  type ModuleShare,
-} from '@/core/report/parentReport';
+import { DIFFICULTY_LABELS, buildParentReport, type ModuleShare } from '@/core/report/parentReport';
 import { DIFFICULTY_LIST } from '@/data/math24/difficulties';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 import { useCosmosStore } from '@/stores/useCosmosStore';
@@ -23,6 +23,40 @@ const arcade = useArcadeStore();
  * 家长报告页（第 ② 项）：只负责从各 store 取数并调用第 ① 项的纯函数聚合，
  * 打开即算，不缓存。口径小字与隐私文案见模板底部。
  */
+/**
+ * 思维动画馆统计（第 15 项）只存本机 localStorage，打开面板时现读：
+ * 听讲次数/时长（starsprout.puzzle.stats.v1）、听完（seen）、掌握
+ * （mastery）三个键分开；听完/掌握只数题库里还在的例题。
+ * 题库分片在档案路由未预加载，挂载时补齐，补齐前总数暂按 0、随后自动重算。
+ */
+const puzzleStats = ref(loadPuzzleStats());
+const puzzleMastery = ref(loadMastery());
+const seenPuzzleIds = ref<string[]>([]);
+
+onMounted(() => {
+  puzzleStats.value = loadPuzzleStats();
+  puzzleMastery.value = loadMastery();
+  void sharedActivityCache.loadSeenPuzzleIds().then((ids) => {
+    seenPuzzleIds.value = ids;
+  });
+  void ensureContentModule('puzzles').catch(() => {
+    // 题库分片加载失败时总数保持 0，听讲次数/时长仍可正常显示。
+  });
+});
+
+const puzzleLearningInput = computed(() => {
+  const bank = isContentModuleLoaded('puzzles') ? contentCatalog.puzzles.bank : [];
+  return {
+    totalListens: puzzleStats.value.totalListens,
+    totalDurationMs: puzzleStats.value.totalDurationMs,
+    byGrade: puzzleStats.value.byGrade,
+    byTopic: puzzleStats.value.byTopic,
+    seenCount: bank.filter((item) => seenPuzzleIds.value.includes(item.id)).length,
+    masteredCount: bank.filter((item) => isMastered(puzzleMastery.value, item.id)).length,
+    totalProblems: bank.length,
+  };
+});
+
 const report = computed(() =>
   buildParentReport({
     profile: math24.profile,
@@ -35,6 +69,7 @@ const report = computed(() =>
     },
     arcade: arcade.stats,
     achievements: math24.achievements,
+    puzzles: puzzleLearningInput.value,
   }),
 );
 
@@ -45,27 +80,26 @@ const hasAnyData = computed(
     math24.history.length > 0 ||
     math24.reviewBank.length > 0 ||
     math24.achievements.length > 0 ||
-    report.value.modules.some((entry) => (entry.count ?? 0) > 0),
+    report.value.modules.some((entry) => entry.count > 0) ||
+    report.value.puzzleLearning.seenCount > 0 ||
+    report.value.puzzleLearning.masteredCount > 0,
 );
 
 const masteryRateText = computed(() =>
-  report.value.review.masteryRate === null
-    ? '暂无错题'
-    : `${Math.round(report.value.review.masteryRate * 100)}%`,
+  report.value.review.masteryRate === null ? '暂无错题' : `${Math.round(report.value.review.masteryRate * 100)}%`,
 );
 
 /** 今日目标进度环：r=26，周长约 163.36。 */
 const RING_CIRCUMFERENCE = 2 * Math.PI * 26;
 const goalProgress = computed(() =>
-  report.value.dailyGoal <= 0
-    ? 0
-    : Math.min(1, report.value.todaySolved / report.value.dailyGoal),
+  report.value.dailyGoal <= 0 ? 0 : Math.min(1, report.value.todaySolved / report.value.dailyGoal),
 );
 const ringDashOffset = computed(() => RING_CIRCUMFERENCE * (1 - goalProgress.value));
 
 function moduleCountText(entry: ModuleShare): string {
-  if (!entry.hasStats || entry.count === null) return '暂无统计';
-  return entry.id === 'arcade' ? `${entry.count} 局` : `${entry.count} 题`;
+  if (entry.id === 'arcade') return `${entry.count} 局`;
+  if (entry.id === 'puzzles') return `${entry.count} 次`;
+  return `${entry.count} 题`;
 }
 
 function formatUnlockDate(ts: number): string {
@@ -83,6 +117,9 @@ async function handleResetAll(): Promise<void> {
   }
   confirmResetArmed.value = false;
   await math24.resetAllProgress();
+  // 听讲统计随重置清空（gameStore.resetAllProgress 内清 localStorage），
+  // 面板本地副本同步刷新，数字立刻归零。
+  puzzleStats.value = loadPuzzleStats();
 }
 </script>
 
@@ -118,7 +155,12 @@ async function handleResetAll(): Promise<void> {
           </div>
         </div>
         <div class="report-goal">
-          <svg class="report-ring" viewBox="0 0 64 64" role="img" :aria-label="`今日目标 ${report.todaySolved}/${report.dailyGoal}`">
+          <svg
+            class="report-ring"
+            viewBox="0 0 64 64"
+            role="img"
+            :aria-label="`今日目标 ${report.todaySolved}/${report.dailyGoal}`"
+          >
             <circle class="report-ring-track" cx="32" cy="32" r="26" />
             <circle
               class="report-ring-value"
@@ -138,7 +180,9 @@ async function handleResetAll(): Promise<void> {
       <p v-if="report.makeupAvailable" class="report-note" data-testid="report-makeup">
         上次断签了，本周还有一次补签机会，玩一局就能补上。
       </p>
-      <p class="report-note">本周打卡 {{ report.checkinCount }} 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}）。</p>
+      <p class="report-note">
+        本周打卡 {{ report.checkinCount }} 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}）。
+      </p>
       <p class="report-footnote">口径：打卡 = 当天至少做对 1 道 24 点题。</p>
     </section>
 
@@ -198,7 +242,63 @@ async function handleResetAll(): Promise<void> {
           <span v-if="entry.hasStats" class="report-module-share">{{ Math.round(entry.share * 100) }}%</span>
         </li>
       </ul>
-      <p class="report-footnote">累计占比：各模块累计答题 / 局数占全部模块的比例；思维动画馆暂无统计。</p>
+      <p class="report-footnote">
+        累计占比：各模块累计答题 / 局数 / 听讲次数占全部模块的比例；思维动画馆按听讲次数计。
+      </p>
+    </section>
+
+    <!-- 3.5 思维动画馆学习 -->
+    <section class="report-section" data-testid="report-puzzles" aria-label="思维动画馆学习">
+      <h3 class="section-title">
+        <ControlIconSvg name="sparkle" :size="18" />
+        思维动画馆学习
+      </h3>
+      <div class="stats-cards-grid">
+        <div class="stat-box">
+          <div class="stat-box-val">{{ report.puzzleLearning.totalListens }}</div>
+          <div class="stat-box-label">听讲次数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-cyan)">
+            {{ formatPuzzleDuration(report.puzzleLearning.totalDurationMs) }}
+          </div>
+          <div class="stat-box-label">累计听讲时长</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-emerald)">
+            {{ report.puzzleLearning.seenCount }}/{{ report.puzzleLearning.totalProblems }}
+          </div>
+          <div class="stat-box-label">已听完例题</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-gold-bright)">
+            {{ report.puzzleLearning.masteredCount }}/{{ report.puzzleLearning.totalProblems }}
+          </div>
+          <div class="stat-box-label">已掌握例题</div>
+        </div>
+      </div>
+      <p v-if="report.puzzleLearning.totalListens === 0" class="report-note" data-testid="report-puzzles-empty">
+        还没有听讲记录，去思维动画馆完整听完一题讲解，这里就会有统计。
+      </p>
+      <template v-else>
+        <ul class="report-diff-list" data-testid="report-puzzles-by-grade">
+          <li v-for="item in report.puzzleLearning.byGrade" :key="item.grade" class="report-diff-row">
+            <span>{{ item.grade }} 年级</span>
+            <strong>{{ item.listens }} 次 · {{ formatPuzzleDuration(item.durationMs) }}</strong>
+          </li>
+        </ul>
+        <ul class="report-diff-list" data-testid="report-puzzles-by-topic">
+          <li v-for="item in report.puzzleLearning.byTopic" :key="item.topic" class="report-diff-row">
+            <span>{{ item.topic }}</span>
+            <strong>{{ item.listens }} 次 · {{ formatPuzzleDuration(item.durationMs) }}</strong>
+          </li>
+        </ul>
+      </template>
+      <p class="report-footnote">
+        口径：听讲次数 = 连续播放完整听完一题讲解的次数（重听重复计数，手动翻到最后一步不算）；时长 =
+        累计讲解播放时长（不含暂停和检查点等待）。听完与掌握分开看：听完 = 听完过的例题，掌握 = 讲完后 3
+        道变式小题全对的例题。
+      </p>
     </section>
 
     <!-- 4. 成就 -->
@@ -241,14 +341,14 @@ async function handleResetAll(): Promise<void> {
           <div class="stat-box-label">最高连击</div>
         </div>
       </div>
-      <p class="report-footnote">本周 = 过去 7 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}），只按对局完成时间统计。</p>
+      <p class="report-footnote">
+        本周 = 过去 7 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}），只按对局完成时间统计。
+      </p>
     </section>
 
     <!-- 隐私说明 + 清空 -->
     <footer class="report-privacy" data-testid="report-privacy">
-      <p>
-        全部数据只保存在这台设备的浏览器里（IndexedDB），不注册、不登录、不上传；换设备看不到。
-      </p>
+      <p>全部数据只保存在这台设备的浏览器里（IndexedDB 与浏览器本地存储），不注册、不登录、不上传；换设备看不到。</p>
       <button class="btn-soft danger report-reset-btn" @click="handleResetAll">
         <ControlIconSvg :name="confirmResetArmed ? 'warning' : 'trash'" :size="16" />
         {{ confirmResetArmed ? '再点一次确认清空全部数据' : '清空全部数据' }}

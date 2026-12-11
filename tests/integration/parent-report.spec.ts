@@ -20,10 +20,7 @@ async function waitForAppHydrated(page: Page): Promise<void> {
             resolve(false);
             return;
           }
-          const getReq = db
-            .transaction('profile', 'readonly')
-            .objectStore('profile')
-            .get('default');
+          const getReq = db.transaction('profile', 'readonly').objectStore('profile').get('default');
           getReq.onsuccess = () => {
             db.close();
             resolve(getReq.result !== undefined);
@@ -49,9 +46,35 @@ async function waitForAppHydrated(page: Page): Promise<void> {
  * - review_bank：已掌握错题 1 道 + 待复习到期错题 1 道（容易）+ 收藏 1 道（不计入错题）；
  * - world_quiz：地球 6 / 世界 10 / 宇宙 4 题；arcade：2048 玩 5 局 + 数独 3 局；
  * - achievements：连击流星（最近）+ 初次升空。
- * 各模块累计：24 点 12 + 地球 6 + 世界 10 + 宇宙 4 + 街机 8 = 40。
+ * - 思维动画馆（localStorage，第 15 项）：听讲 8 次 / 5 分钟（1 年级排队 5 次、
+ *   3 年级鸡兔 3 次），听完 2 道例题（另有 1 个不存在的 id 不计数），掌握 1 道。
+ * 各模块累计：24 点 12 + 地球 6 + 世界 10 + 宇宙 4 + 街机 8 + 动画馆 8 = 48。
  */
 async function seedReportData(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.puzzle.stats.v1',
+      JSON.stringify({
+        version: 1,
+        totalListens: 8,
+        totalDurationMs: 300_000,
+        byGrade: {
+          '1': { listens: 5, durationMs: 180_000 },
+          '3': { listens: 3, durationMs: 120_000 },
+        },
+        byTopic: {
+          排队问题: { listens: 5, durationMs: 180_000 },
+          鸡兔同笼: { listens: 3, durationMs: 120_000 },
+        },
+        lastListenedAt: Date.now(),
+      }),
+    );
+    localStorage.setItem('starsprout.puzzle.seen.v1', JSON.stringify(['g1-queue-fb', 'g3-chicken', 'not-a-problem']));
+    localStorage.setItem(
+      'starsprout.puzzle.mastery.v1',
+      JSON.stringify({ version: 1, mastered: { 'g3-chicken': { masteredAt: Date.now() } } }),
+    );
+  });
   await page.evaluate(async (dayMs) => {
     const now = Date.now();
     const today = new Date();
@@ -243,13 +266,40 @@ test('有数据时 5 块齐全，数字与预置档案逐项对上（深色）',
   await expect(review.locator('.report-diff-row', { hasText: '上手' })).toContainText('0 道待复习');
   await expect(review).toContainText('收藏题不算错题');
 
-  // 3. 各模块游玩分布：累计 40，24 点 12 题 30%、街机 8 局 20%，思维动画馆暂无统计。
+  // 3. 各模块游玩分布：累计 48，24 点 12 题 25%、街机 8 局 17%、
+  // 思维动画馆按听讲次数 8 次 17%（第 15 项，不再是暂无统计）。
   const modules = page.getByTestId('report-modules');
   await expect(modules.locator('.report-module-row', { hasText: '24 点' })).toContainText('12 题');
-  await expect(modules.locator('.report-module-row', { hasText: '24 点' })).toContainText('30%');
+  await expect(modules.locator('.report-module-row', { hasText: '24 点' })).toContainText('25%');
   await expect(modules.locator('.report-module-row', { hasText: '世界之最' })).toContainText('10 题');
   await expect(modules.locator('.report-module-row', { hasText: '益智游戏馆' })).toContainText('8 局');
-  await expect(modules.locator('.report-module-row', { hasText: '思维动画馆' })).toContainText('暂无统计');
+  await expect(modules.locator('.report-module-row', { hasText: '思维动画馆' })).toContainText('8 次');
+  await expect(modules.locator('.report-module-row', { hasText: '思维动画馆' })).toContainText('17%');
+  await expect(modules).not.toContainText('暂无统计');
+
+  // 3.5 思维动画馆学习：听讲 8 次 / 5 分钟，听完 2 道、掌握 1 道分开呈现，
+  // 年级与专题分布逐项对上，口径小字写明。
+  const puzzles = page.getByTestId('report-puzzles');
+  await expect(puzzles).toContainText('听讲次数');
+  await expect(puzzles).toContainText('5 分钟');
+  await expect(puzzles).toContainText(/2\/\d+/);
+  await expect(puzzles).toContainText(/1\/\d+/);
+  await expect(puzzles).toContainText('已听完例题');
+  await expect(puzzles).toContainText('已掌握例题');
+  await expect(
+    page.getByTestId('report-puzzles-by-grade').locator('.report-diff-row', { hasText: '1 年级' }),
+  ).toContainText('5 次 · 3 分钟');
+  await expect(
+    page.getByTestId('report-puzzles-by-grade').locator('.report-diff-row', { hasText: '2 年级' }),
+  ).toContainText('0 次');
+  await expect(
+    page.getByTestId('report-puzzles-by-topic').locator('.report-diff-row', { hasText: '排队问题' }),
+  ).toContainText('5 次');
+  await expect(
+    page.getByTestId('report-puzzles-by-topic').locator('.report-diff-row', { hasText: '鸡兔同笼' }),
+  ).toContainText('3 次 · 2 分钟');
+  await expect(puzzles).toContainText('听完与掌握分开看');
+  await puzzles.screenshot({ path: testInfo.outputPath('parent-report-puzzles.png') });
 
   // 4. 成就：2/8，最近解锁是连击流星。
   const achievements = page.getByTestId('report-achievements');
@@ -264,7 +314,7 @@ test('有数据时 5 块齐全，数字与预置档案逐项对上（深色）',
 
   // 隐私文案固定在底部。
   await expect(page.getByTestId('report-privacy')).toContainText(
-    '全部数据只保存在这台设备的浏览器里（IndexedDB），不注册、不登录、不上传',
+    '全部数据只保存在这台设备的浏览器里（IndexedDB 与浏览器本地存储），不注册、不登录、不上传',
   );
 
   await panel.screenshot({ path: testInfo.outputPath('parent-report-dark.png') });
@@ -276,6 +326,12 @@ test('全新档案显示空态，各块按 0 渲染', async ({ page }) => {
   const panel = page.getByTestId('parent-report-panel');
   await expect(panel).toBeVisible();
   await expect(page.getByTestId('report-empty')).toContainText('还没有可以汇总的学习记录');
+
+  // 思维动画馆空态：0 次 + 暂无听讲记录提示，不崩。
+  await expect(page.getByTestId('report-puzzles-empty')).toContainText('还没有听讲记录');
+  await expect(
+    page.getByTestId('report-modules').locator('.report-module-row', { hasText: '思维动画馆' }),
+  ).toContainText('0 次');
 
   await expect(page.getByTestId('report-checkin')).toContainText('本周打卡 0 天');
   await expect(page.getByTestId('report-review')).toContainText('暂无错题');

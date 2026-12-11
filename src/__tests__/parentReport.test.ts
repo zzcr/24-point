@@ -2,12 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { createDefaultProfile, normalizeUserProfile } from '../core/game/defaults';
 import { recordDailySolve, updateActiveDates, useStreakMakeup } from '../core/game/dailyGoal';
-import type {
-  ReviewPuzzleRecord,
-  SessionHistoryRecord,
-  UnlockedAchievement,
-  UserProfile,
-} from '../core/game/types';
+import type { ReviewPuzzleRecord, SessionHistoryRecord, UnlockedAchievement, UserProfile } from '../core/game/types';
 import { createDefaultArcadeStats } from '../core/games/arcadeStats';
 import { buildParentReport, type ParentReportInput } from '../core/report/parentReport';
 import { STORES, Star24Database } from '../infrastructure/storage/db';
@@ -98,12 +93,22 @@ describe('buildParentReport（空存档）', () => {
       byDifficulty: { starter: 0, easy: 0, medium: 0, hard: 0, pro: 0 },
     });
     expect(report.modules.map((m) => m.share)).toEqual([0, 0, 0, 0, 0, 0]);
+    // 第 15 项：思维动画馆不再为 null，无统计的老存档按 0 次显示。
     expect(report.modules.find((m) => m.id === 'puzzles')).toEqual({
       id: 'puzzles',
       title: '思维动画馆',
-      count: null,
+      count: 0,
       share: 0,
-      hasStats: false,
+      hasStats: true,
+    });
+    expect(report.puzzleLearning).toEqual({
+      totalListens: 0,
+      totalDurationMs: 0,
+      seenCount: 0,
+      masteredCount: 0,
+      totalProblems: 0,
+      byGrade: [1, 2, 3, 4, 5, 6].map((grade) => ({ grade, listens: 0, durationMs: 0 })),
+      byTopic: [],
     });
     expect(report.unlockedAchievements).toBe(0);
     expect(report.totalAchievements).toBe(8);
@@ -135,7 +140,13 @@ describe('buildParentReport（本周边界）', () => {
         history: [
           historyRecord({ sessionId: 'in', completedAt: weekStartMs, solvedCount: 5, score: 200, maxCombo: 5 }),
           historyRecord({ sessionId: 'out', completedAt: weekStartMs - 1000, solvedCount: 9, score: 999, maxCombo: 9 }),
-          historyRecord({ sessionId: 'future', completedAt: dec10.getTime() + 60_000, solvedCount: 9, score: 999, maxCombo: 9 }),
+          historyRecord({
+            sessionId: 'future',
+            completedAt: dec10.getTime() + 60_000,
+            solvedCount: 9,
+            score: 999,
+            maxCombo: 9,
+          }),
         ],
       }),
       dec10,
@@ -320,5 +331,54 @@ describe('activeDates（打卡日期字段）', () => {
     const rawDb = await db.open();
     expect(rawDb.version).toBe(4);
     await db.close();
+  });
+});
+
+describe('buildParentReport（思维动画馆学习统计，第 15 项）', () => {
+  it('听讲次数进模块分布，年级齐全、专题按次数降序，听完与掌握分开', () => {
+    const report = buildParentReport(
+      emptyInput({
+        profile: profileWith({ totalSolved: 12 }),
+        puzzles: {
+          totalListens: 8,
+          totalDurationMs: 300_000,
+          byGrade: {
+            '1': { listens: 5, durationMs: 180_000 },
+            '3': { listens: 3, durationMs: 120_000 },
+          },
+          byTopic: {
+            鸡兔同笼: { listens: 3, durationMs: 120_000 },
+            排队问题: { listens: 5, durationMs: 180_000 },
+            没听过的专题: { listens: 0, durationMs: 0 },
+          },
+          seenCount: 6,
+          masteredCount: 2,
+          totalProblems: 136,
+        },
+      }),
+      dec10,
+    );
+
+    // 模块分布：24 点 12 + 思维动画馆听讲 8 = 20，动画馆占 40%。
+    const puzzles = report.modules.find((m) => m.id === 'puzzles');
+    expect(puzzles).toEqual({ id: 'puzzles', title: '思维动画馆', count: 8, share: 0.4, hasStats: true });
+
+    expect(report.puzzleLearning.totalListens).toBe(8);
+    expect(report.puzzleLearning.totalDurationMs).toBe(300_000);
+    expect(report.puzzleLearning.seenCount).toBe(6);
+    expect(report.puzzleLearning.masteredCount).toBe(2);
+    expect(report.puzzleLearning.totalProblems).toBe(136);
+    expect(report.puzzleLearning.byGrade).toEqual([
+      { grade: 1, listens: 5, durationMs: 180_000 },
+      { grade: 2, listens: 0, durationMs: 0 },
+      { grade: 3, listens: 3, durationMs: 120_000 },
+      { grade: 4, listens: 0, durationMs: 0 },
+      { grade: 5, listens: 0, durationMs: 0 },
+      { grade: 6, listens: 0, durationMs: 0 },
+    ]);
+    expect(report.puzzleLearning.byTopic).toEqual([
+      { topic: '排队问题', listens: 5, durationMs: 180_000 },
+      { topic: '鸡兔同笼', listens: 3, durationMs: 120_000 },
+    ]);
   });
 });
