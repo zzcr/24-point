@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
 import type { GradeId, PuzzleProblem } from '../core/puzzles/types';
+import { sortWithinTopicByDifficulty } from '../core/puzzles/difficulty';
 import { buildRandomVariant, buildVariant, parseVariantId } from '../core/puzzles/variants';
 import type { AppContent, ContentModuleKey, ContentRepository } from '../core/ports/contentRepository';
 
@@ -92,7 +93,8 @@ export const contentCatalog = {
     return requireContent();
   },
   problemsByGrade(grade: GradeId) {
-    return requireContent().puzzles.bank.filter((problem) => problem.grade === grade);
+    // 专题内按难度排序：基础在前、进阶在后（思维动画馆第 13 项）。
+    return sortWithinTopicByDifficulty(requireContent().puzzles.bank.filter((problem) => problem.grade === grade));
   },
   /** 按例题 ID 或变式 ID 取题；变式在读取时即时生成，不写入题库与 IndexedDB。 */
   puzzleById(id: string): PuzzleProblem | null {

@@ -11,6 +11,9 @@ export type QueueMode = 'front-back' | 'rank-both' | 'between';
 
 export type SegmentMode = 'sum-diff' | 'sum-mult' | 'diff-mult' | 'age-diff';
 
+/** 难度分层（第三批第 13 项）：基础先行，进阶在后；缺失时归一化为基础。 */
+export type PuzzleDifficulty = 'basic' | 'advanced';
+
 export interface ProblemBase {
   id: string;
   grade: GradeId;
@@ -25,6 +28,13 @@ export interface ProblemBase {
   variantOf?: string;
   /** 1 / 2 表示固定变式，0 表示随机变式；例题本身没有这个字段 */
   variantNo?: number;
+  /**
+   * 难度分层（加法字段，老题目/新题缺失时由 difficulty.ts 归一化为「基础」）。
+   * 元数据在 src/data/puzzles/metadata.ts 独立维护，不改题面与答案。
+   */
+  difficulty?: PuzzleDifficulty;
+  /** 知识点标签（加法字段，缺失时归一化为 [topic]） */
+  knowledgePoints?: string[];
 }
 
 export interface ShapeProblem extends ProblemBase {
