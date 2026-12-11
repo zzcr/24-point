@@ -84,9 +84,10 @@ const nextProblem = computed(() =>
 
 const steps = computed(() => buildDemo(problem.value, contentCatalog.puzzles.figures));
 const reduced = computed(() => math24.settings.reducedMotion);
-const voiceAllowed = computed(() => math24.settings.soundEnabled);
+// 讲解语音与全局音效解绑：只看独立的 narrationEnabled，关音效不影响讲解。
+const narrationEnabled = computed(() => math24.settings.narrationEnabled);
 
-const player = usePuzzlePlayer(steps, reduced, voiceAllowed, () => {
+const player = usePuzzlePlayer(steps, reduced, narrationEnabled, () => {
   markSeen(problem.value.id);
   soundEngine.playSolved();
 });
@@ -310,7 +311,8 @@ function onTri(id: string): void {
 }
 
 function toggleVoice(): void {
-  player.voiceOn.value = !player.voiceOn.value;
+  // 独立讲解语音开关：持久化到 narrationEnabled，不动全局音效 soundEnabled。
+  void math24.updateSettings({ narrationEnabled: !math24.settings.narrationEnabled });
   soundEngine.playSelect();
 }
 
@@ -716,11 +718,13 @@ onBeforeUnmount(() => {
               <div class="mini-popover-row">
                 <button
                   class="btn-soft mini-pop-chip"
-                  :class="{ 'active-chip': player.voiceOn.value }"
+                  :class="{ 'active-chip': narrationEnabled }"
+                  :aria-pressed="narrationEnabled"
+                  data-narration-toggle
                   @click="toggleVoice"
                 >
-                  <ControlIconSvg :name="player.voiceOn.value ? 'volume-on' : 'volume-off'" :size="14" />
-                  {{ player.voiceOn.value ? '语音开' : '语音关' }}
+                  <ControlIconSvg :name="narrationEnabled ? 'volume-on' : 'volume-off'" :size="14" />
+                  {{ narrationEnabled ? '讲解语音开' : '讲解语音关' }}
                 </button>
                 <button
                   class="btn-soft mini-pop-chip"

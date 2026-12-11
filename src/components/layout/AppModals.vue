@@ -224,6 +224,25 @@ async function handleResetAll(): Promise<void> {
             </button>
           </div>
 
+          <div class="toggle-row">
+            <div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="volume-on" :size="16" />
+                讲解语音
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">思维动画的分步讲解朗读，与星际音效独立开关</div>
+            </div>
+            <button
+              class="nav-pill"
+              :class="{ active: math24.settings.narrationEnabled }"
+              :aria-pressed="math24.settings.narrationEnabled"
+              data-narration-setting
+              @click="toggleSetting('narrationEnabled')"
+            >
+              {{ math24.settings.narrationEnabled ? '已开启' : '已关闭' }}
+            </button>
+          </div>
+
           <div class="narration-style-block">
             <div class="modal-setting-title">
               <ControlIconSvg name="sparkle" :size="16" />
