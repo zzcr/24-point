@@ -332,7 +332,7 @@ const modules = computed<ModuleTile[]>(() => [
   },
 ]);
 
-type ArchiveTab = 'overview' | 'review' | 'history' | 'badges';
+type ArchiveTab = 'overview' | 'review' | 'history' | 'badges' | 'report';
 
 /** 第三批第 17 项：三个统计不再进同一个页面，各跳档案页对应 tab。 */
 function openArchiveTab(tab: ArchiveTab): void {
@@ -370,6 +370,14 @@ function openArchiveTab(tab: ArchiveTab): void {
           <span class="mini-stat-text">
             <strong>{{ achievedCount }}/{{ contentCatalog.math24.achievements.length }}</strong>
             <small>勋章</small>
+          </span>
+        </button>
+        <!-- 第 ③ 项：首页成长档案区直达家长报告（/archive?tab=report）。 -->
+        <button class="portal-mini-stat" title="查看家长报告" @click="openArchiveTab('report')">
+          <ControlIconSvg name="chart" :size="16" class="mini-stat-svg violet" />
+          <span class="mini-stat-text">
+            <strong>家长报告</strong>
+            <small>本周小结</small>
           </span>
         </button>
       </div>
@@ -574,6 +582,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-welcome-stats {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -614,6 +623,9 @@ function openArchiveTab(tab: ArchiveTab): void {
 }
 .mini-stat-svg.emerald {
   color: var(--accent-emerald-bright);
+}
+.mini-stat-svg.violet {
+  color: var(--accent-purple-bright);
 }
 
 .portal-mini-stat strong {

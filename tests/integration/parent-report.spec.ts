@@ -322,3 +322,46 @@ test('?tab=report 直达家长报告，护眼主题下正常渲染', async ({ pa
   await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
   await panel.screenshot({ path: testInfo.outputPath('parent-report-eye-care.png') });
 });
+
+/**
+ * 家长报告页（第 ③ 项）：首页成长档案区「家长报告」入口 + 浏览器前进/后退。
+ * 入口复用第 17 项的 openArchiveTab('report')，经 router.push 跳 /archive?tab=report；
+ * tab 状态由 ArchiveView 的 watch(route.query) 驱动，进退由路由历史保证。
+ */
+test('首页家长报告入口点进报告 tab', async ({ page }, testInfo) => {
+  await page.goto('/#/');
+  await waitForAppHydrated(page);
+
+  const entry = page.getByTitle('查看家长报告');
+  await expect(entry).toBeVisible();
+  await expect(entry).toContainText('家长报告');
+  await entry.screenshot({ path: testInfo.outputPath('parent-report-home-entry.png') });
+
+  await entry.click();
+  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
+  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+  const panel = page.getByTestId('parent-report-panel');
+  await expect(panel).toBeVisible();
+  await panel.screenshot({ path: testInfo.outputPath('parent-report-tab-from-home.png') });
+});
+
+test('浏览器前进/后退保持报告 tab 状态', async ({ page }) => {
+  await page.goto('/#/');
+  await waitForAppHydrated(page);
+
+  await page.getByTitle('查看家长报告').click();
+  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
+  await expect(page.getByTestId('parent-report-panel')).toBeVisible();
+
+  // 后退回首页：报告面板消失，首页入口仍在。
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId('parent-report-panel')).toHaveCount(0);
+  await expect(page.getByTitle('查看家长报告')).toBeVisible();
+
+  // 前进回报告 tab：面板与激活态恢复。
+  await page.goForward();
+  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
+  await expect(page.getByTestId('parent-report-panel')).toBeVisible();
+  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+});
