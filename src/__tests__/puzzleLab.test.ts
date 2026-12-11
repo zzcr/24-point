@@ -18,7 +18,9 @@ import {
   solveByAssumption,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -141,18 +143,38 @@ describe('应用题演算', () => {
     expect(solveRemainder(35, 8)).toEqual({ groups: 4, remainder: 3 });
     expect(solveRemainder(33, 8)).toEqual({ groups: 4, remainder: 1 });
     expect(solveRemainder(35, 0)).toBeNull();
+    // 盈亏：一盈一亏 / 两盈 / 两亏同一条公式；不能整除或分法顺序不对返回 null。
+    expect(solveSurplus({ perA: 3, perB: 5, balanceA: 6, balanceB: -10 })).toEqual({
+      persons: 8,
+      total: 30,
+      perDiff: 2,
+      totalDiff: 16,
+    });
+    expect(solveSurplus({ perA: 3, perB: 4, balanceA: 10, balanceB: 3 })?.persons).toBe(7);
+    expect(solveSurplus({ perA: 4, perB: 6, balanceA: -2, balanceB: -14 })?.total).toBe(22);
+    expect(solveSurplus({ perA: 3, perB: 5, balanceA: 6, balanceB: -9 })).toBeNull();
+    expect(solveSurplus({ perA: 5, perB: 3, balanceA: 6, balanceB: -10 })).toBeNull();
+    // 周期：余数定位与整组计数；余数为 0 时是每组最后一个。
+    expect(solveCycle(3, 10)).toEqual({ cycleLength: 3, groups: 3, remainder: 1, answerIndex: 0, count: 4 });
+    expect(solveCycle(4, 30, 1)).toMatchObject({ groups: 7, remainder: 2, answerIndex: 1, count: 8 });
+    expect(solveCycle(3, 12)).toMatchObject({ groups: 4, remainder: 0, answerIndex: 2 });
+    expect(solveCycle(1, 10)).toBeNull();
+    expect(solveCycle(3, 0)).toBeNull();
   });
 });
 
 describe('六年题库都能生成讲解', () => {
   it('题库数量、年级分布、ID 和题目类型完整', () => {
-    expect(PUZZLE_BANK).toHaveLength(122);
-    const gradeCounts: Record<number, number> = { 1: 21, 2: 21, 3: 20, 4: 20, 5: 20, 6: 20 };
+    expect(PUZZLE_BANK).toHaveLength(136);
+    // 当前基底口径：原 96 题（每年级 16）+ 盈亏 7 + 周期 7 = 136 题。
+    const expectedByGrade: Record<number, number> = { 1: 22, 2: 23, 3: 22, 4: 24, 5: 23, 6: 22 };
     for (const grade of GRADE_META) {
-      expect(PUZZLE_BANK.filter((problem) => problem.grade === grade.id)).toHaveLength(gradeCounts[grade.id] ?? 0);
+      expect(PUZZLE_BANK.filter((problem) => problem.grade === grade.id)).toHaveLength(expectedByGrade[grade.id] ?? -1);
     }
+    expect(PUZZLE_BANK.filter((problem) => problem.kind === 'surplus')).toHaveLength(7);
+    expect(PUZZLE_BANK.filter((problem) => problem.kind === 'cycle')).toHaveLength(7);
     expect(new Set(PUZZLE_BANK.map((problem) => problem.id)).size).toBe(PUZZLE_BANK.length);
-    expect(new Set(PUZZLE_BANK.map((problem) => problem.topic)).size).toBe(19);
+    expect(new Set(PUZZLE_BANK.map((problem) => problem.topic)).size).toBe(21);
     const figures = Object.values(TRI_FIGURES);
     expect(figures).toHaveLength(8);
     expect(new Set(figures.map((figure) => figure.id)).size).toBe(8);
@@ -176,6 +198,8 @@ describe('六年题库都能生成讲解', () => {
         'average',
         'area',
         'remainder',
+        'surplus',
+        'cycle',
       ]),
     );
   });
@@ -254,6 +278,21 @@ describe('六年题库都能生成讲解', () => {
         expect(solved).not.toBeNull();
         expect(spoken).toContain(`装 ${solved?.groups} 袋`);
         expect(spoken).toContain(`剩 ${solved?.remainder} 个`);
+      }
+      if (problem.kind === 'surplus') {
+        const solved = solveSurplus(problem);
+        expect(solved).not.toBeNull();
+        expect(spoken).toContain(`${solved?.persons} 人`);
+        expect(spoken).toContain(`${solved?.total} ${problem.unitLabel}${problem.itemName}`);
+      }
+      if (problem.kind === 'cycle') {
+        const solved = solveCycle(problem.items.length, problem.target, problem.countIndex ?? 0);
+        expect(solved).not.toBeNull();
+        if (problem.mode === 'nth') {
+          expect(spoken).toContain(`第 ${problem.target} 个是${problem.items[solved?.answerIndex ?? 0]?.label}`);
+        } else {
+          expect(spoken).toContain(`${solved?.count} 个${problem.items[problem.countIndex ?? 0]?.label}`);
+        }
       }
     }
   });

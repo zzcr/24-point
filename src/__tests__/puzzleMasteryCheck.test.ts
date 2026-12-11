@@ -18,7 +18,9 @@ import {
   solveBalance,
   solveByAssumption,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
   solveSegment,
 } from '../core/puzzles/wordProblems';
 import { PUZZLE_BANK } from '../data/puzzles/bank';
@@ -26,7 +28,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 讲后理解检验（第二批第 8 项）：
- * 122 道原题 + 固定变式 1/2 + 随机变式抽样（种子 1..20 与最大种子），
+ * 136 道原题 + 固定变式 1/2 + 随机变式抽样（种子 1..20 与最大种子），
  * 每题恰好 3 道检查题（同模型换数字/同数字换情境/未知量换位置），
  * 答案为非负整数、选项含答案且不重复、文案 ≤60 字（去空白口径，
  * 与 puzzleSayLength.test.ts 一致）、不出现负数文案
@@ -60,10 +62,10 @@ function collectProblems(): PuzzleProblem[] {
 }
 
 describe('讲后检查题生成', () => {
-  it('122 题及变式每题恰好 3 道，覆盖三种变式，文案与选项都合规', () => {
+  it('136 题及变式每题恰好 3 道，覆盖三种变式，文案与选项都合规', () => {
     const problems = collectProblems();
-    expect(PUZZLE_BANK).toHaveLength(122);
-    expect(problems).toHaveLength(122 * (1 + 2 + RANDOM_SEEDS.length));
+    expect(PUZZLE_BANK).toHaveLength(136);
+    expect(problems).toHaveLength(136 * (1 + 2 + RANDOM_SEEDS.length));
     const kinds = new Set<string>();
     for (const problem of problems) {
       kinds.add(problem.kind);
@@ -86,7 +88,8 @@ describe('讲后检查题生成', () => {
       // 纯函数：同一道题重复生成结果一致。
       expect(buildMasteryChecks(problem, figures)).toEqual(checks);
     }
-    expect(kinds.size).toBe(14);
+    expect(kinds.size).toBe(16);
+    // 全题库 × 变式遍历，扩题后耗时增长，给足超时避免负载下 flake。
   }, 20_000);
 
   it('代表题答案经 solver 独立验算正确', () => {
@@ -137,6 +140,18 @@ describe('讲后检查题生成', () => {
     expect(buildMasteryChecks(remainder, figures)[1]?.answer).toBe(
       solveRemainder(remainder.totalItems, remainder.groupSize)?.groups,
     );
+
+    // 盈亏 / 周期：同数字题与未知换位题答案与 solver 一致。
+    const surplus = PUZZLE_BANK.find((item) => item.kind === 'surplus');
+    if (surplus?.kind !== 'surplus') throw new Error('缺少 surplus 题');
+    expect(buildMasteryChecks(surplus, figures)[1]?.answer).toBe(solveSurplus(surplus)?.persons);
+    expect(buildMasteryChecks(surplus, figures)[2]?.answer).toBe(solveSurplus(surplus)?.total);
+    const cycleCount = PUZZLE_BANK.find((item) => item.kind === 'cycle' && item.mode === 'count');
+    if (cycleCount?.kind !== 'cycle') throw new Error('缺少 cycle count 题');
+    expect(buildMasteryChecks(cycleCount, figures)[1]?.answer).toBe(
+      solveCycle(cycleCount.items.length, cycleCount.target, cycleCount.countIndex ?? 0)?.count,
+    );
+    expect(buildMasteryChecks(cycleCount, figures)[2]?.answer).toBe(cycleCount.target);
   });
 
   it('balance 负数 countB 变式生成检查题不带负数', () => {

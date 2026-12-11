@@ -172,6 +172,41 @@ export interface RemainderProblem extends ProblemBase {
   itemEmoji: string;
 }
 
+/**
+ * 盈亏问题：同一批物品两种分法。
+ * balanceA / balanceB 带符号：正数表示分完还多，负数表示不够、还少，0 表示正好分完。
+ * 约定 perB > perA（第二种每人分得更多），于是 balanceA > balanceB。
+ */
+export interface SurplusProblem extends ProblemBase {
+  kind: 'surplus';
+  /** 分给谁，如「小朋友」「同学」 */
+  receiverLabel: string;
+  itemName: string;
+  itemEmoji: string;
+  /** 物品量词，如「颗」「本」「支」 */
+  unitLabel: string;
+  /** 第一种分法每人分几个 */
+  perA: number;
+  /** 第二种分法每人分几个（大于 perA） */
+  perB: number;
+  /** 第一种分法的盈亏：正=多，负=少 */
+  balanceA: number;
+  /** 第二种分法的盈亏：正=多，负=少 */
+  balanceB: number;
+}
+
+/** 周期规律：一组图案重复出现，问第 N 个是什么，或前 N 个里某图案有几个。 */
+export interface CycleProblem extends ProblemBase {
+  kind: 'cycle';
+  mode: 'nth' | 'count';
+  /** 一个周期里的图案（互不相同），按出现顺序 */
+  items: { label: string; emoji: string }[];
+  /** 问第几个 / 前几个 */
+  target: number;
+  /** count 模式专用：数 items[countIndex] 在前 target 个里出现几次 */
+  countIndex?: number;
+}
+
 export type PuzzleProblem =
   | ShapeProblem
   | ChickenProblem
@@ -186,7 +221,9 @@ export type PuzzleProblem =
   | SubstitutionProblem
   | AverageProblem
   | AreaProblem
-  | RemainderProblem;
+  | RemainderProblem
+  | SurplusProblem
+  | CycleProblem;
 
 export type DemoCue =
   | { type: 'shape'; phase: 'intro' | 'sweep' | 'summary'; rects: FoundRect[] }
@@ -207,7 +244,9 @@ export type DemoCue =
       phase: 'intro' | 'groups' | 'remainder' | 'answer';
       /** groups 阶段的完整袋数，用于逐袋动画。 */
       groupCount?: number;
-    };
+    }
+  | { type: 'surplus'; phase: 'intro' | 'compare' | 'divide' | 'answer' }
+  | { type: 'cycle'; phase: 'intro' | 'group' | 'remainder' | 'answer' };
 
 export interface DemoStep {
   id: string;

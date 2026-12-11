@@ -10,7 +10,10 @@ import {
   solveCombination,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
+  surplusBalanceText,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -59,13 +62,13 @@ export interface ScaffoldSimilar {
 
 export interface ErrorScaffold {
   steps: ScaffoldStep[];
-  /** 反复卡住时才展示的策略提示，14 类各一句。 */
+  /** 反复卡住时才展示的策略提示，16 类各一句。 */
   strategyHint: string;
   /** 同类题；生成失败（如三角形题未传图集）时为 null，拆解本身不受影响。 */
   similar: ScaffoldSimilar | null;
 }
 
-/** 14 类策略提示：只讲方法，不出现数字，更不出现答案。 */
+/** 16 类策略提示：只讲方法，不出现数字，更不出现答案。 */
 export const SCAFFOLD_STRATEGY_HINTS: Record<PuzzleProblem['kind'], string> = {
   shape: '策略：按大小分层数，每数完一层就在图上做个记号。',
   triangles: '策略：先数最小的，再数拼起来的，按大小一层层来。',
@@ -81,6 +84,8 @@ export const SCAFFOLD_STRATEGY_HINTS: Record<PuzzleProblem['kind'], string> = {
   average: '策略：先求总数，再平均分；也可以把多的搬给少的。',
   area: '策略：先拆成长方形，逐块算完再相加。',
   remainder: '策略：先想乘法口诀，余数一定要比每份的数小。',
+  surplus: '策略：先算两种分法相差多少，再看每人多分了几个。',
+  cycle: '策略：先圈出一组，再用总数除以一组的个数看余数。',
 };
 
 function numbersIn(text: string): number[] {
@@ -155,6 +160,15 @@ function answerValues(problem: PuzzleProblem, figures: readonly TriFigure[]): nu
       const solved = solveRemainder(problem.totalItems, problem.groupSize);
       return solved ? [solved.groups, solved.remainder] : [];
     }
+    case 'surplus': {
+      const solved = solveSurplus(problem);
+      return solved ? [solved.persons, solved.total] : [];
+    }
+    case 'cycle': {
+      const solved = solveCycle(problem.items.length, problem.target, problem.countIndex ?? 0);
+      if (!solved) return [];
+      return problem.mode === 'count' ? [solved.count] : [solved.answerIndex + 1];
+    }
   }
 }
 
@@ -220,6 +234,10 @@ function pictureStep(problem: PuzzleProblem): string {
       return '先回到图形上：沿着分界线把图形拆成长方形。';
     case 'remainder':
       return `先回到图上：${problem.totalItems} 个${problem.itemName}，每${problem.containerName}装 ${problem.groupSize} 个，圈一圈。`;
+    case 'surplus':
+      return `先回到图上：每人 ${problem.perA} ${problem.unitLabel}${surplusBalanceText(problem.balanceA, problem.unitLabel)}，每人 ${problem.perB} ${problem.unitLabel}${surplusBalanceText(problem.balanceB, problem.unitLabel)}。`;
+    case 'cycle':
+      return `先回到图上：把${problem.items.map((item) => item.label).join('、')}圈成一组，看它怎么重复。`;
   }
 }
 
@@ -464,6 +482,22 @@ function smallExampleCandidates(problem: PuzzleProblem): string[] {
         '小例：14 个每份 4 个，能装满 3 份，还剩 2 个。',
         generic,
       ];
+    case 'surplus':
+      return [
+        '小例：每人 2 个多 2 个、每人 3 个少 2 个，相差 4 个，有 4 人。',
+        '小例：每人 3 个多 3 个、每人 5 个少 7 个，相差 10 个，有 5 人。',
+        '小例：每人 2 个多 6 个、每人 4 个多 2 个，相差 4 个，有 2 人。',
+        '小例：每人 4 个少 2 个、每人 6 个少 8 个，相差 6 个，有 3 人。',
+        generic,
+      ];
+    case 'cycle':
+      return [
+        '小例：红、蓝重复，第 5 个除以 2 余 1，是红。',
+        '小例：星、月、日重复，第 7 个除以 3 余 1，是星。',
+        '小例：红、蓝、黄重复，第 8 个除以 3 余 2，是蓝。',
+        '小例：一组 4 个，第 9 个除以 4 余 1，是每组第 1 个。',
+        generic,
+      ];
   }
 }
 
@@ -509,6 +543,10 @@ function middleQuantityStep(problem: PuzzleProblem): string {
       return '只问一步：第一块长方形的面积是多少？先只算这一块。';
     case 'remainder':
       return `只问一步：${problem.groupSize} 的乘法口诀里，最接近 ${problem.totalItems} 的是几倍？`;
+    case 'surplus':
+      return '只问一步：两种分法一共相差多少？先只算这个差。';
+    case 'cycle':
+      return `只问一步：一组有几个图案？${problem.target} 里面有几组？`;
   }
 }
 

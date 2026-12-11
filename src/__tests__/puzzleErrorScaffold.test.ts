@@ -11,7 +11,9 @@ import {
   solveCombination,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -23,7 +25,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 错题拆解支架护栏（思维动画馆第二批第 9 项）：
- * 122 道原题 + 固定变式 + 随机变式（种子 1..20）全覆盖生成不崩；
+ * 136 道原题 + 固定变式 + 随机变式（种子 1..20）全覆盖生成不崩；
  * 每步 say 去空白不超过 60 字；拆解不泄露原题答案。
  */
 const figures = Object.values(TRI_FIGURES);
@@ -87,6 +89,15 @@ function answerValues(problem: PuzzleProblem): number[] {
       const solved = solveRemainder(problem.totalItems, problem.groupSize);
       return solved ? [solved.groups, solved.remainder] : [];
     }
+    case 'surplus': {
+      const solved = solveSurplus(problem);
+      return solved ? [solved.persons, solved.total] : [];
+    }
+    case 'cycle': {
+      const solved = solveCycle(problem.items.length, problem.target, problem.countIndex ?? 0);
+      if (!solved) return [];
+      return problem.mode === 'count' ? [solved.count] : [solved.answerIndex + 1];
+    }
   }
 }
 
@@ -142,10 +153,10 @@ function expectValidScaffold(problem: PuzzleProblem, base: PuzzleProblem): void 
 }
 
 describe('错题拆解支架', () => {
-  it('14 类题型各有一句策略提示，且互不相同', () => {
+  it('16 类题型各有一句策略提示，且互不相同', () => {
     const hints = Object.values(SCAFFOLD_STRATEGY_HINTS);
-    expect(hints).toHaveLength(14);
-    expect(new Set(hints).size).toBe(14);
+    expect(hints).toHaveLength(16);
+    expect(new Set(hints).size).toBe(16);
     for (const hint of hints) {
       expect(hint.startsWith('策略：')).toBe(true);
       expect(sayLength(hint)).toBeLessThanOrEqual(60);
@@ -153,9 +164,9 @@ describe('错题拆解支架', () => {
     }
   });
 
-  it('122 道原题拆解完整、不超字、不泄露答案', () => {
-    expect(PUZZLE_BANK).toHaveLength(122);
-    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(14);
+  it('136 道原题拆解完整、不超字、不泄露答案', () => {
+    expect(PUZZLE_BANK).toHaveLength(136);
+    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(16);
     for (const problem of PUZZLE_BANK) {
       expectValidScaffold(problem, problem);
     }
@@ -174,6 +185,7 @@ describe('错题拆解支架', () => {
         expectValidScaffold(variant, example);
       }
     }
+    // 全题库 × 变式遍历，扩题后耗时增长，给足超时避免负载下 flake。
   }, 20_000);
 
   it('balance 负数 countB 的既有 bug 不被拆解复述出来', () => {

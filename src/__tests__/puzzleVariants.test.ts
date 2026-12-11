@@ -17,7 +17,9 @@ import {
   solveCombination,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -89,11 +91,17 @@ function expectSolvable(problem: PuzzleProblem): void {
     case 'remainder':
       expect(solveRemainder(problem.totalItems, problem.groupSize)).not.toBeNull();
       break;
+    case 'surplus':
+      expect(solveSurplus(problem)).not.toBeNull();
+      break;
+    case 'cycle':
+      expect(solveCycle(problem.items.length, problem.target, problem.countIndex ?? 0)).not.toBeNull();
+      break;
   }
 }
 
 describe('思维题变式', () => {
-  it('122 道例题都能生成两道固定变式', () => {
+  it('136 道例题都能生成两道固定变式', () => {
     const ids = new Set<string>();
 
     for (const example of PUZZLE_BANK) {

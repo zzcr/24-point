@@ -1896,6 +1896,205 @@ body.reduced-motion .thinking-hint-item {
   color: var(--paper-orange-deep);
 }
 
+/* Surplus Stage（盈亏问题） */
+.surplus-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--ss-radius-lg);
+  background: linear-gradient(180deg, var(--paper-surface) 0%, var(--paper-cyan-pale) 100%);
+  border: 1.5px solid var(--accent-cyan-bright);
+}
+.surplus-plan {
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--ss-radius-md);
+  background: var(--paper-surface);
+  border: 1.5px solid var(--accent-cyan-bright);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.surplus-plan-title {
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-cyan-deep);
+  text-align: center;
+}
+.surplus-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.15;
+}
+.surplus-items i {
+  font-size: var(--ss-font-size-md);
+  font-style: normal;
+}
+.surplus-badge {
+  padding: 2px 10px;
+  border-radius: var(--ss-radius-pill);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+}
+.surplus-badge.more {
+  background: var(--paper-green-soft);
+  color: var(--paper-green-deep);
+}
+.surplus-badge.less {
+  background: var(--paper-rose-soft);
+  color: var(--paper-rose-deep);
+}
+.surplus-badge.exact {
+  background: var(--paper-gold-soft);
+  color: var(--paper-orange-deep);
+}
+.surplus-diff {
+  padding: 7px var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  border: 1.5px dashed var(--accent-orange);
+  background: var(--paper-orange-soft);
+  color: var(--paper-orange-deep);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  text-align: center;
+  transition: opacity calc(180ms * var(--puzzle-pace, 1)) ease;
+}
+.surplus-diff.revealed {
+  animation: remainder-pop calc(220ms * var(--puzzle-pace, 1)) ease;
+}
+.surplus-persons {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  flex-wrap: wrap;
+  padding: 7px var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  background: var(--paper-surface);
+  border: 1px solid var(--paper-border);
+}
+.surplus-persons-label {
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-cyan-deep);
+}
+.surplus-person-icons {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.surplus-person-icons i {
+  font-size: var(--ss-font-size-md);
+  font-style: normal;
+  line-height: 1.15;
+}
+.surplus-person-icons strong {
+  margin-left: var(--ss-space-1);
+  font-family: var(--ss-font-family-number);
+  font-size: var(--ss-font-size-base);
+  color: var(--paper-text);
+}
+
+/* Cycle Stage（周期规律） */
+.cycle-pattern {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  background: var(--paper-gold-soft);
+  border: 1.5px solid var(--accent-gold);
+}
+.cycle-pattern-label {
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-orange-deep);
+}
+.cycle-pattern-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: var(--ss-radius-md);
+  background: var(--paper-surface);
+  border: 1px solid var(--paper-border);
+  transition: transform calc(180ms * var(--puzzle-pace, 1)) ease;
+}
+.cycle-pattern-item i {
+  font-size: var(--ss-font-size-lg);
+  font-style: normal;
+  line-height: 1.15;
+}
+.cycle-pattern-item small {
+  font-size: var(--ss-font-size-2xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-secondary);
+}
+.cycle-pattern-item.target-hit {
+  border-color: var(--accent-orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-orange) 18%, transparent);
+  transform: scale(1.06);
+}
+.cycle-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--ss-radius-lg);
+  background: linear-gradient(180deg, var(--paper-surface) 0%, var(--paper-gold-soft) 100%);
+  border: 1.5px solid var(--accent-cyan-bright);
+}
+.cycle-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: var(--ss-radius-md);
+  background: var(--paper-surface);
+  border: 1.5px solid var(--accent-cyan-bright);
+}
+.cycle-group.remainder {
+  border-style: dashed;
+  border-color: var(--accent-orange);
+  background: var(--paper-orange-soft);
+}
+.cycle-cell {
+  font-size: var(--ss-font-size-md);
+  font-style: normal;
+  line-height: 1.15;
+  border-radius: var(--ss-radius-sm);
+  padding: 1px;
+}
+.cycle-cell.counted {
+  background: var(--paper-green-soft);
+  box-shadow: 0 0 0 2px var(--accent-emerald);
+}
+.cycle-cell.target-hit {
+  background: var(--paper-gold-soft);
+  box-shadow: 0 0 0 2px var(--accent-orange);
+  animation: remainder-pop calc(220ms * var(--puzzle-pace, 1)) ease;
+}
+.cycle-ellipsis {
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-secondary);
+}
+.cycle-target {
+  padding: 4px 10px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--paper-cyan-pale);
+  border: 1.5px dashed var(--accent-cyan);
+  color: var(--paper-cyan-deep);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+}
+
 /* Chicken Meter & Interactive Cards */
 .chicken-meter-card {
   padding: 10px var(--ss-space-3);
@@ -2363,11 +2562,16 @@ body.reduced-motion .substitution-link,
 body.reduced-motion .average-bar-fill,
 body.reduced-motion .area-part,
 body.reduced-motion .remainder-bag,
-body.reduced-motion .remainder-rest {
+body.reduced-motion .remainder-rest,
+body.reduced-motion .surplus-diff,
+body.reduced-motion .cycle-cell,
+body.reduced-motion .cycle-pattern-item {
   animation: none !important;
   transform: none !important;
 }
-body.reduced-motion .remainder-bag.latest {
+body.reduced-motion .remainder-bag.latest,
+body.reduced-motion .surplus-diff.revealed,
+body.reduced-motion .cycle-cell.target-hit {
   animation: puzzle-stage-fade-a 150ms linear both !important;
 }
 

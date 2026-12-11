@@ -9,7 +9,9 @@ import {
   solveCombination,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -428,6 +430,41 @@ function draftFor(problem: PuzzleProblem, figures: readonly TriFigure[]): Checkp
           { value: solved.groups, misconception: `把装满的${problem.containerName}数当成了剩下的个数` },
           { value: problem.groupSize - 1, misconception: '把余数能取的最大值当成了余数' },
           { value: solved.remainder + 1, misconception: '多算了一个' },
+        ],
+      };
+    }
+    case 'surplus': {
+      const solved = solveSurplus(problem);
+      if (!solved) throw new Error(`盈亏问题无解：${problem.id}`);
+      return {
+        beforeStepId: 'divide',
+        prompt: '你来做一步：一共有几人？',
+        hint: '用两种分法相差的总数，除以每人多分的个数。',
+        correct: solved.persons,
+        unit: '人',
+        distractors: [
+          { value: solved.totalDiff, misconception: '把相差的总数当成了人数' },
+          {
+            value: Math.abs(problem.balanceA) + Math.abs(problem.balanceB),
+            misconception: '两盈或两亏时也把盈亏直接相加',
+          },
+          { value: solved.persons + 1, misconception: '多算了一个人' },
+        ],
+      };
+    }
+    case 'cycle': {
+      const solved = solveCycle(problem.items.length, problem.target, problem.countIndex ?? 0);
+      if (!solved) throw new Error(`周期规律题无解：${problem.id}`);
+      return {
+        beforeStepId: 'group',
+        prompt: `你来做一步：${problem.target} 个图案能分成几整组？`,
+        hint: `一组有 ${problem.items.length} 个，用 ${problem.target} 除以 ${problem.items.length} 看商。`,
+        correct: solved.groups,
+        unit: '组',
+        distractors: [
+          { value: solved.remainder, misconception: '把余数当成了组数' },
+          { value: solved.groups + 1, misconception: '把没数完的一组也算成整组' },
+          { value: problem.items.length, misconception: '把一组有几个当成了组数' },
         ],
       };
     }

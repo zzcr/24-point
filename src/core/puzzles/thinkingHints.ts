@@ -1,10 +1,11 @@
 import type { AttentionSignal } from './attention';
 import type { PuzzleProblem } from './types';
+import { surplusBalanceText } from './wordProblems';
 
 /**
  * 思考态脚手架（思维动画馆第二批第 10 项）：集中式题型提示映射。
  *
- * 把 shape 原有的「帮我找下一个」推广到全部 14 类：每类 3 级渐进提示，
+ * 把 shape 原有的「帮我找下一个」推广到全部 16 类：每类 3 级渐进提示，
  * 一次给一点——先方向、再关键关系、最后接近答案但不直接给答案，
  * 孩子可多次点、也可停在任意一级自己想。求助无惩罚、不记分。
  *
@@ -50,8 +51,7 @@ function hint(
 export function thinkingHints(problem: PuzzleProblem): ThinkingHint[] {
   switch (problem.kind) {
     case 'shape': {
-      const askText =
-        problem.ask === 'squares' ? '正方形' : problem.ask === 'longs' ? '长方形' : '正方形和长方形';
+      const askText = problem.ask === 'squares' ? '正方形' : problem.ask === 'longs' ? '长方形' : '正方形和长方形';
       return [
         hint(1, `先别乱圈：把${askText}按大小分类，从最小的开始一层层数。`, ['cell'], '方格图'),
         hint(2, '数的时候固定一个角，再换对角位置，看看能圈出几种大小。', ['cell'], '固定一个角'),
@@ -88,8 +88,7 @@ export function thinkingHints(problem: PuzzleProblem): ThinkingHint[] {
       ];
     }
     case 'trees': {
-      const segments =
-        problem.gapMeters > 0 ? Math.round(problem.lengthMeters / problem.gapMeters) : 0;
+      const segments = problem.gapMeters > 0 ? Math.round(problem.lengthMeters / problem.gapMeters) : 0;
       const modeText = {
         both: '两端都种，棵数比段数多 1',
         one: '只种一端，棵数和段数一样多',
@@ -117,13 +116,7 @@ export function thinkingHints(problem: PuzzleProblem): ThinkingHint[] {
             ['person-a', 'person-b'],
             '两个人一起走',
           ),
-          hint(
-            3,
-            `相距 ${problem.gapKm} 千米，除以每小时靠近的距离，就是几小时相遇。`,
-            ['gap'],
-            '还差多远',
-            'diff',
-          ),
+          hint(3, `相距 ${problem.gapKm} 千米，除以每小时靠近的距离，就是几小时相遇。`, ['gap'], '还差多远', 'diff'),
         ];
       }
       const headStart =
@@ -227,13 +220,7 @@ export function thinkingHints(problem: PuzzleProblem): ThinkingHint[] {
       if (problem.mode === 'sum-diff') {
         return [
           hint(1, '先看两条线段：一条长、一条短，长的多出一截。', ['board'], '两条线段'),
-          hint(
-            2,
-            `一共 ${valA} ${unitLabel}、相差 ${valB} ${unitLabel}，先把多出的那截拿走。`,
-            ['diff'],
-            '差',
-            'diff',
-          ),
+          hint(2, `一共 ${valA} ${unitLabel}、相差 ${valB} ${unitLabel}，先把多出的那截拿走。`, ['diff'], '差', 'diff'),
           hint(3, `算 ${valA} 减 ${valB}，剩下的是${labelSmall}的两倍，再平分。`, ['small'], '1 份是多少', 'unknown'),
         ];
       }
@@ -350,7 +337,12 @@ export function thinkingHints(problem: PuzzleProblem): ThinkingHint[] {
     }
     case 'remainder': {
       return [
-        hint(1, `先一袋一袋装：每${problem.containerName}装 ${problem.groupSize} 个${problem.itemName}。`, ['rest'], '要装的总数'),
+        hint(
+          1,
+          `先一袋一袋装：每${problem.containerName}装 ${problem.groupSize} 个${problem.itemName}。`,
+          ['rest'],
+          '要装的总数',
+        ),
         hint(
           2,
           `${problem.totalItems} 个${problem.itemName}，每 ${problem.groupSize} 个一份，能分成几份？`,
@@ -362,6 +354,43 @@ export function thinkingHints(problem: PuzzleProblem): ThinkingHint[] {
           `用 ${problem.totalItems} 除以 ${problem.groupSize}，商是袋数，余下的就是剩的个数。`,
           ['rest'],
           '余数',
+          'unknown',
+        ),
+      ];
+    }
+    case 'surplus': {
+      const unit = problem.unitLabel;
+      return [
+        hint(1, '两种分法分的是同一堆东西，先把两种分法摆在一起比。', ['plan-a', 'plan-b'], '两种分法'),
+        hint(
+          2,
+          `每人 ${problem.perA} ${unit}${surplusBalanceText(problem.balanceA, unit)}，每人 ${problem.perB} ${unit}${surplusBalanceText(problem.balanceB, unit)}，一共相差多少？`,
+          ['diff'],
+          '相差多少',
+          'diff',
+        ),
+        hint(
+          3,
+          `每人多分 ${problem.perB - problem.perA} ${unit}；用相差的总数除以它，就是人数。`,
+          ['persons'],
+          '人数',
+          'unknown',
+        ),
+      ];
+    }
+    case 'cycle': {
+      const patternText = problem.items.map((item) => item.label).join('、');
+      const length = problem.items.length;
+      return [
+        hint(1, `先圈出一组：${patternText}，这一组会一直重复。`, ['pattern'], '一组图案'),
+        hint(2, `一组有 ${length} 个。${problem.target} 里面有几整组，还剩几个？`, ['sequence'], '分成的组'),
+        hint(
+          3,
+          problem.mode === 'nth'
+            ? `用 ${problem.target} 除以 ${length}，余数是几，就从头数第几个。`
+            : `整组里每组数一次，再看剩下的零头里有没有它。`,
+          ['target-item'],
+          '余数指的位置',
           'unknown',
         ),
       ];

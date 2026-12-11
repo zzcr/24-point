@@ -1,4 +1,5 @@
 import type { PuzzleProblem } from './types';
+import { surplusBalanceText } from './wordProblems';
 
 /**
  * 目标先行：按题型、模式与题目参数生成一句话学习目标。
@@ -123,6 +124,17 @@ export function learningGoal(problem: PuzzleProblem): string {
     }
     case 'remainder': {
       return `学会用有余数除法装东西：${problem.totalItems} 个${problem.itemName}、每个${problem.containerName}装 ${problem.groupSize} 个，算能装满几个、还剩几个，并检查余数比 ${problem.groupSize} 小。`;
+    }
+    case 'surplus': {
+      return `学会用盈亏总差算人数：每人 ${problem.perA} ${problem.unitLabel}${surplusBalanceText(problem.balanceA, problem.unitLabel)}、每人 ${problem.perB} ${problem.unitLabel}${surplusBalanceText(problem.balanceB, problem.unitLabel)}，先算两种分法相差多少。`;
+    }
+    case 'cycle': {
+      const patternText = problem.items.map((item) => item.label).join('、');
+      if (problem.mode === 'count') {
+        const countItem = problem.items[problem.countIndex ?? 0];
+        return `学会按周期分组数个数：图案按${patternText}重复，前 ${problem.target} 个里数清${countItem?.label ?? '目标图案'}有几个，先分组再看零头。`;
+      }
+      return `学会用余数找位置：图案按${patternText}重复，一组 ${problem.items.length} 个，算第 ${problem.target} 个时先除以周期长度再看余数。`;
     }
   }
 }

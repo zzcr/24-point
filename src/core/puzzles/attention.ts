@@ -36,7 +36,7 @@ const sig = (focus: readonly string[], label: string, marker?: AttentionMarker):
 });
 
 /**
- * 14 类 × 全部 phase 的映射。新增题型/phase 时必须在这里补一行，
+ * 16 类 × 全部 phase 的映射。新增题型/phase 时必须在这里补一行，
  * puzzleAttention.test.ts 会遍历题库全部讲解步校验完整性。
  * group-N / link-N / part-N 这类带下标的聚焦在 attentionForCue 里按 cue 展开。
  */
@@ -123,6 +123,18 @@ export const ATTENTION_MAP: Record<DemoCue['type'], PhaseMap> = {
     intro: sig(['rest'], '要装的总数'),
     groups: sig(['latest-bag'], '刚装满的这一袋'),
     remainder: sig(['rest'], '余数', 'unknown'),
+    answer: sig(['formula'], '算式'),
+  },
+  surplus: {
+    intro: sig(['plan-a', 'plan-b'], '两种分法'),
+    compare: sig(['diff'], '相差多少', 'diff'),
+    divide: sig(['persons'], '人数', 'unknown'),
+    answer: sig(['formula'], '算式'),
+  },
+  cycle: {
+    intro: sig(['pattern'], '一组图案'),
+    group: sig(['sequence'], '分成的组'),
+    remainder: sig(['target-item'], '余数指的位置', 'unknown'),
     answer: sig(['formula'], '算式'),
   },
 };

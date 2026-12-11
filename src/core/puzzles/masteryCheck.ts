@@ -10,7 +10,10 @@ import {
   solveCombination,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
+  surplusBalanceText,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -771,6 +774,101 @@ function remainderChecks(problem: Extract<PuzzleProblem, { kind: 'remainder' }>)
   ];
 }
 
+function surplusChecks(problem: Extract<PuzzleProblem, { kind: 'surplus' }>): CheckDraft[] {
+  const solved = solveSurplus(problem) ?? { persons: 6, total: 30, perDiff: 2, totalDiff: 12 };
+  const unit = problem.unitLabel;
+  // 换数字：人数多 2 人，每人分法与第一种盈亏不变，第二种盈亏跟着变。
+  const newPersons = solved.persons + 2;
+  const newBalanceB = problem.balanceA - solved.perDiff * newPersons;
+  const planText = (balanceA: number, balanceB: number) =>
+    `每人 ${problem.perA} ${unit}${surplusBalanceText(balanceA, unit)}、每人 ${problem.perB} ${unit}${surplusBalanceText(balanceB, unit)}`;
+  return [
+    {
+      variant: 'same-model',
+      prompt: `分${problem.itemName}：${planText(problem.balanceA, newBalanceB)}，一共有几人？`,
+      answer: newPersons,
+      unit: '人',
+      scaffoldHint: '先算两种分法相差多少，再除以每人多分的。',
+    },
+    {
+      variant: 'same-numbers',
+      prompt: `换个情境分东西：${planText(problem.balanceA, problem.balanceB)}，一共有几人？`,
+      answer: solved.persons,
+      unit: '人',
+      scaffoldHint: '数字没变，盈亏总差除以每人多分的个数。',
+    },
+    {
+      variant: 'unknown-moved',
+      prompt: `${solved.persons} 人分${problem.itemName}，每人 ${problem.perA} ${unit}${surplusBalanceText(problem.balanceA, unit)}，一共多少${unit}？`,
+      answer: solved.total,
+      unit,
+      scaffoldHint: '每人分的乘人数，再把多或少的部分算进去。',
+    },
+  ];
+}
+
+function cycleChecks(problem: Extract<PuzzleProblem, { kind: 'cycle' }>): CheckDraft[] {
+  const length = problem.items.length;
+  const countIndex = problem.countIndex ?? 0;
+  const solved = solveCycle(length, problem.target, countIndex) ?? {
+    cycleLength: length,
+    groups: 3,
+    remainder: 1,
+    answerIndex: 0,
+    count: 3,
+  };
+  const patternText = problem.items.map((item) => item.label).join('、');
+  const countItem = problem.items[countIndex];
+  if (problem.mode === 'count' && countItem) {
+    return [
+      {
+        variant: 'same-model',
+        prompt: `图案按${patternText}重复，前 ${problem.target + length} 个里${countItem.label}有几个？`,
+        answer: solved.count + 1,
+        unit: '个',
+        scaffoldHint: '多出一整组，每组里它出现一次。',
+      },
+      {
+        variant: 'same-numbers',
+        prompt: `换成贴纸按${patternText}重复，前 ${problem.target} 个里${countItem.label}有几个？`,
+        answer: solved.count,
+        unit: '个',
+        scaffoldHint: '先分组，整组数完再看零头里有没有它。',
+      },
+      {
+        variant: 'unknown-moved',
+        prompt: `一组 ${length} 个图案，分了 ${solved.groups} 整组还剩 ${solved.remainder} 个，一共几个？`,
+        answer: problem.target,
+        unit: '个',
+        scaffoldHint: '整组的个数乘组数，再加上剩下的。',
+      },
+    ];
+  }
+  return [
+    {
+      variant: 'same-model',
+      prompt: `图案按${patternText}重复，第 ${problem.target + length} 个是每组的第几个？`,
+      answer: solved.answerIndex + 1,
+      unit: '个',
+      scaffoldHint: '多出一整组，位置和原来一样，看余数。',
+    },
+    {
+      variant: 'same-numbers',
+      prompt: `换成贴纸按${patternText}重复，第 ${problem.target} 个是每组的第几个？`,
+      answer: solved.answerIndex + 1,
+      unit: '个',
+      scaffoldHint: '用目标数除以一组个数，余数是几就是第几个。',
+    },
+    {
+      variant: 'unknown-moved',
+      prompt: `一组 ${length} 个图案，分了 ${solved.groups} 整组还剩 ${solved.remainder} 个，一共几个？`,
+      answer: problem.target,
+      unit: '个',
+      scaffoldHint: '整组的个数乘组数，再加上剩下的。',
+    },
+  ];
+}
+
 /**
  * 生成讲后 3 道检查题：同模型换数字 / 同数字换情境 / 未知量换位置。
  * triangles 需要图集算总数（与 buildDemo 同样由调用方传入）。
@@ -805,6 +903,10 @@ export function buildMasteryChecks(problem: PuzzleProblem, figures: readonly Tri
       return finalize(problem, areaChecks(problem));
     case 'remainder':
       return finalize(problem, remainderChecks(problem));
+    case 'surplus':
+      return finalize(problem, surplusChecks(problem));
+    case 'cycle':
+      return finalize(problem, cycleChecks(problem));
   }
 }
 
