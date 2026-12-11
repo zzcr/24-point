@@ -2540,3 +2540,235 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
     animation: puzzle-stage-fade-b 150ms linear both;
   }
 }
+
+/* 讲后理解检验（第二批第 8 项）：掌握徽章与检查题面板。
+   动效只用 transform/opacity，减弱动效下短淡入替代；答错无红叉、无惩罚色。 */
+.puzzle-mastered-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px var(--ss-space-2);
+  border-radius: var(--ss-radius-pill);
+  background: color-mix(in srgb, var(--accent-gold) 26%, var(--bg-deep));
+  color: var(--accent-gold-bright);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-extrabold);
+  white-space: nowrap;
+}
+
+.mastery-panel {
+  /* 开始检验时滚到面板处，底部留出 dock 的高度，选项不被 dock 挡住。 */
+  scroll-margin-bottom: 150px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--ss-radius-md);
+  border: 1.5px solid color-mix(in srgb, var(--accent-gold) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-gold) 9%, transparent);
+  animation: mastery-panel-in 240ms ease both;
+}
+
+@keyframes mastery-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mastery-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mastery-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--accent-gold-bright);
+}
+
+.mastery-subtitle {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  color: var(--paper-text-strong);
+}
+
+.mastery-progress {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.mastery-dot {
+  width: 22px;
+  height: 6px;
+  border-radius: var(--ss-radius-pill);
+  background: color-mix(in srgb, var(--paper-text-strong) 18%, transparent);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.mastery-dot.active {
+  background: var(--accent-gold);
+  transform: scaleX(1.15);
+}
+
+.mastery-dot.passed {
+  background: var(--accent-emerald);
+}
+
+.mastery-question {
+  margin: 4px 0 8px;
+  font-size: var(--ss-font-size-md);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.5;
+  color: var(--paper-text-strong);
+}
+
+.mastery-variant-label {
+  display: block;
+  font-size: var(--ss-font-size-xs);
+  color: var(--accent-gold-bright);
+}
+
+.mastery-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mastery-option-btn {
+  min-width: 76px;
+  padding: 8px 14px;
+  border-radius: var(--ss-radius-pill);
+  border: 1.5px solid color-mix(in srgb, var(--accent-gold) 65%, transparent);
+  background: color-mix(in srgb, var(--accent-gold) 16%, transparent);
+  color: var(--paper-text-strong);
+  font-size: var(--ss-font-size-md);
+  font-weight: var(--ss-weight-black);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    opacity 140ms ease;
+}
+
+.mastery-option-btn:hover {
+  transform: translateY(-2px);
+}
+
+.mastery-option-btn.mastery-option-tried {
+  opacity: 0.55;
+}
+
+.mastery-feedback {
+  margin: 8px 0 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.5;
+  color: var(--paper-green-deep);
+}
+
+.mastery-result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  color: var(--paper-text-strong);
+}
+
+.mastery-result-good {
+  color: var(--accent-gold-bright);
+}
+
+.mastery-scaffold-btn,
+.mastery-retry-btn {
+  margin-top: 8px;
+}
+
+body.reduced-motion .mastery-panel {
+  animation: attention-badge-fade 150ms linear both;
+}
+body.reduced-motion .mastery-option-btn,
+body.reduced-motion .mastery-dot {
+  transition: opacity 150ms linear;
+}
+body.reduced-motion .mastery-option-btn:hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-panel {
+    animation: attention-badge-fade 150ms linear both;
+  }
+  .mastery-option-btn,
+  .mastery-dot {
+    transition: opacity 150ms linear;
+  }
+  .mastery-option-btn:hover {
+    transform: none;
+  }
+}
+
+/* 未开始时压成一行入口，避免终态把舞台顶出小屏视口（移动端终态高度有护栏测试）。 */
+.mastery-panel-idle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.mastery-panel-idle .mastery-start-btn {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .mastery-panel {
+    margin-top: 4px;
+    padding: 8px;
+  }
+  .mastery-panel-idle {
+    padding: 3px 8px;
+  }
+  .mastery-panel-idle .mastery-start-btn {
+    padding: 4px 10px;
+    font-size: var(--ss-font-size-xs);
+  }
+  /* 检验入口出现时再压一档终态间距，保证纸面与底部 dock 之间仍留空隙
+     （移动端终态高度护栏：paperDockGap ≥ 8）。 */
+  .focus-puzzle-paper:has(.mastery-panel) {
+    padding-bottom: 4px;
+  }
+  .focus-puzzle-paper:has(.mastery-panel) .puzzle-goal-review {
+    margin-top: 3px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .focus-puzzle-paper:has(.mastery-panel) .puzzle-takeaway-card {
+    margin-top: 3px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .mastery-panel-idle .mastery-subtitle {
+    display: none;
+  }
+  /* 小屏终态空间紧：检验入口出现时目标句收起一行（“你学会了吗”与标签保留，
+     回上一步仍可看完整目标），给检验入口让位，保证舞台不被顶出视口。 */
+  .focus-puzzle-paper:has(.mastery-panel) .puzzle-goal-review .puzzle-goal-text {
+    display: none;
+  }
+  .mastery-option-btn {
+    min-width: 64px;
+    padding: 6px 10px;
+  }
+}

@@ -9,6 +9,7 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { GradeId } from '@/core/puzzles/types';
 import { variantId } from '@/core/puzzles/variants';
 import { sharedActivityCache } from '@/stores';
+import { isMastered, loadMastery } from '@/core/puzzles/masteryCheck';
 
 const route = useRoute();
 const router = useRouter();
@@ -25,9 +26,14 @@ const modalOpen = ref(false);
 const modalZIndex = useOverlayLayer(modalOpen).zIndex;
 const modalDialogRef = ref<HTMLElement | null>(null);
 const seen = ref<string[]>([]);
+// 掌握与听完分开记（starsprout.puzzle.mastery.v1），大厅可查已掌握徽章与计数。
+const mastery = ref(loadMastery());
 const totalPuzzleCount = computed(() => contentCatalog.puzzles.bank.length);
 const seenExampleCount = computed(
   () => contentCatalog.puzzles.bank.filter((item) => seen.value.includes(item.id)).length,
+);
+const masteredExampleCount = computed(
+  () => contentCatalog.puzzles.bank.filter((item) => isMastered(mastery.value, item.id)).length,
 );
 const gradeMeta = computed(() => contentCatalog.puzzles.gradeMeta);
 
@@ -55,6 +61,7 @@ function heardCountFor(g: GradeId): number {
 
 async function loadSeen(): Promise<void> {
   seen.value = await sharedActivityCache.loadSeenPuzzleIds();
+  mastery.value = loadMastery();
 }
 
 function openGradeModal(id: GradeId): void {
@@ -127,7 +134,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="puzzle-progress">
         <b>{{ seenExampleCount }}</b>
-        <span>题已听完 / 共 {{ totalPuzzleCount }} 题</span>
+        <span>题已听完 · {{ masteredExampleCount }} 题已掌握 / 共 {{ totalPuzzleCount }} 题</span>
       </div>
     </header>
 
@@ -229,6 +236,9 @@ onBeforeUnmount(() => {
                       <span class="item-topic">{{ item.topic }}</span>
                       <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">
                         <ControlIconSvg name="check" :size="11" /> 已听完
+                      </span>
+                      <span v-if="isMastered(mastery, item.id)" class="puzzle-mastered-pill" data-mastered-badge>
+                        <ControlIconSvg name="medal" :size="11" /> 已掌握
                       </span>
                     </div>
                     <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
