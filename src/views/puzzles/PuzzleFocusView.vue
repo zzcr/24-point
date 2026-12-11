@@ -719,6 +719,8 @@ onBeforeUnmount(() => {
               :problem="problem"
               :step="stageStep"
               :playing="player.playing.value"
+              :reduced="reduced"
+              :pace="player.pace.value"
             />
             <CombinationStage
               v-else-if="problem.kind === 'combination'"
@@ -751,7 +753,14 @@ onBeforeUnmount(() => {
               :playing="player.playing.value"
               :sweep-index="player.sweepIndex.value"
             />
-            <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
+            <SegmentStage
+              v-else
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+              :reduced="reduced"
+              :pace="player.pace.value"
+            />
           </AttentionFrame>
         </div>
         <ErrorScaffold

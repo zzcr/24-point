@@ -1420,6 +1420,26 @@ body.reduced-motion .thinking-hint-item {
   border-color: var(--accent-emerald);
 }
 
+/* 真实位移动画（第二批第 11 项）：FLIP 飞行中的元素关掉自身 transform
+   过渡，避免与 WAAPI 补间打架；抬到上层，飞过其他元素时不被遮住。
+   只动 transform/opacity，注意力信号的高亮/变淡照常生效。 */
+.balance-token.is-flying,
+.seg-bar.is-flying {
+  transition: none;
+  position: relative;
+  z-index: 6;
+}
+/* 补短 pad 段飞回时的幽灵影子：绝对定位克隆体，不拦截点击。 */
+.seg-board {
+  position: relative;
+}
+.flip-ghost {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  pointer-events: none;
+}
+
 /* Segment Diagram Stage */
 .seg-board {
   display: flex;
