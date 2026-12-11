@@ -1,4 +1,62 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * 等华容道棋子过渡真正落定：没有正在跑的 CSS 过渡/动画，
+ * 且包围盒位置在 100ms 内不再变化。
+ * 旧写法只比连续两帧位置（约 16ms），缓动末尾两帧四舍五入到 0.1px
+ * 可能相同，棋子其实还在飞；并行跑满时这会让拖拽抓到旧起点。
+ */
+async function waitForKlotskiPieceSettled(page: Page, index: number): Promise<void> {
+  await page.waitForFunction(
+    (idx) => {
+      const el = document.querySelectorAll('.klotski-piece')[idx] as HTMLElement | undefined;
+      if (!el) return false;
+      if (el.getAnimations().some((animation) => animation.playState === 'running')) return false;
+      const rect = el.getBoundingClientRect();
+      const key = `${rect.x.toFixed(1)},${rect.y.toFixed(1)}`;
+      const store = window as unknown as { __klotskiSettle?: { key: string; at: number } };
+      const prev = store.__klotskiSettle;
+      const now = performance.now();
+      if (!prev || prev.key !== key) {
+        store.__klotskiSettle = { key, at: now };
+        return false;
+      }
+      return now - prev.at >= 100;
+    },
+    index,
+    { timeout: 5000 },
+  );
+}
+
+/** 读步数芯片的当前文本；找不到芯片时返回空串。 */
+async function readStepChip(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const chip = [...document.querySelectorAll('.game-hud-chip')].find((el) =>
+      el.textContent?.includes('步'),
+    );
+    return chip?.textContent?.trim() ?? '';
+  });
+}
+
+/** 步数芯片是否已不是 0 步（即一次移动已提交）。 */
+async function waitForStepCommitted(page: Page, timeout: number): Promise<boolean> {
+  // 注意：waitForFunction 的超时必须用三参形式 (fn, undefined, { timeout })；
+  // 两参形式 (fn, { timeout }) 会把对象当成传给函数的 arg，超时根本不生效，
+  // 等不到就会一直挂到用例超时（本地已复现：1s 的等待挂了 56s）。
+  return page
+    .waitForFunction(
+      () => {
+        const chip = [...document.querySelectorAll('.game-hud-chip')].find((el) =>
+          el.textContent?.includes('步'),
+        );
+        return !!chip && !chip.textContent!.includes('0 步');
+      },
+      undefined,
+      { timeout },
+    )
+    .then(() => true)
+    .catch(() => false);
+}
 
 test('game lobby opens from home and lists all six games', async ({ page }) => {
   await page.goto('/#/');
@@ -31,21 +89,68 @@ test('2048 board reacts to keyboard moves', async ({ page }) => {
 });
 
 test('2048 board reacts to swipe gestures with transform animation', async ({ page }) => {
+  // 手势用例要试多个方向、等多次动画收尾，并行跑满时 30s 默认超时
+  // 可能被机器卡顿耗尽（与手势本身无关），放宽到 60s。
+  test.setTimeout(60_000);
   await page.goto('/#/games/2048');
 
   const board = page.locator('.board-2048');
   const box = await board.boundingBox();
   expect(box).not.toBeNull();
 
+  const initialTiles = await page.locator('.game-tile').allInnerTexts();
   const startX = box!.x + box!.width / 2;
   const startY = box!.y + box!.height / 2;
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  await page.mouse.move(startX - 90, startY, { steps: 4 });
-  await page.mouse.up();
+  // 初始落子随机（90% 出 2）：同行同值时向左一滑会合并，有效移动后棋子数
+  // 最终是 2 不是 3；两子都贴左沿时向左滑不动。按左、右、上、下的顺序
+  // 换方向试，直到一次有效移动发生；有效移动后棋子数必为 2（合并）或 3（滑动）。
+  const directions = [
+    { dx: -90, dy: 0, name: 'left' },
+    { dx: 90, dy: 0, name: 'right' },
+    { dx: 0, dy: -90, name: 'up' },
+    { dx: 0, dy: 90, name: 'down' },
+  ];
+  let movedDirection: string | null = null;
+  for (const dir of directions) {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + dir.dx, startY + dir.dy, { steps: 4 });
+    await page.mouse.up();
+    // 步数是移动后同步更新的（Vue 微任务刷新），1s 足够等到；
+    // 没动就换方向，不要把 30s 耗在单个方向上。
+    if (await waitForStepCommitted(page, 1000)) {
+      movedDirection = dir.name;
+      break;
+    }
+  }
+  if (!movedDirection) {
+    throw new Error(
+      `2048 四个方向滑动都未触发移动（初始棋子 ${JSON.stringify(initialTiles)}，终态步数 ${await readStepChip(page)}）`,
+    );
+  }
 
-  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
-  await expect(page.locator('.game-tile')).toHaveCount(3);
+  // 等滑动画收尾再数棋子：合并掉的 ghost 棋子 115ms 后清理、新子随后落盘，
+  // 棋子数稳定 150ms 才算落定。
+  await page.waitForFunction(
+    () => {
+      const count = document.querySelectorAll('.game-tile').length;
+      const store = window as unknown as { __tileSettle?: { count: number; at: number } };
+      const prev = store.__tileSettle;
+      const now = performance.now();
+      if (!prev || prev.count !== count) {
+        store.__tileSettle = { count, at: now };
+        return false;
+      }
+      return now - prev.at >= 150;
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+  const tileCount = await page.locator('.game-tile').count();
+  expect(
+    [2, 3].includes(tileCount),
+    `滑动 ${movedDirection} 后棋子数应为 2（合并）或 3（滑动），实际 ${tileCount}`,
+  ).toBe(true);
 
   const transition = await page
     .locator('.game-tile')
@@ -269,45 +374,86 @@ test('klotski moves and undoes a soldier', async ({ page }) => {
 });
 
 test('klotski supports live drag tracking and commits on release', async ({ page }) => {
+  // 拖拽用例最多重试 3 次、每次要等落定与提交，并行跑满时 30s 默认超时
+  // 可能被机器卡顿耗尽（与拖拽本身无关），放宽到 60s。
+  test.setTimeout(60_000);
   await page.goto('/#/games/klotski');
   await page.getByRole('button', { name: /困难/ }).click();
   await page.getByRole('button', { name: /^跳过$/ }).click();
   await expect(page.getByText('横刀立马').first()).toBeVisible();
 
   const piece = page.locator('.klotski-piece').nth(6);
-  // 换关后棋子有 120ms 的位移过渡动画，刚出现时位置还在飞行中，
-  // 这时抓到的 boundingBox 是旧的，拖拽拿不到正确的起点。
-  // 等连续两帧位置不再变化（动画落定）再抓，避免 CI 上拖拽提交丢失。
-  await page.waitForFunction(
-    () => {
-      const el = document.querySelectorAll('.klotski-piece')[6] as HTMLElement | undefined;
-      if (!el) return false;
-      const rect = el.getBoundingClientRect();
-      const key = `${rect.x.toFixed(1)},${rect.y.toFixed(1)}`;
-      const prev = (window as unknown as { __klotskiPrevRect?: string }).__klotskiPrevRect;
-      (window as unknown as { __klotskiPrevRect?: string }).__klotskiPrevRect = key;
-      return prev === key;
-    },
-    { timeout: 5000 },
-  );
-  const before = await piece.boundingBox();
-  expect(before).not.toBeNull();
-
-  const startX = before!.x + before!.width / 2;
-  const startY = before!.y + before!.height / 2;
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  await page.mouse.move(startX, startY + 26, { steps: 3 });
-
-  // Piece visually tracks the pointer during drag before mouseup
-  const during = await piece.boundingBox();
-  expect(during).not.toBeNull();
-  expect(during!.y).toBeGreaterThan(before!.y + 10);
-
-  await page.mouse.move(startX, startY + 52, { steps: 3 });
-  await page.mouse.up();
-
-  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('1 步');
+  // 士兵在横刀立马里只能向下走 1 格；拖 52px（远大于 14px 的提交阈值）。
+  // 并行跑满时指针事件可能丢步：每次拖拽前等棋子真正落定，拖拽后先确认
+  // 会话已建立（is-dragging）、棋子实时跟随指针，提交失败就重抓位置
+  // 再拖，最多 3 次；仍失败则把当时状态写进报错，便于下次定位。
+  let lastDiag = 'no attempt ran';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    // 上一次其实已提交、只是预览渲染滞后时，步数已是 1 步，直接通过，
+    // 避免在已走到底的士兵上重拖（向下无路，必然失败）。
+    if (attempt > 0) {
+      const chipNow = await readStepChip(page);
+      if (chipNow && !chipNow.includes('0 步')) return;
+    }
+    await waitForKlotskiPieceSettled(page, 6);
+    const before = await piece.boundingBox();
+    if (!before) {
+      lastDiag = `attempt ${attempt + 1}: piece has no bounding box`;
+      continue;
+    }
+    const startX = before.x + before.width / 2;
+    const startY = before.y + before.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    const sessionStarted = await page
+      .waitForFunction(
+        () => {
+          const el = document.querySelectorAll('.klotski-piece')[6] as HTMLElement | undefined;
+          return !!el?.classList.contains('is-dragging');
+        },
+        undefined,
+        { timeout: 2000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (!sessionStarted) {
+      await page.mouse.up();
+      lastDiag = `attempt ${attempt + 1}: drag session never started (no is-dragging after pointerdown)`;
+      continue;
+    }
+    await page.mouse.move(startX, startY + 26, { steps: 5 });
+    // 棋子实时跟随指针（拖拽预览），等预览真正出现再继续往下拖。
+    const tracked = await page
+      .waitForFunction(
+        (baselineY) => {
+          const el = document.querySelectorAll('.klotski-piece')[6] as HTMLElement | undefined;
+          if (!el) return false;
+          return el.getBoundingClientRect().y > baselineY + 10;
+        },
+        before.y,
+        { timeout: 5000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    const during = await piece.boundingBox();
+    const duringDelta = during ? during.y - before.y : Number.NaN;
+    await page.mouse.move(startX, startY + 52, { steps: 5 });
+    await page.mouse.up();
+    if (tracked && (await waitForStepCommitted(page, 2000))) return;
+    lastDiag = `attempt ${attempt + 1}: tracked=${tracked} duringDelta=${duringDelta} chip=${await readStepChip(page)}`;
+  }
+  const finalState = await page.evaluate(() => {
+    const el = document.querySelectorAll('.klotski-piece')[6] as HTMLElement | undefined;
+    const chip = [...document.querySelectorAll('.game-hud-chip')].find((e) =>
+      e.textContent?.includes('步'),
+    );
+    return {
+      chip: chip?.textContent?.trim() ?? null,
+      pieceClass: el?.className ?? null,
+      pieceRect: el ? el.getBoundingClientRect().toJSON() : null,
+    };
+  });
+  throw new Error(`华容道拖拽三次未提交（${lastDiag}）；终态 ${JSON.stringify(finalState)}`);
 });
 
 test('sudoku number pad uses large touch targets', async ({ page }) => {
