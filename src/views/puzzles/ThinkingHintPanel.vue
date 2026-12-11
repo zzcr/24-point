@@ -4,7 +4,7 @@ import type { ThinkingHint } from '@/core/puzzles/thinkingHints';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 
 /**
- * 思考态脚手架统一提示组件（第二批第 10 项）：14 类共用。
+ * 思考态脚手架统一提示组件（第二批第 10 项）：16 类共用。
  * 一次给一点——点一次展开一级（方向 → 关键关系 → 接近答案），
  * 已展开的提示留着可回看；求助无惩罚、不记分，也可随时收起自己想。
  * 高亮由父级把当前级 signal 传给 AttentionFrame，本组件只管文案与按钮。

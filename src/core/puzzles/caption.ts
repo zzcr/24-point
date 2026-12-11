@@ -50,6 +50,8 @@ export const CAPTION_KEYWORDS: Record<PuzzleProblem['kind'], readonly string[]> 
   average: ['平均数', '移多补少', '变平', '总数'],
   area: ['拆分', '切成', '面积', '相加', '长乘宽'],
   remainder: ['装满', '余数', '剩下', '不够一袋', '每袋'],
+  surplus: ['每人多分', '相差', '盈亏', '正好分完', '两种分法'],
+  cycle: ['重复', '一组', '周期', '余数', '从头数'],
 };
 
 /** 数字（含小数、分数、百分数）也是关键词。 */

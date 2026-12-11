@@ -16,6 +16,8 @@ import SubstitutionStage from '@/views/puzzles/stages/SubstitutionStage.vue';
 import AverageStage from '@/views/puzzles/stages/AverageStage.vue';
 import AreaStage from '@/views/puzzles/stages/AreaStage.vue';
 import RemainderStage from '@/views/puzzles/stages/RemainderStage.vue';
+import SurplusStage from '@/views/puzzles/stages/SurplusStage.vue';
+import CycleStage from '@/views/puzzles/stages/CycleStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
 import { buildCheckpoint } from '@/core/puzzles/checkpoint';
 import { learningGoal } from '@/core/puzzles/learningGoal';
@@ -169,7 +171,7 @@ watch(
 const current = computed(() => (guided.value ? player.current.value : null));
 // 舞台渲染步：单步重播 priming 时先回上一步终态（初态），再演到目标步终态。
 const stageStep = computed(() => (guided.value ? player.displayStep.value : null));
-// 思考态渐进提示（14 类集中映射）；展开哪一级，就高亮那一级指向的位置。
+// 思考态渐进提示（16 类集中映射）；展开哪一级，就高亮那一级指向的位置。
 const hints = computed(() => thinkingHints(problem.value));
 const hintSignal = computed(() =>
   !guided.value && hintLevel.value > 0 ? (hints.value[hintLevel.value - 1]?.signal ?? null) : null,
@@ -177,9 +179,7 @@ const hintSignal = computed(() =>
 // 注意力信号跟随舞台实际渲染步：思考态默认不传信号（全亮可动手），
 // 展开提示后传当前级信号指出该看哪里；重播 priming 时按初态聚焦，
 // 切到目标步后再同步切换，避免提前高亮。
-const attentionSignal = computed(() =>
-  stageStep.value ? attentionForCue(stageStep.value.cue) : hintSignal.value,
-);
+const attentionSignal = computed(() => (stageStep.value ? attentionForCue(stageStep.value.cue) : hintSignal.value));
 const attentionActive = computed(() => guided.value || hintSignal.value !== null);
 const speedOption = computed(() => puzzleSpeedOption(player.speed.value));
 // 减弱动效：舞台状态变化用 150ms 淡入替代补间/瞬跳。舞台实际显示步
@@ -288,9 +288,7 @@ function onRequestScaffold(input?: string | MasteryScaffoldRequest): void {
       soundEngine.playSelect();
     }
     void nextTick(() => {
-      document
-        .querySelector('[data-error-scaffold]')
-        ?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      document.querySelector('[data-error-scaffold]')?.scrollIntoView({ block: 'center', behavior: 'auto' });
     });
     return;
   }
@@ -753,6 +751,18 @@ onBeforeUnmount(() => {
               :playing="player.playing.value"
               :sweep-index="player.sweepIndex.value"
             />
+            <SurplusStage
+              v-else-if="problem.kind === 'surplus'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
+            <CycleStage
+              v-else-if="problem.kind === 'cycle'"
+              :problem="problem"
+              :step="stageStep"
+              :playing="player.playing.value"
+            />
             <SegmentStage
               v-else
               :problem="problem"
@@ -806,14 +816,8 @@ onBeforeUnmount(() => {
         />
 
         <p v-if="flash" class="puzzle-flash">{{ flash }}</p>
-        <!-- 思考态脚手架：14 类都有提示入口，渐进展开且联动注意力高亮 -->
-        <ThinkingHintPanel
-          v-if="!guided"
-          :hints="hints"
-          :level="hintLevel"
-          @reveal="revealHint"
-          @reset="resetHints"
-        />
+        <!-- 思考态脚手架：16 类都有提示入口，渐进展开且联动注意力高亮 -->
+        <ThinkingHintPanel v-if="!guided" :hints="hints" :level="hintLevel" @reveal="revealHint" @reset="resetHints" />
         <div v-if="problem.kind === 'shape'" class="practice-row">
           <span>
             {{ guided ? `自己圈：${foundKeys.length} / ${targets.length}` : `已自己圈出：${foundKeys.length} 个图形` }}

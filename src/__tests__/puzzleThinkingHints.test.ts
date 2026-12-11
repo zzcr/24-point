@@ -7,10 +7,10 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 思考态脚手架护栏（思维动画馆第二批第 10 项）：
- * 14 类题型都有渐进提示入口的数据支撑——每类至少 2 级（实际 3 级：
+ * 16 类题型都有渐进提示入口的数据支撑——每类至少 2 级（实际 3 级：
  * 方向 → 关键关系 → 接近答案），每条文案 ≤60 字（去空白码点数，
  * 与 puzzleSayLength 同一口径），且不直接写出最终答案。
- * 覆盖 122 道原题 + 固定变式 1/2 + 随机变式种子抽样，生成不崩。
+ * 覆盖 136 道原题 + 固定变式 1/2 + 随机变式种子抽样，生成不崩。
  */
 
 const figures = Object.values(TRI_FIGURES);
@@ -39,7 +39,7 @@ function collectProblems(): PuzzleProblem[] {
 }
 
 describe('思考态渐进提示映射', () => {
-  it('14 类齐全，每类 3 级渐进提示且带注意力聚焦', () => {
+  it('16 类齐全，每类 3 级渐进提示且带注意力聚焦', () => {
     const kinds = new Set<string>();
     for (const problem of PUZZLE_BANK) {
       kinds.add(problem.kind);
@@ -56,12 +56,12 @@ describe('思考态渐进提示映射', () => {
         expect(hint.signal.label.length, `${problem.id} L${hint.level}`).toBeGreaterThan(0);
       }
     }
-    expect(kinds.size).toBe(14);
+    expect(kinds.size).toBe(16);
   });
 
-  it('122 题 + 固定/随机变式抽样：生成不崩、每条 ≤60 字、无负数与占位符', () => {
+  it('136 题 + 固定/随机变式抽样：生成不崩、每条 ≤60 字、无负数与占位符', () => {
     const problems = collectProblems();
-    expect(problems.length).toBe(122 * (1 + 2 + RANDOM_SEEDS.length));
+    expect(problems.length).toBe(136 * (1 + 2 + RANDOM_SEEDS.length));
     const violations: string[] = [];
     let maxLength = 0;
     for (const problem of problems) {

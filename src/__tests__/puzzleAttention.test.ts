@@ -6,7 +6,7 @@ import type { DemoCue } from '../core/puzzles/types';
 import { PUZZLE_BANK } from '../data/puzzles/bank';
 import { TRI_FIGURES } from '../data/puzzles/figures';
 
-/** 14 类全部 phase，与 types.ts 的 DemoCue 联合类型一一对应。 */
+/** 16 类全部 phase，与 types.ts 的 DemoCue 联合类型一一对应。 */
 const ALL_CUES: DemoCue[] = [
   { type: 'shape', phase: 'intro', rects: [] },
   { type: 'shape', phase: 'sweep', rects: [] },
@@ -64,11 +64,19 @@ const ALL_CUES: DemoCue[] = [
   { type: 'remainder', phase: 'groups' },
   { type: 'remainder', phase: 'remainder' },
   { type: 'remainder', phase: 'answer' },
+  { type: 'surplus', phase: 'intro' },
+  { type: 'surplus', phase: 'compare' },
+  { type: 'surplus', phase: 'divide' },
+  { type: 'surplus', phase: 'answer' },
+  { type: 'cycle', phase: 'intro' },
+  { type: 'cycle', phase: 'group' },
+  { type: 'cycle', phase: 'remainder' },
+  { type: 'cycle', phase: 'answer' },
 ];
 
 describe('注意力信号映射完整性', () => {
-  it('14 类齐全，每个 phase 都有明确聚焦与标签', () => {
-    expect(Object.keys(ATTENTION_MAP)).toHaveLength(14);
+  it('16 类齐全，每个 phase 都有明确聚焦与标签', () => {
+    expect(Object.keys(ATTENTION_MAP)).toHaveLength(16);
     for (const cue of ALL_CUES) {
       const signal = attentionForCue(cue);
       expect(signal.focus.length, `${cue.type}/${cue.phase}`).toBeGreaterThan(0);
@@ -85,7 +93,7 @@ describe('注意力信号映射完整性', () => {
         expect(signal.focus.length, `${problem.id}/${step.id}`).toBeGreaterThan(0);
       }
     }
-    expect(kinds.size).toBe(14);
+    expect(kinds.size).toBe(16);
   });
 
   it('带下标的聚焦按 cue 展开到具体组/关系/块', () => {
@@ -100,6 +108,9 @@ describe('注意力信号映射完整性', () => {
     expect(attentionForCue({ type: 'remainder', phase: 'remainder' }).marker).toBe('unknown');
     expect(attentionForCue({ type: 'average', phase: 'level' }).marker).toBe('unknown');
     expect(attentionForCue({ type: 'queue', phase: 'adjust' }).marker).toBe('unknown');
+    expect(attentionForCue({ type: 'surplus', phase: 'compare' }).marker).toBe('diff');
+    expect(attentionForCue({ type: 'surplus', phase: 'divide' }).marker).toBe('unknown');
+    expect(attentionForCue({ type: 'cycle', phase: 'remainder' }).marker).toBe('unknown');
   });
 });
 

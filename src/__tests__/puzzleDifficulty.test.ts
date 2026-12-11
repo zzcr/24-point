@@ -22,7 +22,7 @@ import type { PuzzleProblem } from '../core/puzzles/types';
 
 describe('puzzle difficulty metadata', () => {
   it('every bank problem has explicit difficulty and knowledge points', () => {
-    expect(PUZZLE_BANK).toHaveLength(122);
+    expect(PUZZLE_BANK).toHaveLength(136);
     for (const problem of PUZZLE_BANK) {
       const meta = PUZZLE_METADATA[problem.id];
       expect(meta, `missing metadata for ${problem.id}`).toBeDefined();

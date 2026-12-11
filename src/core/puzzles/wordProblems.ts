@@ -344,3 +344,70 @@ export function solveRemainder(totalItems: number, groupSize: number): Remainder
   if (groups * groupSize + remainder !== totalItems) return null;
   return { groups, remainder };
 }
+
+export interface SurplusSolution {
+  /** 人数 */
+  persons: number;
+  /** 物品总数 */
+  total: number;
+  /** 每人多分几个（perB - perA） */
+  perDiff: number;
+  /** 两种分法一共相差几个（balanceA - balanceB，盈亏总差） */
+  totalDiff: number;
+}
+
+/**
+ * 盈亏问题：balance 带符号（正=多、负=少），perB > perA。
+ * 人数 = 盈亏总差 ÷ 每人多分的个数；总数 = perA × 人数 + balanceA。
+ * 一盈一亏、两盈、两亏、正好分完都走同一条公式。
+ */
+export function solveSurplus(input: {
+  perA: number;
+  perB: number;
+  balanceA: number;
+  balanceB: number;
+}): SurplusSolution | null {
+  const { perA, perB, balanceA, balanceB } = input;
+  if (![perA, perB, balanceA, balanceB].every((value) => Number.isInteger(value))) return null;
+  if (perA <= 0 || perB <= perA) return null;
+  const perDiff = perB - perA;
+  const totalDiff = balanceA - balanceB;
+  if (totalDiff <= 0 || totalDiff % perDiff !== 0) return null;
+  const persons = totalDiff / perDiff;
+  const total = perA * persons + balanceA;
+  if (persons <= 0 || total <= 0) return null;
+  if (perB * persons + balanceB !== total) return null;
+  return { persons, total, perDiff, totalDiff };
+}
+
+/** 盈亏的中文说法：多 4 颗 / 少 4 颗 / 正好分完。 */
+export function surplusBalanceText(balance: number, unitLabel: string): string {
+  if (balance > 0) return `多 ${balance} ${unitLabel}`;
+  if (balance < 0) return `少 ${-balance} ${unitLabel}`;
+  return '正好分完';
+}
+
+export interface CycleSolution {
+  /** 一个周期有几个 */
+  cycleLength: number;
+  /** 完整的周期组数 */
+  groups: number;
+  /** 余数：最后一组里数到第几个（0 表示正好数完整组） */
+  remainder: number;
+  /** 第 target 个在周期里的下标（0 起；余数为 0 时是最后一个） */
+  answerIndex: number;
+  /** count 模式：被数图案在前 target 个里出现几次 */
+  count: number;
+}
+
+/** 周期规律：先除以周期长度看余数，余数是几就从头数第几个。 */
+export function solveCycle(cycleLength: number, target: number, countIndex = 0): CycleSolution | null {
+  if (!Number.isInteger(cycleLength) || !Number.isInteger(target)) return null;
+  if (cycleLength < 2 || target <= 0) return null;
+  if (!Number.isInteger(countIndex) || countIndex < 0 || countIndex >= cycleLength) return null;
+  const groups = Math.floor(target / cycleLength);
+  const remainder = target % cycleLength;
+  const answerIndex = remainder === 0 ? cycleLength - 1 : remainder - 1;
+  const count = groups + (remainder > countIndex ? 1 : 0);
+  return { cycleLength, groups, remainder, answerIndex, count };
+}

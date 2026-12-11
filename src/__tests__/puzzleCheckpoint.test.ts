@@ -8,7 +8,7 @@ import { TRI_FIGURES } from '../data/puzzles/figures';
 
 /**
  * 讲中检查点护栏（思维动画馆第二批第 7 项）：
- * 122 道原题 + 固定变式 1/2 + 随机变式抽样，每题恰好 1 个检查点；
+ * 136 道原题 + 固定变式 1/2 + 随机变式抽样，每题恰好 1 个检查点；
  * 触发步是讲解中真实存在的关键揭晓步（不是第一步，前面至少讲过一步）；
  * 3 个选项含 1 个正确答案与 2 个带错法说明的易错项，互不重合、无负数；
  * prompt / hint 文案不超过 60 字（去空白码点数，与 say 同口径）。
@@ -41,10 +41,10 @@ function collectProblems(): { source: string; problem: PuzzleProblem }[] {
 }
 
 describe('思维动画馆讲中检查点', () => {
-  it('122 题与全部变式抽样每题恰好 1 个检查点，选项与文案合规', () => {
+  it('136 题与全部变式抽样每题恰好 1 个检查点，选项与文案合规', () => {
     const collected = collectProblems();
-    expect(PUZZLE_BANK).toHaveLength(122);
-    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(14);
+    expect(PUZZLE_BANK).toHaveLength(136);
+    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(16);
 
     const failures: string[] = [];
     for (const { source, problem } of collected) {
@@ -116,6 +116,16 @@ describe('思维动画馆讲中检查点', () => {
     // 有余数：35 个每袋 4 个，装 8 袋剩 3；把袋数当余数是易错项。
     expect(correctLabel('g2-remainder-candy')).toBe('3 个');
     expect(wrongLabels('g2-remainder-candy')).toContain('8 个');
+
+    // 盈亏：每人 3 颗多 6、每人 5 颗少 10，人数 8；把相差总数 16 当人数是易错项。
+    expect(checkpointOf('g4-surplus-candy').beforeStepId).toBe('divide');
+    expect(correctLabel('g4-surplus-candy')).toBe('8 人');
+    expect(wrongLabels('g4-surplus-candy')).toContain('16 人');
+
+    // 周期：10 个图案一组 3 个，整组 3 组；把余数 1 当组数是易错项。
+    expect(checkpointOf('g1-cycle-lights').beforeStepId).toBe('group');
+    expect(correctLabel('g1-cycle-lights')).toBe('3 组');
+    expect(wrongLabels('g1-cycle-lights')).toContain('1 组');
   });
 
   it('balance 负数 countB 变式不进检查点文案与选项', () => {

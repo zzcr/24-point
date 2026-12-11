@@ -10,7 +10,10 @@ import {
   solveByAssumption,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
+  surplusBalanceText,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -980,6 +983,121 @@ function buildRemainder(problem: Extract<PuzzleProblem, { kind: 'remainder' }>):
   ];
 }
 
+function buildSurplus(problem: Extract<PuzzleProblem, { kind: 'surplus' }>): DemoStep[] {
+  const solved = solveSurplus(problem);
+  if (!solved) throw new Error(`盈亏问题无解：${problem.id}`);
+  const { unitLabel: unit, itemName, receiverLabel } = problem;
+  const balancePart =
+    problem.balanceA > 0 ? ` 加 ${problem.balanceA}` : problem.balanceA < 0 ? ` 减 ${-problem.balanceA}` : '';
+  return [
+    step({
+      id: 'intro',
+      title: '两种分法',
+      say: `把${itemName}分给${receiverLabel}。每人 ${problem.perA} ${unit}，${surplusBalanceText(problem.balanceA, unit)}；每人 ${problem.perB} ${unit}，${surplusBalanceText(problem.balanceB, unit)}。`,
+      motionMs: 700,
+      cue: { type: 'surplus', phase: 'intro' },
+    }),
+    step({
+      id: 'compare',
+      title: '比一比差多少',
+      say: `每人多分 ${solved.perDiff} ${unit}，两种分法一共相差 ${solved.totalDiff} ${unit}。这 ${solved.totalDiff} ${unit}就是多分出去的。`,
+      motionMs: 900,
+      cue: { type: 'surplus', phase: 'compare' },
+    }),
+    step({
+      id: 'divide',
+      title: '算人数',
+      say: `相差的 ${solved.totalDiff} 除以每人多分的 ${solved.perDiff}，等于 ${solved.persons}。所以一共有 ${solved.persons} 人。`,
+      motionMs: 900,
+      cue: { type: 'surplus', phase: 'divide' },
+    }),
+    step({
+      id: 'answer',
+      title: '答案',
+      say: `总数是 ${problem.perA} 乘 ${solved.persons}${balancePart}，等于 ${solved.total} ${unit}。答案：${solved.persons} 人，${solved.total} ${unit}${itemName}。`,
+      motionMs: 700,
+      cue: { type: 'surplus', phase: 'answer' },
+    }),
+    ...insightStep(problem, { type: 'surplus', phase: 'answer' }),
+  ];
+}
+
+function buildCycle(problem: Extract<PuzzleProblem, { kind: 'cycle' }>): DemoStep[] {
+  const countIndex = problem.countIndex ?? 0;
+  const solved = solveCycle(problem.items.length, problem.target, countIndex);
+  if (!solved) throw new Error(`周期规律题无解：${problem.id}`);
+  const patternText = problem.items.map((item) => item.label).join('、');
+  const answerItem = problem.items[solved.answerIndex];
+  const countItem = problem.items[countIndex];
+  if (!answerItem || !countItem) throw new Error(`周期规律题图案缺失：${problem.id}`);
+  const extra = solved.remainder > countIndex ? 1 : 0;
+  const steps: DemoStep[] = [
+    step({
+      id: 'intro',
+      title: '先找一组',
+      say:
+        problem.mode === 'nth'
+          ? `图案按${patternText}的顺序重复，一组有 ${solved.cycleLength} 个。先找到一组，再看第 ${problem.target} 个落在哪。`
+          : `图案按${patternText}的顺序重复，一组有 ${solved.cycleLength} 个。先找到一组，再数前 ${problem.target} 个。`,
+      motionMs: 700,
+      cue: { type: 'cycle', phase: 'intro' },
+    }),
+    step({
+      id: 'group',
+      title: '分成几组',
+      say:
+        solved.remainder > 0
+          ? `${problem.target} 除以 ${solved.cycleLength}，等于 ${solved.groups} 组，还剩 ${solved.remainder} 个。完整的组不用一个个数。`
+          : `${problem.target} 除以 ${solved.cycleLength}，正好 ${solved.groups} 组，没有剩下。`,
+      motionMs: 900,
+      cue: { type: 'cycle', phase: 'group' },
+    }),
+  ];
+  if (problem.mode === 'nth') {
+    steps.push(
+      step({
+        id: 'remainder',
+        title: '看余数',
+        say:
+          solved.remainder > 0
+            ? `剩下的 ${solved.remainder} 个从头数：第 ${solved.remainder} 个是${answerItem.label}。所以第 ${problem.target} 个也是它。`
+            : `没有剩下，说明第 ${problem.target} 个正好是一组的最后一个，是${answerItem.label}。`,
+        motionMs: 900,
+        cue: { type: 'cycle', phase: 'remainder' },
+      }),
+      step({
+        id: 'answer',
+        title: '答案',
+        say: `所以第 ${problem.target} 个是${answerItem.label}。记住：先除以周期长度，再看余数。`,
+        motionMs: 650,
+        cue: { type: 'cycle', phase: 'answer' },
+      }),
+    );
+  } else {
+    steps.push(
+      step({
+        id: 'remainder',
+        title: '整组加零头',
+        say:
+          solved.remainder > 0
+            ? `每组有 1 个${countItem.label}，${solved.groups} 组就是 ${solved.groups} 个。剩下的 ${solved.remainder} 个里${extra ? '还有 1 个' : '没有它'}。`
+            : `每组有 1 个${countItem.label}，正好 ${solved.groups} 组，没有剩下。`,
+        motionMs: 900,
+        cue: { type: 'cycle', phase: 'remainder' },
+      }),
+      step({
+        id: 'answer',
+        title: '答案',
+        say: `一共 ${solved.groups} 加 ${extra}，等于 ${solved.count} 个。所以前 ${problem.target} 个里有 ${solved.count} 个${countItem.label}。`,
+        motionMs: 650,
+        cue: { type: 'cycle', phase: 'answer' },
+      }),
+    );
+  }
+  steps.push(...insightStep(problem, { type: 'cycle', phase: 'answer' }));
+  return steps;
+}
+
 export function buildDemo(problem: PuzzleProblem, figures: readonly TriFigure[] = []): DemoStep[] {
   switch (problem.kind) {
     case 'shape':
@@ -1010,5 +1128,9 @@ export function buildDemo(problem: PuzzleProblem, figures: readonly TriFigure[] 
       return buildArea(problem);
     case 'remainder':
       return buildRemainder(problem);
+    case 'surplus':
+      return buildSurplus(problem);
+    case 'cycle':
+      return buildCycle(problem);
   }
 }

@@ -9,7 +9,10 @@ import {
   solveCombination,
   solveJourney,
   solveQueue,
+  solveCycle,
   solveRemainder,
+  solveSurplus,
+  surplusBalanceText,
   solveSegment,
   solveSubstitution,
   solveTank,
@@ -573,6 +576,77 @@ function makeRemainderVariant(
   };
 }
 
+function makeSurplusVariant(
+  example: Extract<PuzzleProblem, { kind: 'surplus' }>,
+  random: () => number,
+): Extract<PuzzleProblem, { kind: 'surplus' }> | null {
+  const persons = intBetween(random, 5, 15);
+  const perA = intBetween(random, 2, 7);
+  const perDiff = intBetween(random, 1, 3);
+  const perB = perA + perDiff;
+  const totalDiff = persons * perDiff;
+  // 保持原题的盈亏类型：一盈一亏 / 两盈 / 两亏，变式不换题型味道。
+  let balanceA: number;
+  if (example.balanceA > 0 && example.balanceB > 0) {
+    balanceA = totalDiff + intBetween(random, 1, 8);
+  } else if (example.balanceA < 0 && example.balanceB < 0) {
+    balanceA = -intBetween(random, 1, Math.min(8, perA * persons - 1));
+  } else {
+    if (totalDiff < 2) return null;
+    balanceA = intBetween(random, 1, totalDiff - 1);
+  }
+  const balanceB = balanceA - totalDiff;
+  const solved = solveSurplus({ perA, perB, balanceA, balanceB });
+  if (!solved || solved.persons !== persons) return null;
+
+  const unit = example.unitLabel;
+  return {
+    ...example,
+    perA,
+    perB,
+    balanceA,
+    balanceB,
+    title: `分${example.itemName}的两种分法`,
+    question: `把一堆${example.itemName}分给${example.receiverLabel}。每人分 ${perA} ${unit}，${surplusBalanceText(balanceA, unit)}；每人分 ${perB} ${unit}，${surplusBalanceText(balanceB, unit)}。一共有几人？这堆${example.itemName}一共有多少${unit}？`,
+    formula: `人数 = (${surplusBalanceText(balanceA, unit)}与${surplusBalanceText(balanceB, unit)}相差 ${totalDiff} ${unit}) ÷ (${perB} - ${perA}) = ${persons} 人，总数 = ${solved.total} ${unit}`,
+  };
+}
+
+function makeCycleVariant(
+  example: Extract<PuzzleProblem, { kind: 'cycle' }>,
+  random: () => number,
+): Extract<PuzzleProblem, { kind: 'cycle' }> | null {
+  const length = example.items.length;
+  if (length < 2) return null;
+  // 轮换起点 + 换目标数：图案顺序变了，周期方法不变。
+  const offset = intBetween(random, 0, length - 1);
+  const items = example.items.map((_, index) => example.items[(index + offset) % length]!);
+  const countIndex = example.mode === 'count' ? (example.countIndex ?? 0) - offset : example.countIndex;
+  const normalizedCountIndex = countIndex === undefined ? undefined : ((countIndex % length) + length) % length;
+  const target = intBetween(random, length * 2 + 1, 60);
+  const solved = solveCycle(length, target, normalizedCountIndex ?? 0);
+  if (!solved) return null;
+
+  const patternText = items.map((item) => item.label).join('、');
+  const answerItem = items[solved.answerIndex]!;
+  const countItem = items[normalizedCountIndex ?? 0]!;
+  return {
+    ...example,
+    items,
+    target,
+    ...(normalizedCountIndex === undefined ? {} : { countIndex: normalizedCountIndex }),
+    title: example.mode === 'nth' ? `第 ${target} 个是什么` : `前 ${target} 个里有几个${countItem.label}`,
+    question:
+      example.mode === 'nth'
+        ? `图案按${patternText}的顺序一个接一个重复出现。第 ${target} 个图案是什么？`
+        : `图案按${patternText}的顺序一个接一个重复出现。前 ${target} 个图案里，${countItem.label}一共有几个？`,
+    formula:
+      example.mode === 'nth'
+        ? `${target} ÷ ${length} = ${solved.groups} 组余 ${solved.remainder}，第 ${target} 个是${answerItem.label}`
+        : `${target} ÷ ${length} = ${solved.groups} 组余 ${solved.remainder}，${countItem.label}一共 ${solved.count} 个`,
+  };
+}
+
 function generateVariant(
   example: PuzzleProblem,
   random: () => number,
@@ -608,6 +682,10 @@ function generateVariant(
       return makeAreaVariant(example, random);
     case 'remainder':
       return makeRemainderVariant(example, random);
+    case 'surplus':
+      return makeSurplusVariant(example, random);
+    case 'cycle':
+      return makeCycleVariant(example, random);
   }
 }
 

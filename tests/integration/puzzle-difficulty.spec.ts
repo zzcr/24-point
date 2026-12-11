@@ -53,11 +53,11 @@ test('grade modal shows difficulty pills and sorts basic before advanced within 
 
   // 每题都有难度标识与知识点。
   const items = page.locator('.grade-modal-item');
-  await expect(items).toHaveCount(21);
-  await expect(page.locator('.grade-modal-list [data-difficulty]')).toHaveCount(21);
+  await expect(items).toHaveCount(22);
+  await expect(page.locator('.grade-modal-list [data-difficulty]')).toHaveCount(22);
   await expect(page.locator('.grade-modal-list .puzzle-knowledge-points').first()).not.toBeEmpty();
 
-  // 筛到排队问题：基础、基础、进阶、进阶（第 12 项扩充后一年级 21 题、排队 4 题）。
+  // 筛到排队问题：基础、基础、进阶、进阶（第 12 项扩充后一年级 22 题、排队 4 题）。
   await page.locator('.puzzle-topic-pills .nav-pill', { hasText: '排队问题' }).click();
   const queueItems = page.locator('.grade-modal-item');
   await expect(queueItems).toHaveCount(4);

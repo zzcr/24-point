@@ -7,7 +7,7 @@ import type { PuzzleMeta } from '@/core/puzzles/difficulty';
  * 难度口径（同年级内相对分层）：同专题第一题多为「基础」，后续同型题为「进阶」，
  * 高年级的综合应用题（进排水、年龄倍数、组合面积等）标「进阶」。
  *
- * 第 12 项扩充的 26 道新题已补齐（共 122 题）；后续新题按同样格式补进本表，
+ * 第 12 项扩充的 26 道新题已补齐（共 136 题，含第 14 项盈亏/周期 14 道）；后续新题按同样格式补进本表，
  * 补齐前缺失的 id 由 difficulty.ts 归一化为「基础 + [专题]」，大厅不崩。
  * 完整性由 src/__tests__/puzzleDifficulty.test.ts 守卫（每题必须有元数据）。
  */
@@ -135,4 +135,19 @@ export const PUZZLE_METADATA: Record<string, PuzzleMeta> = {
   'g6-diff-mult-books': { difficulty: 'advanced', knowledgePoints: ['差倍问题', '线段图', '找一份'] },
   'g6-meet-trains': { difficulty: 'advanced', knowledgePoints: ['相遇问题', '速度和'] },
   'g6-assumption-trikes': { difficulty: 'advanced', knowledgePoints: ['假设法', '换一换算差'] },
+  // ---- 第 14 项新题型 14 道（盈亏 7 + 周期 7） ----
+  'g1-cycle-lights': { difficulty: 'basic', knowledgePoints: ['周期规律', '找周期', '余数定位'] },
+  'g2-cycle-sky': { difficulty: 'basic', knowledgePoints: ['周期规律', '找周期', '余数定位'] },
+  'g2-cycle-fruit': { difficulty: 'advanced', knowledgePoints: ['周期规律', '找周期', '整组加余数'] },
+  'g3-cycle-animals': { difficulty: 'basic', knowledgePoints: ['周期规律', '找周期', '余数定位'] },
+  'g3-cycle-shapes': { difficulty: 'advanced', knowledgePoints: ['周期规律', '找周期', '整组加余数'] },
+  'g4-cycle-seasons': { difficulty: 'advanced', knowledgePoints: ['周期规律', '找周期', '余数定位'] },
+  'g4-cycle-flags': { difficulty: 'advanced', knowledgePoints: ['周期规律', '找周期', '整组加余数'] },
+  'g4-surplus-candy': { difficulty: 'basic', knowledgePoints: ['盈亏问题', '盈亏总差', '每人差'] },
+  'g4-surplus-pencils': { difficulty: 'advanced', knowledgePoints: ['盈亏问题', '盈亏总差', '每人差'] },
+  'g5-surplus-apples': { difficulty: 'advanced', knowledgePoints: ['盈亏问题', '两次都多', '盈亏总差'] },
+  'g5-surplus-books': { difficulty: 'basic', knowledgePoints: ['盈亏问题', '盈亏总差', '每人差'] },
+  'g5-surplus-peaches': { difficulty: 'advanced', knowledgePoints: ['盈亏问题', '两次都少', '盈亏总差'] },
+  'g6-surplus-cookies': { difficulty: 'advanced', knowledgePoints: ['盈亏问题', '盈亏总差', '每人差'] },
+  'g6-surplus-notebooks': { difficulty: 'advanced', knowledgePoints: ['盈亏问题', '盈亏总差', '每人差'] },
 };

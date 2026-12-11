@@ -26,9 +26,9 @@ function expectValidGoal(problem: PuzzleProblem): string {
 }
 
 describe('思维动画馆学习目标', () => {
-  it('122 道原题、14 类题型都有具体非空的目标句', () => {
-    expect(PUZZLE_BANK).toHaveLength(122);
-    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(14);
+  it('136 道原题、16 类题型都有具体非空的目标句', () => {
+    expect(PUZZLE_BANK).toHaveLength(136);
+    expect(new Set(PUZZLE_BANK.map((problem) => problem.kind)).size).toBe(16);
     for (const problem of PUZZLE_BANK) {
       expectValidGoal(problem);
     }
@@ -70,6 +70,8 @@ describe('思维动画馆学习目标', () => {
     expect(goalOf('g3-area-garden')).toContain('左边花坛宽 8 米高 5 米');
     expect(goalOf('g2-remainder-candy')).toContain('35 个糖果、每个袋子装 4 个');
     expect(goalOf('g1-balance-apple')).toContain('姐姐有 10 个苹果、弟弟有 4 个苹果');
+    expect(goalOf('g4-surplus-candy')).toContain('盈亏总差');
+    expect(goalOf('g1-cycle-lights')).toContain('余数');
   });
 
   it('固定变式与随机变式的目标句随参数自动适配', () => {
