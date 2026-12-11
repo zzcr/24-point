@@ -17,6 +17,7 @@ import AverageStage from '@/views/puzzles/stages/AverageStage.vue';
 import AreaStage from '@/views/puzzles/stages/AreaStage.vue';
 import RemainderStage from '@/views/puzzles/stages/RemainderStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
+import { buildCheckpoint } from '@/core/puzzles/checkpoint';
 import { learningGoal } from '@/core/puzzles/learningGoal';
 import {
   isSolidRect,
@@ -34,6 +35,7 @@ import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
 import AttentionFrame from '@/views/puzzles/AttentionFrame.vue';
 import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
+import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
 import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
@@ -92,10 +94,60 @@ const reduced = computed(() => math24.settings.reducedMotion);
 // 讲解语音与全局音效解绑：只看独立的 narrationEnabled，关音效不影响讲解。
 const narrationEnabled = computed(() => math24.settings.narrationEnabled);
 
-const player = usePuzzlePlayer(steps, reduced, narrationEnabled, () => {
-  markSeen(problem.value.id);
-  soundEngine.playSolved();
-});
+// 讲中检查点「你来做一步」：每题 1 个，连续播放进入关键揭晓步之前
+// 停下提问；答对或「先看讲解」后继续。手动下一步/圆点/单步重播不拦截，
+// 手动跳到揭晓步之后视为已看过揭晓，本轮不再提问；重播/重新开始会重置。
+const checkpoint = computed(() => buildCheckpoint(problem.value, contentCatalog.puzzles.figures));
+const checkpointTriggerIndex = computed(() =>
+  steps.value.findIndex((step) => step.id === checkpoint.value.beforeStepId),
+);
+const checkpointOpen = ref(false);
+const checkpointDone = ref(false);
+let checkpointResolve: ((proceed: boolean) => void) | null = null;
+
+function checkpointGate(nextIndex: number): Promise<boolean> | null {
+  if (checkpointDone.value || nextIndex !== checkpointTriggerIndex.value) return null;
+  checkpointOpen.value = true;
+  return new Promise<boolean>((resolve) => {
+    checkpointResolve = resolve;
+  });
+}
+
+function resolveCheckpoint(): void {
+  checkpointDone.value = true;
+  checkpointOpen.value = false;
+  checkpointResolve?.(true);
+  checkpointResolve = null;
+}
+
+function resetCheckpoint(): void {
+  checkpointDone.value = false;
+  checkpointOpen.value = false;
+  checkpointResolve = null;
+}
+
+const player = usePuzzlePlayer(
+  steps,
+  reduced,
+  narrationEnabled,
+  () => {
+    markSeen(problem.value.id);
+    soundEngine.playSolved();
+  },
+  { checkpointGate },
+);
+
+// 检查点等待中按暂停/点圆点/切题：播放器已解除等待，卡片随之收起，
+// 本轮未答完不算完成，下次连续播放推进到揭晓步前会再问。
+watch(
+  () => player.waitingCheckpoint.value,
+  (waiting) => {
+    if (!waiting && checkpointOpen.value) {
+      checkpointOpen.value = false;
+      checkpointResolve = null;
+    }
+  },
+);
 
 const current = computed(() => (guided.value ? player.current.value : null));
 // 舞台渲染步：单步重播 priming 时先回上一步终态（初态），再演到目标步终态。
@@ -175,6 +227,7 @@ watch(
     hint.value = null;
     triFound.value = [];
     flash.value = '';
+    resetCheckpoint();
   },
 );
 
@@ -189,6 +242,7 @@ watch(
 
 function startGuided(autoPlay: boolean): void {
   guided.value = true;
+  resetCheckpoint();
   soundEngine.playMerge('+');
   if (autoPlay) {
     player.replay();
@@ -199,6 +253,7 @@ function startGuided(autoPlay: boolean): void {
 
 function resetToThink(): void {
   if (player.playing.value) player.toggle();
+  resetCheckpoint();
   player.go(0, { replay: false });
   moreMenuOpen.value = false;
   variantMenuOpen.value = false;
@@ -218,7 +273,21 @@ function toggleVariantMenu(): void {
 
 function jumpToStep(index: number): void {
   moreMenuOpen.value = false;
+  // 手动跳转不拦截检查点；跳到揭晓步之后视为已看过揭晓，本轮不再提问。
+  if (index >= checkpointTriggerIndex.value) checkpointDone.value = true;
   player.go(index);
+}
+
+function stepManually(delta: number): void {
+  const target = player.stepIndex.value + delta;
+  if (target >= checkpointTriggerIndex.value) checkpointDone.value = true;
+  if (delta > 0) player.next();
+  else player.prev();
+}
+
+function replayGuided(): void {
+  resetCheckpoint();
+  player.replay();
 }
 
 function refreshVoices(): void {
@@ -357,6 +426,8 @@ function handleKeyDown(e: KeyboardEvent): void {
   if (math24.modal !== 'none') return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  // 焦点在检查点卡片内时，空格/回车用于选选项，不触发全局播放快捷键。
+  if ((e.target as HTMLElement | null)?.closest?.('.puzzle-checkpoint')) return;
 
   if (e.key === 'Escape') {
     e.preventDefault();
@@ -367,10 +438,10 @@ function handleKeyDown(e: KeyboardEvent): void {
     else player.toggle();
   } else if (e.key === 'ArrowLeft' && guided.value) {
     e.preventDefault();
-    if (player.stepIndex.value > 0) player.prev();
+    if (player.stepIndex.value > 0) stepManually(-1);
   } else if (e.key === 'ArrowRight' && guided.value) {
     e.preventDefault();
-    if (player.stepIndex.value < steps.value.length - 1) player.next();
+    if (player.stepIndex.value < steps.value.length - 1) stepManually(1);
   }
 }
 
@@ -680,6 +751,13 @@ onBeforeUnmount(() => {
           ></button>
         </div>
 
+        <PuzzleCheckpointCard
+          v-if="checkpointOpen"
+          :checkpoint="checkpoint"
+          :reduced="reduced"
+          @resolved="resolveCheckpoint"
+        />
+
         <PuzzleCaption
           :tag="`${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
           :text="current?.say ?? ''"
@@ -694,7 +772,7 @@ onBeforeUnmount(() => {
             :disabled="player.stepIndex.value === 0"
             title="上一步 (←)"
             aria-label="上一步"
-            @click="player.prev()"
+            @click="stepManually(-1)"
           >
             <svg
               viewBox="0 0 24 24"
@@ -719,7 +797,7 @@ onBeforeUnmount(() => {
             :disabled="player.stepIndex.value >= steps.length - 1"
             title="下一步 (→)"
             aria-label="下一步"
-            @click="player.next()"
+            @click="stepManually(1)"
           >
             <svg
               viewBox="0 0 24 24"
@@ -734,7 +812,7 @@ onBeforeUnmount(() => {
             </svg>
           </button>
 
-          <button class="mini-ctrl-btn" title="重播本动画" aria-label="重播" @click="player.replay()">
+          <button class="mini-ctrl-btn" title="重播本动画" aria-label="重播" @click="replayGuided">
             <svg
               viewBox="0 0 24 24"
               fill="none"

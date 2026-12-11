@@ -204,6 +204,152 @@
   color: var(--paper-green-deep);
 }
 
+/* 讲中检查点「你来做一步」：停在揭晓步前提问，答错温和退回不判错 */
+.puzzle-checkpoint {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: var(--ss-radius-md);
+  border: 1.5px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
+  animation: puzzle-checkpoint-in 200ms ease-out;
+}
+.puzzle-checkpoint:focus {
+  outline: none;
+}
+@keyframes puzzle-checkpoint-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.puzzle-checkpoint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.puzzle-checkpoint-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--accent-cyan-bright);
+}
+.puzzle-checkpoint-skip {
+  padding: 4px 12px;
+  font-size: var(--ss-font-size-xs);
+}
+.puzzle-checkpoint-prompt {
+  margin: 4px 0 8px;
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.puzzle-checkpoint-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.puzzle-checkpoint-option {
+  flex: 1 1 96px;
+  min-height: 44px;
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-extrabold);
+}
+.puzzle-checkpoint-option.is-correct {
+  border-color: var(--accent-emerald);
+  background: color-mix(in srgb, var(--accent-emerald) 22%, transparent);
+  color: var(--accent-emerald-bright);
+}
+/* 答错摇一摇：只用 transform，a/b 交替动画名保证每次点击都重新摇 */
+.puzzle-checkpoint-option.is-shaking-a {
+  animation: puzzle-checkpoint-shake-a 360ms ease-in-out;
+}
+.puzzle-checkpoint-option.is-shaking-b {
+  animation: puzzle-checkpoint-shake-b 360ms ease-in-out;
+}
+@keyframes puzzle-checkpoint-shake-a {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(4px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes puzzle-checkpoint-shake-b {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(4px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+/* 减弱动效：不摇晃，改 150ms 短淡入 */
+.puzzle-checkpoint-option.is-fading-a {
+  animation: puzzle-checkpoint-fade-a 150ms linear both;
+}
+.puzzle-checkpoint-option.is-fading-b {
+  animation: puzzle-checkpoint-fade-b 150ms linear both;
+}
+@keyframes puzzle-checkpoint-fade-a {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes puzzle-checkpoint-fade-b {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+body.reduced-motion .puzzle-checkpoint {
+  animation: puzzle-checkpoint-fade-a 150ms linear both;
+}
+.puzzle-checkpoint-feedback {
+  margin: 8px 0 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  color: var(--text-primary);
+}
+.puzzle-checkpoint-feedback.is-praise {
+  color: var(--accent-emerald-bright);
+}
+.puzzle-checkpoint-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  line-height: 1.45;
+  color: var(--accent-gold);
+}
+
 .shape-layout,
 .tri-wrap {
   display: grid;
