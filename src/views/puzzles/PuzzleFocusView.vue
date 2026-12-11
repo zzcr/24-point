@@ -39,6 +39,8 @@ import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
 import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
+import MasteryCheckPanel from '@/views/puzzles/MasteryCheckPanel.vue';
+import { isMastered, loadMastery, markMastered, type MasteryScaffoldRequest } from '@/core/puzzles/masteryCheck';
 
 const props = defineProps<{
   id: string;
@@ -48,6 +50,11 @@ const router = useRouter();
 const math24 = useMath24Store();
 
 const seen = ref<string[]>([]);
+// 掌握与听完分开记：mastery 用 starsprout.puzzle.mastery.v1，按例题 id 记，
+// 变式检验全对也标到例题上，大厅徽章才查得到。
+const mastery = ref(loadMastery());
+// 第 9 项拆解支架的预留入口：先收下请求，支架本身不在本项实现。
+const scaffoldRequest = ref<MasteryScaffoldRequest | null>(null);
 const guided = ref(false);
 const moreMenuOpen = ref(false);
 const variantMenuOpen = ref(false);
@@ -299,6 +306,17 @@ async function loadSeen(): Promise<void> {
   seen.value = await sharedActivityCache.loadSeenPuzzleIds();
 }
 
+const mastered = computed(() => isMastered(mastery.value, exampleId.value));
+
+function onMastered(): void {
+  mastery.value = markMastered(exampleId.value);
+  showFlash('已掌握！大厅里能看到「已掌握」徽章啦。');
+}
+
+function onRequestScaffold(request: MasteryScaffoldRequest): void {
+  scaffoldRequest.value = request;
+}
+
 async function markSeen(id: string): Promise<void> {
   if (seen.value.includes(id)) return;
   seen.value = [...seen.value, id];
@@ -478,6 +496,10 @@ onBeforeUnmount(() => {
         >
           <ControlIconSvg name="check" :size="13" />
           已听完
+        </span>
+        <span v-if="mastered" class="puzzle-mastered-pill focus-mobile-hide" data-mastered-badge>
+          <ControlIconSvg name="medal" :size="12" />
+          已掌握
         </span>
       </div>
 
@@ -672,6 +694,16 @@ onBeforeUnmount(() => {
           <p class="puzzle-goal-text">{{ goal }}</p>
           <p class="puzzle-goal-check">你学会了吗？能自己说说刚才的方法吗？</p>
         </div>
+
+        <MasteryCheckPanel
+          v-if="showGoalReview"
+          :problem="problem"
+          :figures="contentCatalog.puzzles.figures"
+          :mastered="mastered"
+          :data-scaffold-check="scaffoldRequest?.check.id"
+          @mastered="onMastered"
+          @request-scaffold="onRequestScaffold"
+        />
 
         <p v-if="flash" class="puzzle-flash">{{ flash }}</p>
         <div v-if="problem.kind === 'shape'" class="practice-row">
