@@ -17,6 +17,7 @@ import AverageStage from '@/views/puzzles/stages/AverageStage.vue';
 import AreaStage from '@/views/puzzles/stages/AreaStage.vue';
 import RemainderStage from '@/views/puzzles/stages/RemainderStage.vue';
 import { buildDemo } from '@/core/puzzles/demoScript';
+import { learningGoal } from '@/core/puzzles/learningGoal';
 import {
   isSolidRect,
   makeRect,
@@ -116,6 +117,13 @@ const reducedFadeClass = computed(() => {
   if (!guided.value || !reduced.value) return '';
   return fadeTick.value % 2 === 0 ? 'reduced-fade-a' : 'reduced-fade-b';
 });
+// 目标先行：开头与结尾共用同一句。思考态和引导第一步显示开头目标，
+// 中间步骤收起给舞台让位，最后一步在口诀卡片旁复现同一句对照。
+const goal = computed(() => learningGoal(problem.value));
+const showOpeningGoal = computed(() => !guided.value || player.stepIndex.value === 0);
+const showGoalReview = computed(
+  () => guided.value && steps.value.length > 0 && player.stepIndex.value >= steps.value.length - 1,
+);
 const stepProgressPct = computed(() =>
   guided.value && steps.value.length > 0 ? Math.round(((player.stepIndex.value + 1) / steps.value.length) * 100) : 0,
 );
@@ -455,6 +463,13 @@ onBeforeUnmount(() => {
           <span>{{ problem.grade }} 年级 · {{ problem.topic }}{{ variantLabel }}</span>
           <h2>{{ problem.title }}</h2>
           <p>{{ problem.question }}</p>
+          <div v-if="showOpeningGoal" class="puzzle-goal puzzle-goal-opening">
+            <span class="puzzle-goal-label">
+              <ControlIconSvg name="target" :size="14" />
+              本题目标
+            </span>
+            <p class="puzzle-goal-text">{{ goal }}</p>
+          </div>
         </div>
 
         <div
@@ -576,6 +591,15 @@ onBeforeUnmount(() => {
             举一反三核心口诀
           </span>
           <strong>{{ problem.formula }}</strong>
+        </div>
+
+        <div v-if="showGoalReview" class="puzzle-goal puzzle-goal-review">
+          <span class="puzzle-goal-label">
+            <ControlIconSvg name="target" :size="14" />
+            回头看目标
+          </span>
+          <p class="puzzle-goal-text">{{ goal }}</p>
+          <p class="puzzle-goal-check">你学会了吗？能自己说说刚才的方法吗？</p>
         </div>
 
         <p v-if="flash" class="puzzle-flash">{{ flash }}</p>

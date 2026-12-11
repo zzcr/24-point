@@ -15,6 +15,43 @@ test('average puzzle reveals the total before the average', async ({ page }) => 
   await expect(formula).toContainText('360 ÷ 4 = 90 分');
 });
 
+test('learning goal shows at the opening and again beside the takeaway at the end', async ({ page }, testInfo) => {
+  await page.goto('/#/puzzles/g3-chicken');
+
+  const openingGoal = page.locator('.puzzle-goal-opening .puzzle-goal-text');
+  await expect(page.locator('.puzzle-goal-opening')).toBeVisible();
+  await expect(openingGoal).toContainText('学会用假设法分清鸡和兔');
+  const goalText = (await openingGoal.textContent())?.trim();
+  expect(goalText).toBeTruthy();
+  await page.screenshot({ path: testInfo.outputPath('w5-goal-opening.png') });
+
+  // 进入引导第一步时开头目标还在；跳到最后一步后在口诀卡片旁复现同一句。
+  await page.getByRole('button', { name: '一步步看' }).click();
+  await expect(page.locator('.puzzle-goal-opening')).toBeVisible();
+  await page.locator('.mini-step-dot').last().click();
+
+  await expect(page.locator('.puzzle-takeaway-card')).toBeVisible();
+  const review = page.locator('.puzzle-goal-review');
+  await expect(review).toBeVisible();
+  await expect(review.locator('.puzzle-goal-text')).toHaveText(goalText as string);
+  await expect(review).toContainText('你学会了吗');
+  await review.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('w5-goal-review.png') });
+});
+
+test('learning goal adapts to variant numbers', async ({ page }) => {
+  await page.goto('/#/puzzles/g3-chicken');
+  const originalGoal = (await page.locator('.puzzle-goal-opening .puzzle-goal-text').textContent())?.trim();
+
+  await page.goto('/#/puzzles/g3-chicken~v1');
+  const variantGoal = page.locator('.puzzle-goal-opening .puzzle-goal-text');
+  await expect(variantGoal).toBeVisible();
+  await expect(variantGoal).toContainText('学会用假设法分清鸡和兔');
+  // 等变式页渲染完再比，避免读到上一页还没换掉的目标句。
+  await expect(page.locator('.puzzle-q')).toContainText('变式一');
+  await expect(variantGoal).not.toHaveText(originalGoal as string);
+});
+
 test('remainder puzzle adds bags one by one during guidance', async ({ page }) => {
   await page.goto('/#/puzzles/g2-remainder-candy');
 
@@ -85,6 +122,18 @@ test.describe('mobile puzzle stage', () => {
       await expect(layout.scrollWidth).toBeLessThanOrEqual(375);
       await expect(layout.paperDockGap).toBeGreaterThanOrEqual(8);
     }
+  });
+
+  test('learning goal fits the mobile viewport at the opening and the end', async ({ page }) => {
+    await page.goto('/#/puzzles/g6-average-fundraising');
+    await expect(page.locator('.puzzle-goal-opening')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+    await page.getByRole('button', { name: '一步步看' }).click();
+    await page.locator('.mini-step-dot').last().click();
+    await expect(page.locator('.puzzle-goal-review')).toBeVisible();
+    await expect(page.locator('.puzzle-goal-review')).toContainText('你学会了吗');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 });
 

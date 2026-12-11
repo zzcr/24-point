@@ -164,6 +164,46 @@
   color: var(--paper-text);
 }
 
+/* 目标先行：开头目标与结尾对照共用同一句，独立于字幕与口诀卡片 */
+.puzzle-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: var(--ss-radius-md);
+  border: 1.5px solid color-mix(in srgb, var(--accent-gold) 65%, transparent);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
+}
+.puzzle-goal-opening {
+  margin: 0 0 10px;
+}
+.puzzle-goal-review {
+  margin-top: 10px;
+}
+.puzzle-goal-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--accent-gold-bright);
+}
+.puzzle-q .puzzle-goal-text,
+.puzzle-goal-text {
+  margin: 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.45;
+  color: var(--paper-text-strong);
+}
+.puzzle-goal-check {
+  margin: 2px 0 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.45;
+  color: var(--paper-green-deep);
+}
+
 .shape-layout,
 .tri-wrap {
   display: grid;
@@ -1593,6 +1633,65 @@
   .puzzle-takeaway-card strong {
     font-size: var(--ss-font-size-xs);
     line-height: 1.25;
+  }
+  .puzzle-goal {
+    padding: 5px var(--ss-space-2);
+    border-radius: var(--ss-radius-sm);
+    gap: 1px;
+  }
+  .puzzle-goal-opening {
+    margin-bottom: var(--ss-space-2);
+  }
+  .puzzle-goal-review {
+    margin-top: 6px;
+  }
+  .puzzle-goal-label {
+    font-size: var(--ss-font-size-2xs);
+  }
+  .puzzle-q .puzzle-goal-text,
+  .puzzle-goal-text,
+  .puzzle-goal-check {
+    font-size: var(--ss-font-size-xs);
+    line-height: 1.3;
+  }
+  /* 终态对照在小屏并成两行：标签与“你学会了吗”一行，目标句一行起；
+     同时收起题面段落（回上一步即可再看），保证舞台与口诀不被顶出视口。 */
+  .puzzle-goal-review {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .puzzle-goal-review .puzzle-goal-label {
+    order: 1;
+  }
+  .puzzle-goal-review .puzzle-goal-check {
+    order: 2;
+    margin: 0;
+  }
+  .puzzle-goal-review .puzzle-goal-text {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q > p,
+  .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q > span {
+    display: none;
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q h2 {
+    margin-bottom: 2px;
+    font-size: var(--ss-font-size-lg);
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-takeaway-card {
+    margin-top: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .puzzle-goal-review {
+    margin-top: 4px;
   }
 
   .balance-row,
