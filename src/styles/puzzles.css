@@ -350,6 +350,166 @@ body.reduced-motion .puzzle-checkpoint {
   color: var(--accent-gold);
 }
 
+/* 错题拆解支架：答错/卡住时拆小步，不给答案、无红叉，动效只用 transform/opacity */
+.error-scaffold {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--ss-radius-md);
+  border: 1.5px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
+  animation: error-scaffold-in 260ms ease-out both;
+}
+@keyframes error-scaffold-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.error-scaffold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ss-space-2);
+}
+.error-scaffold-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-cyan-deep);
+}
+.error-scaffold-exit {
+  flex-shrink: 0;
+}
+.error-scaffold-hint {
+  margin: 4px 0 8px;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  line-height: 1.45;
+  color: var(--paper-text);
+}
+.error-scaffold-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.error-scaffold-step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 7px 10px;
+  border-radius: var(--ss-radius-sm);
+  background: var(--paper-surface);
+  animation: error-scaffold-in 220ms ease-out both;
+}
+.error-scaffold-step-no {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  color: var(--text-on-brand);
+  font-family: var(--ss-font-family-number);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+}
+.error-scaffold-step-copy strong {
+  display: block;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-text-strong);
+}
+.error-scaffold-step-copy p {
+  margin: 1px 0 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  line-height: 1.45;
+  color: var(--paper-text);
+}
+.error-scaffold-strategy {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: var(--ss-radius-sm);
+  border: 1.5px dashed color-mix(in srgb, var(--accent-gold) 70%, transparent);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  line-height: 1.45;
+  color: var(--paper-text-strong);
+  animation: error-scaffold-in 220ms ease-out both;
+}
+.error-scaffold-similar {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--ss-radius-sm);
+  background: var(--paper-surface);
+  animation: error-scaffold-in 220ms ease-out both;
+}
+.error-scaffold-similar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-cyan-deep);
+}
+.error-scaffold-similar strong {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-black);
+  color: var(--paper-text-strong);
+}
+.error-scaffold-similar p {
+  margin: 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  line-height: 1.45;
+  color: var(--paper-text);
+}
+.error-scaffold-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+  margin-top: 8px;
+}
+/* 减弱动效：不用位移，只保留 150ms 短淡入 */
+.error-scaffold-reduced,
+.error-scaffold-reduced .error-scaffold-step,
+.error-scaffold-reduced .error-scaffold-strategy,
+.error-scaffold-reduced .error-scaffold-similar {
+  animation: attention-badge-fade 150ms linear both;
+}
+body.reduced-motion .error-scaffold,
+body.reduced-motion .error-scaffold-step,
+body.reduced-motion .error-scaffold-strategy,
+body.reduced-motion .error-scaffold-similar {
+  animation: attention-badge-fade 150ms linear both !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .error-scaffold,
+  .error-scaffold-step,
+  .error-scaffold-strategy,
+  .error-scaffold-similar {
+    animation: attention-badge-fade 150ms linear both;
+  }
+}
+
 .shape-layout,
 .tri-wrap {
   display: grid;

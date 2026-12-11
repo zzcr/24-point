@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ShapeStage from '@/views/puzzles/stages/ShapeStage.vue';
@@ -34,6 +34,7 @@ import { sharedActivityCache } from '@/stores';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { usePuzzlePlayer } from '@/views/puzzles/usePuzzlePlayer';
 import AttentionFrame from '@/views/puzzles/AttentionFrame.vue';
+import ErrorScaffold from '@/views/puzzles/ErrorScaffold.vue';
 import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
 import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
@@ -53,7 +54,7 @@ const seen = ref<string[]>([]);
 // 掌握与听完分开记：mastery 用 starsprout.puzzle.mastery.v1，按例题 id 记，
 // 变式检验全对也标到例题上，大厅徽章才查得到。
 const mastery = ref(loadMastery());
-// 第 9 项拆解支架的预留入口：先收下请求，支架本身不在本项实现。
+// 第 8 项答错的拆解请求（第 9 项支架消费）：记下是哪道检查题触发的。
 const scaffoldRequest = ref<MasteryScaffoldRequest | null>(null);
 const guided = ref(false);
 const moreMenuOpen = ref(false);
@@ -65,6 +66,9 @@ const hint = ref<FoundRect | null>(null);
 const triFound = ref<string[]>([]);
 const flash = ref('');
 const voiceHint = ref('');
+// 错题拆解支架（第 9 项）：思考态入口与第 8 项答错回调共用 onRequestScaffold 通道。
+const scaffoldOpen = ref(false);
+const scaffoldHint = ref('');
 let flashTimer = 0;
 
 const problem = computed(() => {
@@ -81,6 +85,8 @@ const variantLabel = computed(() => {
   return '';
 });
 const gradeProblems = computed(() => contentCatalog.problemsByGrade(problem.value.grade));
+// 当前题的例题：拆解同类题从例题生成，保证展示题面与打开的题一致。
+const baseProblem = computed(() => contentCatalog.puzzleById(exampleId.value) ?? problem.value);
 const currentGradeIndex = computed(() =>
   Math.max(
     0,
@@ -235,6 +241,9 @@ watch(
     triFound.value = [];
     flash.value = '';
     resetCheckpoint();
+    scaffoldOpen.value = false;
+    scaffoldHint.value = '';
+    scaffoldRequest.value = null;
   },
 );
 
@@ -247,7 +256,54 @@ watch(
   },
 );
 
+/**
+ * 打开错题拆解支架，一条通道三个入口：
+ * - 思考态「卡住了？拆成小步」无参调用；
+ * - 第 8 项理解检验答错点「拆小步帮帮我」，MasteryCheckPanel emit
+ *   `request-scaffold` 带 MasteryScaffoldRequest，这里收下请求、把检查题的
+ *   scaffoldHint 经 scaffoldHint prop 传给 ErrorScaffold 并滚到支架处；
+ * - 支架已打开时孩子点「还是卡住」无参再请求，回填一句安抚提示，不重复开关。
+ * 答错只拆小步、不给答案、无惩罚。
+ */
+function onRequestScaffold(input?: string | MasteryScaffoldRequest): void {
+  if (input && typeof input === 'object') {
+    scaffoldRequest.value = input;
+    scaffoldHint.value = input.check.scaffoldHint;
+    if (!scaffoldOpen.value) {
+      scaffoldOpen.value = true;
+      soundEngine.playSelect();
+    }
+    void nextTick(() => {
+      document
+        .querySelector('[data-error-scaffold]')
+        ?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    });
+    return;
+  }
+  if (scaffoldOpen.value) {
+    if (!scaffoldHint.value) scaffoldHint.value = '没关系，慢慢来，我们一小步一小步看。';
+    return;
+  }
+  scaffoldHint.value = input ?? '';
+  scaffoldOpen.value = true;
+  soundEngine.playSelect();
+}
+
+function closeScaffold(): void {
+  scaffoldOpen.value = false;
+  scaffoldHint.value = '';
+  soundEngine.playUndo();
+}
+
+function openSimilarProblem(id: string): void {
+  scaffoldOpen.value = false;
+  scaffoldHint.value = '';
+  goProblem(id);
+}
+
 function startGuided(autoPlay: boolean): void {
+  scaffoldOpen.value = false;
+  scaffoldHint.value = '';
   guided.value = true;
   resetCheckpoint();
   soundEngine.playMerge('+');
@@ -311,10 +367,6 @@ const mastered = computed(() => isMastered(mastery.value, exampleId.value));
 function onMastered(): void {
   mastery.value = markMastered(exampleId.value);
   showFlash('已掌握！大厅里能看到「已掌握」徽章啦。');
-}
-
-function onRequestScaffold(request: MasteryScaffoldRequest): void {
-  scaffoldRequest.value = request;
 }
 
 async function markSeen(id: string): Promise<void> {
@@ -675,6 +727,18 @@ onBeforeUnmount(() => {
             <SegmentStage v-else :problem="problem" :step="stageStep" :playing="player.playing.value" />
           </AttentionFrame>
         </div>
+        <ErrorScaffold
+          v-if="scaffoldOpen"
+          :key="problem.id"
+          :problem="problem"
+          :figures="contentCatalog.puzzles.figures"
+          :base-problem="baseProblem"
+          :scaffold-hint="scaffoldHint"
+          :reduced="reduced"
+          @close="closeScaffold"
+          @open-similar="openSimilarProblem"
+          @request-scaffold="onRequestScaffold()"
+        />
         <div
           v-if="guided && problem.formula && player.stepIndex.value >= steps.length - 1"
           class="puzzle-takeaway-card"
@@ -752,6 +816,15 @@ onBeforeUnmount(() => {
           >
             <ControlIconSvg name="book" :size="15" />
             <span class="focus-variant-btn-text">换个数字</span>
+          </button>
+          <button
+            class="btn-soft focus-step-btn"
+            :class="{ active: scaffoldOpen }"
+            title="卡住了？把这道题拆成小步"
+            @click="onRequestScaffold()"
+          >
+            <ControlIconSvg name="lightbulb" :size="15" />
+            <span class="focus-label-full">卡住了？拆成小步</span><span class="focus-label-short">拆成小步</span>
           </button>
           <button class="btn-soft focus-step-btn" @click="startGuided(false)">
             <ControlIconSvg name="footprints" :size="15" />
