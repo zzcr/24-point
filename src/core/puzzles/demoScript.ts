@@ -1,6 +1,6 @@
 import type { TriFigure } from '@/data/puzzles/figures';
 import { choose2, isFullRectangle, squareFormulaLines, tallyShapes } from './geometry';
-import type { DemoStep, PuzzleProblem, ShapeAsk } from './types';
+import type { DemoCue, DemoStep, PuzzleProblem, ShapeAsk } from './types';
 import {
   solveArea,
   solveAverage,
@@ -21,6 +21,19 @@ import {
 
 function step(partial: DemoStep): DemoStep {
   return partial;
+}
+
+/**
+ * 步内信息拆分（第一批第 6 项）：一步只讲一件事，单步 say 不超过 60 字
+ * （去空白码点数，护栏见 puzzleSayLength.test.ts）。
+ * 拆出的续步复用原步的 cue/phase：舞台状态机与注意力信号不变，
+ * 画面停在原步终态，只把讲解拆开念；续步 motionMs 取较小的保持时长，
+ * 实际停留由语音/阅读时长决定，总时长不因拆分翻倍。
+ * insight（小提醒）不再拼在答案步尾巴上，单独成一步。
+ */
+function insightStep(problem: { insight?: string }, cue: DemoCue): DemoStep[] {
+  if (!problem.insight) return [];
+  return [step({ id: 'insight', title: '小提醒', say: problem.insight, motionMs: 400, cue })];
 }
 
 function shapeGroupTitle(rows: number, cols: number, square: boolean): string {
@@ -48,11 +61,22 @@ function buildShape(problem: Extract<PuzzleProblem, { kind: 'shape' }>): DemoSte
       say:
         problem.ask === 'squares'
           ? '我们只数正方形。秘诀是按边长分类，从最小的数到最大的，同一类的放在一起数。'
-          : '正方形和长方形分开数。这里的长方形，指四条边不全相等的那些。正方形先单独放一堆。秘诀是按大小分类，不要东数一块西数一块。',
+          : '正方形和长方形分开数。这里的长方形，指四条边不全相等的那些。',
       motionMs: 500,
       cue: { type: 'shape', phase: 'intro', rects: [] },
     }),
   ];
+  if (problem.ask !== 'squares') {
+    steps.push(
+      step({
+        id: 'intro-method',
+        title: '按大小分类',
+        say: '正方形先单独放一堆。秘诀是按大小分类，不要东数一块西数一块。',
+        motionMs: 400,
+        cue: { type: 'shape', phase: 'intro', rects: [] },
+      }),
+    );
+  }
 
   for (const group of tally.groups) {
     if (!includeGroup(group.square, problem.ask)) continue;
@@ -70,38 +94,95 @@ function buildShape(problem: Extract<PuzzleProblem, { kind: 'shape' }>): DemoSte
   const squares = problem.ask === 'longs' ? 0 : tally.squares;
   const longs = problem.ask === 'squares' ? 0 : tally.longs;
   const shown = squares + longs;
-  let say = '';
-  if (problem.ask === 'squares') say = `数完了。正方形一共 ${squares} 个。`;
-  else if (problem.ask === 'longs') say = `数完了。长方形一共 ${longs} 个。`;
-  else {
-    say = `数完了。正方形有 ${squares} 个，四条边不全相等的长方形有 ${longs} 个。如果记得正方形是特殊的长方形，矩形一共是 ${shown} 个。`;
+  const summaryCue: DemoCue = { type: 'shape', phase: 'summary', rects: [] };
+
+  // 总结拆开讲：先报数，再讲矩形总数、口诀、组合规则，一步一件事。
+  if (problem.ask === 'squares') {
+    steps.push(
+      step({
+        id: 'summary',
+        title: '合起来',
+        say: `数完了。正方形一共 ${squares} 个。`,
+        motionMs: 500,
+        cue: summaryCue,
+      }),
+    );
+  } else if (problem.ask === 'longs') {
+    steps.push(
+      step({
+        id: 'summary',
+        title: '合起来',
+        say: `数完了。长方形一共 ${longs} 个。`,
+        motionMs: 500,
+        cue: summaryCue,
+      }),
+    );
+  } else {
+    steps.push(
+      step({
+        id: 'summary',
+        title: '合起来',
+        say: `数完了。正方形有 ${squares} 个，四条边不全相等的长方形有 ${longs} 个。`,
+        motionMs: 500,
+        cue: summaryCue,
+      }),
+      step({
+        id: 'summary-rectangles',
+        title: '矩形一共多少',
+        say: `如果记得正方形是特殊的长方形，矩形一共是 ${shown} 个。`,
+        motionMs: 400,
+        cue: summaryCue,
+      }),
+    );
   }
 
   const full = isFullRectangle(problem.cells);
   if (full && problem.grade >= 4) {
     if (problem.ask !== 'longs') {
-      const bits = squareFormulaLines(full.rows, full.cols)
-        .map((line) => line.replace('：', '，').replace('×', '乘').replace('=', '等于'))
-        .join('。');
-      say += `完整方格可以记口诀。${bits}。`;
+      const lines = squareFormulaLines(full.rows, full.cols).map((line) =>
+        line.replace('：', '，').replace('×', '乘').replace('=', '等于'),
+      );
+      lines.forEach((line, index) => {
+        steps.push(
+          step({
+            id: `summary-formula-${index + 1}`,
+            title: `口诀 · 边长 ${index + 1} 格`,
+            say: index === 0 ? `完整方格可以记口诀。${line}。` : `${line}。`,
+            motionMs: 400,
+            cue: summaryCue,
+          }),
+        );
+      });
     }
     if (problem.ask !== 'squares') {
       const h = choose2(full.rows + 1);
       const v = choose2(full.cols + 1);
-      say += `全部矩形还能这样想：横线有 ${full.rows + 1} 条，选 2 条有 ${h} 种；竖线有 ${full.cols + 1} 条，选 2 条有 ${v} 种。${h} 乘 ${v} 等于 ${h * v}，这里面已经包含正方形。`;
+      steps.push(
+        step({
+          id: 'summary-choose-rows',
+          title: '选横线',
+          say: `全部矩形还能这样想：横线有 ${full.rows + 1} 条，选 2 条有 ${h} 种。`,
+          motionMs: 400,
+          cue: summaryCue,
+        }),
+        step({
+          id: 'summary-choose-cols',
+          title: '选竖线',
+          say: `竖线有 ${full.cols + 1} 条，选 2 条有 ${v} 种。`,
+          motionMs: 400,
+          cue: summaryCue,
+        }),
+        step({
+          id: 'summary-choose-product',
+          title: '横竖相乘',
+          say: `${h} 乘 ${v} 等于 ${h * v}，这里面已经包含正方形。`,
+          motionMs: 400,
+          cue: summaryCue,
+        }),
+      );
     }
   }
-  if (problem.insight) say += problem.insight;
-
-  steps.push(
-    step({
-      id: 'summary',
-      title: '合起来',
-      say,
-      motionMs: 700,
-      cue: { type: 'shape', phase: 'summary', rects: [] },
-    }),
-  );
+  steps.push(...insightStep(problem, summaryCue));
   return steps;
 }
 
@@ -199,10 +280,11 @@ function buildTrees(problem: Extract<PuzzleProblem, { kind: 'trees' }>): DemoSte
     step({
       id: 'answer',
       title: '答案',
-      say: `这道题是${treeModeLabel(problem.mode)}，要种 ${trees} 棵。下面可以换成别的种法，看棵数怎么变。${problem.insight ?? ''}`,
+      say: `这道题是${treeModeLabel(problem.mode)}，要种 ${trees} 棵。下面可以换成别的种法，看棵数怎么变。`,
       motionMs: 600,
       cue: { type: 'trees', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'trees', phase: 'answer' }),
   ];
 }
 
@@ -240,9 +322,16 @@ function buildTriangles(
     step({
       id: 'summary',
       title: '加起来',
-      say: `全部加起来是 ${figure.triangles.length} 个三角形。你也可以自己点图上的三角形，看有没有漏掉。${problem.insight ?? ''}`,
+      say: `全部加起来是 ${figure.triangles.length} 个三角形。你也可以自己点图上的三角形，看有没有漏掉。`,
       motionMs: 600,
       cue: { type: 'triangles', phase: 'summary', ids: figure.triangles.map((item) => item.id) },
+    }),
+  );
+  steps.push(
+    ...insightStep(problem, {
+      type: 'triangles',
+      phase: 'summary',
+      ids: figure.triangles.map((item) => item.id),
     }),
   );
   return steps;
@@ -342,10 +431,11 @@ function buildTank(problem: Extract<PuzzleProblem, { kind: 'tank' }>): DemoStep[
     step({
       id: 'answer',
       title: '灌满',
-      say: `水面到顶了。这道题的答案是 ${solved.hours} 小时。${problem.insight ?? ''}`,
+      say: `水面到顶了。这道题的答案是 ${solved.hours} 小时。`,
       motionMs: 600,
       cue: { type: 'tank', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'tank', phase: 'answer' }),
   ];
 }
 
@@ -379,10 +469,11 @@ function buildQueue(problem: Extract<PuzzleProblem, { kind: 'queue' }>): DemoSte
       step({
         id: 'answer',
         title: '记住口诀',
-        say: `所以这排一共有 ${solved.answer} 人。记住口诀：有前有后，别忘加自己！${problem.insight ?? ''}`,
+        say: `所以这排一共有 ${solved.answer} 人。记住口诀：有前有后，别忘加自己！`,
         motionMs: 600,
         cue: { type: 'queue', phase: 'answer' },
       }),
+      ...insightStep(problem, { type: 'queue', phase: 'answer' }),
     ];
   }
 
@@ -412,10 +503,11 @@ function buildQueue(problem: Extract<PuzzleProblem, { kind: 'queue' }>): DemoSte
       step({
         id: 'answer',
         title: '记住口诀',
-        say: `所以一共有 ${solved.answer} 人。口诀：两头都数到自己，记得减 1 去重复！${problem.insight ?? ''}`,
+        say: `所以一共有 ${solved.answer} 人。口诀：两头都数到自己，记得减 1 去重复！`,
         motionMs: 600,
         cue: { type: 'queue', phase: 'answer' },
       }),
+      ...insightStep(problem, { type: 'queue', phase: 'answer' }),
     ];
   }
 
@@ -446,10 +538,11 @@ function buildQueue(problem: Extract<PuzzleProblem, { kind: 'queue' }>): DemoSte
     step({
       id: 'answer',
       title: '记住口诀',
-      say: `所以两人之间有 ${solved.answer} 人。口诀：求之间，大数减小数，再减 1！${problem.insight ?? ''}`,
+      say: `所以两人之间有 ${solved.answer} 人。口诀：求之间，大数减小数，再减 1！`,
       motionMs: 600,
       cue: { type: 'queue', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'queue', phase: 'answer' }),
   ];
 }
 
@@ -481,10 +574,11 @@ function buildBalance(problem: Extract<PuzzleProblem, { kind: 'balance' }>): Dem
     step({
       id: 'answer',
       title: '两排一样多啦',
-      say: `现在上下两排都是 ${solved.finalCount} 个，完全一样多！所以要移 ${solved.moveCount} 个。你也可以点击上面的${problem.itemName}自己搬搬看！${problem.insight ?? ''}`,
+      say: `现在上下两排都是 ${solved.finalCount} 个，完全一样多！所以要移 ${solved.moveCount} 个。你也可以点击上面的${problem.itemName}自己搬搬看！`,
       motionMs: 600,
       cue: { type: 'balance', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'balance', phase: 'answer' }),
   ];
 }
 
@@ -512,17 +606,25 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
       step({
         id: 'solve',
         title: '除以 2 算小数',
-        say: `两条同样长的线段一共 ${solved.sum - solved.diff} ${u}，除以 2 得到${problem.labelSmall}是 ${solved.small} ${u}；再把剪掉的 ${solved.diff} 加回来，${problem.labelLarge}是 ${solved.large} ${u}！`,
-        motionMs: 1000,
+        say: `两条同样长的线段一共 ${solved.sum - solved.diff} ${u}，除以 2 得到${problem.labelSmall}是 ${solved.small} ${u}。`,
+        motionMs: 700,
+        cue: { type: 'segment', phase: 'solve' },
+      }),
+      step({
+        id: 'solve-large',
+        title: '加回剪掉的差',
+        say: `再把剪掉的 ${solved.diff} ${u} 加回来，${problem.labelLarge}是 ${solved.large} ${u}！`,
+        motionMs: 500,
         cue: { type: 'segment', phase: 'solve' },
       }),
       step({
         id: 'answer',
         title: '口诀总结',
-        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。和差口诀：（和减差）除以 2 得小数，（和加差）除以 2 得大数！${problem.insight ?? ''}`,
+        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。和差口诀：（和减差）除以 2 得小数，（和加差）除以 2 得大数！`,
         motionMs: 600,
         cue: { type: 'segment', phase: 'answer' },
       }),
+      ...insightStep(problem, { type: 'segment', phase: 'answer' }),
     ];
   }
 
@@ -546,17 +648,25 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
       step({
         id: 'solve',
         title: '算出每 1 份',
-        say: `用总和除以总份数：${solved.sum} 除以 ${totalParts} 等于 ${solved.small} ${u}，这就是 1 份（${problem.labelSmall}）。${problem.labelLarge}有 ${solved.mult} 份，就是 ${solved.small} 乘 ${solved.mult} 等于 ${solved.large} ${u}。`,
-        motionMs: 1000,
+        say: `用总和除以总份数：${solved.sum} 除以 ${totalParts} 等于 ${solved.small} ${u}，这就是 1 份（${problem.labelSmall}）。`,
+        motionMs: 700,
+        cue: { type: 'segment', phase: 'solve' },
+      }),
+      step({
+        id: 'solve-large',
+        title: `算出${problem.labelLarge}`,
+        say: `${problem.labelLarge}有 ${solved.mult} 份，就是 ${solved.small} 乘 ${solved.mult} 等于 ${solved.large} ${u}。`,
+        motionMs: 500,
         cue: { type: 'segment', phase: 'solve' },
       }),
       step({
         id: 'answer',
         title: '口诀总结',
-        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。和倍口诀：和除以（倍数加 1）得 1 份！${problem.insight ?? ''}`,
+        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。和倍口诀：和除以（倍数加 1）得 1 份！`,
         motionMs: 600,
         cue: { type: 'segment', phase: 'answer' },
       }),
+      ...insightStep(problem, { type: 'segment', phase: 'answer' }),
     ];
   }
 
@@ -580,17 +690,25 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
       step({
         id: 'solve',
         title: '算出每 1 份',
-        say: `${solved.diff} 除以 ${diffParts} 等于 ${solved.small} ${u}，所以${problem.labelSmall}是 ${solved.small} ${u}；${problem.labelLarge}是 ${solved.small} 乘 ${solved.mult} 等于 ${solved.large} ${u}！`,
-        motionMs: 1000,
+        say: `${solved.diff} 除以 ${diffParts} 等于 ${solved.small} ${u}，所以${problem.labelSmall}是 ${solved.small} ${u}。`,
+        motionMs: 700,
+        cue: { type: 'segment', phase: 'solve' },
+      }),
+      step({
+        id: 'solve-large',
+        title: `算出${problem.labelLarge}`,
+        say: `${problem.labelLarge}是 ${solved.small} 乘 ${solved.mult} 等于 ${solved.large} ${u}！`,
+        motionMs: 500,
         cue: { type: 'segment', phase: 'solve' },
       }),
       step({
         id: 'answer',
         title: '口诀总结',
-        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。差倍口诀：差除以（倍数减 1）得 1 份！${problem.insight ?? ''}`,
+        say: `答案：${problem.labelSmall} ${solved.small} ${u}，${problem.labelLarge} ${solved.large} ${u}。差倍口诀：差除以（倍数减 1）得 1 份！`,
         motionMs: 600,
         cue: { type: 'segment', phase: 'answer' },
       }),
+      ...insightStep(problem, { type: 'segment', phase: 'answer' }),
     ];
   }
 
@@ -614,17 +732,25 @@ function buildSegment(problem: Extract<PuzzleProblem, { kind: 'segment' }>): Dem
     step({
       id: 'solve',
       title: '变成差倍问题',
-      say: `当${problem.labelLarge}是${problem.labelSmall}的 ${solved.mult} 倍时，多出来的 ${solved.mult - 1} 份正好等于年龄差 ${solved.diff} 岁。所以那时${problem.labelSmall}是 ${solved.diff} 除以 ${solved.mult - 1} 等于 ${solved.small} 岁！`,
-      motionMs: 1100,
+      say: `当${problem.labelLarge}是${problem.labelSmall}的 ${solved.mult} 倍时，多出来的 ${solved.mult - 1} 份正好等于年龄差 ${solved.diff} 岁。`,
+      motionMs: 700,
+      cue: { type: 'segment', phase: 'solve' },
+    }),
+    step({
+      id: 'solve-small',
+      title: '算出那时的年龄',
+      say: `所以那时${problem.labelSmall}是 ${solved.diff} 除以 ${solved.mult - 1}，等于 ${solved.small} 岁！`,
+      motionMs: 500,
       cue: { type: 'segment', phase: 'solve' },
     }),
     step({
       id: 'answer',
       title: '算出过了几年',
-      say: `从 ${problem.valA} 岁长到 ${solved.small} 岁，需要经过 ${solved.small} - ${problem.valA} = ${years} 年！那时${problem.labelLarge} ${solved.large} 岁，正好是 ${solved.mult} 倍。${problem.insight ?? ''}`,
+      say: `从 ${problem.valA} 岁长到 ${solved.small} 岁，需要经过 ${solved.small} - ${problem.valA} = ${years} 年！那时${problem.labelLarge} ${solved.large} 岁，正好是 ${solved.mult} 倍。`,
       motionMs: 600,
       cue: { type: 'segment', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'segment', phase: 'answer' }),
   ];
 }
 
@@ -662,9 +788,16 @@ function buildCombination(problem: Extract<PuzzleProblem, { kind: 'combination' 
     step({
       id: 'answer',
       title: '搭配总数',
-      say: `所以每组各选一个时，一共 ${solved.total} 种搭配。记住：不同组之间用乘法连接。${problem.insight ?? ''}`,
+      say: `所以每组各选一个时，一共 ${solved.total} 种搭配。记住：不同组之间用乘法连接。`,
       motionMs: 650,
       cue: { type: 'combination', phase: 'answer', groupIndex: problem.groups.length - 1 },
+    }),
+  );
+  steps.push(
+    ...insightStep(problem, {
+      type: 'combination',
+      phase: 'answer',
+      groupIndex: problem.groups.length - 1,
     }),
   );
   return steps;
@@ -683,11 +816,9 @@ function buildSubstitution(problem: Extract<PuzzleProblem, { kind: 'substitution
   const steps: DemoStep[] = [
     step({
       id: 'intro',
-      title: '读出替换关系',
-      say: `替换关系要一句一句读：${problem.chain
-        .map((link) => `${link.fromCount} 个${link.fromName}可以换 ${link.toCount} 个${link.toName}`)
-        .join('；')}。`,
-      motionMs: 600,
+      title: '先看替换关系',
+      say: '替换关系要一句一句读，下面一条一条看，不要一口气全读完。',
+      motionMs: 500,
       cue: { type: 'substitution', phase: 'intro', linkIndex: 0 },
     }),
   ];
@@ -697,7 +828,7 @@ function buildSubstitution(problem: Extract<PuzzleProblem, { kind: 'substitution
       step({
         id: `link-${index}`,
         title: `${link.fromName}换成${link.toName}`,
-        say: `把 ${link.toCount} 个${link.toName}换成${link.fromName}时，要用 ${link.fromCount} 个。也就是说 1 个${link.toName}值 ${link.fromCount} 个${link.fromName}。`,
+        say: `${link.fromCount} 个${link.fromName}可以换 ${link.toCount} 个${link.toName}。也就是说 1 个${link.toName}值 ${link.fromCount} 个${link.fromName}。`,
         motionMs: 850,
         cue: { type: 'substitution', phase: 'link', linkIndex: index },
       }),
@@ -717,9 +848,16 @@ function buildSubstitution(problem: Extract<PuzzleProblem, { kind: 'substitution
     step({
       id: 'answer',
       title: '答案',
-      say: `所以 1 个${lastName}等于 ${solved.multiplier} 个${firstName}。${problem.insight ?? ''}`,
+      say: `所以 1 个${lastName}等于 ${solved.multiplier} 个${firstName}。`,
       motionMs: 650,
       cue: { type: 'substitution', phase: 'answer', linkIndex: problem.chain.length - 1 },
+    }),
+  );
+  steps.push(
+    ...insightStep(problem, {
+      type: 'substitution',
+      phase: 'answer',
+      linkIndex: problem.chain.length - 1,
     }),
   );
   return steps;
@@ -753,10 +891,11 @@ function buildAverage(problem: Extract<PuzzleProblem, { kind: 'average' }>): Dem
     step({
       id: 'answer',
       title: '答案',
-      say: `平均数是 ${solved.average} ${problem.unitLabel}。记住：平均数不是最多的那个，也不是最少的那个，是“移多补少后大家都一样”的那个。${problem.insight ?? ''}`,
+      say: `平均数是 ${solved.average} ${problem.unitLabel}。记住：平均数不是最多的那个，也不是最少的那个，是“移多补少后大家都一样”的那个。`,
       motionMs: 650,
       cue: { type: 'average', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'average', phase: 'answer' }),
   ];
 }
 
@@ -796,11 +935,12 @@ function buildArea(problem: Extract<PuzzleProblem, { kind: 'area' }>): DemoStep[
     step({
       id: 'answer',
       title: '相加',
-      say: `把各块加起来：${solved.parts.join(' 加 ')}等于 ${solved.total}，所以总面积是 ${solved.total} 平方米。${problem.insight ?? ''}`,
+      say: `把各块加起来：${solved.parts.join(' 加 ')}等于 ${solved.total}，所以总面积是 ${solved.total} 平方米。`,
       motionMs: 650,
       cue: { type: 'area', phase: 'answer', partIndex: problem.parts.length - 1 },
     }),
   );
+  steps.push(...insightStep(problem, { type: 'area', phase: 'answer', partIndex: problem.parts.length - 1 }));
   return steps;
 }
 
@@ -832,10 +972,11 @@ function buildRemainder(problem: Extract<PuzzleProblem, { kind: 'remainder' }>):
     step({
       id: 'answer',
       title: '答案',
-      say: `所以能装 ${solved.groups} 袋，剩 ${solved.remainder} 个。有余数的除法里，余数一定要比除数小。${problem.insight ?? ''}`,
+      say: `所以能装 ${solved.groups} 袋，剩 ${solved.remainder} 个。有余数的除法里，余数一定要比除数小。`,
       motionMs: 650,
       cue: { type: 'remainder', phase: 'answer' },
     }),
+    ...insightStep(problem, { type: 'remainder', phase: 'answer' }),
   ];
 }
 
