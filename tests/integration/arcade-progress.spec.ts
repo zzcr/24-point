@@ -197,3 +197,124 @@ test('华容道与数独存档损坏时回选难度不白屏', async ({ page }) 
   const raw = await page.evaluate(() => localStorage.getItem('starsprout.arcade.progress.v1'));
   expect(raw).toBeNull();
 });
+
+test('颜色排序倒水后刷新恢复瓶子与步数，撤销栈保留', async ({ page }) => {
+  await page.goto('/#/games/watersort');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.watersort-tube')).toHaveCount(6);
+
+  const nonEmpty = page.locator('.watersort-tube:not(.is-empty)');
+  await nonEmpty.first().click();
+  const tubes = page.locator('.watersort-tube');
+  const count = await tubes.count();
+  for (let index = 0; index < count; index += 1) {
+    await tubes.nth(index).click();
+    if ((await readMoves(page)) > 0) break;
+    if ((await page.locator('.watersort-tube.is-selected').count()) === 0) {
+      await nonEmpty.first().click();
+    }
+  }
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.watersort-board')).not.toHaveClass(/is-pouring/);
+  const labelsBefore = await page.evaluate(() =>
+    [...document.querySelectorAll('.watersort-tube')].map((el) => el.getAttribute('aria-label')),
+  );
+
+  await page.reload();
+  await expect(page.locator('.watersort-tube')).toHaveCount(6);
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  const labelsAfter = await page.evaluate(() =>
+    [...document.querySelectorAll('.watersort-tube')].map((el) => el.getAttribute('aria-label')),
+  );
+  expect(labelsAfter).toEqual(labelsBefore);
+  // 选中瓶不恢复
+  await expect(page.locator('.watersort-tube.is-selected')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /撤销/ }).click();
+  await expect.poll(() => readMoves(page)).toBe(0);
+});
+
+test('数字华容道走步后刷新恢复棋盘与步数', async ({ page }) => {
+  await page.goto('/#/games/slide');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.slide-tile')).toHaveCount(9);
+
+  for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    if ((await readMoves(page)) > 0) break;
+  }
+  const movesBefore = await readMoves(page);
+  expect(movesBefore).toBeGreaterThanOrEqual(1);
+  const boardBefore = await page.locator('.slide-board').innerText();
+
+  await page.reload();
+  await expect(page.locator('.slide-tile')).toHaveCount(9);
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(movesBefore);
+  expect(await page.locator('.slide-board').innerText()).toBe(boardBefore);
+
+  await page.goto('/#/games');
+  await expect(page.locator('.game-stat-chip.is-continue')).toContainText(
+    `继续 · 已走 ${movesBefore} 步`,
+  );
+});
+
+test('记忆翻牌配对进度刷新恢复，半翻不保留', async ({ page }) => {
+  await page.goto('/#/games/memory');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.memory-card')).toHaveCount(12);
+  await expect(page.locator('.memory-board')).not.toHaveClass(/is-dealing/);
+
+  await page.locator('.memory-card').nth(0).click();
+  await page.locator('.memory-card').nth(1).click();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  // 等翻错收起（配对成功则保持翻开）
+  await page.waitForTimeout(1000);
+  const matchedBefore = await page.locator('.memory-card.is-matched').count();
+
+  // 再半翻一张未配对的牌，刷新后应盖回去
+  const halfIndex = await page.evaluate(() =>
+    [...document.querySelectorAll('.memory-card')].findIndex(
+      (el) => !el.classList.contains('is-matched') && !el.classList.contains('is-face-up'),
+    ),
+  );
+  await page.locator('.memory-card').nth(halfIndex).click();
+  await expect(page.locator('.memory-card.is-face-up')).toHaveCount(matchedBefore + 1);
+
+  await page.reload();
+  await expect(page.locator('.memory-card')).toHaveCount(12);
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.memory-card.is-matched')).toHaveCount(matchedBefore);
+  await expect(page.locator('.memory-card.is-face-up')).toHaveCount(matchedBefore);
+});
+
+test('颜色排序/数字华容道/记忆翻牌存档损坏时回选难度不白屏', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          watersort: { elapsedSeconds: 5, moves: 9, data: { junk: true } },
+          slide: { elapsedSeconds: 5, moves: 9, data: { junk: true } },
+          memory: { elapsedSeconds: 5, moves: 9, data: { junk: true } },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/watersort');
+  await expect(page.getByText('把混在一起的颜色倒进瓶子')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+  await page.goto('/#/games/slide');
+  await expect(page.getByText('滑动数字，把它们按顺序排整齐')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+  await page.goto('/#/games/memory');
+  await expect(page.getByText('记住图案位置')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+  const raw = await page.evaluate(() => localStorage.getItem('starsprout.arcade.progress.v1'));
+  expect(raw).toBeNull();
+});

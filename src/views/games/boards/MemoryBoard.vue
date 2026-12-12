@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { validateMemoryProgress, type MemoryProgress } from '@/core/games/arcadeProgress';
 import {
   createMemoryGame,
   flipMemoryCard,
@@ -18,7 +20,16 @@ const WIN_OVERLAY_MS = 480;
 const DEAL_MS = 520;
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
+  status: [
+    payload: {
+      score?: number;
+      moves?: number;
+      playing?: boolean;
+      label?: string;
+      elapsedSeconds?: number;
+      restored?: boolean;
+    },
+  ];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
@@ -36,10 +47,19 @@ const DIFFICULTY_OPTIONS: readonly {
   { id: 'hard', label: '困难', sizeLabel: '5×4', hint: '10 对汉字图案', icon: 'flame' },
 ];
 
-const started = ref(false);
+// 单局进度持久化：进局先读档，恢复牌面/已配对/步数/计时（半翻不存）。
+const progress = useArcadeProgress<MemoryProgress>('memory', validateMemoryProgress);
+const restoredProgress = progress.restored;
+const restoredData = restoredProgress?.data;
+
+const started = ref(restoredData !== undefined);
 const dealing = ref(false);
-const difficulty = ref<MemoryDifficulty>('easy');
-const state = ref<MemoryState>(createMemoryGame(Date.now(), 'easy'));
+const difficulty = ref<MemoryDifficulty>(restoredData?.state.difficulty ?? 'easy');
+const state = ref<MemoryState>(
+  restoredData
+    ? { ...restoredData.state, cards: restoredData.state.cards.map((card) => ({ ...card })) }
+    : createMemoryGame(Date.now(), 'easy'),
+);
 const overlay = ref(false);
 const resultEmitted = ref(false);
 const poppingIds = ref<number[]>([]);
@@ -111,6 +131,30 @@ function clearTimers(): void {
   dealTimer = 0;
 }
 
+function progressSnapshot(): { data: MemoryProgress; moves: number } | null {
+  // 未开局或已通关不存档，刷新不复活旧局；半翻/锁定是瞬态，落盘时归位。
+  if (!started.value || state.value.won) return null;
+  return {
+    data: {
+      state: {
+        ...state.value,
+        cards: state.value.cards.map((card) => ({ ...card })),
+        flipped: [],
+        locked: false,
+      },
+    },
+    moves: state.value.moves,
+  };
+}
+
+function persistProgress(): void {
+  const snapshot = progressSnapshot();
+  if (snapshot) progress.save(snapshot.data, snapshot.moves);
+  else progress.clear();
+}
+
+progress.bindSnapshot(progressSnapshot);
+
 function startGame(nextDifficulty: MemoryDifficulty, notify: boolean): void {
   clearTimers();
   difficulty.value = nextDifficulty;
@@ -127,9 +171,11 @@ function startGame(nextDifficulty: MemoryDifficulty, notify: boolean): void {
   }, DEAL_MS);
   if (notify) emit('new-game');
   emitStatus(true);
+  persistProgress();
 }
 
 function changeDifficulty(): void {
+  progress.clear();
   clearTimers();
   started.value = false;
   dealing.value = false;
@@ -180,11 +226,13 @@ function onCardClick(index: number): void {
         winTimer = 0;
       }, WIN_OVERLAY_MS);
     }
+    persistProgress();
     return;
   }
 
   soundEngine.playWrong();
   vibrate([8, 30, 8]);
+  persistProgress();
   mismatchIds.value = [result.first, result.second];
   clearMismatchOnly();
   mismatchTimer = window.setTimeout(() => {
@@ -218,6 +266,18 @@ function cardDealStyle(index: number): Record<string, string> {
 }
 
 defineExpose({ restart });
+
+onMounted(() => {
+  if (restoredProgress) {
+    emit('status', {
+      moves: state.value.moves,
+      playing: true,
+      label: `${difficultyLabel.value} · ${shape.value.pairCount} 对`,
+      elapsedSeconds: restoredProgress.elapsedSeconds,
+      restored: true,
+    });
+  }
+});
 
 onBeforeUnmount(clearTimers);
 </script>
