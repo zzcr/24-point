@@ -14,6 +14,19 @@ import {
   type SudokuDifficulty,
   type SudokuGrid,
 } from './sudoku';
+import {
+  getMemoryShape,
+  MEMORY_SYMBOLS,
+  type MemoryCard,
+  type MemoryState,
+} from './memory';
+import { getSlideSize, isSlideSolved, type SlideState } from './slide';
+import {
+  getWaterSortShape,
+  isWaterSortWon,
+  type WaterSortState,
+  type WaterTube,
+} from './watersort';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -449,4 +462,164 @@ export function validateSudokuProgress(data: unknown): SudokuProgress | null {
     resultEmitted: data.resultEmitted,
     overlayMode: data.overlayMode,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* 颜色排序                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface WaterSortProgress {
+  state: WaterSortState;
+  history: WaterSortState[];
+}
+
+function validateWaterSortState(value: unknown): WaterSortState | null {
+  if (!isRecord(value) || !isDifficulty(value.difficulty)) return null;
+  const shape = getWaterSortShape(value.difficulty);
+  if (value.capacity !== shape.capacity || value.colors !== shape.colors) return null;
+  if (!isNonNegativeInt(value.moves) || typeof value.won !== 'boolean') return null;
+  if (!Array.isArray(value.tubes) || value.tubes.length !== shape.colors + shape.emptyTubes) {
+    return null;
+  }
+  const counts = new Array<number>(shape.colors + 1).fill(0);
+  const tubes: WaterTube[] = [];
+  for (const tube of value.tubes) {
+    if (!Array.isArray(tube) || tube.length > shape.capacity) return null;
+    if (!tube.every((color) => isIntInRange(color, 1, shape.colors))) return null;
+    for (const color of tube) counts[color] = (counts[color] ?? 0) + 1;
+    tubes.push([...tube]);
+  }
+  // 每种颜色总量恒为一满瓶，少了/多了都是损坏存档。
+  for (let color = 1; color <= shape.colors; color += 1) {
+    if (counts[color] !== shape.capacity) return null;
+  }
+  const state: WaterSortState = {
+    difficulty: value.difficulty,
+    capacity: shape.capacity,
+    colors: shape.colors,
+    tubes,
+    // 选中瓶是瞬态，不存档，恢复时未选中。
+    selected: null,
+    moves: value.moves,
+    won: value.won,
+  };
+  if (state.won !== isWaterSortWon(tubes, shape.capacity)) return null;
+  return state;
+}
+
+export function validateWaterSortProgress(data: unknown): WaterSortProgress | null {
+  if (!isRecord(data)) return null;
+  const state = validateWaterSortState(data.state);
+  // 已通关的局不恢复，结算时本应已清槽位，这里兜底。
+  if (!state || state.won) return null;
+  if (!Array.isArray(data.history) || data.history.length > ARCADE_PROGRESS_MAX_HISTORY) return null;
+  const history: WaterSortState[] = [];
+  for (const entry of data.history) {
+    const validated = validateWaterSortState(entry);
+    if (!validated || validated.won) return null;
+    history.push(validated);
+  }
+  return { state, history };
+}
+
+/* ------------------------------------------------------------------ */
+/* 数字华容道                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface SlideProgress {
+  state: SlideState;
+  history: SlideState[];
+}
+
+function validateSlideState(value: unknown): SlideState | null {
+  if (!isRecord(value) || !isDifficulty(value.difficulty)) return null;
+  const size = getSlideSize(value.difficulty);
+  if (value.size !== size) return null;
+  if (!isNonNegativeInt(value.moves) || typeof value.won !== 'boolean') return null;
+  if (!isIntArray(value.tiles, size * size, 0, size * size - 1)) return null;
+  if (new Set(value.tiles).size !== size * size) return null;
+  const state: SlideState = {
+    difficulty: value.difficulty,
+    size,
+    tiles: [...value.tiles],
+    moves: value.moves,
+    won: value.won,
+  };
+  if (state.won !== isSlideSolved(state.tiles, size)) return null;
+  return state;
+}
+
+export function validateSlideProgress(data: unknown): SlideProgress | null {
+  if (!isRecord(data)) return null;
+  const state = validateSlideState(data.state);
+  if (!state || state.won) return null;
+  if (!Array.isArray(data.history) || data.history.length > ARCADE_PROGRESS_MAX_HISTORY) return null;
+  const history: SlideState[] = [];
+  for (const entry of data.history) {
+    const validated = validateSlideState(entry);
+    if (!validated || validated.won) return null;
+    history.push(validated);
+  }
+  return { state, history };
+}
+
+/* ------------------------------------------------------------------ */
+/* 记忆翻牌                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface MemoryProgress {
+  state: MemoryState;
+}
+
+export function validateMemoryProgress(data: unknown): MemoryProgress | null {
+  if (!isRecord(data) || !isRecord(data.state)) return null;
+  const raw = data.state;
+  if (!isDifficulty(raw.difficulty)) return null;
+  const shape = getMemoryShape(raw.difficulty);
+  if (raw.rows !== shape.rows || raw.cols !== shape.cols) return null;
+  if (!isNonNegativeInt(raw.moves) || !isIntInRange(raw.matchedPairs, 0, shape.pairCount)) {
+    return null;
+  }
+  if (typeof raw.won !== 'boolean') return null;
+  if (!Array.isArray(raw.cards) || raw.cards.length !== shape.pairCount * 2) return null;
+
+  const symbolCounts = new Map<string, { total: number; matched: number }>();
+  const cards: MemoryCard[] = [];
+  for (let index = 0; index < raw.cards.length; index += 1) {
+    const card: unknown = raw.cards[index];
+    if (!isRecord(card)) return null;
+    if (card.id !== index || typeof card.matched !== 'boolean') return null;
+    if (typeof card.symbol !== 'string' || !(MEMORY_SYMBOLS as readonly string[]).includes(card.symbol)) {
+      return null;
+    }
+    const entry = symbolCounts.get(card.symbol) ?? { total: 0, matched: 0 };
+    entry.total += 1;
+    if (card.matched) entry.matched += 1;
+    symbolCounts.set(card.symbol, entry);
+    cards.push({ id: index, symbol: card.symbol, matched: card.matched });
+  }
+  // 每种图案恰好一对，且配对状态必须成对出现。
+  if (symbolCounts.size !== shape.pairCount) return null;
+  for (const entry of symbolCounts.values()) {
+    if (entry.total !== 2 || (entry.matched !== 0 && entry.matched !== 2)) return null;
+  }
+  const matchedPairs = cards.filter((card) => card.matched).length / 2;
+  if (raw.matchedPairs !== matchedPairs) return null;
+  if (raw.moves < matchedPairs) return null;
+
+  const state: MemoryState = {
+    difficulty: raw.difficulty,
+    rows: shape.rows,
+    cols: shape.cols,
+    cards,
+    // 半翻/锁定是瞬态，不存档，恢复时全盖住、已配对保留。
+    flipped: [],
+    moves: raw.moves,
+    matchedPairs,
+    locked: false,
+    won: raw.won,
+  };
+  if (state.won !== (matchedPairs >= shape.pairCount)) return null;
+  if (state.won) return null;
+  return { state };
 }

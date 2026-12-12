@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { validateWaterSortProgress, type WaterSortProgress } from '@/core/games/arcadeProgress';
 import {
   canPourWater,
   createWaterSortGame,
@@ -17,7 +19,16 @@ const COMPLETE_POP_MS = 420;
 const DENIED_MS = 280;
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
+  status: [
+    payload: {
+      score?: number;
+      moves?: number;
+      playing?: boolean;
+      label?: string;
+      elapsedSeconds?: number;
+      restored?: boolean;
+    },
+  ];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
@@ -35,10 +46,17 @@ const DIFFICULTY_OPTIONS: readonly {
   { id: 'hard', label: '困难', sizeLabel: '8 色', hint: '高乱序，空瓶更紧俏', icon: 'flame' },
 ];
 
-const started = ref(false);
-const difficulty = ref<WaterSortDifficulty>('easy');
-const state = ref<WaterSortState>(createWaterSortGame(Date.now(), 'easy'));
-const history = ref<WaterSortState[]>([]);
+// 单局进度持久化：进局先读档，恢复瓶子/步数/撤销栈/计时（选中瓶不存）。
+const progress = useArcadeProgress<WaterSortProgress>('watersort', validateWaterSortProgress);
+const restoredProgress = progress.restored;
+const restoredData = restoredProgress?.data;
+
+const started = ref(restoredData !== undefined);
+const difficulty = ref<WaterSortDifficulty>(restoredData?.state.difficulty ?? 'easy');
+const state = ref<WaterSortState>(
+  restoredData ? cloneState(restoredData.state) : createWaterSortGame(Date.now(), 'easy'),
+);
+const history = ref<WaterSortState[]>(restoredData ? restoredData.history.map(cloneState) : []);
 const overlay = ref(false);
 const resultEmitted = ref(false);
 const pouring = ref(false);
@@ -108,6 +126,26 @@ function clearPhaseTimers(): void {
   deniedId.value = null;
 }
 
+function progressSnapshot(): { data: WaterSortProgress; moves: number } | null {
+  // 未开局或已通关不存档，刷新不复活旧局；选中瓶是瞬态，落盘时归位。
+  if (!started.value || state.value.won) return null;
+  return {
+    data: {
+      state: { ...cloneState(state.value), selected: null },
+      history: history.value.map((entry) => ({ ...cloneState(entry), selected: null })),
+    },
+    moves: state.value.moves,
+  };
+}
+
+function persistProgress(): void {
+  const snapshot = progressSnapshot();
+  if (snapshot) progress.save(snapshot.data, snapshot.moves);
+  else progress.clear();
+}
+
+progress.bindSnapshot(progressSnapshot);
+
 function startGame(nextDifficulty: WaterSortDifficulty, notify: boolean): void {
   clearPhaseTimers();
   difficulty.value = nextDifficulty;
@@ -118,9 +156,11 @@ function startGame(nextDifficulty: WaterSortDifficulty, notify: boolean): void {
   started.value = true;
   if (notify) emit('new-game');
   emitStatus(true);
+  persistProgress();
 }
 
 function changeDifficulty(): void {
+  progress.clear();
   clearPhaseTimers();
   started.value = false;
   overlay.value = false;
@@ -208,6 +248,7 @@ function onTubeClick(index: number): void {
   state.value = result.state;
   soundEngine.playMerge('+');
   vibrate(8);
+  persistProgress();
   emitStatus(true);
 
   const completedTarget =
@@ -238,6 +279,7 @@ function undo(): void {
   history.value = history.value.slice(0, -1);
   state.value = previous;
   soundEngine.playUndo();
+  persistProgress();
   emitStatus(true);
 }
 
@@ -264,6 +306,18 @@ function tubeClass(index: number, tube: readonly number[]): Record<string, boole
 }
 
 defineExpose({ restart });
+
+onMounted(() => {
+  if (restoredProgress) {
+    emit('status', {
+      moves: state.value.moves,
+      playing: true,
+      label: `${difficultyLabel.value} · ${shape.value.colors} 色`,
+      elapsedSeconds: restoredProgress.elapsedSeconds,
+      restored: true,
+    });
+  }
+});
 
 onBeforeUnmount(clearPhaseTimers);
 </script>

@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { validateSlideProgress, type SlideProgress } from '@/core/games/arcadeProgress';
 import {
   createSlideGame,
   moveSlideBlank,
@@ -17,7 +19,16 @@ const DRAG_PREVIEW_FACTOR = 0.24;
 const DRAG_PREVIEW_MAX = 6;
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
+  status: [
+    payload: {
+      score?: number;
+      moves?: number;
+      playing?: boolean;
+      label?: string;
+      elapsedSeconds?: number;
+      restored?: boolean;
+    },
+  ];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
@@ -51,10 +62,17 @@ const KEY_BLANK_MOVE: Record<string, SlideDirection> = {
   D: 'left',
 };
 
-const started = ref(false);
-const difficulty = ref<SlideDifficulty>('easy');
-const state = ref<SlideState>(createSlideGame(Date.now(), 'easy'));
-const history = ref<SlideState[]>([]);
+// 单局进度持久化：进局先读档，恢复棋盘/步数/撤销栈/计时。
+const progress = useArcadeProgress<SlideProgress>('slide', validateSlideProgress);
+const restoredProgress = progress.restored;
+const restoredData = restoredProgress?.data;
+
+const started = ref(restoredData !== undefined);
+const difficulty = ref<SlideDifficulty>(restoredData?.state.difficulty ?? 'easy');
+const state = ref<SlideState>(
+  restoredData ? cloneState(restoredData.state) : createSlideGame(Date.now(), 'easy'),
+);
+const history = ref<SlideState[]>(restoredData ? restoredData.history.map(cloneState) : []);
 const overlay = ref(false);
 const resultEmitted = ref(false);
 const dpadExpanded = ref(false);
@@ -95,6 +113,23 @@ function clearSwipe(): void {
   boardDrag.value = null;
 }
 
+function progressSnapshot(): { data: SlideProgress; moves: number } | null {
+  // 未开局或已通关不存档，刷新不复活旧局。
+  if (!started.value || state.value.won) return null;
+  return {
+    data: { state: cloneState(state.value), history: history.value.map(cloneState) },
+    moves: state.value.moves,
+  };
+}
+
+function persistProgress(): void {
+  const snapshot = progressSnapshot();
+  if (snapshot) progress.save(snapshot.data, snapshot.moves);
+  else progress.clear();
+}
+
+progress.bindSnapshot(progressSnapshot);
+
 function startGame(nextDifficulty: SlideDifficulty, notify: boolean): void {
   if (deniedTimer) window.clearTimeout(deniedTimer);
   deniedTimer = 0;
@@ -108,9 +143,11 @@ function startGame(nextDifficulty: SlideDifficulty, notify: boolean): void {
   started.value = true;
   if (notify) emit('new-game');
   emitStatus(true);
+  persistProgress();
 }
 
 function changeDifficulty(): void {
+  progress.clear();
   clearSwipe();
   started.value = false;
   overlay.value = false;
@@ -154,6 +191,7 @@ function applyBlankMove(direction: SlideDirection): boolean {
   soundEngine.playSelect();
   emitStatus(true);
   finishIfWon(result.state);
+  persistProgress();
   return true;
 }
 
@@ -170,6 +208,7 @@ function applyTileTap(index: number): void {
   soundEngine.playSelect();
   emitStatus(true);
   finishIfWon(result.state);
+  persistProgress();
 }
 
 function undo(): void {
@@ -178,6 +217,7 @@ function undo(): void {
   history.value = history.value.slice(0, -1);
   state.value = previous;
   soundEngine.playUndo();
+  persistProgress();
   emitStatus(true);
 }
 
@@ -278,6 +318,15 @@ defineExpose({ restart });
 
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown);
+  if (restoredProgress) {
+    emit('status', {
+      moves: state.value.moves,
+      playing: true,
+      label: `${difficultyLabel.value} · ${state.value.size}×${state.value.size}`,
+      elapsedSeconds: restoredProgress.elapsedSeconds,
+      restored: true,
+    });
+  }
 });
 
 onBeforeUnmount(() => {

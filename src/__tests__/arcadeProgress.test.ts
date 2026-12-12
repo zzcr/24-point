@@ -8,15 +8,24 @@ import {
   saveArcadeProgressSlot,
   validateGame2048Progress,
   validateKlotskiProgress,
+  validateMemoryProgress,
+  validateSlideProgress,
   validateSudokuProgress,
+  validateWaterSortProgress,
   type ArcadeProgressStorage,
   type Game2048Progress,
   type KlotskiProgress,
+  type MemoryProgress,
+  type SlideProgress,
   type SudokuProgress,
+  type WaterSortProgress,
 } from '@/core/games/arcadeProgress';
 import { create2048Game } from '@/core/games/game2048';
 import { createKlotskiGame } from '@/core/games/klotski';
 import { generateSudokuPuzzle } from '@/core/games/sudoku';
+import { createMemoryGame } from '@/core/games/memory';
+import { createSlideGame } from '@/core/games/slide';
+import { createWaterSortGame } from '@/core/games/watersort';
 
 function memoryStorage(initial: Record<string, string> = {}): ArcadeProgressStorage & {
   data: Record<string, string>;
@@ -245,5 +254,107 @@ describe('validateSudokuProgress', () => {
     ).toBeNull();
     expect(bad((d) => (d.hints = 9))).toBeNull();
     expect(bad((d) => (d.levelIndex = 5))).toBeNull();
+  });
+});
+
+
+describe('validateWaterSortProgress', () => {
+  function sample(): WaterSortProgress {
+    const state = { ...createWaterSortGame(42, 'easy'), moves: 3, selected: 1 };
+    return { state, history: [{ ...createWaterSortGame(7, 'easy'), moves: 2 }] };
+  }
+
+  it('合法存档通过，选中瓶归位', () => {
+    const validated = validateWaterSortProgress(JSON.parse(JSON.stringify(sample())));
+    expect(validated?.state.moves).toBe(3);
+    expect(validated?.state.selected).toBeNull();
+    expect(validated?.history).toHaveLength(1);
+  });
+
+  it('颜色总量不对/瓶数不对拒绝', () => {
+    const bad = (mutate: (draft: Record<string, unknown>) => void) => {
+      const draft = JSON.parse(JSON.stringify(sample())) as Record<string, unknown>;
+      mutate(draft);
+      return validateWaterSortProgress(draft);
+    };
+    expect(
+      bad((d) => {
+        const tubes = (d.state as Record<string, unknown>).tubes as number[][];
+        const full = tubes.findIndex((tube) => tube.length > 0);
+        tubes[full]!.pop();
+      }),
+    ).toBeNull();
+    expect(bad((d) => ((d.state as Record<string, unknown>).tubes = [[1, 1, 1, 1]]))).toBeNull();
+  });
+});
+
+describe('validateSlideProgress', () => {
+  function sample(): SlideProgress {
+    return {
+      state: { ...createSlideGame(42, 'easy'), moves: 9 },
+      history: [{ ...createSlideGame(7, 'easy'), moves: 8 }],
+    };
+  }
+
+  it('合法存档通过且深拷贝棋盘', () => {
+    const progress = sample();
+    const validated = validateSlideProgress(JSON.parse(JSON.stringify(progress)));
+    expect(validated?.state.moves).toBe(9);
+    expect(validated?.state.tiles).not.toBe(progress.state.tiles);
+  });
+
+  it('数字重复/尺寸不匹配拒绝', () => {
+    const bad = (mutate: (draft: Record<string, unknown>) => void) => {
+      const draft = JSON.parse(JSON.stringify(sample())) as Record<string, unknown>;
+      mutate(draft);
+      return validateSlideProgress(draft);
+    };
+    expect(
+      bad((d) => {
+        const tiles = (d.state as Record<string, unknown>).tiles as number[];
+        tiles[0] = tiles[1]!;
+      }),
+    ).toBeNull();
+    expect(bad((d) => ((d.state as Record<string, unknown>).size = 4))).toBeNull();
+  });
+});
+
+describe('validateMemoryProgress', () => {
+  function sample(): MemoryProgress {
+    const state = createMemoryGame(42, 'easy');
+    const symbol = state.cards[0]!.symbol;
+    const cards = state.cards.map((card) =>
+      card.symbol === symbol ? { ...card, matched: true } : card,
+    );
+    return { state: { ...state, cards, flipped: [2], locked: true, moves: 4, matchedPairs: 1 } };
+  }
+
+  it('合法存档通过，半翻/锁定归位、已配对保留', () => {
+    const validated = validateMemoryProgress(JSON.parse(JSON.stringify(sample())));
+    expect(validated?.state.matchedPairs).toBe(1);
+    expect(validated?.state.flipped).toEqual([]);
+    expect(validated?.state.locked).toBe(false);
+    expect(validated?.state.cards.filter((card) => card.matched)).toHaveLength(2);
+  });
+
+  it('配对不成对/图案重复三张拒绝', () => {
+    const bad = (mutate: (draft: Record<string, unknown>) => void) => {
+      const draft = JSON.parse(JSON.stringify(sample())) as Record<string, unknown>;
+      mutate(draft);
+      return validateMemoryProgress(draft);
+    };
+    expect(
+      bad((d) => {
+        const cards = (d.state as Record<string, unknown>).cards as Record<string, unknown>[];
+        const matched = cards.find((card) => card.matched);
+        matched!.matched = false;
+      }),
+    ).toBeNull();
+    expect(
+      bad((d) => {
+        const cards = (d.state as Record<string, unknown>).cards as Record<string, unknown>[];
+        cards[1]!.symbol = cards[0]!.symbol;
+      }),
+    ).toBeNull();
   });
 });
