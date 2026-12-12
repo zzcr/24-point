@@ -1,5 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// 首次玩法引导默认已看，避免遮挡棋盘操作（引导本身有专属用例覆盖）。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      'starsprout.arcade.guideSeen.v1',
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort']),
+    );
+  });
+});
+
+
 /**
  * 等华容道棋子过渡真正落定：没有正在跑的 CSS 过渡/动画，
  * 且包围盒位置在 100ms 内不再变化。
@@ -638,4 +649,32 @@ test.describe('mobile game layout', () => {
       expect(size.width).toBeGreaterThan(40);
     }
   });
+});
+
+test('first entry shows guide once and restart asks before discarding progress', async ({ page }) => {
+  // 清掉 beforeEach 播种的已看标记，模拟首次进入。
+  await page.addInitScript(() => {
+    window.localStorage.removeItem('starsprout.arcade.guideSeen.v1');
+  });
+  await page.goto('/#/games/2048');
+
+  const guide = page.getByRole('dialog', { name: '2048玩法引导' });
+  await expect(guide).toBeVisible();
+  await guide.getByRole('button', { name: '跳过' }).click();
+  await expect(guide).toBeHidden();
+
+  // 走一步后点重开，应先弹防误触确认；取消后进度保留。
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await page.getByRole('button', { name: '重新开始', exact: true }).click();
+  const confirm = page.getByRole('alertdialog', { name: '重新开始这一局？' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: '继续玩这局' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(page.locator('.game-hud-chip', { hasText: '步' })).not.toContainText('0 步');
+
+  // 刷新后引导不再出现，进度恢复。
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: '2048玩法引导' })).toBeHidden();
+  await expect(page.locator('.board-2048')).toBeVisible();
 });

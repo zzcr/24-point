@@ -3,7 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
-import { validateSlideProgress, type SlideProgress } from '@/core/games/arcadeProgress';
+import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import type { ArcadeDifficulty } from '@/core/games/types';
+import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import { ARCADE_PROGRESS_MAX_HISTORY, validateSlideProgress, type SlideProgress } from '@/core/games/arcadeProgress';
 import {
   createSlideGame,
   moveSlideBlank,
@@ -27,9 +30,10 @@ const emit = defineEmits<{
       label?: string;
       elapsedSeconds?: number;
       restored?: boolean;
+      difficulty?: ArcadeDifficulty;
     },
   ];
-  result: [result: { won: boolean; moves?: number }];
+  result: [result: { won: boolean; moves?: number; difficulty?: ArcadeDifficulty }];
   'new-game': [];
   leave: [];
 }>();
@@ -63,6 +67,7 @@ const KEY_BLANK_MOVE: Record<string, SlideDirection> = {
 };
 
 // 单局进度持久化：进局先读档，恢复棋盘/步数/撤销栈/计时。
+const confirm = useArcadeConfirm();
 const progress = useArcadeProgress<SlideProgress>('slide', validateSlideProgress);
 const restoredProgress = progress.restored;
 const restoredData = restoredProgress?.data;
@@ -102,6 +107,7 @@ function emitStatus(playing: boolean): void {
   emit('status', {
     moves: state.value.moves,
     playing,
+    difficulty: difficulty.value,
     label: started.value ? `${difficultyLabel.value} · ${state.value.size}×${state.value.size}` : '按顺序排好数字',
   });
 }
@@ -166,7 +172,7 @@ function finishIfWon(next: SlideState): void {
   resultEmitted.value = true;
   overlay.value = true;
   emitStatus(false);
-  emit('result', { won: true, moves: next.moves });
+  emit('result', { won: true, moves: next.moves, difficulty: difficulty.value });
 }
 
 function nudgeBoard(): void {
@@ -186,7 +192,7 @@ function applyBlankMove(direction: SlideDirection): boolean {
     nudgeBoard();
     return false;
   }
-  history.value = [...history.value, cloneState(state.value)].slice(-40);
+  history.value = [...history.value, cloneState(state.value)].slice(-ARCADE_PROGRESS_MAX_HISTORY);
   state.value = result.state;
   soundEngine.playSelect();
   emitStatus(true);
@@ -203,7 +209,7 @@ function applyTileTap(index: number): void {
     nudgeBoard();
     return;
   }
-  history.value = [...history.value, cloneState(state.value)].slice(-40);
+  history.value = [...history.value, cloneState(state.value)].slice(-ARCADE_PROGRESS_MAX_HISTORY);
   state.value = result.state;
   soundEngine.playSelect();
   emitStatus(true);
@@ -314,6 +320,24 @@ function onPointerCancel(event: PointerEvent): void {
   clearSwipe();
 }
 
+
+// 防误触：有进度时重开/换难度先确认，没进度直接执行。
+function askRestart(): void {
+  confirm.ask(
+    { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
+    state.value.moves > 0,
+    () => restart(),
+  );
+}
+
+function askChangeDifficulty(): void {
+  confirm.ask(
+    { title: '换个难度？', text: '现在的进度会清掉，回到难度选择。', confirmLabel: '换难度' },
+    state.value.moves > 0,
+    () => changeDifficulty(),
+  );
+}
+
 defineExpose({ restart });
 
 onMounted(() => {
@@ -325,6 +349,7 @@ onMounted(() => {
       label: `${difficultyLabel.value} · ${state.value.size}×${state.value.size}`,
       elapsedSeconds: restoredProgress.elapsedSeconds,
       restored: true,
+      difficulty: difficulty.value,
     });
   }
 });
@@ -455,11 +480,11 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="arrow-left" :size="14" />
             撤销
           </button>
-          <button class="btn-soft" @click="restart">
+          <button class="btn-soft" @click="askRestart">
             <ControlIconSvg name="refresh" :size="14" />
             重开
           </button>
-          <button class="btn-soft" @click="changeDifficulty">
+          <button class="btn-soft" @click="askChangeDifficulty">
             <ControlIconSvg name="refresh" :size="14" />
             难度
           </button>
@@ -477,4 +502,5 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </footer>
+  <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 </template>

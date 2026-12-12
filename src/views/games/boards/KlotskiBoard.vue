@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import type { ArcadeDifficulty } from '@/core/games/types';
+import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
 import {
   ARCADE_PROGRESS_MAX_HISTORY,
   validateKlotskiProgress,
@@ -50,9 +53,10 @@ const emit = defineEmits<{
       label?: string;
       elapsedSeconds?: number;
       restored?: boolean;
+      difficulty?: ArcadeDifficulty;
     },
   ];
-  result: [result: { won: boolean; moves?: number }];
+  result: [result: { won: boolean; moves?: number; difficulty?: ArcadeDifficulty }];
   'new-game': [];
   leave: [];
 }>();
@@ -87,6 +91,7 @@ const KEY_DIRECTIONS: Record<string, KlotskiDirection> = {
 };
 
 // 单局进度持久化：进局先读档，恢复系列进度与当前棋盘/撤销栈/计时。
+const confirm = useArcadeConfirm();
 const progress = useArcadeProgress<KlotskiProgress>('klotski', validateKlotskiProgress);
 const restoredProgress = progress.restored;
 const restoredData = restoredProgress?.data;
@@ -127,6 +132,7 @@ function emitStatus(playing: boolean): void {
   emit('status', {
     moves: state.value.moves,
     playing,
+    difficulty: difficulty.value,
     label: started.value ? `${state.value.layoutName} · ${progressLabel.value}` : '曹操抵达出口',
   });
 }
@@ -284,7 +290,7 @@ function commitMove(pieceId: string, direction: KlotskiDirection, steps = 1): bo
     if (!resultEmitted.value) {
       resultEmitted.value = true;
       solvedCount.value += 1;
-      emit('result', { won: true, moves: state.value.moves });
+      emit('result', { won: true, moves: state.value.moves, difficulty: difficulty.value });
     }
     overlayMode.value = levelIndex.value >= KLOTSKI_RUN_LENGTH - 1 ? 'run' : 'level';
   }
@@ -480,7 +486,26 @@ function onPiecePointerCancel(event: PointerEvent): void {
   }
 }
 
-defineExpose({ restart: () => startRun(difficulty.value, false) });
+
+// 防误触：有进度时重开/换难度先确认，没进度直接执行。
+function askRestart(): void {
+  confirm.ask(
+    { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
+    state.value.moves > 0 || solvedCount.value > 0 || skippedCount.value > 0,
+    () => restartCurrentLayout(),
+  );
+}
+
+function askChangeDifficulty(): void {
+  confirm.ask(
+    { title: '换个难度？', text: '现在的进度会清掉，回到难度选择。', confirmLabel: '换难度' },
+    state.value.moves > 0 || solvedCount.value > 0 || skippedCount.value > 0,
+    () => changeDifficulty(),
+  );
+}
+
+// 顶栏/dock 重开语义统一为重开当前局；整轮重开只在结算页。
+defineExpose({ restart: () => restartCurrentLayout(false) });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
@@ -492,6 +517,7 @@ onMounted(() => {
       label: `${state.value.layoutName} · ${progressLabel.value}`,
       elapsedSeconds: restoredProgress.elapsedSeconds,
       restored: true,
+      difficulty: difficulty.value,
     });
   } else {
     emitStatus(false);
@@ -652,7 +678,7 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="arrow-left" :size="14" />
             撤销
           </button>
-          <button class="btn-soft" @click="restartCurrentLayout()">
+          <button class="btn-soft" @click="askRestart">
             <ControlIconSvg name="refresh" :size="14" />
             重开
           </button>
@@ -660,7 +686,7 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="chevron-right" :size="14" />
             跳过
           </button>
-          <button class="btn-soft" @click="changeDifficulty">
+          <button class="btn-soft" @click="askChangeDifficulty">
             <ControlIconSvg name="refresh" :size="14" />
             难度
           </button>
@@ -678,4 +704,5 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </footer>
+  <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 </template>

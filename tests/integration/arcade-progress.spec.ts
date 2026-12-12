@@ -1,5 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// 首次玩法引导默认已看，避免遮挡棋盘操作（引导本身有专属用例覆盖）。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      'starsprout.arcade.guideSeen.v1',
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort']),
+    );
+  });
+});
+
+
 /** 读 HUD 步数芯片的数字。 */
 async function readMoves(page: Page): Promise<number> {
   const text = await page.evaluate(() => {
@@ -63,6 +74,8 @@ test('2048 重开后刷新是新局且无恢复提示', async ({ page }) => {
   expect(await readMoves(page)).toBeGreaterThanOrEqual(1);
 
   await page.locator('.game-dock-actions button', { hasText: '重开' }).click();
+  // 有进度时先弹防误触确认，确认后才重开。
+  await page.getByRole('alertdialog', { name: '重新开始这一局？' }).getByRole('button', { name: '重新开始' }).click();
   await expect.poll(() => readMoves(page)).toBe(0);
 
   await page.reload();

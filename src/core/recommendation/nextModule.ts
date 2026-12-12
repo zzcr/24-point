@@ -12,7 +12,7 @@ export interface ModulePlayCounts {
   world: number;
   /** 宇宙科普：赛题已答题数 */
   cosmos: number;
-  /** 益智游戏馆：六款游戏已玩局数之和 */
+  /** 益智游戏馆：各款游戏已玩局数之和 */
   games: number;
 }
 
@@ -46,7 +46,7 @@ export const NEXT_MODULE_META: Record<RecommendableModuleId, Omit<NextModuleMeta
   games: {
     routeName: 'games',
     title: '益智游戏馆',
-    subtitle: '六款经典 · 随时来一局',
+    subtitle: '经典益智 · 随时来一局',
     cta: '去益智游戏馆玩玩',
   },
 };

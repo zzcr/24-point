@@ -1,11 +1,15 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import {
+  bestStatsForDifficulty,
   createDefaultArcadeStats,
   normalizeArcadeStats,
   recordArcadeResult,
   type ArcadeStatsRecord,
 } from '@/core/games/arcadeStats';
+
+const emptyBest = { bestScore: 0, bestTimeSeconds: null, bestMoves: null };
+const emptyByDifficulty = { easy: emptyBest, medium: emptyBest, hard: emptyBest };
 import { IndexedDbGameRepository } from '@/infrastructure/data/indexeddb/IndexedDbGameRepository';
 import { Star24Database } from '@/infrastructure/storage/db';
 
@@ -21,6 +25,7 @@ describe('arcade stats reducer', () => {
         bestScore: 0,
         bestTimeSeconds: null,
         bestMoves: null,
+        byDifficulty: emptyByDifficulty,
       });
     }
   });
@@ -44,7 +49,10 @@ describe('arcade stats reducer', () => {
       bestScore: 0,
       bestTimeSeconds: null,
       bestMoves: null,
+      byDifficulty: emptyByDifficulty,
     });
+    // 旧存档聚合成绩保留、无法归属难度，byDifficulty 从空累积。
+    expect(normalized.games['2048'].byDifficulty).toEqual(emptyByDifficulty);
     expect(normalized.games.slide.plays).toBe(0);
     expect(normalized.games.watersort.plays).toBe(0);
   });
@@ -53,7 +61,7 @@ describe('arcade stats reducer', () => {
     let stats: ArcadeStatsRecord = createDefaultArcadeStats();
 
     stats = recordArcadeResult(stats, '2048', { won: true, score: 2048, moves: 120, timeSeconds: 300 });
-    expect(stats.games['2048']).toEqual({
+    expect(stats.games['2048']).toMatchObject({
       plays: 1,
       wins: 1,
       bestScore: 2048,
@@ -73,6 +81,20 @@ describe('arcade stats reducer', () => {
     expect(stats.games['2048'].bestScore).toBe(4096);
     expect(stats.games['2048'].bestTimeSeconds).toBe(300);
     expect(stats.games['2048'].bestMoves).toBe(120);
+  });
+
+  it('tracks best stats per difficulty without easy overwriting hard', () => {
+    let stats: ArcadeStatsRecord = createDefaultArcadeStats();
+    stats = recordArcadeResult(stats, 'slide', { won: true, moves: 30, timeSeconds: 60, difficulty: 'easy' });
+    stats = recordArcadeResult(stats, 'slide', { won: true, moves: 200, timeSeconds: 300, difficulty: 'hard' });
+
+    const slide = stats.games.slide;
+    expect(slide.bestMoves).toBe(30);
+    expect(slide.byDifficulty.easy.bestMoves).toBe(30);
+    expect(slide.byDifficulty.hard.bestMoves).toBe(200);
+    expect(bestStatsForDifficulty(slide, 'hard').bestMoves).toBe(200);
+    // 未玩过的难度回退聚合（旧存档兼容）。
+    expect(bestStatsForDifficulty(slide, 'medium').bestMoves).toBe(30);
   });
 });
 

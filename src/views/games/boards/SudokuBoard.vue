@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import type { ArcadeDifficulty } from '@/core/games/types';
+import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
 import { validateSudokuProgress, type SudokuProgress } from '@/core/games/arcadeProgress';
 import {
   findSudokuConflicts,
@@ -25,9 +28,10 @@ const emit = defineEmits<{
       label?: string;
       elapsedSeconds?: number;
       restored?: boolean;
+      difficulty?: ArcadeDifficulty;
     },
   ];
-  result: [result: { won: boolean; moves?: number }];
+  result: [result: { won: boolean; moves?: number; difficulty?: ArcadeDifficulty }];
   'new-game': [];
   leave: [];
 }>();
@@ -49,6 +53,7 @@ const DIFFICULTY_OPTIONS: readonly {
 type OverlayMode = 'none' | 'level' | 'run';
 
 // 单局进度持久化：进局先读档，恢复系列进度与当前题面/笔记/提示/计时。
+const confirm = useArcadeConfirm();
 const progress = useArcadeProgress<SudokuProgress>('sudoku', validateSudokuProgress);
 const restoredProgress = progress.restored;
 const restoredData = restoredProgress?.data;
@@ -105,6 +110,7 @@ function emitStatus(playing: boolean): void {
   emit('status', {
     moves: moves.value,
     playing,
+    difficulty: difficulty.value,
     label: started.value ? `赛题 ${levelIndex.value + 1}/${SUDOKU_RUN_LENGTH}` : '填满棋盘',
   });
 }
@@ -134,6 +140,12 @@ function cellClass(index: number): Record<string, boolean> {
     'edge-right': col === size - 1,
     'edge-bottom': row === size - 1,
   };
+}
+
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
 }
 
 function selectCell(index: number): void {
@@ -224,7 +236,7 @@ function finishIfSolved(): void {
   resultEmitted.value = true;
   solvedCount.value += 1;
   emitStatus(false);
-  emit('result', { won: true, moves: moves.value });
+  emit('result', { won: true, moves: moves.value, difficulty: difficulty.value });
   if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
     overlayMode.value = 'run';
     progress.clear();
@@ -270,8 +282,10 @@ function inputNumber(value: number): void {
   moves.value += 1;
   if (grid.value[index] !== 0 && !isSudokuPlacementValid(grid.value, index, grid.value[index]!)) {
     soundEngine.playWrong();
+    vibrate([10, 30, 10]);
   } else {
     soundEngine.playSelect();
+    vibrate(5);
   }
   emitStatus(true);
   finishIfSolved();
@@ -309,6 +323,7 @@ function useHint(): void {
   hints.value -= 1;
   moves.value += 1;
   soundEngine.playMerge('+');
+  vibrate(8);
   emitStatus(true);
   finishIfSolved();
   persistProgress();
@@ -354,7 +369,44 @@ function handleKey(event: KeyboardEvent): void {
   }
 }
 
-defineExpose({ restart: () => startRun(difficulty.value, false) });
+
+// 防误触：有进度时重开/换难度先确认，没进度直接执行。
+function askRestart(): void {
+  confirm.ask(
+    { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
+    moves.value > 0 || solvedCount.value > 0 || skippedCount.value > 0,
+    () => restart(),
+  );
+}
+
+function askChangeDifficulty(): void {
+  confirm.ask(
+    { title: '换个难度？', text: '现在的进度会清掉，回到难度选择。', confirmLabel: '换难度' },
+    moves.value > 0 || solvedCount.value > 0 || skippedCount.value > 0,
+    () => changeDifficulty(),
+  );
+}
+
+// 顶栏/dock 重开语义统一为重开当前题（不清系列进度）；整轮重开只在结算页。
+function restart(): void {
+  if (!started.value) {
+    startRun(difficulty.value, true);
+    return;
+  }
+  grid.value = [...puzzle.value];
+  notes.value = Array.from({ length: puzzle.value.length }, () => new Set<number>());
+  selected.value = null;
+  hints.value = 3;
+  moves.value = 0;
+  overlayMode.value = 'none';
+  resultEmitted.value = false;
+  soundEngine.playUndo();
+  emit('new-game');
+  emitStatus(true);
+  persistProgress();
+}
+
+defineExpose({ restart });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
@@ -365,6 +417,7 @@ onMounted(() => {
       label: `赛题 ${levelIndex.value + 1}/${SUDOKU_RUN_LENGTH}`,
       elapsedSeconds: restoredProgress.elapsedSeconds,
       restored: true,
+      difficulty: difficulty.value,
     });
   } else {
     emitStatus(false);
@@ -542,11 +595,16 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="chevron-right" :size="14" />
           跳过
         </button>
-        <button class="btn-soft" @click="changeDifficulty">
+        <button class="btn-soft" @click="askRestart">
           <ControlIconSvg name="refresh" :size="14" />
+          重开
+        </button>
+        <button class="btn-soft" @click="askChangeDifficulty">
+          <ControlIconSvg name="grid-3" :size="14" />
           难度
         </button>
       </div>
     </div>
   </footer>
+  <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 </template>

@@ -3,7 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
-import { validateWaterSortProgress, type WaterSortProgress } from '@/core/games/arcadeProgress';
+import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import type { ArcadeDifficulty } from '@/core/games/types';
+import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import { ARCADE_PROGRESS_MAX_HISTORY, validateWaterSortProgress, type WaterSortProgress } from '@/core/games/arcadeProgress';
 import {
   canPourWater,
   createWaterSortGame,
@@ -27,9 +30,10 @@ const emit = defineEmits<{
       label?: string;
       elapsedSeconds?: number;
       restored?: boolean;
+      difficulty?: ArcadeDifficulty;
     },
   ];
-  result: [result: { won: boolean; moves?: number }];
+  result: [result: { won: boolean; moves?: number; difficulty?: ArcadeDifficulty }];
   'new-game': [];
   leave: [];
 }>();
@@ -47,6 +51,7 @@ const DIFFICULTY_OPTIONS: readonly {
 ];
 
 // 单局进度持久化：进局先读档，恢复瓶子/步数/撤销栈/计时（选中瓶不存）。
+const confirm = useArcadeConfirm();
 const progress = useArcadeProgress<WaterSortProgress>('watersort', validateWaterSortProgress);
 const restoredProgress = progress.restored;
 const restoredData = restoredProgress?.data;
@@ -106,6 +111,7 @@ function emitStatus(playing: boolean): void {
   emit('status', {
     moves: state.value.moves,
     playing,
+    difficulty: difficulty.value,
     label: started.value ? `${difficultyLabel.value} · ${shape.value.colors} 色` : '把颜色倒整齐',
   });
 }
@@ -178,7 +184,7 @@ function finishIfWon(next: WaterSortState): void {
   if (!next.won || resultEmitted.value) return;
   resultEmitted.value = true;
   emitStatus(false);
-  emit('result', { won: true, moves: next.moves });
+  emit('result', { won: true, moves: next.moves, difficulty: difficulty.value });
   winTimer = window.setTimeout(() => {
     overlay.value = true;
     winTimer = 0;
@@ -241,7 +247,7 @@ function onTubeClick(index: number): void {
     return;
   }
 
-  history.value = [...history.value, before].slice(-50);
+  history.value = [...history.value, before].slice(-ARCADE_PROGRESS_MAX_HISTORY);
   pouring.value = true;
   pourFrom.value = result.from;
   pourTo.value = result.to;
@@ -305,6 +311,24 @@ function tubeClass(index: number, tube: readonly number[]): Record<string, boole
   };
 }
 
+
+// 防误触：有进度时重开/换难度先确认，没进度直接执行。
+function askRestart(): void {
+  confirm.ask(
+    { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
+    state.value.moves > 0,
+    () => restart(),
+  );
+}
+
+function askChangeDifficulty(): void {
+  confirm.ask(
+    { title: '换个难度？', text: '现在的进度会清掉，回到难度选择。', confirmLabel: '换难度' },
+    state.value.moves > 0,
+    () => changeDifficulty(),
+  );
+}
+
 defineExpose({ restart });
 
 onMounted(() => {
@@ -315,6 +339,7 @@ onMounted(() => {
       label: `${difficultyLabel.value} · ${shape.value.colors} 色`,
       elapsedSeconds: restoredProgress.elapsedSeconds,
       restored: true,
+      difficulty: difficulty.value,
     });
   }
 });
@@ -446,11 +471,11 @@ onBeforeUnmount(clearPhaseTimers);
             <ControlIconSvg name="arrow-left" :size="14" />
             撤销
           </button>
-          <button class="btn-soft" :disabled="pouring" @click="restart">
+          <button class="btn-soft" :disabled="pouring" @click="askRestart">
             <ControlIconSvg name="refresh" :size="14" />
             重开
           </button>
-          <button class="btn-soft" :disabled="pouring" @click="changeDifficulty">
+          <button class="btn-soft" :disabled="pouring" @click="askChangeDifficulty">
             <ControlIconSvg name="refresh" :size="14" />
             难度
           </button>
@@ -458,4 +483,5 @@ onBeforeUnmount(clearPhaseTimers);
       </div>
     </div>
   </footer>
+  <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 </template>

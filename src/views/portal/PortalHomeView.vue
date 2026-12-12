@@ -323,7 +323,7 @@ const modules = computed<ModuleTile[]>(() => [
     id: 'games',
     prefetchKey: 'games',
     title: '益智游戏馆',
-    subtitle: '六款经典 · 随时来一局',
+    subtitle: `${contentCatalog.arcade.games.length} 款经典 · 随时来一局`,
     statText: `已玩 ${Object.values(arcade.stats.games).reduce((total, game) => total + game.plays, 0)} 局`,
     onOpen: () => {
       soundEngine.playSelect();

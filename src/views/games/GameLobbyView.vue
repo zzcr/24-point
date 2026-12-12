@@ -6,7 +6,13 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { listArcadeProgressSlots, type ArcadeProgressSlot } from '@/core/games/arcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
-import type { ArcadeAccent, ArcadeGameId } from '@/core/games/types';
+import {
+  ARCADE_DIFFICULTIES,
+  ARCADE_DIFFICULTY_LABELS,
+  type ArcadeAccent,
+  type ArcadeGameDef,
+  type ArcadeGameId,
+} from '@/core/games/types';
 
 const router = useRouter();
 const arcade = useArcadeStore();
@@ -41,22 +47,39 @@ function statsOf(id: ArcadeGameId) {
   return arcade.stats.games[id];
 }
 
-function bestScoreOf(id: ArcadeGameId): string {
-  const best = statsOf(id).bestScore;
-  return best > 0 ? `最高 ${best} 分` : '还没玩过';
-}
-
-function bestTimeOf(id: ArcadeGameId): string {
-  const best = statsOf(id).bestTimeSeconds;
-  if (best === null) return '暂无通关时间';
+function formatBestTime(best: number): string {
   const minutes = Math.floor(best / 60);
   const seconds = best % 60;
-  return `最快 ${minutes}:${String(seconds).padStart(2, '0')}`;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-function bestMovesOf(id: ArcadeGameId): string {
-  const best = statsOf(id).bestMoves;
-  return best === null ? '暂无通关步数' : `最少 ${best} 步`;
+/** 只展示该游戏相关指标的最佳成绩（聚合），不再三项全摆。 */
+function bestLabelOf(game: ArcadeGameDef): string {
+  const stats = statsOf(game.id);
+  if (game.bestMetric === 'score') return stats.bestScore > 0 ? `最高 ${stats.bestScore} 分` : '还没玩过';
+  if (game.bestMetric === 'time') {
+    return stats.bestTimeSeconds === null ? '暂无通关时间' : `最快 ${formatBestTime(stats.bestTimeSeconds)}`;
+  }
+  return stats.bestMoves === null ? '暂无通关步数' : `最少 ${stats.bestMoves} 步`;
+}
+
+/** 按难度最佳成绩小字（有记录的难度才显示），让困难档也有自己的正反馈。 */
+function difficultyBestOf(game: ArcadeGameDef): string | null {
+  if (!game.hasDifficulty) return null;
+  const stats = statsOf(game.id);
+  const parts: string[] = [];
+  for (const difficulty of ARCADE_DIFFICULTIES) {
+    const scoped = stats.byDifficulty?.[difficulty];
+    if (!scoped) continue;
+    const label = ARCADE_DIFFICULTY_LABELS[difficulty];
+    if (game.bestMetric === 'score' && scoped.bestScore > 0) parts.push(`${label} ${scoped.bestScore} 分`);
+    else if (game.bestMetric === 'time' && scoped.bestTimeSeconds !== null) {
+      parts.push(`${label} ${formatBestTime(scoped.bestTimeSeconds)}`);
+    } else if (game.bestMetric === 'moves' && scoped.bestMoves !== null) {
+      parts.push(`${label} ${scoped.bestMoves} 步`);
+    }
+  }
+  return parts.length > 1 ? parts.join(' · ') : null;
 }
 
 function recordOf(id: ArcadeGameId): string {
@@ -80,10 +103,10 @@ onMounted(() => {
   <section class="game-lobby">
     <header class="game-lobby-intro">
       <div class="game-lobby-copy">
-        <p class="game-kicker">2048 · 数独 · 华容道 · 翻牌 · 滑块 · 颜色排序</p>
+        <p class="game-kicker">{{ games.map((game) => game.name).join(' · ') }}</p>
         <h1>益智游戏馆</h1>
         <p>
-          六款规则轻、单局短的经典益智游戏。滑动合并、数独赛题、华容道名局、记忆配对、数字滑块与水瓶颜色排序，在玩的过程中练数感、逻辑、记忆与空间规划。
+          {{ games.length }} 款规则轻、单局短的经典益智游戏。{{ games.map((game) => game.tagline).join('；') }}，在玩的过程中练数感、逻辑、记忆与空间规划。
         </p>
       </div>
       <div class="game-lobby-progress">
@@ -106,7 +129,7 @@ onMounted(() => {
       <div class="game-grid">
         <article v-for="game in games" :key="game.id" class="game-card" :style="{ '--game-accent': accentOf(game.id) }">
           <div class="game-card-preview" aria-hidden="true">
-            <div v-if="game.id === '2048'" class="mini-board mini-2048">
+            <div v-if="game.preview === '2048'" class="mini-board mini-2048">
               <span class="mini-tile tile-4">2</span>
               <span class="mini-tile tile-8">4</span>
               <span class="mini-tile tile-16">8</span>
@@ -117,7 +140,7 @@ onMounted(() => {
               <span class="mini-tile tile-512">256</span>
             </div>
 
-            <div v-else-if="game.id === 'sudoku'" class="mini-board mini-sudoku">
+            <div v-else-if="game.preview === 'sudoku'" class="mini-board mini-sudoku">
               <span>5</span>
               <span>3</span>
               <i></i>
@@ -129,7 +152,7 @@ onMounted(() => {
               <span>8</span>
             </div>
 
-            <div v-else-if="game.id === 'klotski'" class="mini-board mini-klotski">
+            <div v-else-if="game.preview === 'klotski'" class="mini-board mini-klotski">
               <span class="mk-general mk-left"></span>
               <span class="mk-hero"></span>
               <span class="mk-general mk-right"></span>
@@ -142,7 +165,7 @@ onMounted(() => {
               <span class="mk-soldier mk-soldier-4"></span>
             </div>
 
-            <div v-else-if="game.id === 'memory'" class="mini-board mini-memory">
+            <div v-else-if="game.preview === 'memory'" class="mini-board mini-memory">
               <span class="is-up">星</span>
               <span>?</span>
               <span class="is-up">月</span>
@@ -151,7 +174,7 @@ onMounted(() => {
               <span class="is-up">星</span>
             </div>
 
-            <div v-else-if="game.id === 'slide'" class="mini-board mini-slide">
+            <div v-else-if="game.preview === 'slide'" class="mini-board mini-slide">
               <span>1</span>
               <span>2</span>
               <span>3</span>
@@ -163,7 +186,7 @@ onMounted(() => {
               <i></i>
             </div>
 
-            <div v-else class="mini-board mini-watersort">
+            <div v-else-if="game.preview === 'watersort'" class="mini-board mini-watersort">
               <span class="mw-tube">
                 <i class="water-color-1"></i>
                 <i class="water-color-2"></i>
@@ -184,6 +207,10 @@ onMounted(() => {
                 <i class="water-color-3"></i>
               </span>
             </div>
+
+            <div v-else class="mini-board mini-generic">
+              <span>{{ game.name.slice(0, 1) }}</span>
+            </div>
           </div>
 
           <div class="game-card-body">
@@ -198,17 +225,12 @@ onMounted(() => {
                 <ControlIconSvg name="refresh" :size="11" />
                 {{ continueLabelOf(game.id) }}
               </span>
-              <span class="game-stat-chip" :class="{ 'is-best': statsOf(game.id).bestScore > 0 }">
+              <span class="game-stat-chip is-best">
                 <ControlIconSvg name="star" :size="11" />
-                {{ bestScoreOf(game.id) }}
+                {{ bestLabelOf(game) }}
               </span>
-              <span class="game-stat-chip">
-                <ControlIconSvg name="timer" :size="11" />
-                {{ bestTimeOf(game.id) }}
-              </span>
-              <span class="game-stat-chip">
-                <ControlIconSvg name="footprints" :size="11" />
-                {{ bestMovesOf(game.id) }}
+              <span v-if="difficultyBestOf(game)" class="game-stat-chip">
+                {{ difficultyBestOf(game) }}
               </span>
             </div>
 
@@ -222,7 +244,7 @@ onMounted(() => {
             <div class="game-card-foot">
               <span class="game-record">{{ recordOf(game.id) }}</span>
               <button class="btn-cosmic btn-gold game-start-btn" @click="startGame(game.id)">
-                开始游戏
+                {{ continueLabelOf(game.id) ? '继续游戏' : '开始游戏' }}
                 <ControlIconSvg name="arrow-right" :size="14" />
               </button>
             </div>
