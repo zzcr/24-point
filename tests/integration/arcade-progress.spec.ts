@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow']),
     );
   });
 });
@@ -418,6 +418,138 @@ test('星芽方块存档损坏时回选难度不白屏', async ({ page }) => {
     );
   });
   await page.goto('/#/games/block');
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('彩虹连线拖线后刷新恢复路径与铺满率，大厅有继续徽标', async ({ page }) => {
+  await page.goto('/#/games/rainbow');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.rainbow-board')).toBeVisible();
+  await expect(page.locator('.rainbow-cell')).toHaveCount(25);
+
+  // 找一个圆点，拖到相邻的空格上画一格线。
+  const drag = await page.evaluate(() => {
+    const cells = [...document.querySelectorAll<HTMLElement>('.rainbow-cell')];
+    const size = 5;
+    for (let index = 0; index < cells.length; index += 1) {
+      if (!cells[index]!.classList.contains('is-endpoint')) continue;
+      const row = Math.floor(index / size);
+      const col = index % size;
+      const neighbors = [
+        [row - 1, col],
+        [row + 1, col],
+        [row, col - 1],
+        [row, col + 1],
+      ].filter(([r, c]) => r! >= 0 && r! < size && c! >= 0 && c! < size);
+      for (const [r, c] of neighbors) {
+        const target = cells[r! * size + c!]!;
+        if (!target.classList.contains('is-endpoint')) {
+          const from = cells[index]!.getBoundingClientRect();
+          const to = target.getBoundingClientRect();
+          return {
+            from: { x: from.left + from.width / 2, y: from.top + from.height / 2 },
+            to: { x: to.left + to.width / 2, y: to.top + to.height / 2 },
+          };
+        }
+      }
+    }
+    return null;
+  });
+  expect(drag).not.toBeNull();
+  await page.mouse.move(drag!.from.x, drag!.from.y);
+  await page.mouse.down();
+  await page.mouse.move(drag!.to.x, drag!.to.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.rainbow-cell.is-path')).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator('.rainbow-board')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.rainbow-cell.is-path')).toHaveCount(1);
+
+  await page.goto('/#/games');
+  await expect(page.locator('.game-stat-chip.is-continue')).toContainText('继续 · 已走 1 步');
+});
+
+test('彩虹连线通关后刷新不复活，回到难度选择', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    // 蛇形解切 4 段，前 3 色已连通，第 4 色只差最后一格。
+    const snake: number[] = [];
+    for (let row = 0; row < 5; row += 1) {
+      if (row % 2 === 0) for (let col = 0; col < 5; col += 1) snake.push(row * 5 + col);
+      else for (let col = 4; col >= 0; col -= 1) snake.push(row * 5 + col);
+    }
+    const lengths = [7, 6, 6, 6];
+    const solution: number[][] = [];
+    let offset = 0;
+    for (const length of lengths) {
+      solution.push(snake.slice(offset, offset + length));
+      offset += length;
+    }
+    const paths = solution.map((segment, index) =>
+      index < 3 ? [...segment] : segment.slice(0, -1),
+    );
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          rainbow: {
+            elapsedSeconds: 30,
+            moves: 20,
+            data: {
+              state: {
+                difficulty: 'easy',
+                size: 5,
+                colorCount: 4,
+                endpoints: solution.map((segment) => [segment[0], segment[segment.length - 1]]),
+                solution,
+                paths,
+                moves: 20,
+                won: false,
+                rngSeed: 123,
+              },
+              history: [],
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/rainbow');
+  await expect(page.locator('.rainbow-board')).toBeVisible();
+  // 先点线尾（格 23）选中这一色，再点最后一格端点（格 24）续画连通。
+  const points = await page.evaluate(() => {
+    const cells = [...document.querySelectorAll<HTMLElement>('.rainbow-cell')];
+    const center = (index: number) => {
+      const rect = cells[index]!.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    };
+    return { tail: center(23), last: center(24) };
+  });
+  await page.mouse.click(points.tail.x, points.tail.y);
+  await page.mouse.click(points.last.x, points.last.y);
+  await expect(page.getByText('彩虹铺满啦！')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('彩虹连线存档损坏时回选难度不白屏', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      '{"version":1,"games":{"rainbow":{"elapsedSeconds":5,"moves":9,"data":{"junk":true}}}}',
+    );
+  });
+  await page.goto('/#/games/rainbow');
   await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
   await expect(page.locator('.game-restored-hint')).toHaveCount(0);
 });

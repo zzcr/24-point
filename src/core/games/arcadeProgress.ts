@@ -35,6 +35,13 @@ import {
   type BlockPiece,
   type BlockState,
 } from './block';
+import {
+  areRainbowCellsAdjacent,
+  getRainbowShape,
+  isRainbowWon,
+  rainbowEndpointAt,
+  type RainbowState,
+} from './rainbow';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -696,6 +703,104 @@ export function validateBlockProgress(data: unknown): BlockProgress | null {
   for (const entry of data.history) {
     const validated = validateBlockState(entry);
     if (!validated || validated.over || validated.difficulty !== state.difficulty) return null;
+    history.push(validated);
+  }
+  if (typeof data.resultEmitted !== 'boolean') return null;
+  return { state, history, resultEmitted: data.resultEmitted };
+}
+
+/* ------------------------------------------------------------------ */
+/* 彩虹连线                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface RainbowProgress {
+  state: RainbowState;
+  history: RainbowState[];
+  /** 本局成绩是否已上报，避免恢复后重复记录。 */
+  resultEmitted: boolean;
+}
+
+function validateRainbowState(value: unknown): RainbowState | null {
+  if (!isRecord(value) || !isDifficulty(value.difficulty)) return null;
+  const shape = getRainbowShape(value.difficulty);
+  const total = shape.size * shape.size;
+  if (value.size !== shape.size || value.colorCount !== shape.colorCount) return null;
+  if (!isNonNegativeInt(value.moves) || typeof value.won !== 'boolean') return null;
+  if (typeof value.rngSeed !== 'number' || !Number.isFinite(value.rngSeed)) return null;
+
+  // 解必须把全盘切成 colorCount 段相邻路径，端点与每段两端一致，保证必有解。
+  if (!Array.isArray(value.solution) || value.solution.length !== shape.colorCount) return null;
+  if (!Array.isArray(value.endpoints) || value.endpoints.length !== shape.colorCount) return null;
+  const solution: number[][] = [];
+  const endpoints: [number, number][] = [];
+  const covered = new Set<number>();
+  for (let color = 0; color < shape.colorCount; color += 1) {
+    const segment: unknown = value.solution[color];
+    if (!Array.isArray(segment) || segment.length < 2) return null;
+    if (!segment.every((cell) => isIntInRange(cell, 0, total - 1))) return null;
+    for (let i = 0; i < segment.length; i += 1) {
+      if (covered.has(segment[i]!)) return null;
+      covered.add(segment[i]!);
+      if (i > 0 && !areRainbowCellsAdjacent(segment[i - 1]!, segment[i]!, shape.size)) return null;
+    }
+    const pair: unknown = value.endpoints[color];
+    if (!Array.isArray(pair) || pair.length !== 2) return null;
+    if (pair[0] !== segment[0] || pair[1] !== segment[segment.length - 1]) return null;
+    solution.push([...segment]);
+    endpoints.push([pair[0]!, pair[1]!]);
+  }
+  if (covered.size !== total) return null;
+
+  // 当前路径：从本色一端出发、格子相邻、不重叠、不进入别色圆点。
+  if (!Array.isArray(value.paths) || value.paths.length !== shape.colorCount) return null;
+  const paths: number[][] = [];
+  const used = new Set<number>();
+  const draft: RainbowState = {
+    difficulty: value.difficulty,
+    size: shape.size,
+    colorCount: shape.colorCount,
+    endpoints,
+    solution,
+    paths: [],
+    moves: value.moves,
+    won: value.won,
+    rngSeed: value.rngSeed,
+  };
+  for (let color = 0; color < shape.colorCount; color += 1) {
+    const rawPath: unknown = value.paths[color];
+    if (!Array.isArray(rawPath) || rawPath.length > total) return null;
+    if (!rawPath.every((cell) => isIntInRange(cell, 0, total - 1))) return null;
+    if (rawPath.length > 0) {
+      const [a, b] = endpoints[color]!;
+      if (rawPath[0] !== a && rawPath[0] !== b) return null;
+      for (let i = 0; i < rawPath.length; i += 1) {
+        const cell = rawPath[i]!;
+        if (used.has(cell)) return null;
+        used.add(cell);
+        if (i > 0 && !areRainbowCellsAdjacent(rawPath[i - 1]!, cell, shape.size)) return null;
+        const endpoint = rainbowEndpointAt(draft, cell);
+        if (endpoint && endpoint.color !== color) return null;
+        if (endpoint && endpoint.color === color && i > 0 && i < rawPath.length - 1) return null;
+      }
+    }
+    paths.push([...rawPath]);
+  }
+
+  const state: RainbowState = { ...draft, paths };
+  if (state.won !== isRainbowWon(state)) return null;
+  return state;
+}
+
+export function validateRainbowProgress(data: unknown): RainbowProgress | null {
+  if (!isRecord(data)) return null;
+  const state = validateRainbowState(data.state);
+  // 已通关的局不恢复，结算时本应已清槽位，这里兜底。
+  if (!state || state.won) return null;
+  if (!Array.isArray(data.history) || data.history.length > ARCADE_PROGRESS_MAX_HISTORY) return null;
+  const history: RainbowState[] = [];
+  for (const entry of data.history) {
+    const validated = validateRainbowState(entry);
+    if (!validated || validated.won || validated.difficulty !== state.difficulty) return null;
     history.push(validated);
   }
   if (typeof data.resultEmitted !== 'boolean') return null;

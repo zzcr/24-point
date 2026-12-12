@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow']),
     );
   });
 });
@@ -75,7 +75,7 @@ test('game lobby opens from home and lists all games', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/#\/games$/);
   await expect(page.getByRole('heading', { name: '益智游戏馆' })).toBeVisible();
-  await expect(page.locator('.game-card')).toHaveCount(7);
+  await expect(page.locator('.game-card')).toHaveCount(8);
   await expect(page.locator('.game-card h3', { hasText: '2048' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '数独' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: /^华容道$/ })).toBeVisible();
@@ -83,6 +83,7 @@ test('game lobby opens from home and lists all games', async ({ page }) => {
   await expect(page.locator('.game-card h3', { hasText: '数字华容道' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '颜色排序' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '星芽方块' })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: '彩虹连线' })).toBeVisible();
 });
 
 test('2048 board reacts to keyboard moves', async ({ page }) => {
@@ -532,6 +533,7 @@ test.describe('mobile game layout', () => {
     '/games/slide',
     '/games/watersort',
     '/games/block',
+    '/games/rainbow',
   ]) {
     test(`${path} has no horizontal overflow or dock overlap`, async ({ page }) => {
       await page.goto(`/#${path}`);

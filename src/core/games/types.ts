@@ -1,4 +1,4 @@
-export const ARCADE_GAME_IDS = ['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block'] as const;
+export const ARCADE_GAME_IDS = ['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow'] as const;
 
 export type ArcadeGameId = (typeof ARCADE_GAME_IDS)[number];
 
@@ -22,7 +22,7 @@ export const ARCADE_DIFFICULTY_LABELS: Record<ArcadeDifficulty, string> = {
 export type ArcadeBestMetric = 'score' | 'time' | 'moves';
 
 /** 大厅卡片预览图种类；新游戏在此登记，未登记时大厅显示通用占位。 */
-export type ArcadePreviewKind = '2048' | 'sudoku' | 'klotski' | 'memory' | 'slide' | 'watersort' | 'block';
+export type ArcadePreviewKind = '2048' | 'sudoku' | 'klotski' | 'memory' | 'slide' | 'watersort' | 'block' | 'rainbow';
 
 /** 益智游戏馆的内容元数据，由 contentCatalog 提供。 */
 export interface ArcadeGameDef {
