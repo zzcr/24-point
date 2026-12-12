@@ -1,4 +1,5 @@
 import type { SolarBody } from '../../data/cosmos/solarBodies';
+import { findNearestHit, fitCanvasFont } from './hitTest';
 
 interface HitBody {
   id: string;
@@ -37,6 +38,15 @@ export class SolarSystemController {
   private hitBodies: HitBody[] = [];
   private bodies: readonly SolarBody[];
 
+  // Pointer drag state: a drag scrubs orbit time with inertia and never
+  // selects; only a clean tap (little movement) selects a body.
+  private dragging = false;
+  private pointerMoved = false;
+  private lastX = 0;
+  private scrubVel = 0;
+  // Label boxes drawn this frame, for anti-collision (selected wins).
+  private labelBoxes: { x: number; y: number; w: number; h: number }[] = [];
+
   // Pre-seeded asteroid belt particles (between Mars 0.49 and Jupiter 0.64)
   private asteroids: { rFactor: number; angle: number; speed: number; size: number }[] = [];
 
@@ -67,8 +77,10 @@ export class SolarSystemController {
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas.parentElement ?? this.canvas);
     }
-    this.canvas.addEventListener('pointerdown', this.handleClick);
+    this.canvas.addEventListener('pointerdown', this.handlePointerDown);
     this.canvas.addEventListener('pointermove', this.handleHover);
+    window.addEventListener('pointermove', this.handleDragMove);
+    window.addEventListener('pointerup', this.handlePointerUp);
     this.start();
   }
 
@@ -109,8 +121,10 @@ export class SolarSystemController {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     window.removeEventListener('resize', this.resize);
-    this.canvas.removeEventListener('pointerdown', this.handleClick);
+    this.canvas.removeEventListener('pointerdown', this.handlePointerDown);
     this.canvas.removeEventListener('pointermove', this.handleHover);
+    window.removeEventListener('pointermove', this.handleDragMove);
+    window.removeEventListener('pointerup', this.handlePointerUp);
   }
 
   private resize = (): void => {
@@ -133,26 +147,49 @@ export class SolarSystemController {
   }
 
   private findHit(x: number, y: number): HitBody | null {
-    let best: HitBody | null = null;
-    let bestD = Infinity;
-    for (const b of this.hitBodies) {
-      const d = Math.hypot(x - b.x, y - b.y);
-      if (d <= b.r + 13 && d < bestD) {
-        bestD = d;
-        best = b;
-      }
-    }
-    return best;
+    // Hit radius floored at 22px (44px touch target) even for tiny planets.
+    return findNearestHit(this.hitBodies, x, y, 13);
   }
 
   private handleHover = (e: PointerEvent): void => {
+    if (this.dragging) return;
     const pt = this.getPoint(e);
     const hit = this.findHit(pt.x, pt.y);
     this.hoveredId = hit?.id ?? null;
-    this.canvas.style.cursor = hit ? 'pointer' : 'default';
+    this.canvas.style.cursor = hit ? 'pointer' : 'grab';
   };
 
-  private handleClick = (e: PointerEvent): void => {
+  private handlePointerDown = (e: PointerEvent): void => {
+    const pt = this.getPoint(e);
+    this.dragging = true;
+    this.pointerMoved = false;
+    this.lastX = pt.x;
+    this.scrubVel = 0;
+    this.canvas.setPointerCapture?.(e.pointerId);
+  };
+
+  private handleDragMove = (e: PointerEvent): void => {
+    if (!this.dragging) return;
+    const pt = this.getPoint(e);
+    const dx = pt.x - this.lastX;
+    if (Math.abs(dx) > 3) {
+      this.pointerMoved = true;
+    }
+    this.lastX = pt.x;
+    if (this.pointerMoved) {
+      // Dragging scrubs orbit time (like spinning the orrery by hand).
+      const delta = dx * 0.012;
+      this.simTime += delta;
+      this.scrubVel = delta;
+      this.canvas.style.cursor = 'grabbing';
+    }
+  };
+
+  private handlePointerUp = (e: PointerEvent): void => {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.canvas.style.cursor = 'grab';
+    if (this.pointerMoved) return; // a drag never selects: no more mis-taps
     const pt = this.getPoint(e);
     const hit = this.findHit(pt.x, pt.y);
     if (hit) {
@@ -169,6 +206,12 @@ export class SolarSystemController {
 
       if (this.playing && !this.reducedMotion) {
         this.simTime += dt * 0.55 * this.speed;
+      }
+
+      // Drag-scrub inertia, aligned with the world globe's momentum feel.
+      if (!this.dragging && Math.abs(this.scrubVel) > 0.0004) {
+        this.simTime += this.scrubVel;
+        this.scrubVel *= 0.91;
       }
 
       this.draw(now);
@@ -264,13 +307,24 @@ export class SolarSystemController {
       ctx.setLineDash([]);
     }
 
-    // Planet name label
+    // Planet name label with anti-collision: the selected label always
+    // shows; a non-selected label that would overlap an already-drawn
+    // label is skipped this frame instead of stacking glyphs.
     ctx.font = isSelected
       ? '900 12px "PingFang SC", "Microsoft YaHei", sans-serif'
-      : '700 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isSelected ? '#fde047' : 'rgba(226, 232, 240, 0.88)';
-    ctx.fillText(body.name, x, y + r + 15);
+      : '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const labelW = ctx.measureText(body.name).width;
+    const labelBox = { x: x - labelW / 2 - 2, y: y + r + 4, w: labelW + 4, h: 15 };
+    const collides = this.labelBoxes.some(
+      (box) =>
+        labelBox.x < box.x + box.w && labelBox.x + labelBox.w > box.x && labelBox.y < box.y + box.h && labelBox.y + labelBox.h > box.y,
+    );
+    if (isSelected || !collides) {
+      this.labelBoxes.push(labelBox);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isSelected ? '#fde047' : 'rgba(226, 232, 240, 0.88)';
+      ctx.fillText(body.name, x, y + r + 15);
+    }
 
     ctx.restore();
   }
@@ -394,6 +448,21 @@ export class SolarSystemController {
 
     renderItems.sort((a, b) => a.z - b.z);
 
+    // Reserve the selected planet's label space first so it always wins
+    // label anti-collision regardless of painter order.
+    this.labelBoxes = [];
+    const selectedItem = renderItems.find((item) => item.body.id === this.selectedId && item.body.id !== 'sun');
+    if (selectedItem) {
+      ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const labelW = ctx.measureText(selectedItem.body.name).width;
+      this.labelBoxes.push({
+        x: selectedItem.x - labelW / 2 - 2,
+        y: selectedItem.y + selectedItem.r + 4,
+        w: labelW + 4,
+        h: 15,
+      });
+    }
+
     for (const item of renderItems) {
       this.hitBodies.push({ id: item.body.id, x: item.x, y: item.y, r: item.r });
       if (item.body.id === 'sun') {
@@ -412,10 +481,11 @@ export class SolarSystemController {
       }
     }
 
-    // Hint bar at bottom
+    // Hint bar at bottom (font shrinks to fit, never clipped)
     ctx.fillStyle = 'rgba(203, 213, 245, 0.78)';
-    ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const hint = w < 500 ? '左右拖动转一转 · 点行星看档案！' : '点击太阳或任意一颗八大行星，立刻查看它的宇宙之最档案！';
+    fitCanvasFont(ctx, hint, w - 20, 700, 12);
     ctx.textAlign = 'center';
-    ctx.fillText('点击太阳或任意一颗八大行星，立刻查看它的宇宙之最档案！', w * 0.5, h - 12);
+    ctx.fillText(hint, w * 0.5, h - 12);
   }
 }

@@ -1851,7 +1851,8 @@
   border: 1.5px solid color-mix(in srgb, var(--accent-cyan-bright) 35%, transparent);
   box-shadow: inset 0 0 28px color-mix(in srgb, var(--accent-cyan) 14%, transparent);
   background: var(--bg-deep);
-  touch-action: none;
+  /* 竖滑透传页面滚动，横向拖动仍归 3D 场景（stage 占屏四成不再困住滚动） */
+  touch-action: pan-y;
   cursor: grab;
 }
 .earth-canvas-wrap:active {
@@ -1940,6 +1941,8 @@
   border-radius: 0;
   border: none;
   background: var(--bg-deep);
+  /* 全屏没有页面可滚，手势全归场景 */
+  touch-action: none;
 }
 
 .fs-top-hud {
@@ -2628,7 +2631,8 @@
   overflow: hidden;
   border: 1.5px solid color-mix(in srgb, var(--accent-cyan-bright) 36%, transparent);
   background: var(--bg-deep);
-  touch-action: none;
+  /* 竖滑透传页面滚动，横向拖动旋转地球 */
+  touch-action: pan-y;
 }
 
 #world-globe-canvas,
@@ -2647,7 +2651,10 @@
   left: 12px;
   z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+  /* Leave room for the fullscreen button so preset views never slide under it */
+  max-width: calc(100% - 140px);
 }
 
 .globe-mini-btn {

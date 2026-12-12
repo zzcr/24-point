@@ -219,7 +219,12 @@ onBeforeUnmount(() => {
     <!-- 3D 地球实验室画布容器（通过 Teleport 无损切换全屏） -->
     <Teleport to="body" :disabled="!science.isFullscreen">
       <div ref="wrapEl" class="earth-canvas-wrap" :class="{ 'is-fullscreen': science.isFullscreen }">
-        <canvas ref="canvasEl" id="earth-lab-canvas"></canvas>
+        <canvas
+          ref="canvasEl"
+          id="earth-lab-canvas"
+          role="img"
+          aria-label="3D 地球实验室：左右拖动旋转地球，或拖动地球沿轨道公转，观察昼夜与四季"
+        ></canvas>
 
         <StageFullscreenButton
           v-if="!science.isFullscreen"

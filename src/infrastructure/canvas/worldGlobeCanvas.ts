@@ -1,5 +1,6 @@
 import type { WorldExtremeItem } from '../../data/world/extremes';
 import { getSharedEarth3DRenderer, spinEarthPrograde, type Earth3DRenderer } from './earth3d';
+import { findNearestHit, fitCanvasFont } from './hitTest';
 
 const AUTO_SPIN_RAD_PER_SEC = 0.24;
 // Clouds ride along with the prograde spin and drift slightly faster eastward (westerlies).
@@ -115,6 +116,28 @@ export class WorldGlobeController {
     this.zoom = Math.max(0.82, Math.min(1.38, this.zoom + delta));
   }
 
+  /**
+   * Preset camera views instead of pinch zoom (mobile zoom is locked):
+   * one tap flies back to a known framing so kids never get lost.
+   */
+  flyToView(view: 'china' | 'panorama' | 'north-pole'): void {
+    this.autoRotate = false;
+    this.velSpin = 0;
+    this.velPitch = 0;
+    const presets = {
+      china: { lon: 105, lat: 32, zoom: 1.08 },
+      panorama: { lon: 20, lat: 18, zoom: 0.82 },
+      'north-pole': { lon: 90, lat: 62, zoom: 0.95 },
+    } as const;
+    const preset = presets[view];
+    this.zoom = preset.zoom;
+    const rawTargetSpin = (preset.lon * Math.PI) / 180;
+    let diff = ((rawTargetSpin - this.spinRad + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    this.targetSpinRad = this.spinRad + diff;
+    this.targetPitchRad = Math.max(-1.05, Math.min(1.05, (preset.lat * Math.PI) / 180));
+  }
+
   forceResize(): void {
     this.resize();
   }
@@ -177,17 +200,8 @@ export class WorldGlobeController {
   }
 
   private findHitMarker(x: number, y: number): HitMarker | null {
-    // Check topmost (largest z) markers first
-    let best: HitMarker | null = null;
-    let bestDist = Infinity;
-    for (const m of this.hitMarkers) {
-      const d = Math.hypot(x - m.x, y - m.y);
-      if (d <= m.r + 12 && d < bestDist) {
-        bestDist = d;
-        best = m;
-      }
-    }
-    return best;
+    // Hit radius floored at 22px (44px touch target) even though pins draw small.
+    return findNearestHit(this.hitMarkers, x, y);
   }
 
   private handlePointerDown = (e: PointerEvent): void => {
@@ -441,7 +455,8 @@ export class WorldGlobeController {
         const pw = tw + 18;
         const ph = 24;
         const px = Math.max(8, Math.min(w - pw - 8, tipX - pw * 0.5));
-        const py = Math.max(8, tipY - ph + 10);
+        // Keep the callout inside the stage and clear of the bottom hint bar.
+        const py = Math.max(8, Math.min(h - ph - 30, tipY - ph + 10));
 
         ctx.fillStyle = isSelected ? 'rgba(15, 23, 62, 0.92)' : 'rgba(15, 23, 62, 0.82)';
         ctx.strokeStyle = isSelected ? '#fde047' : item.accent;
@@ -460,10 +475,11 @@ export class WorldGlobeController {
       ctx.restore();
     }
 
-    // Bottom interaction cue
+    // Bottom interaction cue (font shrinks to fit, never clipped on narrow screens)
     ctx.fillStyle = 'rgba(203, 213, 245, 0.78)';
-    ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const hint = w < 500 ? '左右拖动地球 · 点发光地标飞往实地！' : '任意方向拖动 3D 地球 · 点击发光地标飞往实地并欣赏实景大图！';
+    fitCanvasFont(ctx, hint, w - 20, 700, 12);
     ctx.textAlign = 'center';
-    ctx.fillText('任意方向拖动 3D 地球 · 点击发光地标飞往实地并欣赏实景大图！', w * 0.5, h - 12);
+    ctx.fillText(hint, w * 0.5, h - 12);
   }
 }

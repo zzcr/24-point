@@ -2,6 +2,13 @@ import { computeCityAstronomy } from '../../core/science/astronomy';
 import type { ChinaCity } from '../../data/science/cities';
 import type { EarthLabMode } from '../../data/science/types';
 import { getSharedEarth3DRenderer, type Earth3DRenderer, type Vec3 } from './earth3d';
+import { fitCanvasFont } from './hitTest';
+
+/** Default playback pace: half an hour per second, so a full day takes ~48s
+ *  and kids can follow the guide narration (was 2.1h/s, a day in ~11s). */
+export const EARTH_DAY_HOURS_PER_SEC = 0.5;
+/** Seasons pace: a full year in ~48s at normal speed (was 26deg/s, ~14s). */
+export const EARTH_YEAR_DEG_PER_SEC = 7.5;
 
 export type { EarthLabMode };
 
@@ -176,6 +183,10 @@ export class EarthLabController {
   private dragging = false;
   private dragStartX = 0;
   private dragStartHour = 0;
+  private lastDragX = 0;
+  private lastOrbitDeg = 0;
+  /** Post-drag momentum (hour or orbitDeg per frame), aligned with world globe. */
+  private dragVel = 0;
   private reducedMotion = false;
   private cloudAngle = 0;
 
@@ -263,6 +274,9 @@ export class EarthLabController {
     const pt = this.getCanvasPoint(e);
     this.dragStartX = pt.x;
     this.dragStartHour = this.state.hour;
+    this.lastDragX = pt.x;
+    this.lastOrbitDeg = this.state.orbitDeg;
+    this.dragVel = 0;
     this.canvas.setPointerCapture?.(e.pointerId);
 
     if (this.state.mode === 'seasons') {
@@ -277,11 +291,18 @@ export class EarthLabController {
       const dx = pt.x - this.dragStartX;
       // Drag right -> spin West-to-East (advance time!)
       const nextHour = (((this.dragStartHour + dx * 0.065) % 24) + 24) % 24;
+      this.dragVel = (pt.x - this.lastDragX) * 0.065 * 0.45;
       this.state = { ...this.state, hour: nextHour, playing: false };
       this.onStateTick({ ...this.state });
     } else {
       this.updateOrbitFromPoint(pt.x, pt.y);
+      let delta = this.state.orbitDeg - this.lastOrbitDeg;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      this.dragVel = delta * 0.45;
+      this.lastOrbitDeg = this.state.orbitDeg;
     }
+    this.lastDragX = pt.x;
   };
 
   private handlePointerUp = (): void => {
@@ -310,11 +331,25 @@ export class EarthLabController {
 
       if (this.state.playing && !this.dragging && !this.reducedMotion) {
         if (this.state.mode === 'daynight') {
-          this.state.hour = (this.state.hour + dt * 2.1 * this.state.speed) % 24;
+          this.state.hour = (this.state.hour + dt * EARTH_DAY_HOURS_PER_SEC * this.state.speed) % 24;
         } else {
-          this.state.orbitDeg = (this.state.orbitDeg + dt * 26 * this.state.speed) % 360;
+          this.state.orbitDeg = (this.state.orbitDeg + dt * EARTH_YEAR_DEG_PER_SEC * this.state.speed) % 360;
         }
 
+        if (now - this.lastUiSyncMs >= 90) {
+          this.lastUiSyncMs = now;
+          this.onStateTick({ ...this.state });
+        }
+      }
+
+      // Post-drag momentum, same decay as the world globe (0.91/frame).
+      if (!this.dragging && !this.state.playing && !this.reducedMotion && Math.abs(this.dragVel) > 0.0005) {
+        if (this.state.mode === 'daynight') {
+          this.state.hour = (((this.state.hour + this.dragVel) % 24) + 24) % 24;
+        } else {
+          this.state.orbitDeg = (((this.state.orbitDeg + this.dragVel) % 360) + 360) % 360;
+        }
+        this.dragVel *= 0.91;
         if (now - this.lastUiSyncMs >= 90) {
           this.lastUiSyncMs = now;
           this.onStateTick({ ...this.state });
@@ -447,7 +482,7 @@ export class EarthLabController {
       ctx.setLineDash([]);
       if (!compactLabel) {
         ctx.fillStyle = '#fecdd3';
-        ctx.font = '800 11px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(`${city.name}(背面)`, proj.x, proj.y - 12);
       }
@@ -492,14 +527,13 @@ export class EarthLabController {
     ctx.stroke();
 
     const labelText = compactLabel ? city.name : `中国·${city.name}`;
-    ctx.font = compactLabel
-      ? '900 11px "PingFang SC", "Microsoft YaHei", sans-serif'
-      : '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     const textW = ctx.measureText(labelText).width;
     const pillW = textW + 16;
     const pillH = compactLabel ? 20 : 23;
-    const pillX = tipX - pillW * 0.5;
-    const pillY = tipY - pillH - 2;
+    // Clamp the pill inside the canvas so it is never clipped at the edges.
+    const pillX = Math.max(6, Math.min(this.width - pillW - 6, tipX - pillW * 0.5));
+    const pillY = Math.max(6, tipY - pillH - 2);
 
     ctx.fillStyle = 'rgba(225, 29, 72, 0.92)';
     ctx.strokeStyle = '#ffffff';
@@ -515,7 +549,7 @@ export class EarthLabController {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(labelText, tipX, pillY + pillH * 0.5 + 0.5);
+    ctx.fillText(labelText, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
     ctx.restore();
   }
 
@@ -603,12 +637,24 @@ export class EarthLabController {
     // Draw 3D Curved Equator & West->East rotation arc guide
     if (this.state.showGuides) {
       ctx.save();
-      ctx.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+      // Day/night labels sit below the globe on dark pills: they used to
+      // overlap the 北极 N axis label above the globe on narrow screens.
+      ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#a5b4fc';
-      ctx.fillText('黑夜（背阳面）', earthX - earthR * 0.68, earthY - earthR - 14);
-      ctx.fillStyle = '#fde047';
-      ctx.fillText('白天（向阳面）', earthX + earthR * 0.68, earthY - earthR - 14);
+      const labelY = Math.min(h - 30, earthY + earthR + 18);
+      const drawSideLabel = (text: string, centerX: number, color: string) => {
+        const tw = ctx.measureText(text).width;
+        const pw = tw + 16;
+        const px = Math.max(6, Math.min(w - pw - 6, centerX - pw / 2));
+        ctx.fillStyle = 'rgba(10, 15, 44, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(px, labelY - 11, pw, 22, 999);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.fillText(text, px + pw / 2, labelY + 4);
+      };
+      drawSideLabel('黑夜（背阳面）', earthX - earthR * 0.68, '#a5b4fc');
+      drawSideLabel('白天（向阳面）', earthX + earthR * 0.68, '#fde047');
 
       // Curved rotation direction arrow (West -> East)
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
@@ -623,11 +669,12 @@ export class EarthLabController {
     const cityProj = this.earth3D.projectLatLon(city.lat, city.lon, sphereOpts);
     this.drawCityPin3D(ctx, city, cityProj, earthX, earthY, now, compact);
 
-    // Bottom interaction cue
+    // Bottom interaction cue (font shrinks to fit, never clipped)
     ctx.fillStyle = 'rgba(203, 213, 245, 0.8)';
-    ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const hint = `左右拖动地球 · 看「${city.name}」穿过晨昏线`;
+    fitCanvasFont(ctx, hint, w - 20, 700, 12);
     ctx.textAlign = 'center';
-    ctx.fillText(`左右拖动 3D 地球旋转 · 观察「${city.name}」自西向东穿过晨昏线`, w * 0.5, h - 11);
+    ctx.fillText(hint, w * 0.5, h - 11);
   }
 
   private drawSeasonsScene(ctx: CanvasRenderingContext2D, now: number): void {
@@ -771,9 +818,10 @@ export class EarthLabController {
     }
 
     ctx.fillStyle = 'rgba(203, 213, 245, 0.8)';
-    ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const hint = `拖动地球公转 · 看阳光照「${city.name}」`;
+    fitCanvasFont(ctx, hint, orbitAreaW - 20, 700, 12);
     ctx.textAlign = 'center';
-    ctx.fillText(`拖动地球公转 · 看阳光如何直射或斜射「${city.name}」`, orbitAreaW * 0.5, h - 10);
+    ctx.fillText(hint, orbitAreaW * 0.5, h - 10);
   }
 
   /**
@@ -867,7 +915,7 @@ export class EarthLabController {
     ctx.stroke();
 
     ctx.fillStyle = '#fde047';
-    ctx.font = '800 11px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('北极', 0, -er * 1.42);
     ctx.fillStyle = '#93c5fd';
@@ -884,7 +932,7 @@ export class EarthLabController {
     ctx.textAlign = 'center';
     ctx.fillText(info.sunDirectLabel, x + w * 0.5, y + h - 30);
     ctx.fillStyle = '#cbd5f5';
-    ctx.font = '700 11px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = '700 12px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillText(
       `正午太阳高度 ${info.noonElevationDeg}° · 倾角 ${this.state.tiltDeg.toFixed(1)}°`,
       x + w * 0.5,

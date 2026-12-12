@@ -62,7 +62,7 @@ const emit = defineEmits<{
 
 function openMobileBodyGuide(): void {
   if (!isMobileViewport.value) return;
-  mobileGuideChapter.value = 'body';
+  // 保留当前页签上下文，只重置步骤并展开。
   mobileGuideStep.value = 0;
   isMobileGuideExpanded.value = true;
 }
@@ -187,7 +187,12 @@ onBeforeUnmount(() => {
       <!-- 太阳系实时 3D 透视画布（Teleport 无损全屏切换） -->
       <Teleport to="body" :disabled="!cosmos.isFullscreen">
         <div ref="wrapEl" :class="cosmos.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'">
-          <canvas ref="canvasEl" id="cosmos-solar-canvas"></canvas>
+          <canvas
+            ref="canvasEl"
+            id="cosmos-solar-canvas"
+            role="img"
+            aria-label="太阳系八大行星轨道图：左右拖动转动，点行星查看，或用天体列表选择"
+          ></canvas>
 
           <template v-if="!cosmos.isFullscreen">
             <div class="world-globe-controls">

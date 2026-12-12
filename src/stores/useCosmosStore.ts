@@ -49,6 +49,8 @@ export const useCosmosStore = defineStore('cosmos', () => {
   function selectBody(id: string, playAudio = true): void {
     if (playAudio) soundEngine.playOperator('+');
     selectedBodyId.value = id;
+    // 点选自动暂停：行星停下来慢慢看，点播放再继续公转。
+    playing.value = false;
   }
 
   function togglePlay(): void {
