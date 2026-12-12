@@ -28,6 +28,12 @@ const difficultyMap = computed(() => contentCatalog.math24.difficultyMap);
 const achievementDefs = computed(() => contentCatalog.math24.achievements);
 
 const activeTab = ref<ArchiveTab>('overview');
+
+/** 点 tab 同步 ?tab=（replace 不新增历史），刷新/后退保持当前 tab。 */
+function selectTab(tab: ArchiveTab): void {
+  activeTab.value = tab;
+  void router.replace({ query: { ...route.query, tab } });
+}
 const activeReviewFilter = ref<ReviewFilter>('all');
 
 const archiveTabs: readonly ArchiveTab[] = ['overview', 'review', 'history', 'badges', 'report'];
@@ -138,37 +144,35 @@ async function startDueReview(): Promise<void> {
 </script>
 
 <template>
-  <div
-    class="glass-panel"
-    style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap"
-  >
-    <div>
-      <h2 style="font-size: 1.2rem; font-weight: 900">
+  <div class="glass-panel archive-head">
+    <div class="archive-head-text">
+      <h2 class="archive-title">
         <ControlIconSvg name="book" :size="18" />
         {{ math24.profile.nickname }} 的星芽探知成长档案
       </h2>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
-        汇总 24 点速算与地球/地理/宇宙赛题的全部战绩、错题与勋章，自动保存在这台设备上
-      </p>
+      <p class="archive-subtitle">汇总 24 点速算与地球/地理/宇宙赛题的全部战绩、错题与勋章，自动保存在这台设备上</p>
     </div>
-    <div class="tab-bar" role="tablist">
-      <button class="nav-pill" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">
+    <div class="tab-bar archive-tab-bar" role="tablist">
+      <button class="nav-pill" :class="{ active: activeTab === 'overview' }" @click="selectTab('overview')">
         <ControlIconSvg name="globe" :size="14" />
         星系进度
       </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'review' }" @click="activeTab = 'review'">
+      <button class="nav-pill" :class="{ active: activeTab === 'review' }" @click="selectTab('review')">
         <ControlIconSvg name="book" :size="14" />
-        收藏/错题 ({{ math24.reviewBank.length }})
+        收藏/错题
+        <span class="tab-count">{{ math24.reviewBank.length }}</span>
       </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'history' }" @click="activeTab = 'history'">
+      <button class="nav-pill" :class="{ active: activeTab === 'history' }" @click="selectTab('history')">
         <ControlIconSvg name="clipboard" :size="14" />
-        战绩 ({{ math24.history.length }})
+        战绩
+        <span class="tab-count">{{ math24.history.length }}</span>
       </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'badges' }" @click="activeTab = 'badges'">
+      <button class="nav-pill" :class="{ active: activeTab === 'badges' }" @click="selectTab('badges')">
         <ControlIconSvg name="medal" :size="14" />
-        勋章 ({{ math24.achievements.length }})
+        勋章
+        <span class="tab-count">{{ math24.achievements.length }}</span>
       </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'report' }" @click="activeTab = 'report'">
+      <button class="nav-pill" :class="{ active: activeTab === 'report' }" @click="selectTab('report')">
         <ControlIconSvg name="chart" :size="14" />
         家长报告
       </button>
@@ -201,7 +205,7 @@ async function startDueReview(): Promise<void> {
       </div>
     </div>
 
-    <div class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
+    <div class="glass-panel overview-panel">
       <h3 class="section-title">
         <ControlIconSvg name="target" :size="18" />
         速算 24 点 · 五大难度星球探索进度
@@ -216,12 +220,10 @@ async function startDueReview(): Promise<void> {
               <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">{{ cfg.label }}</span>
               <strong>{{ cfg.planetName }}</strong>
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px">
-              {{ cfg.gradeHint }}
-            </div>
+            <div class="diff-grade-hint">{{ cfg.gradeHint }}</div>
           </div>
         </div>
-        <div style="display: flex; gap: 16px; font-size: 0.86rem; flex-wrap: wrap">
+        <div class="diff-metrics">
           <span>
             已破题：<strong style="color: var(--accent-emerald)">{{ getDiffStat(cfg.id)?.uniqueSolved ?? 0 }}</strong>
           </span>
@@ -242,13 +244,13 @@ async function startDueReview(): Promise<void> {
       </div>
     </div>
 
-    <div class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+    <div class="glass-panel overview-panel">
+      <div class="section-head-row">
         <h3 class="section-title">
           <ControlIconSvg name="globe" :size="18" />
           地球课堂 · 天文赛题成长记录
         </h3>
-        <button class="btn-soft" style="padding: 5px 12px; font-size: 0.8rem" @click="goScienceArena">
+        <button class="btn-soft challenge-btn" @click="goScienceArena">
           <ControlIconSvg name="trophy" :size="15" />
           去挑战天文赛题
         </button>
@@ -258,7 +260,7 @@ async function startDueReview(): Promise<void> {
           <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
           <strong>{{ t.label }}</strong>
         </div>
-        <div style="display: flex; gap: 16px; font-size: 0.85rem">
+        <div class="quiz-metrics">
           <span>
             最高得分：<strong style="color: var(--accent-gold-bright)">{{
               science.quizStats.bestScores[t.id] ?? 0
@@ -271,13 +273,13 @@ async function startDueReview(): Promise<void> {
       </div>
     </div>
 
-    <div class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+    <div class="glass-panel overview-panel">
+      <div class="section-head-row">
         <h3 class="section-title">
           <ControlIconSvg name="globe" :size="18" />
           宇宙科普 · 宇宙之最赛题成长记录
         </h3>
-        <button class="btn-soft" style="padding: 5px 12px; font-size: 0.8rem" @click="goCosmosArena">
+        <button class="btn-soft challenge-btn" @click="goCosmosArena">
           <ControlIconSvg name="trophy" :size="15" />
           去挑战宇宙之最
         </button>
@@ -287,7 +289,7 @@ async function startDueReview(): Promise<void> {
           <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
           <strong>{{ t.label }}</strong>
         </div>
-        <div style="display: flex; gap: 16px; font-size: 0.85rem">
+        <div class="quiz-metrics">
           <span>
             最高得分：<strong style="color: var(--accent-gold-bright)">{{
               cosmos.quizStats.bestScores[t.id] ?? 0
@@ -300,13 +302,13 @@ async function startDueReview(): Promise<void> {
       </div>
     </div>
 
-    <div class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+    <div class="glass-panel overview-panel">
+      <div class="section-head-row">
         <h3 class="section-title">
           <ControlIconSvg name="globe" :size="18" />
           世界之最 · 地理赛题成长记录
         </h3>
-        <button class="btn-soft" style="padding: 5px 12px; font-size: 0.8rem" @click="goWorldArena">
+        <button class="btn-soft challenge-btn" @click="goWorldArena">
           <ControlIconSvg name="trophy" :size="15" />
           去挑战地理赛题
         </button>
@@ -316,7 +318,7 @@ async function startDueReview(): Promise<void> {
           <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
           <strong>{{ t.label }}</strong>
         </div>
-        <div style="display: flex; gap: 16px; font-size: 0.85rem">
+        <div class="quiz-metrics">
           <span>
             最高得分：<strong style="color: var(--accent-gold-bright)">{{
               world.quizStats.bestScores[t.id] ?? 0
@@ -420,7 +422,7 @@ async function startDueReview(): Promise<void> {
   </div>
 
   <!-- 3. 历史战绩 -->
-  <div v-else-if="activeTab === 'history'" class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
+  <div v-else-if="activeTab === 'history'" class="glass-panel overview-panel">
     <h3 class="section-title">
       <ControlIconSvg name="clipboard" :size="18" />
       历史训练与比赛记录（最近 30 场）
@@ -429,7 +431,7 @@ async function startDueReview(): Promise<void> {
       还没有完成过训练或比赛哦，快去星际大厅发射出发吧！
     </div>
     <div v-for="h in math24.history.slice(0, 30)" :key="h.sessionId" class="list-row">
-      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      <div class="history-main">
         <span class="planet-tier-pill" :style="{ background: difficultyMap[h.difficulty].badgeGradient }">
           {{ h.mode === 'competition' ? '赛' : '练' }} ·
           {{ difficultyMap[h.difficulty].label }}
@@ -438,11 +440,9 @@ async function startDueReview(): Promise<void> {
         <span class="stars-row" :aria-label="`获得${h.starsEarned}星`">
           <ControlIconSvg v-for="n in h.starsEarned" :key="`${h.sessionId}-${n}`" name="star" :size="13" />
         </span>
-        <span style="font-size: 0.86rem; color: var(--text-secondary)">
-          答对 {{ h.solvedCount }}/{{ h.totalQuestions }}
-        </span>
+        <span class="history-solved">答对 {{ h.solvedCount }}/{{ h.totalQuestions }}</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 14px; font-size: 0.84rem">
+      <div class="history-meta">
         <strong style="color: var(--accent-gold-bright)">{{ h.score }} 分</strong>
         <span style="color: var(--text-muted)">
           <ControlIconSvg name="timer" :size="13" />
@@ -458,7 +458,7 @@ async function startDueReview(): Promise<void> {
 
   <!-- 4. 宇宙勋章墙 -->
   <div v-else class="glass-panel">
-    <h3 style="font-size: 1.05rem; font-weight: 900; margin-bottom: 12px">
+    <h3 class="badges-title">
       <ControlIconSvg name="medal" :size="18" />
       宇宙勋章墙（已解锁 {{ math24.achievements.length }}/{{ achievementDefs.length }}）
     </h3>
@@ -475,12 +475,10 @@ async function startDueReview(): Promise<void> {
         >
           <ControlIconSvg :name="achievementIcons[def.icon] ?? 'medal'" :size="24" />
         </div>
-        <div style="font-weight: 900; font-size: 0.95rem">{{ def.title }}</div>
-        <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4">
-          {{ def.description }}
-        </div>
+        <div class="badge-name">{{ def.title }}</div>
+        <div class="badge-desc">{{ def.description }}</div>
         <div
-          style="font-size: 0.74rem; font-weight: 800"
+          class="badge-state"
           :style="{ color: unlockedSet.has(def.id) ? 'var(--accent-emerald)' : 'var(--text-muted)' }"
         >
           <ControlIconSvg :name="unlockedSet.has(def.id) ? 'sparkle' : 'lock'" :size="13" />
@@ -510,7 +508,7 @@ async function startDueReview(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 1.05rem;
+  font-size: var(--ss-font-size-lg);
   font-weight: 900;
 }
 
@@ -535,7 +533,7 @@ async function startDueReview(): Promise<void> {
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
@@ -556,7 +554,7 @@ async function startDueReview(): Promise<void> {
 .review-helper {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
   line-height: 1.5;
 }
 
@@ -567,7 +565,7 @@ async function startDueReview(): Promise<void> {
   background: var(--surface-inverse);
   color: var(--text-muted);
   text-align: center;
-  font-size: 0.86rem;
+  font-size: var(--ss-font-size-base);
 }
 
 .review-item-main {
@@ -589,7 +587,7 @@ async function startDueReview(): Promise<void> {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 0.82rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 800;
 }
 
@@ -602,7 +600,7 @@ async function startDueReview(): Promise<void> {
   border-radius: var(--radius-pill);
   background: var(--surface-inverse);
   color: var(--text-secondary);
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -660,7 +658,7 @@ async function startDueReview(): Promise<void> {
 .review-solution {
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
 }
 
 .review-actions {
@@ -685,8 +683,8 @@ async function startDueReview(): Promise<void> {
   .review-filter-btn {
     flex: 1;
     min-width: 0;
+    min-height: 44px;
     padding: 0 6px;
-    font-size: 0.72rem;
   }
 
   .review-item-main {
@@ -706,6 +704,232 @@ async function startDueReview(): Promise<void> {
   .review-actions > button {
     flex: 1;
     min-width: 0;
+  }
+}
+
+/* ---- 档案页外壳与各 tab（移动端密度优化，桌面保持原样） ---- */
+.archive-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.archive-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--ss-font-size-xl);
+  font-weight: 900;
+}
+
+.archive-subtitle {
+  margin: 2px 0 0;
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-muted);
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inverse);
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.overview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.challenge-btn {
+  padding: 5px 12px;
+  font-size: var(--ss-font-size-sm);
+}
+
+.diff-grade-hint {
+  margin-top: 3px;
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-muted);
+}
+
+.diff-metrics {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: var(--ss-font-size-base);
+}
+
+.quiz-metrics {
+  display: flex;
+  gap: 16px;
+  font-size: var(--ss-font-size-base);
+}
+
+.history-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.history-solved {
+  font-size: var(--ss-font-size-base);
+  color: var(--text-secondary);
+}
+
+.history-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: var(--ss-font-size-base);
+}
+
+.badges-title {
+  margin: 0 0 12px;
+  font-size: var(--ss-font-size-lg);
+  font-weight: 900;
+}
+
+.badge-name {
+  font-size: var(--ss-font-size-md);
+  font-weight: 900;
+}
+
+.badge-desc {
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.badge-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--ss-font-size-xs);
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  /* 头部紧凑化：副标题隐藏、标题降一档、padding 收紧 */
+  .archive-head {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .archive-title {
+    font-size: var(--ss-font-size-lg);
+  }
+
+  .archive-subtitle {
+    display: none;
+  }
+
+  /* tab 栏单行 5 等分，计数改右上角小徽标不撑宽 */
+  .archive-tab-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .archive-tab-bar .nav-pill {
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: var(--ss-font-size-xs);
+    gap: 2px;
+  }
+
+  .archive-tab-bar .nav-pill :deep(svg) {
+    display: none;
+  }
+
+  .tab-count {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 14px;
+    padding: 0 3px;
+    line-height: 1.35;
+  }
+
+  /* 总览：统计卡与行密度收紧 */
+  .stats-cards-grid {
+    gap: 8px;
+  }
+
+  .stat-box {
+    padding: 10px 8px;
+  }
+
+  .stat-box-val {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .overview-panel {
+    gap: 8px;
+  }
+
+  .list-row {
+    padding: 10px 12px;
+  }
+
+  .diff-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    width: 100%;
+    font-size: var(--ss-font-size-sm);
+  }
+
+  .quiz-metrics {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: var(--ss-font-size-sm);
+  }
+
+  .btn-soft {
+    min-height: 44px;
+  }
+
+  .challenge-btn {
+    padding: 8px 14px;
+  }
+
+  /* 战绩行：分数/用时/日期右对齐成列 */
+  .history-meta {
+    width: 100%;
+    justify-content: flex-end;
+    font-size: var(--ss-font-size-sm);
+  }
+
+  /* 勋章卡收紧 */
+  .badges-grid {
+    gap: 8px;
+  }
+
+  .badge-card {
+    padding: 10px 8px;
+    gap: 4px;
   }
 }
 </style>
