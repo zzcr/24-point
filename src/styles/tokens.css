@@ -152,6 +152,22 @@
   --ss-color-slate-500: #7c8db5;
   --ss-color-slate-50: #f8fafc;
   --ss-color-mist-400: #a5c3ff;
+  /* 科普三模块移动端面板专用色（PR H 硬编码迁移，值与原样式一致） */
+  --ss-color-sheet-blue-50: #e0f2fe;
+  --ss-color-sheet-blue-100: #dbeafe;
+  --ss-color-sheet-blue-800: #243b78;
+  --ss-color-sheet-lav-100: #dce7ff;
+  --ss-color-sheet-lav-200: #d9def4;
+  --ss-color-sheet-purple-100: #ddd6fe;
+  --ss-color-sheet-red-600: #dc2626;
+  --ss-color-sheet-ink-950: #071023;
+  --ss-color-sheet-space-950: #0a1030;
+  --ss-color-sheet-pine-600: #4c6353;
+  --ss-color-sheet-pine-700: #344a3b;
+  --ss-color-sheet-pine-800: #2b4534;
+  --ss-color-sheet-pine-900: #143d26;
+  --ss-color-sheet-sage-300: #9bc4a4;
+  --ss-color-sheet-cocoa-800: #3d3012;
   --ss-color-periwinkle-300: #b4c6ff;
 
   /* ========== L1 色板：白色 / 黑色透明阶（玻璃、遮罩、分割线） ========== */

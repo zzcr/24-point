@@ -9,7 +9,7 @@ import AppToast from '@/components/layout/AppToast.vue';
 import AchievementCelebration from '@/components/math24/AchievementCelebration.vue';
 import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
-import { isRouteLoading } from '@/router';
+import { isRouteLoading, pendingRouteName } from '@/router';
 import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -20,6 +20,19 @@ const appStore = useAppStore();
 const math24 = useMath24Store();
 
 const isFocusMode = computed(() => Boolean(route.meta.focusMode));
+
+/** 科普三模块加载骨架：舞台形占位与目标模块对应，不再是通用骨架。 */
+const SCIENCE_SKELETONS: Record<string, string> = {
+  science: '地球课堂',
+  'science-quiz': '地球课堂',
+  world: '世界之最',
+  'world-quiz': '世界之最',
+  cosmos: '宇宙科普',
+  'cosmos-quiz': '宇宙科普',
+};
+const scienceSkeletonLabel = computed(() =>
+  isRouteLoading.value ? (SCIENCE_SKELETONS[pendingRouteName.value] ?? '') : '',
+);
 
 let starfield: StarfieldCanvas | null = null;
 let fx: CosmicFxCanvas | null = null;
@@ -63,7 +76,7 @@ watchEffect(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleGlobalKeyDown);
   math24.destroy();
-  starfield?.stop();
+  starfield?.destroy();
 });
 </script>
 
@@ -121,6 +134,21 @@ onBeforeUnmount(() => {
     <div class="route-progress-bar" :class="{ active: isRouteLoading }" aria-hidden="true"></div>
     <AppHeader v-if="!isFocusMode" />
     <main class="main-stage" :class="{ 'focus-stage': isFocusMode }">
+      <div
+        v-if="scienceSkeletonLabel"
+        class="science-module-skeleton"
+        role="status"
+        :aria-label="`正在进入${scienceSkeletonLabel}`"
+      >
+        <div class="science-skeleton-bar science-skeleton-title"></div>
+        <div class="science-skeleton-stage">
+          <span class="science-skeleton-orb"></span>
+        </div>
+        <div class="science-skeleton-chips">
+          <span v-for="chip in 5" :key="chip" class="science-skeleton-bar science-skeleton-chip"></span>
+        </div>
+        <p class="science-skeleton-text">正在进入{{ scienceSkeletonLabel }}…</p>
+      </div>
       <RouterView v-slot="{ Component, route: viewRoute }">
         <Transition name="page-fade" mode="out-in">
           <!-- 单根过渡载体：不少视图是多根节点（fragment），过渡 class 挂不到它们身上；

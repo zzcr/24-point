@@ -3,6 +3,7 @@ import type { ChinaCity } from '../../data/science/cities';
 import type { EarthLabMode } from '../../data/science/types';
 import { getSharedEarth3DRenderer, type Earth3DRenderer, type Vec3 } from './earth3d';
 import { fitCanvasFont } from './hitTest';
+import { VisibilityGate } from './visibilityGate';
 
 /** Default playback pace: half an hour per second, so a full day takes ~48s
  *  and kids can follow the guide narration (was 2.1h/s, a day in ~11s). */
@@ -176,6 +177,7 @@ export class EarthLabController {
   private state: EarthLabState;
   private onStateTick: (state: EarthLabState) => void;
   private rafId: number | null = null;
+  private gate: VisibilityGate | null = null;
   private lastFrameMs = 0;
   private lastUiSyncMs = 0;
   private width = 0;
@@ -219,6 +221,10 @@ export class EarthLabController {
     this.canvas.addEventListener('pointerdown', this.handlePointerDown);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
+    this.gate = new VisibilityGate(this.canvas, (active) => {
+      if (active) this.start();
+      else this.stopLoop();
+    });
     this.start();
   }
 
@@ -236,6 +242,8 @@ export class EarthLabController {
   }
 
   destroy(): void {
+    this.gate?.destroy();
+    this.gate = null;
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -319,7 +327,15 @@ export class EarthLabController {
     this.onStateTick({ ...this.state });
   }
 
+  private stopLoop(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
   private start(): void {
+    if (this.rafId !== null || (this.gate && !this.gate.active)) return;
     this.lastFrameMs = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.06, Math.max(0, (now - this.lastFrameMs) / 1000));

@@ -508,13 +508,13 @@ onBeforeUnmount(() => {
   justify-content: center;
   flex-shrink: 0;
   border-radius: 999px;
-  color: #dbeafe;
+  color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(30, 41, 80, 0.74);
 }
 
 .icon-action:hover:not(:disabled) {
-  color: #ffffff;
+  color: var(--ss-color-white);
   border-color: var(--accent-cyan);
   background: var(--surface-option-active);
 }
@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
   gap: 5px;
   padding: 9px;
   border-radius: 15px;
-  color: #dce7ff;
+  color: var(--ss-color-sheet-lav-100);
   background: rgba(30, 41, 80, 0.48);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
 }
 
 .guide-step-card strong {
-  color: #ffffff;
+  color: var(--ss-color-white);
   font-size: 0.82rem;
   line-height: 1.2;
 }
@@ -603,7 +603,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 2px 7px;
   border-radius: 999px;
-  color: #7dd3fc;
+  color: var(--ss-color-sky-300);
   background: rgba(56, 189, 248, 0.14);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
@@ -612,7 +612,7 @@ onBeforeUnmount(() => {
 .step-title strong {
   min-width: 0;
   overflow: hidden;
-  color: #ffffff;
+  color: var(--ss-color-white);
   font-size: 0.92rem;
   font-weight: 900;
   text-overflow: ellipsis;
@@ -671,7 +671,7 @@ onBeforeUnmount(() => {
   padding: 6px 8px;
   overflow: hidden;
   border-radius: 12px;
-  color: #e0f2fe;
+  color: var(--ss-color-sheet-blue-50);
   background: var(--accent-cyan-soft);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
   font-size: var(--ss-font-size-3xs);
@@ -701,7 +701,7 @@ onBeforeUnmount(() => {
 }
 
 .control-block label strong {
-  color: #fde047;
+  color: var(--ss-color-yellow-300);
   font-family: var(--font-number);
 }
 
@@ -718,7 +718,7 @@ onBeforeUnmount(() => {
 .quick-grid button {
   height: 28px;
   border-radius: 11px;
-  color: #dbeafe;
+  color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.26);
   background: rgba(15, 23, 62, 0.58);
   font-size: var(--ss-font-size-3xs);
@@ -726,7 +726,7 @@ onBeforeUnmount(() => {
 }
 
 .quick-grid button:hover {
-  color: #ffffff;
+  color: var(--ss-color-white);
   border-color: var(--accent-cyan);
   background: var(--surface-option-active);
 }
@@ -788,14 +788,14 @@ body.has-earth-fullscreen .back-to-top {
 
 body.eye-care-mode .step-title strong,
 body.eye-care-mode .primary-btn {
-  color: #1f2e24;
+  color: var(--ss-color-ink-900);
   background: rgba(47, 133, 90, 0.16);
   box-shadow: none;
 }
 
 body.eye-care-mode .guide-main > p,
 body.eye-care-mode .control-block label {
-  color: #4c6353;
+  color: var(--ss-color-sheet-pine-600);
 }
 
 body.eye-care-mode .guide-modes,
@@ -803,34 +803,34 @@ body.eye-care-mode .city-row button,
 body.eye-care-mode .quick-grid button,
 body.eye-care-mode .control-block,
 body.eye-care-mode .icon-action {
-  color: #2b4534;
+  color: var(--ss-color-sheet-pine-800);
   border-color: rgba(94, 132, 102, 0.24);
   background: rgba(255, 255, 255, 0.68);
 }
 
 body.eye-care-mode .guide-step-card {
-  color: #344a3b;
+  color: var(--ss-color-sheet-pine-700);
   background: rgba(255, 255, 255, 0.72);
   border-color: rgba(94, 132, 102, 0.24);
 }
 
 body.eye-care-mode .guide-step-card strong {
-  color: #1f2e24;
+  color: var(--ss-color-ink-900);
 }
 
 body.eye-care-mode .guide-step-card > span,
 body.eye-care-mode .guide-step-card p {
-  color: #4c6353;
+  color: var(--ss-color-sheet-pine-600);
 }
 
 body.eye-care-mode .guide-modes button.active,
 body.eye-care-mode .city-row button.active {
-  color: #143d26;
-  background: #9bc4a4;
+  color: var(--ss-color-sheet-pine-900);
+  background: var(--ss-color-sheet-sage-300);
 }
 
 body.eye-care-mode .guide-readout {
-  color: #3d3012;
+  color: var(--ss-color-sheet-cocoa-800);
   background: rgba(251, 191, 36, 0.18);
   border-color: rgba(183, 121, 31, 0.32);
 }
