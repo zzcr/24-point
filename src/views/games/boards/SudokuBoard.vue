@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { validateSudokuProgress, type SudokuProgress } from '@/core/games/arcadeProgress';
 import {
   findSudokuConflicts,
   generateDistinctSudokuPuzzle,
@@ -15,7 +17,16 @@ import {
 } from '@/core/games/sudoku';
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
+  status: [
+    payload: {
+      score?: number;
+      moves?: number;
+      playing?: boolean;
+      label?: string;
+      elapsedSeconds?: number;
+      restored?: boolean;
+    },
+  ];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
@@ -37,25 +48,36 @@ const DIFFICULTY_OPTIONS: readonly {
 
 type OverlayMode = 'none' | 'level' | 'run';
 
-const difficulty = ref<SudokuDifficulty>('easy');
-const boardSize = ref(4);
-const boxRows = ref(2);
-const boxCols = ref(2);
-const started = ref(false);
-const puzzle = ref<SudokuGrid>(new Array<number>(16).fill(0));
-const solution = ref<SudokuGrid>(new Array<number>(16).fill(0));
-const grid = ref<SudokuGrid>(new Array<number>(16).fill(0));
-const notes = ref<Set<number>[]>(Array.from({ length: 16 }, () => new Set<number>()));
+// 单局进度持久化：进局先读档，恢复系列进度与当前题面/笔记/提示/计时。
+const progress = useArcadeProgress<SudokuProgress>('sudoku', validateSudokuProgress);
+const restoredProgress = progress.restored;
+const restoredData = restoredProgress?.data;
+
+const difficulty = ref<SudokuDifficulty>(restoredData?.difficulty ?? 'easy');
+const boardSize = ref(restoredData?.boardSize ?? 4);
+const boxRows = ref(restoredData?.boxRows ?? 2);
+const boxCols = ref(restoredData?.boxCols ?? 2);
+const started = ref(restoredData !== undefined);
+const puzzle = ref<SudokuGrid>(restoredData ? [...restoredData.puzzle] : new Array<number>(16).fill(0));
+const solution = ref<SudokuGrid>(
+  restoredData ? [...restoredData.solution] : new Array<number>(16).fill(0),
+);
+const grid = ref<SudokuGrid>(restoredData ? [...restoredData.grid] : new Array<number>(16).fill(0));
+const notes = ref<Set<number>[]>(
+  restoredData
+    ? restoredData.notes.map((cellNotes) => new Set(cellNotes))
+    : Array.from({ length: 16 }, () => new Set<number>()),
+);
 const selected = ref<number | null>(null);
 const notesMode = ref(false);
 const numberPadGrid = ref(false);
-const hints = ref(3);
-const moves = ref(0);
-const overlayMode = ref<OverlayMode>('none');
-const resultEmitted = ref(false);
-const levelIndex = ref(0);
-const solvedCount = ref(0);
-const skippedCount = ref(0);
+const hints = ref(restoredData?.hints ?? 3);
+const moves = ref(restoredData?.moves ?? 0);
+const overlayMode = ref<OverlayMode>(restoredData?.overlayMode ?? 'none');
+const resultEmitted = ref(restoredData?.resultEmitted ?? false);
+const levelIndex = ref(restoredData?.levelIndex ?? 0);
+const solvedCount = ref(restoredData?.solvedCount ?? 0);
+const skippedCount = ref(restoredData?.skippedCount ?? 0);
 
 const conflicts = computed(() => findSudokuConflicts(grid.value));
 const difficultyLabel = computed(
@@ -120,6 +142,39 @@ function selectCell(index: number): void {
   soundEngine.playSelect();
 }
 
+function progressSnapshot(): { data: SudokuProgress; moves: number } | null {
+  // 未开局或系列已结束不存档，刷新不复活旧局。
+  if (!started.value || overlayMode.value === 'run') return null;
+  return {
+    data: {
+      difficulty: difficulty.value,
+      levelIndex: levelIndex.value,
+      solvedCount: solvedCount.value,
+      skippedCount: skippedCount.value,
+      boardSize: boardSize.value,
+      boxRows: boxRows.value,
+      boxCols: boxCols.value,
+      puzzle: [...puzzle.value],
+      solution: [...solution.value],
+      grid: [...grid.value],
+      notes: notes.value.map((cellNotes) => [...cellNotes].sort((a, b) => a - b)),
+      hints: hints.value,
+      moves: moves.value,
+      resultEmitted: resultEmitted.value,
+      overlayMode: overlayMode.value === 'level' ? 'level' : 'none',
+    },
+    moves: moves.value,
+  };
+}
+
+function persistProgress(): void {
+  const snapshot = progressSnapshot();
+  if (snapshot) progress.save(snapshot.data, snapshot.moves);
+  else progress.clear();
+}
+
+progress.bindSnapshot(progressSnapshot);
+
 function loadLevel(nextDifficulty: SudokuDifficulty, nextLevel: number, notify: boolean): void {
   difficulty.value = nextDifficulty;
   levelIndex.value = nextLevel;
@@ -144,6 +199,8 @@ function loadLevel(nextDifficulty: SudokuDifficulty, nextLevel: number, notify: 
   started.value = true;
   if (notify) emit('new-game');
   emitStatus(true);
+  // 新题一开局就落盘，系列进度刷新不丢（计时已随 new-game 归零）。
+  persistProgress();
 }
 
 function startRun(nextDifficulty: SudokuDifficulty, notify: boolean): void {
@@ -155,6 +212,7 @@ function startRun(nextDifficulty: SudokuDifficulty, notify: boolean): void {
 function advanceToNextLevel(): void {
   if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
     overlayMode.value = 'run';
+    progress.clear();
     emitStatus(false);
     return;
   }
@@ -169,6 +227,7 @@ function finishIfSolved(): void {
   emit('result', { won: true, moves: moves.value });
   if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
     overlayMode.value = 'run';
+    progress.clear();
     return;
   }
   overlayMode.value = 'level';
@@ -180,6 +239,7 @@ function skipCurrent(): void {
   soundEngine.playUndo();
   if (levelIndex.value >= SUDOKU_RUN_LENGTH - 1) {
     overlayMode.value = 'run';
+    progress.clear();
     emitStatus(false);
     return;
   }
@@ -199,6 +259,7 @@ function inputNumber(value: number): void {
     notes.value[index] = nextNotes;
     moves.value += 1;
     soundEngine.playSelect();
+    persistProgress();
     emitStatus(true);
     return;
   }
@@ -214,6 +275,7 @@ function inputNumber(value: number): void {
   }
   emitStatus(true);
   finishIfSolved();
+  persistProgress();
 }
 
 function eraseCell(): void {
@@ -226,6 +288,7 @@ function eraseCell(): void {
   notes.value[index] = new Set<number>();
   moves.value += 1;
   soundEngine.playUndo();
+  persistProgress();
   emitStatus(true);
 }
 
@@ -248,9 +311,12 @@ function useHint(): void {
   soundEngine.playMerge('+');
   emitStatus(true);
   finishIfSolved();
+  persistProgress();
 }
 
 function changeDifficulty(): void {
+  // 换难度即弃当前系列，清存档。
+  progress.clear();
   started.value = false;
   overlayMode.value = 'none';
   selected.value = null;
@@ -292,7 +358,17 @@ defineExpose({ restart: () => startRun(difficulty.value, false) });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
-  emitStatus(false);
+  if (restoredProgress) {
+    emit('status', {
+      moves: moves.value,
+      playing: overlayMode.value === 'none',
+      label: `赛题 ${levelIndex.value + 1}/${SUDOKU_RUN_LENGTH}`,
+      elapsedSeconds: restoredProgress.elapsedSeconds,
+      restored: true,
+    });
+  } else {
+    emitStatus(false);
+  }
 });
 
 onBeforeUnmount(() => {
