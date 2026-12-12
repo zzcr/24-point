@@ -6,6 +6,7 @@ import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import { validateMemoryProgress, type MemoryProgress } from '@/core/games/arcadeProgress';
 import {
   createMemoryGame,
@@ -396,20 +397,18 @@ onBeforeUnmount(clearTimers);
         <p class="game-hint-line">一次翻两张，相同留下，不同会翻回去</p>
       </template>
 
-      <div v-if="overlay" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="trophy" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">全部配对！</h3>
-          <p class="game-overlay-text">{{ difficultyLabel }} · 用了 {{ state.moves }} 步，成绩已记入游戏馆。</p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
-            <button class="btn-soft" @click="changeDifficulty">换难度</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-if="overlay">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="trophy" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">全部配对！</h3>
+        <p class="game-overlay-text">{{ difficultyLabel }} · 用了 {{ state.moves }} 步，成绩已记入游戏馆。</p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
+          <button class="btn-soft" @click="changeDifficulty">换难度</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 

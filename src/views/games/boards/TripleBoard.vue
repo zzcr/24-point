@@ -6,6 +6,7 @@ import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import {
   ARCADE_PROGRESS_MAX_HISTORY,
   validateTripleProgress,
@@ -402,22 +403,20 @@ onBeforeUnmount(() => {
         <p v-else class="game-hint-line">点选没被盖住的图案，三个相同自动消除</p>
       </template>
 
-      <div v-if="overlay" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="trophy" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">全部消完啦！</h3>
-          <p class="game-overlay-text">
-            {{ difficultyLabel }} · {{ state.tiles.length }} 张图案全部消除，用了 {{ state.moves }} 步，成绩已记入游戏馆。
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
-            <button class="btn-soft" @click="changeDifficulty">换难度</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-if="overlay">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="trophy" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">全部消完啦！</h3>
+        <p class="game-overlay-text">
+          {{ difficultyLabel }} · {{ state.tiles.length }} 张图案全部消除，用了 {{ state.moves }} 步，成绩已记入游戏馆。
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
+          <button class="btn-soft" @click="changeDifficulty">换难度</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 

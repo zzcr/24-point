@@ -6,6 +6,7 @@ import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import {
   ARCADE_PROGRESS_MAX_HISTORY,
   validateKlotskiProgress,
@@ -621,37 +622,33 @@ onBeforeUnmount(() => {
         <p class="game-hint-line">拖动棋子滑动，把曹操送到底部中间出口；也可跳过本局</p>
       </template>
 
-      <div v-if="overlayMode === 'level'" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="sparkle" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">{{ state.layoutName }} 突围！</h3>
-          <p class="game-overlay-text">
-            用了 {{ state.moves }} 步（参考最少 {{ state.minSteps }} 步）。下一局会更难一点。
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="advanceToNextLevel">下一局</button>
-            <button class="btn-soft" @click="changeDifficulty">换难度</button>
-          </div>
+      <GameCompletionOverlay v-if="overlayMode === 'level'" key="level">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="sparkle" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">{{ state.layoutName }} 突围！</h3>
+        <p class="game-overlay-text">
+          用了 {{ state.moves }} 步（参考最少 {{ state.minSteps }} 步）。下一局会更难一点。
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="advanceToNextLevel">下一局</button>
+          <button class="btn-soft" @click="changeDifficulty">换难度</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
 
-      <div v-else-if="overlayMode === 'run'" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="trophy" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">本轮名局完成！</h3>
-          <p class="game-overlay-text">
-            {{ difficultyLabel }} · 通关 {{ solvedCount }} 局 · 跳过 {{ skippedCount }} 局
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startRun(difficulty, true)">再来一轮</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-else-if="overlayMode === 'run'" key="run">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="trophy" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">本轮名局完成！</h3>
+        <p class="game-overlay-text">
+          {{ difficultyLabel }} · 通关 {{ solvedCount }} 局 · 跳过 {{ skippedCount }} 局
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="startRun(difficulty, true)">再来一轮</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 
