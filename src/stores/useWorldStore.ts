@@ -128,12 +128,12 @@ export const useWorldStore = defineStore('world', () => {
     persistStats({ ...quizStats.value, activeSession: session });
   }
 
-  function startReviewQuiz(): void {
+  function startReviewQuiz(questionIds?: readonly string[]): void {
     soundEngine.playMerge('+');
     const session = generateWorldQuizSession({
       mode: 'training',
       tier: quizTier.value,
-      reviewIds: quizStats.value.wrongQuestionIds,
+      reviewIds: questionIds && questionIds.length > 0 ? questionIds : quizStats.value.wrongQuestionIds,
       bank: contentCatalog.world.questionBank,
       tierMap: contentCatalog.world.quizTierMap,
     });
@@ -218,8 +218,18 @@ export const useWorldStore = defineStore('world', () => {
     const bestRank = !prevRank || rankOrder[rank] > rankOrder[prevRank] ? rank : prevRank;
     const bestScore = Math.max(prev.bestScores[sess.tier] ?? 0, sess.score);
 
-    soundEngine.playFanfare();
-    useAppStore().burstCelebrate('big');
+    // 结算庆祝分档：≥80% 满庆祝、≥50% 适度、低分温和鼓励不撒满屏纸屑
+    const correctCount = sess.results.filter((r) => r.isCorrect).length;
+    const acc = sess.questions.length > 0 ? correctCount / sess.questions.length : 0;
+    if (acc >= 0.8) {
+      soundEngine.playFanfare();
+      useAppStore().burstCelebrate('big');
+    } else if (acc >= 0.5) {
+      soundEngine.playSolved();
+      useAppStore().burstCelebrate('small');
+    } else {
+      soundEngine.playSelect();
+    }
 
     persistStats({
       ...prev,

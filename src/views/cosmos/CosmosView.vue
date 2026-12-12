@@ -33,8 +33,8 @@ function handleMobileQuizStart(mode: CosmosQuizMode): void {
   handleStart();
 }
 
-function handleStartReview(): void {
-  cosmos.startReviewQuiz();
+function handleStartReview(questionIds?: string[]): void {
+  cosmos.startReviewQuiz(questionIds);
   void router.push({ name: 'cosmos-quiz' });
 }
 
