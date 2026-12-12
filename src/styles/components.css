@@ -4869,3 +4869,90 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
     min-height: 44px;
   }
 }
+
+/* 答题旅程统一（PR D）：难度+模式一屏入口 / 零状态 / 结算分档标题 */
+.quiz-launch-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-2);
+}
+.quiz-launch-title {
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-black);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quiz-launch-label {
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  color: var(--text-secondary);
+}
+.quiz-tier-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.quiz-tier-chip {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: var(--ss-radius-lg);
+  background: var(--surface-inset);
+  border: 2px solid var(--border-soft);
+  color: var(--text-primary);
+}
+.quiz-tier-chip.selected {
+  border-color: var(--wq-accent, var(--accent-cyan));
+  background: color-mix(in srgb, var(--accent-cyan) 16%, transparent);
+}
+.quiz-tier-chip-label {
+  font-size: var(--ss-font-size-md);
+  font-weight: var(--ss-weight-black);
+}
+.quiz-tier-chip-meta {
+  font-size: var(--ss-font-size-3xs);
+  color: var(--text-secondary);
+}
+.quiz-launch-subtitle {
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.quiz-mode-grid .launch-mode-card {
+  min-height: 64px;
+}
+.quiz-start-btn {
+  min-height: 52px;
+  width: 100%;
+  font-size: var(--ss-font-size-md);
+}
+.quiz-review-btn {
+  min-height: 44px;
+  width: 100%;
+  border-color: color-mix(in srgb, var(--accent-danger) 50%, transparent);
+  color: var(--accent-danger-bright);
+}
+.quiz-zero-state {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.quiz-zero-title {
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-black);
+}
+.quiz-zero-copy {
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.summary-tier-title {
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-black);
+  color: var(--text-primary);
+}

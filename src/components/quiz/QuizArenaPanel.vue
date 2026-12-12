@@ -1,11 +1,9 @@
 <script setup lang="ts" generic="TQuestion extends BaseQuizQuestion">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import type { QuizArenaCopy } from '@/application/quizCopy';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
-import { useFocusTrap } from '@/composables/useFocusTrap';
-import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import {
   gradeQuiz,
@@ -15,7 +13,6 @@ import {
   type QuizTier,
   type QuizTierConfig,
 } from '@/core/quiz/quizEngine';
-import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock } from '@/utils/format';
 
@@ -46,7 +43,7 @@ const emit = defineEmits<{
   (e: 'select-mode', mode: QuizMode): void;
   (e: 'select-tier', tier: QuizTier): void;
   (e: 'start'): void;
-  (e: 'start-review'): void;
+  (e: 'start-review', questionIds?: string[]): void;
   (e: 'resume'): void;
   (e: 'hint'): void;
   (e: 'answer', idx: number): void;
@@ -59,34 +56,6 @@ const emit = defineEmits<{
 }>();
 
 const math24 = useMath24Store();
-const launchModalOpen = ref(false);
-const launchModalZIndex = useOverlayLayer(launchModalOpen).zIndex;
-const launchDialogRef = ref<HTMLElement | null>(null);
-
-function openTierModal(tier: QuizTier): void {
-  emit('select-tier', tier);
-  launchModalOpen.value = true;
-}
-
-function closeTierModal(): void {
-  if (!launchModalOpen.value) return;
-  soundEngine.playUndo();
-  launchModalOpen.value = false;
-}
-
-// 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（容器层截住 Esc，窗口级处理不再重复关）。
-useFocusTrap(launchDialogRef, launchModalOpen, closeTierModal);
-
-function handleModalStart(): void {
-  launchModalOpen.value = false;
-  emit('start');
-}
-
-function handleModalReview(): void {
-  launchModalOpen.value = false;
-  emit('start-review');
-}
-
 function goHome(): void {
   void router.push({ name: 'home' });
 }
@@ -97,6 +66,11 @@ const accuracy = computed(() =>
   props.stats.totalAnswered > 0 ? Math.round((props.stats.totalCorrect / props.stats.totalAnswered) * 100) : 0,
 );
 const wrongCount = computed(() => props.stats.wrongQuestionIds.length);
+const neverPlayed = computed(() => props.stats.totalAnswered === 0);
+// 本局错题（结算后一键重练只练这几道，不混历史错题）
+const sessionWrongIds = computed(() =>
+  session.value ? session.value.results.filter((r) => !r.isCorrect).map((r) => r.questionId) : [],
+);
 
 // 答题中状态计算
 const activeQ = computed(() => (session.value ? (session.value.questions[session.value.currentIndex] ?? null) : null));
@@ -139,6 +113,14 @@ const summaryStats = computed(() => {
   return { correctCount, total, acc, stars, rank };
 });
 
+// 结算庆祝分档：高分满庆祝、中分适度、低分温和鼓励（纸屑强度在 store finishQuiz 同步分档）
+const summaryTier = computed(() => {
+  const acc = summaryStats.value.acc;
+  if (acc >= 80) return { level: 'high', title: '太棒啦，星际小博士！', subtitle: '答得又快又准，继续保持这个状态！' };
+  if (acc >= 50) return { level: 'mid', title: '不错的探索！', subtitle: '已经掌握大半啦，看看下面错题解析会更牢。' };
+  return { level: 'low', title: '很好的尝试！', subtitle: '每道错题都是新发现，重练一遍就记住啦。' };
+});
+
 function optionClass(idx: number): string[] {
   const classes = ['wq-option-btn'];
   if (!answered.value || !activeQ.value || !session.value) return classes;
@@ -153,13 +135,7 @@ function toggleSound(): void {
 }
 
 function handleKeyDown(e: KeyboardEvent): void {
-  if (props.viewMode === 'lobby') {
-    if (e.key === 'Escape' && launchModalOpen.value) {
-      e.preventDefault();
-      closeTierModal();
-    }
-    return;
-  }
+  if (props.viewMode === 'lobby') return;
   if (math24.modal !== 'none') return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -432,8 +408,9 @@ onBeforeUnmount(() => {
                 :class="{ 'star-inactive': n > summaryStats.stars }"
               />
             </div>
+            <div class="summary-tier-title" :data-summary-tier="summaryTier.level">{{ summaryTier.title }}</div>
             <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
-              {{ copy.summarySubtitle }}
+              {{ summaryTier.subtitle }}
             </div>
           </div>
         </div>
@@ -467,17 +444,13 @@ onBeforeUnmount(() => {
             再来一局
           </button>
           <button
-            v-if="wrongCount > 0"
+            v-if="sessionWrongIds.length > 0"
             class="btn-soft"
             style="border-color: var(--accent-danger); color: var(--accent-danger-bright)"
-            @click="emit('start-review')"
+            @click="emit('start-review', sessionWrongIds)"
           >
             <ControlIconSvg name="book" :size="16" />
-            专攻错题（{{ wrongCount }} 题）
-          </button>
-          <button class="btn-soft" @click="emit('back-lobby')">
-            <ControlIconSvg name="clipboard" :size="16" />
-            返回赛题大厅
+            本局错题重练（{{ sessionWrongIds.length }} 题）
           </button>
           <button class="btn-soft" @click="emit('back-explore')">
             <ControlIconSvg name="chevron-left" :size="16" />
@@ -561,9 +534,95 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <MascotBar mood="happy" :text="copy.mascotIntro" :tag="`已答对 ${stats.totalCorrect} 题`" />
+    <!-- 难度 + 模式一屏选完，点开始即答题（模块页进来 ≤2 击） -->
+    <section class="glass-panel quiz-launch-panel">
+      <h3 class="quiz-launch-title">
+        <ControlIconSvg name="target" :size="18" />
+        选难度和模式，马上开始
+      </h3>
 
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+      <div class="quiz-launch-label">难度</div>
+      <div class="quiz-tier-row" role="radiogroup" aria-label="选择难度">
+        <button
+          v-for="t in tiers"
+          :key="t.id"
+          class="quiz-tier-chip"
+          :class="{ selected: t.id === selectedTier }"
+          :style="{ '--wq-accent': t.color }"
+          role="radio"
+          :aria-checked="t.id === selectedTier"
+          @click="emit('select-tier', t.id)"
+        >
+          <span class="quiz-tier-chip-label">{{ t.label }}</span>
+          <span class="quiz-tier-chip-meta">
+            {{ stats.bestRanks[t.id] ? `最佳 ${stats.bestRanks[t.id]} 级` : `${t.trainingCount} 题精练` }}
+          </span>
+        </button>
+      </div>
+      <p class="quiz-launch-subtitle">{{ currentTierCfg.subtitle }}</p>
+
+      <div class="quiz-launch-label">模式</div>
+      <div class="launch-mode-grid quiz-mode-grid">
+        <button
+          class="mode-card launch-mode-card"
+          :class="{ selected: selectedMode === 'training' }"
+          @click="emit('select-mode', 'training')"
+        >
+          <div class="mode-card-title">
+            <span><ControlIconSvg name="target" :size="18" /></span>
+            <span>{{ copy.trainingTitle }}</span>
+          </div>
+          <div class="mode-card-desc">{{ currentTierCfg.trainingCount }} 题 · 无限时 · 有提示解析</div>
+        </button>
+        <button
+          class="mode-card comp launch-mode-card"
+          :class="{ selected: selectedMode === 'competition' }"
+          @click="emit('select-mode', 'competition')"
+        >
+          <div class="mode-card-title">
+            <span><ControlIconSvg name="trophy" :size="18" /></span>
+            <span>{{ copy.compTitle }}</span>
+          </div>
+          <div class="mode-card-desc">
+            {{ currentTierCfg.competitionCount }} 题 · 限时 {{ currentTierCfg.competitionTimeSec }} 秒冲 S 级
+          </div>
+        </button>
+      </div>
+
+      <button
+        class="btn-cosmic launch-start-btn quiz-start-btn"
+        :class="selectedMode === 'competition' ? 'btn-gold' : copy.startTrainBtnClass"
+        @click="emit('start')"
+      >
+        <ControlIconSvg name="rocket" :size="18" />
+        {{
+          selectedMode === 'competition'
+            ? copy.startCompText(currentTierCfg.label)
+            : copy.startTrainText(currentTierCfg.label)
+        }}
+      </button>
+      <button
+        v-if="wrongCount > 0"
+        class="btn-soft quiz-review-btn"
+        @click="emit('start-review')"
+      >
+        <ControlIconSvg name="book" :size="16" />
+        专攻错题巩固（{{ wrongCount }} 题）
+      </button>
+    </section>
+
+    <MascotBar mood="happy" :text="copy.mascotIntro" :tag="neverPlayed ? '新朋友' : `已答对 ${stats.totalCorrect} 题`" />
+
+    <!-- 零状态：没玩过给引导，不摆三连零 -->
+    <section v-if="neverPlayed" class="glass-panel quiz-zero-state">
+      <div class="quiz-zero-title">第一次来？从训练营开始探索吧</div>
+      <p class="quiz-zero-copy">
+        共 {{ totalBankCount }} 道题，训练模式不限时、答错有解析，还能去 3D 场景亲眼验证。
+        选好上面的难度，点开始就是你的第一局！
+      </p>
+    </section>
+
+    <section v-else class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
       <div class="stats-cards-grid">
         <div class="stat-box">
           <div class="stat-box-val" :style="{ color: copy.totalColor }">{{ totalBankCount }}</div>
@@ -582,189 +641,6 @@ onBeforeUnmount(() => {
           <div class="stat-box-label">待巩固错题</div>
         </div>
       </div>
-
-      <div>
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-          "
-        >
-          <h3 style="font-size: 1.05rem; font-weight: 900">
-            <ControlIconSvg name="target" :size="18" />
-            选择难度等级 · 点击即刻选模式出征
-          </h3>
-          <button
-            v-if="wrongCount > 0"
-            class="btn-soft"
-            style="
-              padding: 6px 12px;
-              font-size: 0.8rem;
-              border-color: var(--accent-danger);
-              color: var(--accent-danger-bright);
-            "
-            @click="emit('start-review')"
-          >
-            <ControlIconSvg name="book" :size="16" />
-            专攻错题巩固（{{ wrongCount }} 题）
-          </button>
-        </div>
-        <div class="wq-tiers-grid">
-          <button
-            v-for="t in tiers"
-            :key="t.id"
-            class="wq-tier-card"
-            :class="{ selected: t.id === selectedTier }"
-            :style="{ '--wq-accent': t.color }"
-            @click="openTierModal(t.id)"
-          >
-            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-              <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
-              <span v-if="stats.bestRanks[t.id]" style="font-weight: 900; color: var(--accent-gold-bright)">
-                最佳 {{ stats.bestRanks[t.id] }} 级
-              </span>
-            </div>
-            <div style="font-size: 1.1rem; font-weight: 900; margin-top: 4px">{{ t.label }}</div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45">
-              {{ t.subtitle }}
-            </div>
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                width: 100%;
-                margin-top: auto;
-                padding-top: 8px;
-                gap: 6px;
-              "
-            >
-              <span style="font-size: 0.76rem; color: var(--text-muted)">
-                {{
-                  (stats.bestScores[t.id] ?? 0) > 0 ? `最高 ${stats.bestScores[t.id]} 分` : `${t.trainingCount} 题精练`
-                }}
-              </span>
-              <span class="planet-tap-cue" style="margin-top: 0">
-                选择模式
-                <ControlIconSvg name="chevron-right" :size="12" />
-              </span>
-            </div>
-          </button>
-        </div>
-      </div>
     </section>
-
-    <!-- 统一模式选择弹窗（与 24 点交互对齐：桌面居中 / 手机底部抽屉） -->
-    <Teleport to="body">
-      <Transition name="launch-modal-fade">
-        <div
-          v-if="launchModalOpen"
-          ref="launchDialogRef"
-          class="launch-modal-backdrop"
-          :style="{ '--overlay-z-index': launchModalZIndex }"
-          role="dialog"
-          aria-modal="true"
-          @click.self="closeTierModal"
-        >
-          <div class="launch-modal-sheet">
-            <div class="launch-sheet-handle" aria-hidden="true"></div>
-
-            <div class="launch-modal-head">
-              <div>
-                <div class="launch-title-row">
-                  <span class="world-badge focus-tier-badge" :style="{ '--tier-accent': currentTierCfg.color }">
-                    {{ currentTierCfg.badge }}
-                  </span>
-                  <h3 class="launch-planet-name">{{ currentTierCfg.label }}</h3>
-                </div>
-                <div class="launch-planet-sub">
-                  {{ currentTierCfg.subtitle }}
-                </div>
-              </div>
-              <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeTierModal">
-                <ControlIconSvg name="close" :size="18" />
-              </button>
-            </div>
-
-            <!-- 3 档难度快捷切换 -->
-            <div class="launch-diff-switcher" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
-              <button
-                v-for="t in tiers"
-                :key="t.id"
-                class="launch-diff-chip"
-                :class="{ active: t.id === selectedTier }"
-                :style="t.id === selectedTier ? { borderColor: t.color } : undefined"
-                @click="emit('select-tier', t.id)"
-              >
-                {{ t.label }}
-              </button>
-            </div>
-
-            <!-- 训练 vs 比赛二选一 -->
-            <div class="launch-section">
-              <div class="launch-section-label">选择玩法模式</div>
-              <div class="launch-mode-grid">
-                <button
-                  class="mode-card launch-mode-card"
-                  :class="{ selected: selectedMode === 'training' }"
-                  @click="emit('select-mode', 'training')"
-                >
-                  <div class="mode-card-title">
-                    <span><ControlIconSvg name="target" :size="18" /></span>
-                    <span>{{ copy.trainingTitle }}</span>
-                  </div>
-                  <div class="mode-card-desc">{{ currentTierCfg.trainingCount }} 题 · 无限时 · 支持提示与解析</div>
-                </button>
-                <button
-                  class="mode-card comp launch-mode-card"
-                  :class="{ selected: selectedMode === 'competition' }"
-                  @click="emit('select-mode', 'competition')"
-                >
-                  <div class="mode-card-title">
-                    <span><ControlIconSvg name="trophy" :size="18" /></span>
-                    <span>{{ copy.compTitle }}</span>
-                  </div>
-                  <div class="mode-card-desc">
-                    {{ currentTierCfg.competitionCount }} 题 · 限时 {{ currentTierCfg.competitionTimeSec }} 秒冲 S 级
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <div class="launch-modal-footer" style="display: flex; flex-direction: column; gap: 8px">
-              <button
-                class="btn-cosmic launch-start-btn"
-                :class="selectedMode === 'competition' ? 'btn-gold' : copy.startTrainBtnClass"
-                @click="handleModalStart"
-              >
-                <ControlIconSvg name="rocket" :size="18" />
-                {{
-                  selectedMode === 'competition'
-                    ? copy.startCompText(currentTierCfg.label)
-                    : copy.startTrainText(currentTierCfg.label)
-                }}
-              </button>
-              <button
-                v-if="wrongCount > 0"
-                class="btn-soft"
-                style="
-                  width: 100%;
-                  border-color: color-mix(in srgb, var(--accent-danger) 50%, transparent);
-                  color: var(--accent-danger-bright);
-                "
-                @click="handleModalReview"
-              >
-                <ControlIconSvg name="book" :size="16" />
-                专攻错题巩固（{{ wrongCount }} 题）
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
   </template>
 </template>

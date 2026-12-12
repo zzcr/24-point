@@ -18,8 +18,8 @@ function handleStart(): void {
   void router.push({ name: 'science-quiz' });
 }
 
-function handleStartReview(): void {
-  science.startReviewQuiz();
+function handleStartReview(questionIds?: string[]): void {
+  science.startReviewQuiz(questionIds);
   void router.push({ name: 'science-quiz' });
 }
 

@@ -42,8 +42,8 @@ function handleMobileQuizStart(mode: 'training' | 'competition'): void {
   handleStart();
 }
 
-function handleStartReview(): void {
-  world.startReviewQuiz();
+function handleStartReview(questionIds?: string[]): void {
+  world.startReviewQuiz(questionIds);
   void router.push({ name: 'world-quiz' });
 }
 
