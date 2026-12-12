@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import StarMascot from '@/components/common/StarMascot.vue';
 import {
   EXPLORE_TARGETS,
   GUIDED_ROUTES,
+  localDateKey,
+  SCIENCE_BADGES,
   type ScienceModuleId,
 } from '@/core/science/exploreProgress';
 import { useScienceExploreStore } from '@/stores/useScienceExploreStore';
@@ -20,6 +23,10 @@ const station = computed(() => route.value.stations[stationIndex.value]!);
 const routeDone = computed(() => explore.state.routeDone[props.module]);
 const showGuide = computed(() => !explore.state.guideSeen[props.module]);
 const allLit = computed(() => exploredSet.value.size >= targets.value.length);
+const stationTarget = computed(() => targets.value.find((t) => t.id === station.value.targetId));
+const stampedToday = computed(() => explore.state.stamps.includes(localDateKey()));
+const recentStamps = computed(() => explore.state.stamps.slice(-7).reverse());
+const unlockedBadges = computed(() => new Set(explore.state.badges));
 
 const GUIDE_TEXT: Record<ScienceModuleId, string> = {
   earth: '拖动地球看看昼夜，点城市按钮换个地方观察，再跟着下面的路线去旅行！',
@@ -59,7 +66,10 @@ function rollDice(): void {
 <template>
   <section class="glass-panel explore-panel" :data-testid="`explore-panel-${module}`">
     <div v-if="showGuide" class="explore-guide" data-testid="explore-guide">
-      <p class="explore-guide-text">{{ GUIDE_TEXT[module] }}</p>
+      <div class="explore-guide-row">
+        <StarMascot mood="welcome" :size="48" label="星宝领航员欢迎你" />
+        <p class="explore-guide-text">{{ GUIDE_TEXT[module] }}</p>
+      </div>
       <div class="explore-actions">
         <button type="button" class="explore-btn explore-btn-primary" data-testid="guide-start" @click="startFromGuide">
           跟着路线走
@@ -91,9 +101,13 @@ function rollDice(): void {
       <p class="explore-station" data-testid="route-station">
         <strong>{{ station.title }}</strong>
         <span>{{ station.story }}</span>
+        <span v-if="stationTarget" class="explore-trait" :style="{ '--target-color': stationTarget.color }">
+          {{ stationTarget.name }} · {{ stationTarget.trait }}
+        </span>
       </p>
-      <p v-if="routeDone" class="explore-done" data-testid="route-done">
-        路线走完啦，你已经是小小探险家了！
+      <p v-if="routeDone" class="explore-done explore-done-row" data-testid="route-done">
+        <StarMascot mood="celebrate" :size="40" label="星宝领航员为你庆祝" />
+        <span>路线走完啦，你已经是小小探险家了！</span>
       </p>
       <div class="explore-actions">
         <button
@@ -142,8 +156,36 @@ function rollDice(): void {
           {{ exploredSet.has(t.id) ? '✦' : '?' }}
         </span>
         <span class="explore-tile-name">{{ exploredSet.has(t.id) ? t.name : '未探索' }}</span>
-        <span class="explore-tile-hint">{{ exploredSet.has(t.id) ? t.hint : '点一点揭晓' }}</span>
+        <span class="explore-tile-hint">{{ exploredSet.has(t.id) ? t.trait : '点一点揭晓' }}</span>
       </button>
+    </div>
+
+    <div class="explore-stamps" data-testid="explore-stamps">
+      <div class="explore-stamps-head">
+        <span class="explore-stamps-title">
+          <ControlIconSvg name="trophy" :size="15" /> 每日发现盖章
+        </span>
+        <span class="explore-stamps-status" data-testid="stamp-status">
+          {{ stampedToday ? '今天的章盖好啦 ✓' : '今天还没盖章，探索或答题就能盖' }}
+          · 已集 {{ explore.state.stamps.length }} 枚
+        </span>
+      </div>
+      <div v-if="recentStamps.length" class="explore-stamp-row">
+        <span v-for="d in recentStamps" :key="d" class="explore-stamp-chip">{{ d.slice(5) }}</span>
+      </div>
+      <div class="explore-badges" data-testid="explore-badges">
+        <span
+          v-for="b in SCIENCE_BADGES"
+          :key="b.id"
+          class="explore-badge"
+          :class="{ unlocked: unlockedBadges.has(b.id) }"
+          :title="b.desc"
+          :data-badge="b.id"
+        >
+          <ControlIconSvg :name="b.icon" :size="14" />
+          {{ unlockedBadges.has(b.id) ? b.name : '未解锁' }}
+        </span>
+      </div>
     </div>
   </section>
 </template>
@@ -314,6 +356,89 @@ function rollDice(): void {
   font-size: var(--ss-font-size-xs);
   line-height: 1.4;
   color: var(--text-muted);
+}
+
+.explore-guide-row,
+.explore-done-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.explore-trait {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--target-color);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 800;
+  background: color-mix(in srgb, var(--target-color) 16%, var(--bg-mid));
+}
+
+.explore-stamps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.explore-stamps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.explore-stamps-title {
+  font-size: var(--ss-font-size-base);
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.explore-stamps-status {
+  font-size: var(--ss-font-size-xs);
+  font-weight: 800;
+  color: var(--accent-gold-bright);
+}
+
+.explore-stamp-row,
+.explore-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.explore-stamp-chip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--accent-gold);
+  color: var(--accent-gold-bright);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 900;
+  transform: rotate(-2deg);
+}
+
+.explore-badge {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-faint);
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 800;
+}
+
+.explore-badge.unlocked {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold-bright);
+  background: var(--accent-gold-soft);
 }
 
 /* 移动端底部探索 sheet 固定占屏，面板末尾留出可滚动净空不被遮挡。 */

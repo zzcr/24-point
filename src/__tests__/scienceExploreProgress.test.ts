@@ -11,6 +11,9 @@ import {
   saveExploreState,
   SCIENCE_EXPLORE_KEY,
   setRouteProgress,
+  stampToday,
+  localDateKey,
+  evaluateBadges,
   type ExploreStorage,
 } from '@/core/science/exploreProgress';
 import { CHINA_CITIES } from '@/data/science/cities';
@@ -90,6 +93,41 @@ describe('science explore progress', () => {
     // 全部点亮后仍能随机重访。
     state = markExplored(state, 'earth', last.id);
     expect(EXPLORE_TARGETS.earth.some((t) => t.id === pickRandomTarget(state, 'earth', () => 0).id)).toBe(true);
+  });
+
+  it('daily stamp: same day once, next day again, no streak reset', () => {
+    const day1 = new Date(2026, 11, 12, 23, 59);
+    const day2 = new Date(2026, 11, 13, 0, 1);
+    expect(localDateKey(day1)).toBe('2026-12-12');
+    let state = createDefaultExploreState();
+    const first = stampToday(state, day1);
+    expect(first.stamped).toBe(true);
+    state = first.state;
+    const again = stampToday(state, day1);
+    expect(again.stamped).toBe(false);
+    expect(again.state.stamps).toEqual(['2026-12-12']);
+    const next = stampToday(state, day2);
+    expect(next.stamped).toBe(true);
+    expect(next.state.stamps).toEqual(['2026-12-12', '2026-12-13']);
+  });
+
+  it('badges unlock by exploration, route and stamps', () => {
+    let state = createDefaultExploreState();
+    expect(evaluateBadges(state)).toContain('first-light'); // 世界默认已探索珠峰
+    for (const id of ['shenzhen', 'beijing', 'shanghai', 'harbin']) {
+      state = markExplored(state, 'earth', id);
+    }
+    expect(state.badges).toContain('seasons-observer');
+    state = setRouteProgress(state, 'earth', 5, true);
+    expect(state.badges).toContain('route-finisher');
+    for (const d of [new Date(2026, 11, 10), new Date(2026, 11, 11), new Date(2026, 11, 12)]) {
+      state = stampToday(state, d).state;
+    }
+    expect(state.badges).toContain('stamp-collector');
+    // 旧存档无 stamps/badges 字段 normalize 补默认不崩。
+    const legacy = normalizeExploreState({ explored: { earth: ['sanya'] } });
+    expect(legacy.stamps).toEqual([]);
+    expect(legacy.badges).toEqual([]);
   });
 
   it('corrupt storage falls back to defaults without throwing', () => {

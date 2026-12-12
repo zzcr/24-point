@@ -3,6 +3,8 @@
  * 只存本机 localStorage，同步写入，刷新不丢；损坏存档静默回默认。
  * 不动 IndexedDB（v4），旧存档 normalize 补默认值。
  */
+import type { ControlIconId } from '@/components/common/ControlIconSvg.vue';
+
 export const SCIENCE_EXPLORE_KEY = 'starsprout.science.explore.v1';
 
 export type ScienceModuleId = 'earth' | 'world' | 'cosmos';
@@ -11,6 +13,8 @@ export interface ExploreTarget {
   id: string;
   name: string;
   hint: string;
+  /** 性格色 + 一句特征（记忆锚点，图鉴点亮后展示） */
+  trait: string;
   color: string;
   icon: string;
 }
@@ -34,7 +38,27 @@ export interface ScienceExploreState {
   routeIndex: Record<ScienceModuleId, number>;
   routeDone: Record<ScienceModuleId, boolean>;
   guideSeen: Record<ScienceModuleId, boolean>;
+  /** 每日发现盖章日期（本地 YYYY-MM-DD），漏做不罚、不断签清零 */
+  stamps: string[];
+  /** 行为徽章 id（additive，与现有成就体系独立） */
+  badges: string[];
 }
+
+export interface BadgeDef {
+  id: string;
+  name: string;
+  desc: string;
+  icon: ControlIconId;
+}
+
+export const SCIENCE_BADGES: readonly BadgeDef[] = [
+  { id: 'first-light', name: '首次点亮', desc: '点亮任意一处图鉴', icon: 'sparkle' },
+  { id: 'seasons-observer', name: '四季观察员', desc: '地球课堂点亮 4 座城市', icon: 'globe' },
+  { id: 'world-explorer', name: '环球小探险家', desc: '世界之最点亮 6 处地标', icon: 'map-pin' },
+  { id: 'planet-collector', name: '行星收藏家', desc: '宇宙科普点亮 5 颗天体', icon: 'planet' },
+  { id: 'route-finisher', name: '路线达人', desc: '走完任意一条引导路线', icon: 'flag' },
+  { id: 'stamp-collector', name: '集章小达人', desc: '集齐 3 枚每日发现章', icon: 'trophy' },
+];
 
 /**
  * 图鉴目标清单（轻量元数据，勿 import 三模块数据文件：
@@ -43,39 +67,39 @@ export interface ScienceExploreState {
  */
 export const EXPLORE_TARGETS: Record<ScienceModuleId, readonly ExploreTarget[]> = {
   earth: [
-    { id: 'shenzhen', name: '深圳', hint: '北回归线旁', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'beijing', name: '北京', hint: '四季分明', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'shanghai', name: '上海', hint: '东海之滨', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'harbin', name: '哈尔滨', hint: '北国冰城', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'chengdu', name: '成都', hint: '天府之国', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'lhasa', name: '拉萨', hint: '日光之城', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'urumqi', name: '乌鲁木齐', hint: '最晚日落', color: '#38bdf8', icon: 'map-pin' },
-    { id: 'sanya', name: '三亚', hint: '热带海滨', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'shenzhen', name: '深圳', hint: '北回归线旁', trait: '影子最短的温暖城市', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'beijing', name: '北京', hint: '四季分明', trait: '四季最分明的首都', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'shanghai', name: '上海', hint: '东海之滨', trait: '最早迎接日出的海滨城市', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'harbin', name: '哈尔滨', hint: '北国冰城', trait: '冬天看冰灯的北国城市', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'chengdu', name: '成都', hint: '天府之国', trait: '大熊猫的家乡', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'lhasa', name: '拉萨', hint: '日光之城', trait: '阳光最灿烂的日光之城', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'urumqi', name: '乌鲁木齐', hint: '最晚日落', trait: '日落最晚的西北城市', color: '#38bdf8', icon: 'map-pin' },
+    { id: 'sanya', name: '三亚', hint: '热带海滨', trait: '一年两次太阳当头的热带城市', color: '#38bdf8', icon: 'map-pin' },
   ],
   world: [
-    { id: 'everest', name: '珠穆朗玛峰', hint: '世界最高峰', color: '#38bdf8', icon: 'mountain' },
-    { id: 'mariana', name: '马里亚纳海沟', hint: '地球最深点', color: '#6366f1', icon: 'wave' },
-    { id: 'dead_sea', name: '死海', hint: '陆地最低点', color: '#06b6d4', icon: 'water-drop' },
-    { id: 'pacific', name: '太平洋', hint: '最大最深大洋', color: '#0ea5e9', icon: 'wave' },
-    { id: 'nile', name: '尼罗河', hint: '世界最长河流', color: '#10b981', icon: 'wave' },
-    { id: 'amazon', name: '亚马逊河', hint: '水量最大河流', color: '#22c55e', icon: 'tree' },
-    { id: 'yangtze', name: '长江', hint: '亚洲第一长河', color: '#34d399', icon: 'wave' },
-    { id: 'qinghai_tibet', name: '青藏高原', hint: '世界最高高原', color: '#a78bfa', icon: 'mountain' },
-    { id: 'sahara', name: '撒哈拉沙漠', hint: '最大热带沙漠', color: '#f59e0b', icon: 'desert' },
-    { id: 'baikal', name: '贝加尔湖', hint: '世界最深淡水湖', color: '#3b82f6', icon: 'water-drop' },
-    { id: 'greenland', name: '格陵兰岛', hint: '世界最大岛屿', color: '#60a5fa', icon: 'snowflake' },
-    { id: 'angel_falls', name: '安赫尔瀑布（天使瀑布）', hint: '落差最大瀑布', color: '#ec4899', icon: 'wave' },
+    { id: 'everest', name: '珠穆朗玛峰', hint: '世界最高峰', trait: '地球的最高点', color: '#38bdf8', icon: 'mountain' },
+    { id: 'mariana', name: '马里亚纳海沟', hint: '地球最深点', trait: '地球的最深处', color: '#6366f1', icon: 'wave' },
+    { id: 'dead_sea', name: '死海', hint: '陆地最低点', trait: '躺着也能漂浮的咸湖', color: '#06b6d4', icon: 'water-drop' },
+    { id: 'pacific', name: '太平洋', hint: '最大最深大洋', trait: '最大最深的大洋', color: '#0ea5e9', icon: 'wave' },
+    { id: 'nile', name: '尼罗河', hint: '世界最长河流', trait: '世界最长的河流', color: '#10b981', icon: 'wave' },
+    { id: 'amazon', name: '亚马逊河', hint: '水量最大河流', trait: '水量最大的河流', color: '#22c55e', icon: 'tree' },
+    { id: 'yangtze', name: '长江', hint: '亚洲第一长河', trait: '中国第一长河', color: '#34d399', icon: 'wave' },
+    { id: 'qinghai_tibet', name: '青藏高原', hint: '世界最高高原', trait: '世界屋脊', color: '#a78bfa', icon: 'mountain' },
+    { id: 'sahara', name: '撒哈拉沙漠', hint: '最大热带沙漠', trait: '最大的热带沙漠', color: '#f59e0b', icon: 'desert' },
+    { id: 'baikal', name: '贝加尔湖', hint: '世界最深淡水湖', trait: '最深的淡水湖', color: '#3b82f6', icon: 'water-drop' },
+    { id: 'greenland', name: '格陵兰岛', hint: '世界最大岛屿', trait: '世界最大的岛屿', color: '#60a5fa', icon: 'snowflake' },
+    { id: 'angel_falls', name: '安赫尔瀑布（天使瀑布）', hint: '落差最大瀑布', trait: '落差最大的瀑布', color: '#ec4899', icon: 'wave' },
   ],
   cosmos: [
-    { id: 'sun', name: '太阳', hint: '太阳系绝对王者', color: '#fbbf24', icon: 'sun' },
-    { id: 'mercury', name: '水星', hint: '最小 · 离太阳最近', color: '#a8a29e', icon: 'planet' },
-    { id: 'venus', name: '金星', hint: '最热 · 夜空最亮', color: '#f59e0b', icon: 'planet' },
-    { id: 'earth', name: '地球', hint: '唯一已知孕育生命的蓝色星球', color: '#38bdf8', icon: 'globe' },
-    { id: 'mars', name: '火星', hint: '拥有太阳系最高火山', color: '#ef4444', icon: 'planet' },
-    { id: 'jupiter', name: '木星', hint: '最大 · 最重 · 自转最快', color: '#d97706', icon: 'planet' },
-    { id: 'saturn', name: '土星', hint: '最华丽光环 · 密度最低', color: '#eab308', icon: 'planet' },
-    { id: 'uranus', name: '天王星', hint: '几乎躺着绕太阳滚动', color: '#22d3ee', icon: 'planet' },
-    { id: 'neptune', name: '海王星', hint: '离太阳最远 · 狂风最猛', color: '#3b82f6', icon: 'planet' },
+    { id: 'sun', name: '太阳', hint: '太阳系绝对王者', trait: '自己发光的王者', color: '#fbbf24', icon: 'sun' },
+    { id: 'mercury', name: '水星', hint: '最小 · 离太阳最近', trait: '跑得最快的小个子', color: '#a8a29e', icon: 'planet' },
+    { id: 'venus', name: '金星', hint: '最热 · 夜空最亮', trait: '最热最亮的晨星', color: '#f59e0b', icon: 'planet' },
+    { id: 'earth', name: '地球', hint: '唯一已知孕育生命的蓝色星球', trait: '蓝色的生命家园', color: '#38bdf8', icon: 'globe' },
+    { id: 'mars', name: '火星', hint: '拥有太阳系最高火山', trait: '红色的火山星球', color: '#ef4444', icon: 'planet' },
+    { id: 'jupiter', name: '木星', hint: '最大 · 最重 · 自转最快', trait: '最大的大红斑巨人', color: '#d97706', icon: 'planet' },
+    { id: 'saturn', name: '土星', hint: '最华丽光环 · 密度最低', trait: '戴着光环的优雅星球', color: '#eab308', icon: 'planet' },
+    { id: 'uranus', name: '天王星', hint: '几乎躺着绕太阳滚动', trait: '躺着滚动的调皮星球', color: '#22d3ee', icon: 'planet' },
+    { id: 'neptune', name: '海王星', hint: '离太阳最远 · 狂风最猛', trait: '风暴最猛的远方星球', color: '#3b82f6', icon: 'planet' },
   ],
 };
 
@@ -130,6 +154,8 @@ export function createDefaultExploreState(): ScienceExploreState {
     routeIndex: { earth: 0, world: 0, cosmos: 0 },
     routeDone: { earth: false, world: false, cosmos: false },
     guideSeen: { earth: false, world: false, cosmos: false },
+    stamps: [],
+    badges: [],
   };
 }
 
@@ -160,7 +186,59 @@ export function normalizeExploreState(raw: unknown): ScienceExploreState {
     base.routeDone[m] = routeDone[m] === true;
     base.guideSeen[m] = guideSeen[m] === true;
   }
+  if (Array.isArray(r.stamps)) {
+    base.stamps = [
+      ...new Set(r.stamps.filter((v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))),
+    ].sort();
+  }
+  if (Array.isArray(r.badges)) {
+    const known = new Set(SCIENCE_BADGES.map((b) => b.id));
+    base.badges = [...new Set(r.badges.filter((v): v is string => typeof v === 'string' && known.has(v)))];
+  }
   return base;
+}
+
+/** 本地日期键 YYYY-MM-DD（盖章按本地日历日，不用 UTC 避免跨时区错位）。 */
+export function localDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** 行为徽章判定（纯函数）：按探索/路线/盖章进度返回应解锁的徽章 id。 */
+export function evaluateBadges(state: ScienceExploreState): string[] {
+  const total =
+    state.explored.earth.length + state.explored.world.length + state.explored.cosmos.length;
+  const checks: Record<string, boolean> = {
+    'first-light': total >= 1,
+    'seasons-observer': state.explored.earth.length >= 4,
+    'world-explorer': state.explored.world.length >= 6,
+    'planet-collector': state.explored.cosmos.length >= 5,
+    'route-finisher': state.routeDone.earth || state.routeDone.world || state.routeDone.cosmos,
+    'stamp-collector': state.stamps.length >= 3,
+  };
+  return SCIENCE_BADGES.filter((b) => checks[b.id]).map((b) => b.id);
+}
+
+function withBadges(state: ScienceExploreState): ScienceExploreState {
+  const badges = evaluateBadges(state);
+  const merged = [...new Set([...state.badges, ...badges])];
+  return merged.length === state.badges.length ? state : { ...state, badges: merged };
+}
+
+/**
+ * 每日发现盖章：当天首次探索/答题盖一枚，同日重复不重复盖，
+ * 漏做不罚、不断签清零。date 可注入便于单测跨日逻辑。
+ */
+export function stampToday(
+  state: ScienceExploreState,
+  date: Date = new Date(),
+): { state: ScienceExploreState; stamped: boolean } {
+  const key = localDateKey(date);
+  if (state.stamps.includes(key)) return { state: withBadges(state), stamped: false };
+  const next = withBadges({ ...state, stamps: [...state.stamps, key].sort() });
+  return { state: next, stamped: true };
 }
 
 export function markExplored(
@@ -170,10 +248,10 @@ export function markExplored(
 ): ScienceExploreState {
   if (!EXPLORE_TARGETS[module].some((t) => t.id === targetId)) return state;
   if (state.explored[module].includes(targetId)) return state;
-  return {
+  return withBadges({
     ...state,
     explored: { ...state.explored, [module]: [...state.explored[module], targetId] },
-  };
+  });
 }
 
 export function setRouteProgress(
@@ -186,11 +264,11 @@ export function setRouteProgress(
     Math.max(0, Math.floor(index)),
     GUIDED_ROUTES[module].stations.length - 1,
   );
-  return {
+  return withBadges({
     ...state,
     routeIndex: { ...state.routeIndex, [module]: clamped },
     routeDone: { ...state.routeDone, [module]: done },
-  };
+  });
 }
 
 export function markGuideSeen(
