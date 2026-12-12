@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple']),
     );
   });
 });
@@ -550,6 +550,96 @@ test('彩虹连线存档损坏时回选难度不白屏', async ({ page }) => {
     );
   });
   await page.goto('/#/games/rainbow');
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('星芽三图消点选后刷新恢复槽位与步数，大厅有继续徽标', async ({ page }) => {
+  await page.goto('/#/games/triple');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.triple-board')).toBeVisible();
+  await expect(page.locator('.triple-tile')).toHaveCount(18);
+
+  await page.locator('.triple-tile.is-pickable').first().click();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.triple-slot-cell.is-filled')).toHaveCount(1);
+  await expect(page.locator('.triple-tile')).toHaveCount(17);
+
+  await page.reload();
+  await expect(page.locator('.triple-board')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.triple-slot-cell.is-filled')).toHaveCount(1);
+  await expect(page.locator('.triple-tile')).toHaveCount(17);
+
+  await page.goto('/#/games');
+  await expect(page.locator('.game-stat-chip.is-continue')).toContainText('继续 · 已走 1 步');
+});
+
+test('星芽三图消通关后刷新不复活，回到难度选择', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    // 简单档 18 张：17 张已消，最后一组只差点选牌堆里最后 1 张进槽。
+    const tiles = [];
+    for (let id = 0; id < 18; id += 1) {
+      tiles.push({
+        id,
+        type: Math.floor(id / 3),
+        row: Math.floor(id / 5),
+        col: id % 5,
+        layer: 0,
+        status: id < 15 ? 'cleared' : id < 17 ? 'slot' : 'board',
+      });
+    }
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          triple: {
+            elapsedSeconds: 30,
+            moves: 17,
+            data: {
+              state: {
+                difficulty: 'easy',
+                cols: 5,
+                rows: 4,
+                typeCount: 6,
+                slotCapacity: 9,
+                tiles,
+                slot: [15, 16],
+                holding: [],
+                moves: 17,
+                won: false,
+                rngSeed: 123,
+              },
+              history: [],
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/triple');
+  await expect(page.locator('.triple-board')).toBeVisible();
+  await page.locator('.triple-tile.is-pickable').first().click();
+  await expect(page.getByText('全部消完啦！')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('星芽三图消存档损坏时回选难度不白屏', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      '{"version":1,"games":{"triple":{"elapsedSeconds":5,"moves":9,"data":{"junk":true}}}}',
+    );
+  });
+  await page.goto('/#/games/triple');
   await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
   await expect(page.locator('.game-restored-hint')).toHaveCount(0);
 });

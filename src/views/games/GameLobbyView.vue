@@ -246,6 +246,18 @@ onMounted(() => {
               <span></span>
             </div>
 
+            <div v-else-if="game.preview === 'triple'" class="mini-board mini-triple">
+              <span>⭐</span>
+              <span>🌙</span>
+              <span>🚀</span>
+              <span>⭐</span>
+              <span>🍎</span>
+              <span>🌙</span>
+              <span>⭐</span>
+              <span>🚀</span>
+              <span>🍎</span>
+            </div>
+
             <div v-else class="mini-board mini-generic">
               <span>{{ game.name.slice(0, 1) }}</span>
             </div>
