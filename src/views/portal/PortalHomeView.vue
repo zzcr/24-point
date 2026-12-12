@@ -373,7 +373,7 @@ function openArchiveTab(tab: ArchiveTab): void {
           </span>
         </button>
         <!-- 第 ③ 项：首页成长档案区直达家长报告（/archive?tab=report）。 -->
-        <button class="portal-mini-stat" title="查看家长报告" @click="openArchiveTab('report')">
+        <button class="portal-mini-stat portal-report-stat" title="查看家长报告" @click="openArchiveTab('report')">
           <ControlIconSvg name="chart" :size="16" class="mini-stat-svg violet" />
           <span class="mini-stat-text">
             <strong>家长报告</strong>
@@ -1002,8 +1002,18 @@ function openArchiveTab(tab: ArchiveTab): void {
 
   .portal-mini-stat {
     justify-content: center;
+    min-height: 44px;
     padding: 6px 6px;
     font-size: 0.78rem;
+  }
+
+  .mini-stat-text {
+    white-space: nowrap;
+  }
+
+  /* 家长报告入口独占一行整宽，避免落在 3 列 grid 的 1/3 格里逐字折行 */
+  .portal-report-stat {
+    grid-column: 1 / -1;
   }
 
   .portal-today-hero {
