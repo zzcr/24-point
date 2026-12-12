@@ -219,7 +219,8 @@ onBeforeUnmount(() => {
               :title="fullscreen ? '退出全屏' : '全屏查看'"
               @click="toggleFullscreen"
             >
-              <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="17" />
+              <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="15" />
+              <span class="icon-micro-label">{{ fullscreen ? '退出' : '全屏' }}</span>
             </button>
             <button
               class="sheet-close"
@@ -229,7 +230,8 @@ onBeforeUnmount(() => {
               :title="fullscreen ? '退出全屏并收起' : expanded ? '收起章节内容' : '展开章节内容'"
               @click="collapseSheet"
             >
-              <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
+              <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="15" />
+              <span class="icon-micro-label">{{ expanded ? '收起' : '展开' }}</span>
             </button>
           </div>
         </header>
@@ -490,7 +492,7 @@ onBeforeUnmount(() => {
   gap: 3px;
   border-radius: 999px;
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.66rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -549,7 +551,7 @@ onBeforeUnmount(() => {
 .sheet-collapsed strong {
   flex-shrink: 0;
   color: #ffffff;
-  font-size: 0.75rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 .sheet-collapsed span {
@@ -557,7 +559,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.73rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -592,7 +594,7 @@ onBeforeUnmount(() => {
   margin: 0;
   overflow: hidden;
   color: rgba(203, 213, 245, 0.82);
-  font-size: 0.7rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -610,7 +612,7 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
   background: color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 38%, transparent);
-  font-size: 0.68rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
   line-height: 1.2;
 }
@@ -676,7 +678,7 @@ onBeforeUnmount(() => {
   padding: 18px 9px 7px;
   color: #e2e8f0;
   background: linear-gradient(180deg, transparent, rgba(6, 10, 28, 0.88));
-  font-size: 0.7rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.35;
 }
 
@@ -790,7 +792,7 @@ onBeforeUnmount(() => {
   color: rgba(148, 163, 184, 0.92);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 62, 0.55);
-  font-size: 0.7rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -833,7 +835,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   overflow: hidden;
   color: #ffffff;
-  font-size: 0.71rem;
+  font-size: var(--ss-font-size-3xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -842,7 +844,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   overflow: hidden;
   color: rgba(148, 163, 184, 0.92);
-  font-size: 0.62rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -939,7 +941,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   color: #fde047;
   font-family: var(--font-number);
-  font-size: 0.75rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -947,7 +949,7 @@ onBeforeUnmount(() => {
 .depth-desc {
   margin: 0;
   color: rgba(203, 213, 245, 0.86);
-  font-size: 0.72rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.38;
 }
 
@@ -977,7 +979,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 7px;
-  font-size: 0.7rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 .compare-head span {
@@ -990,7 +992,7 @@ onBeforeUnmount(() => {
 .compare-head strong {
   flex-shrink: 0;
   font-family: var(--font-number);
-  font-size: 0.68rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 .compare-track {
@@ -1018,7 +1020,7 @@ onBeforeUnmount(() => {
 .arena-summary span {
   margin-left: auto;
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.68rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -1046,7 +1048,7 @@ onBeforeUnmount(() => {
 
 .arena-actions span {
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.67rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -1124,7 +1126,7 @@ body.reduced-motion .compare-fill {
 
   .chapter-tabs button {
     gap: 2px;
-    font-size: 0.61rem;
+    font-size: var(--ss-font-size-3xs);
   }
 
   .spot-head p {
@@ -1149,5 +1151,57 @@ body.reduced-motion .compare-fill {
   .gallery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* 触控字号地基：移动端可点元素 ≥44px，主 CTA 粘底首屏可见 */
+.chapter-tabs button,
+.category-row button,
+.arena-link,
+.primary-btn {
+  min-height: 44px;
+}
+.category-row button {
+  min-width: 44px;
+}
+.sheet-icon-btn,
+.sheet-close,
+.station-btn {
+  width: 44px;
+  height: 44px;
+  flex-direction: column;
+  gap: 1px;
+}
+.sheet-steps {
+  grid-template-columns: repeat(4, 44px);
+}
+.sheet-steps button {
+  width: 44px;
+  min-height: 44px;
+}
+.depth-rail button,
+.depth-rail button.active {
+  width: 44px;
+  height: 44px;
+}
+.sheet-footer {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  position: sticky;
+  bottom: 0;
+  padding: 6px 0 2px;
+  background: var(--sheet-bg);
+}
+
+.icon-micro-label {
+  font-size: var(--ss-font-size-3xs);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.chapter-tabs button:not(.active),
+.category-row button:not(.active) {
+  color: var(--text-secondary);
+}
+.chapter-tabs button svg {
+  display: none;
 }
 </style>

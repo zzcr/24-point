@@ -4854,3 +4854,11 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
     display: none;
   }
 }
+
+/* 科普三模块触控地基：移动端舞台小按钮 ≥44px */
+@media (max-width: 640px) {
+  .globe-mini-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

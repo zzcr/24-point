@@ -110,7 +110,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     min-width: 0;
     justify-content: center;
     padding: 8px 6px;
-    font-size: 0.72rem;
+    font-size: var(--ss-font-size-3xs);
   }
 }
 </style>

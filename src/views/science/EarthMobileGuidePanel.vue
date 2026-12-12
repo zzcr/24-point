@@ -281,6 +281,7 @@ onBeforeUnmount(() => {
             @click="emit('go-arena')"
           >
             <ControlIconSvg name="trophy" :size="15" />
+            <span class="icon-micro-label">赛题</span>
           </button>
           <button
             class="icon-action"
@@ -290,7 +291,8 @@ onBeforeUnmount(() => {
             :title="fullscreen ? '退出全屏' : '全屏查看'"
             @click="toggleFullscreen"
           >
-            <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="17" />
+            <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="15" />
+            <span class="icon-micro-label">{{ fullscreen ? '退出' : '全屏' }}</span>
           </button>
           <button
             class="icon-action"
@@ -300,7 +302,8 @@ onBeforeUnmount(() => {
             :title="fullscreen ? '退出全屏并收起' : expanded ? '收起实验工具' : '展开实验工具'"
             @click="collapseSheet"
           >
-            <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
+            <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="15" />
+            <span class="icon-micro-label">{{ expanded ? '收起' : '展开' }}</span>
           </button>
         </div>
       </header>
@@ -430,6 +433,7 @@ onBeforeUnmount(() => {
           @click="prevStep"
         >
           <ControlIconSvg name="chevron-left" :size="15" />
+          <span class="icon-micro-label">上一步</span>
         </button>
 
         <button class="primary-btn" type="button" @click="handlePrimary">
@@ -448,6 +452,7 @@ onBeforeUnmount(() => {
           @click="emit('toggle-play')"
         >
           <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="15" />
+          <span class="icon-micro-label">{{ lab.playing ? '暂停' : '播放' }}</span>
         </button>
       </footer>
       </template>
@@ -481,7 +486,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   border-radius: 999px;
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -556,7 +561,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: var(--accent-cyan-soft);
-  font-size: 0.66rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -569,7 +574,7 @@ onBeforeUnmount(() => {
 .guide-step-card p {
   margin: 0;
   color: rgba(203, 213, 245, 0.86);
-  font-size: 0.73rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.42;
 }
 
@@ -584,7 +589,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: var(--surface-option-active);
-  font-size: 0.7rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -600,7 +605,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: #7dd3fc;
   background: rgba(56, 189, 248, 0.14);
-  font-size: 0.68rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -648,7 +653,7 @@ onBeforeUnmount(() => {
   color: rgba(203, 213, 245, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(15, 23, 62, 0.58);
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -669,7 +674,7 @@ onBeforeUnmount(() => {
   color: #e0f2fe;
   background: var(--accent-cyan-soft);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
-  font-size: 0.72rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -691,7 +696,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   color: rgba(203, 213, 245, 0.86);
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -716,7 +721,7 @@ onBeforeUnmount(() => {
   color: #dbeafe;
   border: 1px solid rgba(148, 163, 184, 0.26);
   background: rgba(15, 23, 62, 0.58);
-  font-size: 0.71rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 850;
 }
 
@@ -833,7 +838,7 @@ body.eye-care-mode .guide-readout {
 @media (max-width: 360px) {
   .guide-modes button {
     min-width: 52px;
-    font-size: 0.71rem;
+    font-size: var(--ss-font-size-3xs);
   }
 
   .guide-head-actions {
@@ -852,5 +857,38 @@ body.eye-care-mode .guide-readout {
   .primary-btn {
     font-size: 0.76rem;
   }
+}
+
+/* 触控字号地基：移动端可点元素 ≥44px */
+.guide-modes button,
+.city-row button,
+.quick-grid button,
+.guide-step-card button,
+.primary-btn {
+  min-height: 44px;
+}
+.city-row button {
+  min-width: 44px;
+}
+.icon-action {
+  width: 44px;
+  height: 44px;
+  flex-direction: column;
+  gap: 1px;
+}
+.cosmic-range {
+  min-height: 44px;
+}
+
+.icon-micro-label {
+  font-size: var(--ss-font-size-3xs);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.guide-modes button:not(.active),
+.city-row button:not(.active),
+.quick-grid button {
+  color: var(--text-secondary);
 }
 </style>
