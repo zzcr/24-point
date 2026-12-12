@@ -212,7 +212,8 @@ onBeforeUnmount(() => {
               :title="fullscreen ? '退出全屏' : '全屏查看'"
               @click="toggleFullscreen"
             >
-              <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="17" />
+              <ControlIconSvg :name="fullscreen ? 'close' : 'expand'" :size="15" />
+              <span class="icon-micro-label">{{ fullscreen ? '退出' : '全屏' }}</span>
             </button>
             <button
               class="sheet-icon-btn"
@@ -222,7 +223,8 @@ onBeforeUnmount(() => {
               :title="fullscreen ? '退出全屏并收起' : expanded ? '收起章节内容' : '展开章节内容'"
               @click="collapseSheet"
             >
-              <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="17" />
+              <ControlIconSvg :name="expanded ? 'chevron-down' : 'chevron-up'" :size="15" />
+              <span class="icon-micro-label">{{ expanded ? '收起' : '展开' }}</span>
             </button>
           </div>
         </header>
@@ -464,7 +466,7 @@ onBeforeUnmount(() => {
   gap: 3px;
   border-radius: 999px;
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.66rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   line-height: 1;
   transition:
@@ -513,7 +515,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: #fff;
   background: color-mix(in srgb, var(--cosmos-sheet-accent, #a78bfa) 78%, transparent);
-  font-size: 0.66rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
   line-height: 1.2;
 }
@@ -531,7 +533,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   margin-top: 3px;
   color: #fde047;
-  font-size: 0.72rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   line-height: 1.3;
 }
@@ -602,7 +604,7 @@ onBeforeUnmount(() => {
 
 .body-preview span {
   color: #cbd5f5;
-  font-size: 0.72rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.25;
 }
 
@@ -643,7 +645,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: #fde047;
   background: rgba(253, 224, 71, 0.12);
-  font-size: 0.68rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
@@ -741,7 +743,7 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 0.63rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.25;
 }
 
@@ -760,7 +762,7 @@ onBeforeUnmount(() => {
   gap: 3px;
   border-radius: 999px;
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.62rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   background: rgba(30, 27, 75, 0.6);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -800,7 +802,7 @@ onBeforeUnmount(() => {
 .deep-title span {
   flex-shrink: 0;
   color: #fde047;
-  font-size: 0.63rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -829,13 +831,13 @@ onBeforeUnmount(() => {
   display: inline-block;
   margin-bottom: 3px;
   color: #7dd3fc;
-  font-size: 0.61rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
 
 .deep-highlight p {
   color: #e2e8f0;
-  font-size: 0.73rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.38;
 }
 
@@ -847,7 +849,7 @@ onBeforeUnmount(() => {
   padding: 0 9px;
   border-radius: 999px;
   color: #7dd3fc;
-  font-size: 0.64rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -859,7 +861,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 6px;
   color: #fde047;
-  font-size: 0.72rem;
+  font-size: var(--ss-font-size-3xs);
   line-height: 1.4;
 }
 
@@ -886,7 +888,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 3px;
-  font-size: 0.67rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
@@ -900,7 +902,7 @@ onBeforeUnmount(() => {
 .compare-head strong {
   flex-shrink: 0;
   font-family: var(--font-number);
-  font-size: 0.62rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 .compare-track {
@@ -927,7 +929,7 @@ onBeforeUnmount(() => {
 .arena-summary span {
   margin-left: auto;
   color: #cbd5f5;
-  font-size: 0.67rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 .arena-actions {
@@ -956,7 +958,7 @@ onBeforeUnmount(() => {
 
 .arena-actions span {
   color: #cbd5f5;
-  font-size: 0.65rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 .arena-link {
@@ -967,7 +969,7 @@ onBeforeUnmount(() => {
   gap: 5px;
   border-radius: 13px;
   color: #ddd6fe;
-  font-size: 0.73rem;
+  font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   background: rgba(139, 92, 246, 0.16);
   border: 1px solid rgba(139, 92, 246, 0.3);
@@ -997,7 +999,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.7rem;
+  font-size: var(--ss-font-size-3xs);
 }
 
 body.has-cosmos-mobile-guide .back-to-top {
@@ -1081,7 +1083,7 @@ body.reduced-motion .compare-fill {
 
   .chapter-tabs button {
     gap: 2px;
-    font-size: 0.61rem;
+    font-size: var(--ss-font-size-3xs);
   }
 
   .sheet-icon-btn {
@@ -1105,5 +1107,50 @@ body.reduced-motion .compare-fill {
     min-height: 78px;
     padding: 7px;
   }
+}
+
+/* 触控字号地基：移动端可点元素 ≥44px */
+.chapter-tabs button,
+.topic-row button,
+.deep-highlight button,
+.arena-link,
+.primary-btn {
+  min-height: 44px;
+}
+.sheet-icon-btn,
+.sheet-close,
+.station-btn {
+  width: 44px;
+  height: 44px;
+  flex-direction: column;
+  gap: 1px;
+}
+.sheet-steps {
+  grid-template-columns: repeat(4, 44px);
+}
+.sheet-steps button {
+  width: 44px;
+  min-height: 44px;
+}
+.sheet-footer {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  position: sticky;
+  bottom: 0;
+  padding: 6px 0 2px;
+  background: var(--sheet-bg);
+}
+
+.icon-micro-label {
+  font-size: var(--ss-font-size-3xs);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.chapter-tabs button:not(.active),
+.topic-row button:not(.active) {
+  color: var(--text-secondary);
+}
+.chapter-tabs button svg {
+  display: none;
 }
 </style>

@@ -66,7 +66,7 @@ const activeY = computed(() => metersToSvgY(activeMilestone.value.meters));
     />
     <path d="M112 46 L94 74 L106 70 L114 78 L124 68 L130 74 Z" fill="#ffffff" />
     <line x1="0" y1="152" x2="360" y2="152" stroke="#67e8f9" stroke-width="2" stroke-dasharray="6 4" />
-    <text x="10" y="146" font-size="10.5" font-weight="800" fill="#e0f2fe">海平面 0m</text>
+    <text x="10" y="146" font-size="12" font-weight="800" fill="#e0f2fe">海平面 0m</text>
     <line
       x1="0"
       :y1="activeY"
@@ -105,7 +105,7 @@ const activeY = computed(() => metersToSvgY(activeMilestone.value.meters));
       <text
         :x="resolveDotX(m.meters) + 13"
         :y="metersToSvgY(m.meters) + 4"
-        font-size="11"
+        font-size="12"
         :font-weight="m.id === activeMilestone.id ? 900 : 700"
         :fill="m.id === activeMilestone.id ? '#fde047' : '#e2e8f0'"
       >

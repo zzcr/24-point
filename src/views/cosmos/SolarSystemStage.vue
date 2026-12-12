@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
               <span class="world-badge" :style="{ background: activeBody.color }">
                 {{ activeBody.order === 0 ? '中心恒星' : `第 ${activeBody.order} 颗行星` }}
               </span>
-              <span class="step-chip" style="padding: 2px 8px; font-size: 0.72rem">
+              <span class="step-chip" style="padding: 2px 8px; font-size: var(--ss-font-size-3xs)">
                 <ControlIconSvg :name="activeBody.icon" :size="11" />
                 {{ typeLabel }}
               </span>
