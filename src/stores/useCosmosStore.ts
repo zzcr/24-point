@@ -15,6 +15,7 @@ import type { RankGrade } from '@/core/game/types';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
+import { useScienceExploreStore } from './useScienceExploreStore';
 
 export type CosmosSubTab = 'explore' | 'arena';
 
@@ -49,6 +50,7 @@ export const useCosmosStore = defineStore('cosmos', () => {
   function selectBody(id: string, playAudio = true): void {
     if (playAudio) soundEngine.playOperator('+');
     selectedBodyId.value = id;
+    useScienceExploreStore().explore('cosmos', id);
     // 点选自动暂停：行星停下来慢慢看，点播放再继续公转。
     playing.value = false;
   }
@@ -244,6 +246,7 @@ export const useCosmosStore = defineStore('cosmos', () => {
   function focusSolarBody(bodyId: string): void {
     soundEngine.playOperator('+');
     selectedBodyId.value = bodyId;
+    useScienceExploreStore().explore('cosmos', bodyId);
     subTab.value = 'explore';
   }
 

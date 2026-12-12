@@ -16,6 +16,7 @@ import type { ComparisonGroup, WorldCategory } from '@/data/world/extremes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
+import { useScienceExploreStore } from './useScienceExploreStore';
 
 export type WorldSubTab = 'explore' | 'arena';
 
@@ -26,7 +27,7 @@ export const useWorldStore = defineStore('world', () => {
   const activeMilestoneId = ref('everest_v');
   const activeComparisonId = ref<ComparisonGroup['id']>('peaks');
   const selectedCardId = ref('everest');
-  const exploredIds = ref<string[]>(['everest']);
+  const exploredIds = ref<string[]>([...useScienceExploreStore().state.explored.world]);
   const autoRotate = ref(false);
   const isFullscreen = ref(false);
 
@@ -86,6 +87,7 @@ export const useWorldStore = defineStore('world', () => {
     if (!exploredIds.value.includes(id)) {
       exploredIds.value = [...exploredIds.value, id];
     }
+    useScienceExploreStore().explore('world', id);
   }
 
   function toggleAutoRotate(): void {

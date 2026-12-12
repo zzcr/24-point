@@ -1,0 +1,332 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import {
+  EXPLORE_TARGETS,
+  GUIDED_ROUTES,
+  type ScienceModuleId,
+} from '@/core/science/exploreProgress';
+import { useScienceExploreStore } from '@/stores/useScienceExploreStore';
+
+const props = defineProps<{ module: ScienceModuleId }>();
+const emit = defineEmits<{ select: [targetId: string] }>();
+
+const explore = useScienceExploreStore();
+const route = computed(() => GUIDED_ROUTES[props.module]);
+const targets = computed(() => EXPLORE_TARGETS[props.module]);
+const exploredSet = computed(() => new Set(explore.state.explored[props.module]));
+const stationIndex = computed(() => explore.state.routeIndex[props.module]);
+const station = computed(() => route.value.stations[stationIndex.value]!);
+const routeDone = computed(() => explore.state.routeDone[props.module]);
+const showGuide = computed(() => !explore.state.guideSeen[props.module]);
+const allLit = computed(() => exploredSet.value.size >= targets.value.length);
+
+const GUIDE_TEXT: Record<ScienceModuleId, string> = {
+  earth: '拖动地球看看昼夜，点城市按钮换个地方观察，再跟着下面的路线去旅行！',
+  world: '拖动地球仪，点发光地标飞过去看看，或者跟着下面的探险路线一站一站走！',
+  cosmos: '拖动画面转动太阳系，点一颗行星停下来慢慢看，或者跟着巡游路线出发！',
+};
+
+function goStation(index: number): void {
+  const last = route.value.stations.length - 1;
+  const clamped = Math.min(Math.max(0, index), last);
+  explore.setRoute(props.module, clamped, false);
+  emit('select', route.value.stations[clamped]!.targetId);
+}
+
+function nextStation(): void {
+  if (stationIndex.value >= route.value.stations.length - 1) {
+    explore.setRoute(props.module, stationIndex.value, true);
+    return;
+  }
+  goStation(stationIndex.value + 1);
+}
+
+function restartRoute(): void {
+  goStation(0);
+}
+
+function startFromGuide(): void {
+  explore.seeGuide(props.module);
+  goStation(stationIndex.value);
+}
+
+function rollDice(): void {
+  emit('select', explore.randomTarget(props.module));
+}
+</script>
+
+<template>
+  <section class="glass-panel explore-panel" :data-testid="`explore-panel-${module}`">
+    <div v-if="showGuide" class="explore-guide" data-testid="explore-guide">
+      <p class="explore-guide-text">{{ GUIDE_TEXT[module] }}</p>
+      <div class="explore-actions">
+        <button type="button" class="explore-btn explore-btn-primary" data-testid="guide-start" @click="startFromGuide">
+          跟着路线走
+        </button>
+        <button type="button" class="explore-btn" data-testid="guide-dismiss" @click="explore.seeGuide(module)">
+          我自己逛逛
+        </button>
+      </div>
+    </div>
+
+    <div class="explore-route">
+      <div class="explore-route-head">
+        <h3 class="explore-title">
+          <ControlIconSvg name="map-pin" :size="16" /> {{ route.title }}
+        </h3>
+        <span class="explore-progress-label">
+          图鉴点亮 {{ exploredSet.size }}/{{ targets.length }}
+        </span>
+      </div>
+      <p class="explore-intro">{{ route.intro }}</p>
+      <div class="explore-dots" aria-hidden="true">
+        <span
+          v-for="(s, i) in route.stations"
+          :key="s.targetId"
+          class="explore-dot"
+          :class="{ active: i === stationIndex, done: exploredSet.has(s.targetId) }"
+        />
+      </div>
+      <p class="explore-station" data-testid="route-station">
+        <strong>{{ station.title }}</strong>
+        <span>{{ station.story }}</span>
+      </p>
+      <p v-if="routeDone" class="explore-done" data-testid="route-done">
+        路线走完啦，你已经是小小探险家了！
+      </p>
+      <div class="explore-actions">
+        <button
+          type="button"
+          class="explore-btn"
+          data-testid="route-prev"
+          :disabled="stationIndex === 0"
+          @click="goStation(stationIndex - 1)"
+        >
+          上一站
+        </button>
+        <button type="button" class="explore-btn" data-testid="route-go" @click="goStation(stationIndex)">
+          去这一站
+        </button>
+        <button
+          v-if="!routeDone"
+          type="button"
+          class="explore-btn explore-btn-primary"
+          data-testid="route-next"
+          @click="nextStation"
+        >
+          {{ stationIndex >= route.stations.length - 1 ? '完成路线' : '下一站' }}
+        </button>
+        <button v-else type="button" class="explore-btn explore-btn-primary" data-testid="route-restart" @click="restartRoute">
+          再走一次
+        </button>
+        <button type="button" class="explore-btn" data-testid="explore-dice" @click="rollDice">
+          🎲 随机发现
+        </button>
+      </div>
+      <p v-if="allLit" class="explore-done">图鉴全部点亮，太厉害啦！骰子会带你重访任意一处。</p>
+    </div>
+
+    <div class="explore-atlas" data-testid="explore-atlas">
+      <button
+        v-for="t in targets"
+        :key="t.id"
+        type="button"
+        class="explore-tile"
+        :class="{ lit: exploredSet.has(t.id) }"
+        :style="{ '--target-color': t.color }"
+        :data-target="t.id"
+        @click="emit('select', t.id)"
+      >
+        <span class="explore-tile-icon" aria-hidden="true">
+          {{ exploredSet.has(t.id) ? '✦' : '?' }}
+        </span>
+        <span class="explore-tile-name">{{ exploredSet.has(t.id) ? t.name : '未探索' }}</span>
+        <span class="explore-tile-hint">{{ exploredSet.has(t.id) ? t.hint : '点一点揭晓' }}</span>
+      </button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.explore-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.explore-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-cyan-soft);
+  border: 1px solid var(--border-glow);
+}
+
+.explore-guide-text,
+.explore-intro,
+.explore-station {
+  margin: 0;
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.explore-route {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.explore-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.explore-title {
+  margin: 0;
+  font-size: var(--ss-font-size-lg);
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.explore-progress-label {
+  font-size: var(--ss-font-size-xs);
+  font-weight: 800;
+  color: var(--accent-gold-bright);
+}
+
+.explore-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.explore-dot {
+  width: 22px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--border-faint);
+}
+
+.explore-dot.done {
+  background: var(--accent-emerald);
+}
+
+.explore-dot.active {
+  background: var(--accent-gold);
+}
+
+.explore-station {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.explore-station strong {
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+}
+
+.explore-done {
+  margin: 0;
+  font-size: var(--ss-font-size-sm);
+  font-weight: 800;
+  color: var(--accent-emerald-bright);
+}
+
+.explore-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.explore-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-glow);
+  background: var(--bg-mid);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.explore-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.explore-btn-primary {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: var(--bg-deep);
+}
+
+.explore-atlas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.explore-tile {
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-faint);
+  background: var(--bg-mid);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.explore-tile.lit {
+  border-color: var(--target-color);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--target-color) 14%, var(--bg-mid));
+}
+
+.explore-tile-icon {
+  font-size: var(--ss-font-size-lg);
+  font-weight: 900;
+  color: var(--target-color);
+}
+
+.explore-tile:not(.lit) .explore-tile-icon {
+  color: var(--text-muted);
+}
+
+.explore-tile-name {
+  font-size: var(--ss-font-size-sm);
+  font-weight: 900;
+}
+
+.explore-tile-hint {
+  font-size: var(--ss-font-size-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* 移动端底部探索 sheet 固定占屏，面板末尾留出可滚动净空不被遮挡。 */
+@media (max-width: 640px) {
+  .explore-panel {
+    margin-bottom: calc(min(48dvh, 350px) + 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore-btn,
+  .explore-tile {
+    transition: none;
+  }
+}
+</style>
