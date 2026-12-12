@@ -42,6 +42,13 @@ import {
   rainbowEndpointAt,
   type RainbowState,
 } from './rainbow';
+import {
+  getTripleShape,
+  isTripleWon,
+  type TripleState,
+  type TripleTile,
+  type TripleTileStatus,
+} from './triple';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -800,6 +807,130 @@ export function validateRainbowProgress(data: unknown): RainbowProgress | null {
   const history: RainbowState[] = [];
   for (const entry of data.history) {
     const validated = validateRainbowState(entry);
+    if (!validated || validated.won || validated.difficulty !== state.difficulty) return null;
+    history.push(validated);
+  }
+  if (typeof data.resultEmitted !== 'boolean') return null;
+  return { state, history, resultEmitted: data.resultEmitted };
+}
+
+/* ------------------------------------------------------------------ */
+/* 星芽三图消                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface TripleProgress {
+  state: TripleState;
+  history: TripleState[];
+  /** 本局成绩是否已上报，避免恢复后重复记录。 */
+  resultEmitted: boolean;
+}
+
+function validateTripleState(value: unknown): TripleState | null {
+  if (!isRecord(value) || !isDifficulty(value.difficulty)) return null;
+  const shape = getTripleShape(value.difficulty);
+  const total = shape.typeCount * 3;
+  if (
+    value.cols !== shape.cols ||
+    value.rows !== shape.rows ||
+    value.typeCount !== shape.typeCount ||
+    value.slotCapacity !== shape.slotCapacity
+  ) {
+    return null;
+  }
+  if (!isNonNegativeInt(value.moves) || typeof value.won !== 'boolean') return null;
+  if (typeof value.rngSeed !== 'number' || !Number.isFinite(value.rngSeed)) return null;
+  if (!Array.isArray(value.tiles) || value.tiles.length !== total) return null;
+  if (!Array.isArray(value.slot) || value.slot.length > shape.slotCapacity) return null;
+  if (!Array.isArray(value.holding) || value.holding.length > total) return null;
+
+  const tiles: TripleTile[] = [];
+  const typeCounts = new Array<number>(shape.typeCount).fill(0);
+  const clearedByType = new Array<number>(shape.typeCount).fill(0);
+  const stackLayers = new Map<string, number[]>();
+  for (let index = 0; index < value.tiles.length; index += 1) {
+    const raw: unknown = value.tiles[index];
+    if (!isRecord(raw) || raw.id !== index) return null;
+    if (!isIntInRange(raw.type, 0, shape.typeCount - 1)) return null;
+    if (!isIntInRange(raw.row, 0, shape.rows - 1)) return null;
+    if (!isIntInRange(raw.col, 0, shape.cols - 1)) return null;
+    if (!isIntInRange(raw.layer, 0, shape.maxLayer - 1)) return null;
+    if (
+      raw.status !== 'board' &&
+      raw.status !== 'slot' &&
+      raw.status !== 'holding' &&
+      raw.status !== 'cleared'
+    ) {
+      return null;
+    }
+    typeCounts[raw.type]! += 1;
+    if (raw.status === 'cleared') clearedByType[raw.type]! += 1;
+    const key = `${raw.row},${raw.col}`;
+    const layers = stackLayers.get(key) ?? [];
+    if (layers.includes(raw.layer)) return null;
+    layers.push(raw.layer);
+    stackLayers.set(key, layers);
+    tiles.push({
+      id: index,
+      type: raw.type,
+      row: raw.row,
+      col: raw.col,
+      layer: raw.layer,
+      status: raw.status,
+    });
+  }
+  // 每种图案恰好 3 张；已消除的按组出现；每格堆叠层连续不缺层。
+  for (let type = 0; type < shape.typeCount; type += 1) {
+    if (typeCounts[type] !== 3 || clearedByType[type]! % 3 !== 0) return null;
+  }
+  for (const layers of stackLayers.values()) {
+    const sorted = [...layers].sort((a, b) => a - b);
+    if (sorted.some((layer, index) => layer !== index)) return null;
+  }
+  // 槽/移出区 id 必须与牌状态一一对应，槽中同图案至多 2 张（3 张即消）。
+  const checkTray = (ids: unknown[], status: TripleTileStatus): number[] | null => {
+    const seen = new Set<number>();
+    for (const id of ids) {
+      if (!isIntInRange(id, 0, total - 1) || seen.has(id)) return null;
+      if (tiles[id]!.status !== status) return null;
+      seen.add(id);
+    }
+    return ids as number[];
+  };
+  const slot = checkTray(value.slot, 'slot');
+  const holding = checkTray(value.holding, 'holding');
+  if (!slot || !holding) return null;
+  if (tiles.some((tile) => tile.status === 'slot' && !slot.includes(tile.id))) return null;
+  if (tiles.some((tile) => tile.status === 'holding' && !holding.includes(tile.id))) return null;
+  const slotByType = new Array<number>(shape.typeCount).fill(0);
+  for (const id of slot) slotByType[tiles[id]!.type]! += 1;
+  if (slotByType.some((count) => count > 2)) return null;
+
+  const state: TripleState = {
+    difficulty: value.difficulty,
+    cols: shape.cols,
+    rows: shape.rows,
+    typeCount: shape.typeCount,
+    slotCapacity: shape.slotCapacity,
+    tiles,
+    slot: [...slot],
+    holding: [...holding],
+    moves: value.moves,
+    won: value.won,
+    rngSeed: value.rngSeed,
+  };
+  if (state.won !== isTripleWon(state)) return null;
+  return state;
+}
+
+export function validateTripleProgress(data: unknown): TripleProgress | null {
+  if (!isRecord(data)) return null;
+  const state = validateTripleState(data.state);
+  // 已通关的局不恢复，结算时本应已清槽位，这里兜底。
+  if (!state || state.won) return null;
+  if (!Array.isArray(data.history) || data.history.length > ARCADE_PROGRESS_MAX_HISTORY) return null;
+  const history: TripleState[] = [];
+  for (const entry of data.history) {
+    const validated = validateTripleState(entry);
     if (!validated || validated.won || validated.difficulty !== state.difficulty) return null;
     history.push(validated);
   }

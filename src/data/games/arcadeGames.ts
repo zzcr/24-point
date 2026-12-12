@@ -137,4 +137,21 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     preview: 'rainbow',
     accent: 'pink',
   },
+  {
+    id: 'triple',
+    name: '星芽三图消',
+    tagline: '点选图案入槽，三个相同就消除',
+    description: '图案层层堆叠，点选没被盖住的图案放进槽里，凑齐三个相同就消除。每局都保证能解完，工具免费。',
+    rules: [
+      '点选没被盖住的图案，它会飞进下方槽里。',
+      '槽里凑齐三个相同图案就会自动消除。',
+      '简单 6 种图案 9 格槽，中等 10 种 8 格槽，困难 14 种 7 格槽。',
+      '槽快满时可以用撤销、洗牌、移出帮忙，全部免费不限次。',
+    ],
+    goalText: '三个相同消除',
+    bestMetric: 'time',
+    hasDifficulty: true,
+    preview: 'triple',
+    accent: 'gold',
+  },
 ] as const;
