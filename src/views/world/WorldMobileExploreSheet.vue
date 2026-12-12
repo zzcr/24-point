@@ -121,10 +121,26 @@ function selectStep(step: number): void {
   emit('update:step', step);
 }
 
+/** Landmarks that also appear on the vertical depth scale. */
+const DEPTH_MILESTONE_BY_LANDMARK: Record<string, string> = {
+  everest: 'everest_v',
+  mariana: 'mariana_v',
+  dead_sea: 'deadsea_v',
+  baikal: 'whale',
+};
+
 function switchChapter(chapter: WorldGuideChapter): void {
   if (chapter === props.chapter) {
     emit('update:expanded', !props.expanded);
     return;
+  }
+  // 页签上下文跟随选中项：选了海沟再切「纵深」，直接落在海沟里程碑，
+  // 不再重置回珠峰；没有对应里程碑的地标保留上次看的里程碑。
+  if (chapter === 'depth') {
+    const milestoneId = DEPTH_MILESTONE_BY_LANDMARK[props.item.id];
+    if (milestoneId && milestoneId !== world.activeMilestone.id) {
+      world.setMilestone(milestoneId);
+    }
   }
   emit('update:chapter', chapter);
   emit('update:expanded', true);

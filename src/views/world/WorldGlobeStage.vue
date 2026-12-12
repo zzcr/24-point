@@ -55,7 +55,7 @@ function flyTo(id: string): void {
 
 function openMobileExplore(): void {
   if (!isMobileViewport.value) return;
-  mobileGuideChapter.value = 'spot';
+  // 保留当前页签上下文（图鉴/纵深里选地标不被拽回地点页），只重置步骤。
   mobileGuideStep.value = 0;
   isMobileGuideExpanded.value = true;
 }
@@ -159,7 +159,12 @@ onBeforeUnmount(() => {
       <!-- 3D 地球仪（Teleport 无销毁切换全屏） -->
       <Teleport to="body" :disabled="!world.isFullscreen">
         <div ref="wrapEl" :class="world.isFullscreen ? 'earth-canvas-wrap is-fullscreen' : 'world-globe-box'">
-          <canvas ref="canvasEl" id="world-globe-canvas"></canvas>
+          <canvas
+            ref="canvasEl"
+            id="world-globe-canvas"
+            role="img"
+            aria-label="3D 世界之最地球仪：左右拖动旋转，点发光地标查看，或用下方图鉴选择地标"
+          ></canvas>
 
           <template v-if="!world.isFullscreen">
             <div class="world-globe-controls">
@@ -187,6 +192,22 @@ onBeforeUnmount(() => {
                 @click="(soundEngine.playSelect(), ctrl?.adjustZoom(-0.14))"
               >
                 <ControlIconSvg name="minus" :size="14" />
+              </button>
+              <button
+                class="globe-mini-btn"
+                title="一键飞回中国上空"
+                @click="(soundEngine.playSelect(), ctrl?.flyToView('china'))"
+              >
+                <ControlIconSvg name="flag" :size="14" />
+                回中国
+              </button>
+              <button
+                class="globe-mini-btn"
+                title="拉远看地球全景"
+                @click="(soundEngine.playSelect(), ctrl?.flyToView('panorama'))"
+              >
+                <ControlIconSvg name="globe" :size="14" />
+                看全景
               </button>
             </div>
             <StageFullscreenButton :fullscreen="false" subject="3D 地球" @toggle="world.setFullscreen" />
