@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import type { ArcadeResult } from '@/core/games/arcadeStats';
+import { ARCADE_ELAPSED_KEY } from '@/composables/useArcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import Game2048Board from './boards/Game2048Board.vue';
@@ -19,6 +20,10 @@ interface BoardStatus {
   moves?: number;
   playing?: boolean;
   label?: string;
+  /** 恢复存档时报回的已用秒数，父级据此续计时。 */
+  elapsedSeconds?: number;
+  /** 本次进局恢复了上次进度，父级展示轻提示。 */
+  restored?: boolean;
 }
 
 interface BoardHandle {
@@ -49,8 +54,13 @@ const elapsed = ref(0);
 const playing = ref(false);
 const scoreBumping = ref(false);
 const statusLabel = ref('');
+const restoredHint = ref(false);
 let timer = 0;
+let restoredHintTimer = 0;
 let resultRecorded = false;
+
+// 棋盘存档时需要当前计时，经 provide 传下去（见 useArcadeProgress）。
+provide(ARCADE_ELAPSED_KEY, elapsed);
 
 const best = computed(() => (game.value ? arcade.stats.games[game.value.id] : null));
 const timeText = computed(() => formatTime(elapsed.value));
@@ -113,6 +123,7 @@ function resetRound(): void {
   moves.value = 0;
   playing.value = false;
   statusLabel.value = '';
+  restoredHint.value = false;
   resultRecorded = false;
 }
 
@@ -121,6 +132,15 @@ function onStatus(status: BoardStatus): void {
   if (status.moves !== undefined) moves.value = status.moves;
   if (status.playing !== undefined) playing.value = status.playing;
   if (status.label !== undefined) statusLabel.value = status.label;
+  if (status.elapsedSeconds !== undefined) elapsed.value = status.elapsedSeconds;
+  if (status.restored) {
+    restoredHint.value = true;
+    if (restoredHintTimer) window.clearTimeout(restoredHintTimer);
+    restoredHintTimer = window.setTimeout(() => {
+      restoredHint.value = false;
+      restoredHintTimer = 0;
+    }, 4000);
+  }
 }
 
 async function onResult(result: ArcadeResult): Promise<void> {
@@ -153,7 +173,10 @@ function toggleSound(): void {
   void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
 }
 
-onBeforeUnmount(stopTimer);
+onBeforeUnmount(() => {
+  stopTimer();
+  if (restoredHintTimer) window.clearTimeout(restoredHintTimer);
+});
 </script>
 
 <template>
@@ -207,6 +230,11 @@ onBeforeUnmount(stopTimer);
         </button>
       </div>
     </header>
+
+    <p v-if="restoredHint" class="game-restored-hint" role="status">
+      <ControlIconSvg name="refresh" :size="12" />
+      已恢复上次进度，不想继续可点右上角重开
+    </p>
 
     <component
       :is="board"

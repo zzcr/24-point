@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { validateGame2048Progress, type Game2048Progress } from '@/core/games/arcadeProgress';
 import type { ArcadeResult } from '@/core/games/arcadeStats';
 import {
   create2048Game,
@@ -19,7 +21,7 @@ const SWIPE_FLICK_THRESHOLD = 14;
 const DRAG_PREVIEW_FACTOR = 0.24;
 const DRAG_PREVIEW_MAX = 6;
 const SLIDE_DURATION = 115;
-const MAX_HISTORY = 50;
+const MAX_HISTORY = 100;
 
 type TilePhase = 'idle' | 'new' | 'merged' | 'ghost';
 
@@ -33,7 +35,15 @@ interface TileVm {
 }
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean }];
+  status: [
+    payload: {
+      score?: number;
+      moves?: number;
+      playing?: boolean;
+      elapsedSeconds?: number;
+      restored?: boolean;
+    },
+  ];
   result: [result: ArcadeResult];
   'new-game': [];
   leave: [];
@@ -54,12 +64,24 @@ const KEY_DIRECTIONS: Record<string, Direction2048> = {
   D: 'right',
 };
 
-const state = ref<Game2048State>(create2048Game(Date.now()));
-const history = ref<Game2048State[]>([]);
+// 单局进度持久化：进局先读档，恢复上次棋盘/分数/步数/撤销栈/计时。
+const progress = useArcadeProgress<Game2048Progress>('2048', validateGame2048Progress);
+const restoredProgress = progress.restored;
+
+const state = ref<Game2048State>(
+  restoredProgress ? cloneState(restoredProgress.data.state) : create2048Game(Date.now()),
+);
+const history = ref<Game2048State[]>(
+  restoredProgress ? restoredProgress.data.history.map(cloneState) : [],
+);
 const tiles = ref<TileVm[]>([]);
-const overlay = ref<'win' | 'over' | null>(null);
-const continued = ref(false);
-const resultEmitted = ref(false);
+const overlay = ref<'win' | 'over' | null>(
+  restoredProgress && restoredProgress.data.state.won && !restoredProgress.data.continued
+    ? 'win'
+    : null,
+);
+const continued = ref(restoredProgress ? restoredProgress.data.continued : false);
+const resultEmitted = ref(restoredProgress ? restoredProgress.data.resultEmitted : false);
 const denied = ref(false);
 const roundEnding = ref(false);
 const dpadExpanded = ref(false);
@@ -118,6 +140,28 @@ function tileStyle(tile: TileVm): Record<string, string> {
     '--tile-y': `calc(${tile.row} * (100% + var(--board-gap)))`,
   };
 }
+
+function progressSnapshot(): { data: Game2048Progress; moves: number } | null {
+  // 已结束的局不存档，刷新不复活旧局。
+  if (state.value.over) return null;
+  return {
+    data: {
+      state: cloneState(state.value),
+      history: history.value.map(cloneState),
+      continued: continued.value,
+      resultEmitted: resultEmitted.value,
+    },
+    moves: state.value.moves,
+  };
+}
+
+function persistProgress(): void {
+  const snapshot = progressSnapshot();
+  if (snapshot) progress.save(snapshot.data, snapshot.moves);
+  else progress.clear();
+}
+
+progress.bindSnapshot(progressSnapshot);
 
 function emitStatus(playing: boolean): void {
   emit('status', {
@@ -254,6 +298,8 @@ function applyMove(direction: Direction2048): void {
     } else {
       emitResult(state.value.won);
     }
+    // win 时保留存档（刷新回来还能继续挑战），over 时清槽位不复活。
+    persistProgress();
     animationTimer = window.setTimeout(() => {
       finalizeMove();
       overlay.value = ended;
@@ -261,6 +307,7 @@ function applyMove(direction: Direction2048): void {
     return;
   }
 
+  persistProgress();
   emitStatus(true);
   animationTimer = window.setTimeout(finalizeMove, SLIDE_DURATION);
 }
@@ -279,6 +326,7 @@ function undo(): void {
   state.value = previous;
   syncTilesFromBoard(previous, 'idle');
   soundEngine.playUndo();
+  persistProgress();
   emitStatus(true);
 }
 
@@ -289,9 +337,11 @@ function continueGame(): void {
   if (state.value.over) {
     roundEnding.value = true;
     overlay.value = 'over';
+    progress.clear();
     emitStatus(false);
     return;
   }
+  persistProgress();
   emitStatus(true);
 }
 
@@ -313,6 +363,8 @@ function newGame(notify = true): void {
   overlay.value = null;
   continued.value = false;
   resultEmitted.value = false;
+  // 重开即弃旧局：清存档，刷新后是新局。
+  progress.clear();
   syncTilesFromBoard(state.value, 'new');
 
   if (notify) emit('new-game');
@@ -393,13 +445,23 @@ function onPointerCancel(event: PointerEvent): void {
   boardDrag.value = null;
 }
 
-syncTilesFromBoard(state.value, 'new');
+syncTilesFromBoard(state.value, restoredProgress ? 'idle' : 'new');
 
 defineExpose({ restart: () => newGame(false) });
 
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
-  emitStatus(true);
+  if (restoredProgress) {
+    emit('status', {
+      score: state.value.score,
+      moves: state.value.moves,
+      playing: overlay.value === null,
+      elapsedSeconds: restoredProgress.elapsedSeconds,
+      restored: true,
+    });
+  } else {
+    emitStatus(true);
+  }
 });
 
 onBeforeUnmount(() => {
