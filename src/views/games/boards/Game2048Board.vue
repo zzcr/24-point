@@ -5,6 +5,7 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import { validateGame2048Progress, type Game2048Progress } from '@/core/games/arcadeProgress';
 import type { ArcadeResult } from '@/core/games/arcadeStats';
 import {
@@ -528,25 +529,23 @@ onBeforeUnmount(() => {
 
       <p class="game-hint-line">方向键 / WASD / 在棋盘上滑动 · 每次有效移动都会出现新数字</p>
 
-      <div v-if="overlay" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg :name="overlay === 'win' ? 'trophy' : 'hourglass'" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">
-            {{ overlay === 'win' ? '合成 2048！' : '没有可移动的数字了' }}
-          </h3>
-          <p class="game-overlay-text">
-            本局得分 {{ state.score }} · 共走 {{ state.moves }} 步
-            <template v-if="overlay === 'win'">，成绩已记录到游戏馆。</template>
-          </p>
-          <div class="game-overlay-actions">
-            <button v-if="overlay === 'win'" class="btn-cosmic btn-gold" @click="continueGame">继续挑战</button>
-            <button v-else class="btn-cosmic btn-gold" @click="newGame()">再来一局</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-if="overlay">
+        <span class="game-overlay-icon">
+          <ControlIconSvg :name="overlay === 'win' ? 'trophy' : 'hourglass'" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">
+          {{ overlay === 'win' ? '合成 2048！' : '没有可移动的数字了' }}
+        </h3>
+        <p class="game-overlay-text">
+          本局得分 {{ state.score }} · 共走 {{ state.moves }} 步
+          <template v-if="overlay === 'win'">，成绩已记录到游戏馆。</template>
+        </p>
+        <div class="game-overlay-actions">
+          <button v-if="overlay === 'win'" class="btn-cosmic btn-gold" @click="continueGame">继续挑战</button>
+          <button v-else class="btn-cosmic btn-gold" @click="newGame()">再来一局</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 

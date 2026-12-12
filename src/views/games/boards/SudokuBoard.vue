@@ -6,6 +6,7 @@ import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import { validateSudokuProgress, type SudokuProgress } from '@/core/games/arcadeProgress';
 import {
   findSudokuConflicts,
@@ -516,37 +517,33 @@ onBeforeUnmount(() => {
         </p>
       </template>
 
-      <div v-if="overlayMode === 'level'" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="sparkle" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">第 {{ levelIndex + 1 }} 题完成！</h3>
-          <p class="game-overlay-text">
-            {{ difficultyLabel }} · {{ sizeLabel }} · 用了 {{ moves }} 步。下一题会更难一点。
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="advanceToNextLevel">下一题</button>
-            <button class="btn-soft" @click="changeDifficulty">换难度</button>
-          </div>
+      <GameCompletionOverlay v-if="overlayMode === 'level'" key="level">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="sparkle" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">第 {{ levelIndex + 1 }} 题完成！</h3>
+        <p class="game-overlay-text">
+          {{ difficultyLabel }} · {{ sizeLabel }} · 用了 {{ moves }} 步。下一题会更难一点。
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="advanceToNextLevel">下一题</button>
+          <button class="btn-soft" @click="changeDifficulty">换难度</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
 
-      <div v-else-if="overlayMode === 'run'" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="trophy" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">本轮赛题完成！</h3>
-          <p class="game-overlay-text">
-            {{ difficultyLabel }} {{ sizeLabel }} · 答对 {{ solvedCount }} 题 · 跳过 {{ skippedCount }} 题
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startRun(difficulty, true)">再来一轮</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-else-if="overlayMode === 'run'" key="run">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="trophy" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">本轮赛题完成！</h3>
+        <p class="game-overlay-text">
+          {{ difficultyLabel }} {{ sizeLabel }} · 答对 {{ solvedCount }} 题 · 跳过 {{ skippedCount }} 题
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="startRun(difficulty, true)">再来一轮</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 

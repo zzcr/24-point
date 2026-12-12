@@ -6,6 +6,7 @@ import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import { ARCADE_PROGRESS_MAX_HISTORY, validateSlideProgress, type SlideProgress } from '@/core/games/arcadeProgress';
 import {
   createSlideGame,
@@ -438,22 +439,20 @@ onBeforeUnmount(() => {
         <p class="game-hint-line">点邻格或在棋盘上滑动；空格留在右下角即通关</p>
       </template>
 
-      <div v-if="overlay" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="trophy" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">排好啦！</h3>
-          <p class="game-overlay-text">
-            {{ difficultyLabel }} {{ state.size }}×{{ state.size }} · 用了 {{ state.moves }} 步。
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
-            <button class="btn-soft" @click="changeDifficulty">换难度</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-if="overlay">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="trophy" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">排好啦！</h3>
+        <p class="game-overlay-text">
+          {{ difficultyLabel }} {{ state.size }}×{{ state.size }} · 用了 {{ state.moves }} 步。
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
+          <button class="btn-soft" @click="changeDifficulty">换难度</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
         </div>
-      </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 

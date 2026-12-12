@@ -6,6 +6,7 @@ import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
+import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import {
   ARCADE_PROGRESS_MAX_HISTORY,
   validateNonogramProgress,
@@ -413,29 +414,27 @@ onBeforeUnmount(() => {
         </p>
       </template>
 
-      <div v-if="overlay" class="game-overlay">
-        <div class="game-overlay-card">
-          <span class="game-overlay-icon">
-            <ControlIconSvg name="trophy" :size="26" />
-          </span>
-          <h3 class="game-overlay-title">图案揭晓：{{ state.patternName }}！</h3>
-          <div class="nonogram-reveal" :style="boardStyle" aria-hidden="true">
-            <span
-              v-for="(value, index) in state.solution"
-              :key="index"
-              :class="{ 'is-on': value === 1 }"
-            ></span>
-          </div>
-          <p class="game-overlay-text">
-            {{ difficultyLabel }} · 用了 {{ state.moves }} 步，成绩已记入游戏馆。
-          </p>
-          <div class="game-overlay-actions">
-            <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
-            <button class="btn-soft" @click="changeDifficulty">换难度</button>
-            <button class="btn-soft" @click="emit('leave')">返回大厅</button>
-          </div>
+      <GameCompletionOverlay v-if="overlay">
+        <span class="game-overlay-icon">
+          <ControlIconSvg name="trophy" :size="26" />
+        </span>
+        <h3 class="game-overlay-title">图案揭晓：{{ state.patternName }}！</h3>
+        <div class="nonogram-reveal" :style="boardStyle" aria-hidden="true">
+          <span
+            v-for="(value, index) in state.solution"
+            :key="index"
+            :class="{ 'is-on': value === 1 }"
+          ></span>
         </div>
-      </div>
+        <p class="game-overlay-text">
+          {{ difficultyLabel }} · 用了 {{ state.moves }} 步，成绩已记入游戏馆。
+        </p>
+        <div class="game-overlay-actions">
+          <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
+          <button class="btn-soft" @click="changeDifficulty">换难度</button>
+          <button class="btn-soft" @click="emit('leave')">返回大厅</button>
+        </div>
+      </GameCompletionOverlay>
     </div>
   </div>
 
