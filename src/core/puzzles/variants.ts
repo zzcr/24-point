@@ -381,7 +381,8 @@ function makeBalanceVariant(
   random: () => number,
 ): Extract<PuzzleProblem, { kind: 'balance' }> | null {
   const finalCount = intBetween(random, 3, 15);
-  const moveCount = intBetween(random, 1, 8);
+  // moveCount 必须小于 finalCount，否则 countB 为负，题面会出现负数个数
+  const moveCount = intBetween(random, 1, Math.min(8, finalCount - 1));
   const countA = finalCount + moveCount;
   const countB = finalCount - moveCount;
   if (!solveBalance(countA, countB)) return null;

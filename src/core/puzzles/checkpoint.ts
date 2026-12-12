@@ -283,8 +283,7 @@ function draftFor(problem: PuzzleProblem, figures: readonly TriFigure[]): Checkp
     case 'balance': {
       const solved = solveBalance(problem.countA, problem.countB);
       if (!solved) throw new Error(`移多补少题无解：${problem.id}`);
-      // 只用差与移动数生成选项：随机变式可能有负数 countB，
-      // prompt/选项/提示都不引用 countB，负数情形被自然过滤。
+      // 只用差与移动数生成选项，prompt/选项/提示都不引用 countB。
       return {
         beforeStepId: 'move',
         prompt: `你来做一步：要移几个${problem.itemName}过去，两边才一样多？`,

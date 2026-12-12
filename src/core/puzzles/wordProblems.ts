@@ -182,6 +182,7 @@ export interface BalanceSolution {
 }
 
 export function solveBalance(countA: number, countB: number): BalanceSolution | null {
+  if (countA < 0 || countB < 0) return null;
   const diff = countA - countB;
   if (diff <= 0 || diff % 2 !== 0) return null;
   const moveCount = diff / 2;
