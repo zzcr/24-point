@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createDefaultArcadeStats } from '@/core/games/arcadeStats';
 import { createDefaultProfile } from '@/core/game/defaults';
 import type { AppContent } from '@/core/ports/contentRepository';
 import { HttpActivityCacheRepository } from '@/infrastructure/data/http/HttpActivityCacheRepository';
@@ -52,18 +53,16 @@ describe('HTTP data adapters', () => {
     await repo.loadArcadeStats();
     expect(fn).toHaveBeenLastCalledWith('https://example.com/api/game/arcade');
 
-    const stats = {
-      id: 'default' as const,
-      games: {
-        '2048': { plays: 1, wins: 1, bestScore: 2048, bestTimeSeconds: 300, bestMoves: 120 },
-        sudoku: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
-        klotski: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
-        memory: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
-        slide: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
-        watersort: { plays: 0, wins: 0, bestScore: 0, bestTimeSeconds: null, bestMoves: null },
-      },
-      updatedAt: 1,
+    const stats = createDefaultArcadeStats();
+    stats.games['2048'] = {
+      ...stats.games['2048'],
+      plays: 1,
+      wins: 1,
+      bestScore: 2048,
+      bestTimeSeconds: 300,
+      bestMoves: 120,
     };
+    stats.updatedAt = 1;
     await repo.saveArcadeStats(stats);
     expect(fn).toHaveBeenLastCalledWith('https://example.com/api/game/arcade', {
       method: 'PUT',

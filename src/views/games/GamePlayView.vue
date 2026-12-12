@@ -4,7 +4,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
-import type { ArcadeResult } from '@/core/games/arcadeStats';
+import { bestStatsForDifficulty, type ArcadeResult } from '@/core/games/arcadeStats';
+import { ARCADE_DIFFICULTY_LABELS, type ArcadeDifficulty } from '@/core/games/types';
+import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import ArcadeConfirmDialog from './ArcadeConfirmDialog.vue';
+import ArcadeGuideOverlay from './ArcadeGuideOverlay.vue';
 import { ARCADE_ELAPSED_KEY } from '@/composables/useArcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -24,6 +28,8 @@ interface BoardStatus {
   elapsedSeconds?: number;
   /** 本次进局恢复了上次进度，父级展示轻提示。 */
   restored?: boolean;
+  /** 当前难度，父级据此展示该难度的最佳成绩并记录成绩。 */
+  difficulty?: ArcadeDifficulty;
 }
 
 interface BoardHandle {
@@ -58,30 +64,62 @@ const restoredHint = ref(false);
 let timer = 0;
 let restoredHintTimer = 0;
 let resultRecorded = false;
+const confirm = useArcadeConfirm();
+const currentDifficulty = ref<ArcadeDifficulty | undefined>(undefined);
+
+// 首次进入玩法引导：看过即记 localStorage，之后不再弹。
+const GUIDE_SEEN_KEY = 'starsprout.arcade.guideSeen.v1';
+function readGuideSeen(): string[] {
+  try {
+    const raw = window.localStorage.getItem(GUIDE_SEEN_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+const guideOpen = ref(false);
+watch(
+  game,
+  (value) => {
+    guideOpen.value = !!value && !readGuideSeen().includes(value.id);
+  },
+  { immediate: true },
+);
+function closeGuide(): void {
+  guideOpen.value = false;
+  const current = game.value;
+  if (!current) return;
+  try {
+    const seen = readGuideSeen();
+    if (!seen.includes(current.id)) {
+      window.localStorage.setItem(GUIDE_SEEN_KEY, JSON.stringify([...seen, current.id]));
+    }
+  } catch {
+    // 存不下就下次再弹，不阻断游玩。
+  }
+}
 
 // 棋盘存档时需要当前计时，经 provide 传下去（见 useArcadeProgress）。
 provide(ARCADE_ELAPSED_KEY, elapsed);
 
 const best = computed(() => (game.value ? arcade.stats.games[game.value.id] : null));
 const timeText = computed(() => formatTime(elapsed.value));
-const goalText = computed(() => {
-  if (statusLabel.value) return statusLabel.value;
-  if (gameId.value === '2048') return '目标 2048';
-  if (gameId.value === 'sudoku') return '赛题闯关';
-  if (gameId.value === 'klotski') return '曹操抵达出口';
-  if (gameId.value === 'memory') return '翻开两张配对';
-  if (gameId.value === 'slide') return '按顺序排好数字';
-  if (gameId.value === 'watersort') return '把颜色倒整齐';
-  return '';
-});
+const goalText = computed(() => statusLabel.value || game.value?.goalText || '');
 const bestText = computed(() => {
   const record = best.value;
-  if (!record) return '暂无记录';
-  if (gameId.value === '2048') return record.bestScore > 0 ? `最高 ${record.bestScore}` : '暂无记录';
-  if (gameId.value === 'sudoku') {
-    return record.bestTimeSeconds === null ? '暂无记录' : `最快 ${formatTime(record.bestTimeSeconds)}`;
+  const def = game.value;
+  if (!record || !def) return '暂无记录';
+  const scoped = bestStatsForDifficulty(record, def.hasDifficulty ? currentDifficulty.value : undefined);
+  const prefix =
+    def.hasDifficulty && currentDifficulty.value
+      ? `${ARCADE_DIFFICULTY_LABELS[currentDifficulty.value]} · `
+      : '';
+  if (def.bestMetric === 'score') return scoped.bestScore > 0 ? `${prefix}最高 ${scoped.bestScore}` : '暂无记录';
+  if (def.bestMetric === 'time') {
+    return scoped.bestTimeSeconds === null ? '暂无记录' : `${prefix}最快 ${formatTime(scoped.bestTimeSeconds)}`;
   }
-  return record.bestMoves === null ? '暂无记录' : `最少 ${record.bestMoves} 步`;
+  return scoped.bestMoves === null ? '暂无记录' : `${prefix}最少 ${scoped.bestMoves} 步`;
 });
 
 function formatTime(total: number): string {
@@ -103,8 +141,8 @@ function stopTimer(): void {
   timer = 0;
 }
 
-watch(playing, (value) => {
-  if (value) startTimer();
+watch([playing, guideOpen], ([isPlaying, isGuideOpen]) => {
+  if (isPlaying && !isGuideOpen) startTimer();
   else stopTimer();
 });
 
@@ -133,6 +171,7 @@ function onStatus(status: BoardStatus): void {
   if (status.playing !== undefined) playing.value = status.playing;
   if (status.label !== undefined) statusLabel.value = status.label;
   if (status.elapsedSeconds !== undefined) elapsed.value = status.elapsedSeconds;
+  if (status.difficulty !== undefined) currentDifficulty.value = status.difficulty;
   if (status.restored) {
     restoredHint.value = true;
     if (restoredHintTimer) window.clearTimeout(restoredHintTimer);
@@ -148,7 +187,11 @@ async function onResult(result: ArcadeResult): Promise<void> {
   if (resultRecorded || !current) return;
   resultRecorded = true;
   if (result.won) soundEngine.playSolved();
-  await arcade.recordResult(current.id, { ...result, timeSeconds: elapsed.value });
+  await arcade.recordResult(current.id, {
+    ...result,
+    difficulty: result.difficulty ?? currentDifficulty.value,
+    timeSeconds: elapsed.value,
+  });
 }
 
 function onNewGame(): void {
@@ -156,8 +199,15 @@ function onNewGame(): void {
 }
 
 function restartGame(): void {
-  resetRound();
-  boardRef.value?.restart();
+  // 有进度时先确认，防误触丢局；顶栏与棋盘 dock 重开语义一致（都是重开本局）。
+  confirm.ask(
+    { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
+    moves.value > 0,
+    () => {
+      resetRound();
+      boardRef.value?.restart();
+    },
+  );
 }
 
 function backToLobby(): void {
@@ -235,6 +285,9 @@ onBeforeUnmount(() => {
       <ControlIconSvg name="refresh" :size="12" />
       已恢复上次进度，不想继续可点右上角重开
     </p>
+
+    <ArcadeGuideOverlay v-if="guideOpen && game" :game="game" @close="closeGuide" />
+    <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 
     <component
       :is="board"

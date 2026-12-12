@@ -959,8 +959,8 @@
 
 .sudoku-difficulty-icon {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border-radius: var(--ss-radius-md);
   background: var(--surface-sunken);
@@ -1224,6 +1224,7 @@
 }
 
 .sudoku-actions .btn-soft {
+  min-height: 44px;
   flex: 1;
   padding: 8px 10px;
   font-size: var(--ss-font-size-xs);
@@ -1988,6 +1989,7 @@
 
 .game-overlay-actions .btn-cosmic,
 .game-overlay-actions .btn-soft {
+  min-height: 44px;
   padding: 10px 18px;
   font-size: var(--ss-font-size-sm);
 }
@@ -2022,16 +2024,16 @@
 
 .game-dpad {
   display: grid;
-  grid-template-columns: repeat(3, 40px);
-  grid-template-rows: repeat(2, 40px);
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 44px);
   gap: 4px;
   flex-shrink: 0;
 }
 
 .game-dpad-btn {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border-radius: var(--ss-radius-md);
   background: var(--action-secondary-bg);
@@ -2095,6 +2097,7 @@
 }
 
 .game-dock .btn-soft {
+  min-height: 44px;
   padding: 8px 14px;
   font-size: var(--ss-font-size-xs);
 }
@@ -2185,7 +2188,7 @@
   }
 
   .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions .btn-soft {
-    min-height: 40px;
+    min-height: 44px;
     justify-content: center;
     padding: var(--ss-space-2);
     white-space: nowrap;
@@ -2216,13 +2219,13 @@
   }
 
   .game-dpad {
-    grid-template-columns: repeat(3, 32px);
-    grid-template-rows: repeat(2, 32px);
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 44px);
   }
 
   .game-dpad-btn {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
   }
 
   .sudoku-actions .btn-soft {
@@ -2414,13 +2417,13 @@
   }
 
   .game-dpad {
-    grid-template-columns: repeat(3, 36px);
-    grid-template-rows: repeat(2, 36px);
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 44px);
   }
 
   .game-dpad-btn {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions {
@@ -2428,8 +2431,60 @@
   }
 
   .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions .btn-soft {
-    min-height: 38px;
+    min-height: 44px;
     padding: var(--ss-space-1) var(--ss-space-2);
     font-size: var(--ss-font-size-2xs);
+  }
+}
+
+/* 防误触确认与首次引导 ------------------------------------------------------ */
+
+.game-confirm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--ss-space-4);
+  background: color-mix(in srgb, var(--scrim-solid) 74%, transparent);
+  backdrop-filter: blur(10px);
+  animation: overlayIn 220ms var(--ss-easing-out) backwards;
+}
+
+.game-guide-step {
+  margin: 0;
+  min-height: 3em;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-base);
+  line-height: 1.6;
+}
+
+.game-guide-dots {
+  display: flex;
+  gap: var(--ss-space-2);
+}
+
+.game-guide-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--border-strong);
+}
+
+.game-guide-dots span.is-active {
+  background: var(--accent-gold);
+}
+
+.mini-generic {
+  display: grid;
+  place-items: center;
+  color: var(--game-accent, var(--accent-cyan));
+  font-size: var(--ss-font-size-3xl);
+  font-weight: var(--ss-weight-bold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-confirm-scrim {
+    animation-duration: 150ms;
   }
 }

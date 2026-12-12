@@ -1,5 +1,16 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
+// 首次玩法引导默认已看，避免遮挡棋盘操作（引导本身有专属用例覆盖）。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      'starsprout.arcade.guideSeen.v1',
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort']),
+    );
+  });
+});
+
+
 /**
  * 无障碍补齐（第二批第 14 项）：
  * ① 首次进入读取 prefers-reduced-motion 作减动效初始值；

@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
 import { validateGame2048Progress, type Game2048Progress } from '@/core/games/arcadeProgress';
 import type { ArcadeResult } from '@/core/games/arcadeStats';
 import {
@@ -65,6 +67,7 @@ const KEY_DIRECTIONS: Record<string, Direction2048> = {
 };
 
 // 单局进度持久化：进局先读档，恢复上次棋盘/分数/步数/撤销栈/计时。
+const confirm = useArcadeConfirm();
 const progress = useArcadeProgress<Game2048Progress>('2048', validateGame2048Progress);
 const restoredProgress = progress.restored;
 
@@ -447,6 +450,14 @@ function onPointerCancel(event: PointerEvent): void {
 
 syncTilesFromBoard(state.value, restoredProgress ? 'idle' : 'new');
 
+function askRestart(): void {
+  confirm.ask(
+    { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
+    state.value.moves > 0,
+    () => newGame(),
+  );
+}
+
 defineExpose({ restart: () => newGame(false) });
 
 onMounted(() => {
@@ -562,7 +573,7 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="arrow-left" :size="14" />
             撤销
           </button>
-          <button class="btn-soft" @click="newGame()">
+          <button class="btn-soft" @click="askRestart">
             <ControlIconSvg name="refresh" :size="14" />
             重开
           </button>
@@ -580,4 +591,5 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </footer>
+  <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 </template>
