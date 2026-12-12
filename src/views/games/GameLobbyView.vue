@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { listArcadeProgressSlots, type ArcadeProgressSlot } from '@/core/games/arcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 import type { ArcadeAccent, ArcadeGameId } from '@/core/games/types';
 
@@ -20,6 +21,14 @@ const ACCENT_VARS: Record<ArcadeAccent, string> = {
 };
 
 const games = computed(() => contentCatalog.arcade.games);
+// 单局进度存档（localStorage 同步读），有存档的游戏卡片显示「继续」徽标。
+const progressSlots = ref<Partial<Record<ArcadeGameId, ArcadeProgressSlot>>>(listArcadeProgressSlots());
+
+function continueLabelOf(id: ArcadeGameId): string | null {
+  const slot = progressSlots.value[id];
+  if (!slot) return null;
+  return slot.moves > 0 ? `继续 · 已走 ${slot.moves} 步` : '继续上次进度';
+}
 const totalPlays = computed(() => Object.values(arcade.stats.games).reduce((total, game) => total + game.plays, 0));
 const totalWins = computed(() => Object.values(arcade.stats.games).reduce((total, game) => total + game.wins, 0));
 
@@ -62,6 +71,7 @@ function startGame(id: ArcadeGameId): void {
 }
 
 onMounted(() => {
+  progressSlots.value = listArcadeProgressSlots();
   if (!arcade.ready) void arcade.loadStats();
 });
 </script>
@@ -89,7 +99,7 @@ onMounted(() => {
             <ControlIconSvg name="trophy" :size="16" />
             选一款游戏，开动脑筋
           </h2>
-          <p class="list-meta">每局都会记录最佳成绩，刷新或下次再来也不会丢</p>
+          <p class="list-meta">每局进度都会自动保存，刷新或下次再来都能接着玩</p>
         </div>
       </div>
 
@@ -184,6 +194,10 @@ onMounted(() => {
             <p class="game-card-desc">{{ game.description }}</p>
 
             <div class="game-card-stats">
+              <span v-if="continueLabelOf(game.id)" class="game-stat-chip is-continue">
+                <ControlIconSvg name="refresh" :size="11" />
+                {{ continueLabelOf(game.id) }}
+              </span>
               <span class="game-stat-chip" :class="{ 'is-best': statsOf(game.id).bestScore > 0 }">
                 <ControlIconSvg name="star" :size="11" />
                 {{ bestScoreOf(game.id) }}

@@ -197,6 +197,30 @@
   color: var(--accent-gold);
 }
 
+.game-stat-chip.is-continue {
+  background: var(--surface-option-active-gold);
+  border-color: var(--surface-option-active-gold-border);
+  color: var(--accent-gold);
+}
+
+.game-restored-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: var(--ss-space-2) auto 0;
+  padding: 6px 14px;
+  width: fit-content;
+  max-width: calc(100% - var(--ss-space-4));
+  border-radius: var(--ss-radius-pill);
+  background: var(--surface-option-active-gold);
+  border: 1px solid var(--surface-option-active-gold-border);
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-2xs);
+  font-weight: var(--ss-weight-bold);
+  text-align: center;
+}
+
 .game-rules {
   padding-top: var(--ss-space-2);
   border-top: 1px solid var(--border-faint);
