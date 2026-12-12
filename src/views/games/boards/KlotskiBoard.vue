@@ -2,6 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { useArcadeProgress } from '@/composables/useArcadeProgress';
+import {
+  ARCADE_PROGRESS_MAX_HISTORY,
+  validateKlotskiProgress,
+  type KlotskiProgress,
+} from '@/core/games/arcadeProgress';
 import {
   createKlotskiGame,
   getKlotskiSlideRange,
@@ -36,7 +42,16 @@ interface PieceDragSession {
 }
 
 const emit = defineEmits<{
-  status: [payload: { score?: number; moves?: number; playing?: boolean; label?: string }];
+  status: [
+    payload: {
+      score?: number;
+      moves?: number;
+      playing?: boolean;
+      label?: string;
+      elapsedSeconds?: number;
+      restored?: boolean;
+    },
+  ];
   result: [result: { won: boolean; moves?: number }];
   'new-game': [];
   leave: [];
@@ -71,16 +86,23 @@ const KEY_DIRECTIONS: Record<string, KlotskiDirection> = {
   D: 'right',
 };
 
-const started = ref(false);
-const difficulty = ref<KlotskiDifficulty>('easy');
-const levelIndex = ref(0);
-const solvedCount = ref(0);
-const skippedCount = ref(0);
-const state = ref<KlotskiState>(createKlotskiGame('easy', 0));
+// 单局进度持久化：进局先读档，恢复系列进度与当前棋盘/撤销栈/计时。
+const progress = useArcadeProgress<KlotskiProgress>('klotski', validateKlotskiProgress);
+const restoredProgress = progress.restored;
+const restoredData = restoredProgress?.data;
+
+const started = ref(restoredData !== undefined);
+const difficulty = ref<KlotskiDifficulty>(restoredData?.difficulty ?? 'easy');
+const levelIndex = ref(restoredData?.levelIndex ?? 0);
+const solvedCount = ref(restoredData?.solvedCount ?? 0);
+const skippedCount = ref(restoredData?.skippedCount ?? 0);
+const state = ref<KlotskiState>(
+  restoredData ? cloneState(restoredData.state) : createKlotskiGame('easy', 0),
+);
 const selectedId = ref('caocao');
-const history = ref<KlotskiState[]>([]);
-const overlayMode = ref<OverlayMode>('none');
-const resultEmitted = ref(false);
+const history = ref<KlotskiState[]>(restoredData ? restoredData.history.map(cloneState) : []);
+const overlayMode = ref<OverlayMode>(restoredData?.overlayMode ?? 'none');
+const resultEmitted = ref(restoredData?.resultEmitted ?? false);
 const shakingId = ref<string | null>(null);
 const dpadExpanded = ref(false);
 const piecesEl = ref<HTMLElement | null>(null);
@@ -147,6 +169,32 @@ function resetDragUi(): void {
   activeDrag.value = null;
 }
 
+function progressSnapshot(): { data: KlotskiProgress; moves: number } | null {
+  // 未开局或系列已结束不存档，刷新不复活旧局。
+  if (!started.value || overlayMode.value === 'run') return null;
+  return {
+    data: {
+      difficulty: difficulty.value,
+      levelIndex: levelIndex.value,
+      solvedCount: solvedCount.value,
+      skippedCount: skippedCount.value,
+      state: cloneState(state.value),
+      history: history.value.map(cloneState),
+      resultEmitted: resultEmitted.value,
+      overlayMode: overlayMode.value === 'level' ? 'level' : 'none',
+    },
+    moves: state.value.moves,
+  };
+}
+
+function persistProgress(): void {
+  const snapshot = progressSnapshot();
+  if (snapshot) progress.save(snapshot.data, snapshot.moves);
+  else progress.clear();
+}
+
+progress.bindSnapshot(progressSnapshot);
+
 function loadLevel(nextDifficulty: KlotskiDifficulty, nextLevel: number, notify: boolean): void {
   difficulty.value = nextDifficulty;
   levelIndex.value = nextLevel;
@@ -159,6 +207,8 @@ function loadLevel(nextDifficulty: KlotskiDifficulty, nextLevel: number, notify:
   started.value = true;
   if (notify) emit('new-game');
   emitStatus(true);
+  // 新局/下一局一开局就落盘，系列进度刷新不丢（计时已随 new-game 归零）。
+  persistProgress();
 }
 
 function startRun(nextDifficulty: KlotskiDifficulty, notify: boolean): void {
@@ -170,6 +220,7 @@ function startRun(nextDifficulty: KlotskiDifficulty, notify: boolean): void {
 function advanceToNextLevel(): void {
   if (levelIndex.value >= KLOTSKI_RUN_LENGTH - 1) {
     overlayMode.value = 'run';
+    progress.clear();
     emitStatus(false);
     return;
   }
@@ -182,6 +233,7 @@ function skipCurrent(): void {
   soundEngine.playUndo();
   if (levelIndex.value >= KLOTSKI_RUN_LENGTH - 1) {
     overlayMode.value = 'run';
+    progress.clear();
     emitStatus(false);
     return;
   }
@@ -189,6 +241,8 @@ function skipCurrent(): void {
 }
 
 function changeDifficulty(): void {
+  // 换难度即弃当前系列，清存档。
+  progress.clear();
   resetDragUi();
   started.value = false;
   overlayMode.value = 'none';
@@ -218,6 +272,7 @@ function commitMove(pieceId: string, direction: KlotskiDirection, steps = 1): bo
   }
 
   history.value.push(cloneState(state.value));
+  if (history.value.length > ARCADE_PROGRESS_MAX_HISTORY) history.value.shift();
   state.value = result.state;
   soundEngine.playSelect();
   vibrate(5);
@@ -233,6 +288,8 @@ function commitMove(pieceId: string, direction: KlotskiDirection, steps = 1): bo
     }
     overlayMode.value = levelIndex.value >= KLOTSKI_RUN_LENGTH - 1 ? 'run' : 'level';
   }
+  // 每步落盘；系列结束（run）清槽位，通关弹层（level）保留可恢复。
+  persistProgress();
   return true;
 }
 
@@ -249,6 +306,7 @@ function undo(): void {
   activeDrag.value = null;
   state.value = previous;
   soundEngine.playUndo();
+  persistProgress();
   emitStatus(true);
 }
 
@@ -427,7 +485,17 @@ defineExpose({ restart: () => startRun(difficulty.value, false) });
 onMounted(() => {
   window.addEventListener('keydown', handleKey);
   window.addEventListener('pointerup', handleWindowPointerUp);
-  emitStatus(false);
+  if (restoredProgress) {
+    emit('status', {
+      moves: state.value.moves,
+      playing: overlayMode.value === 'none',
+      label: `${state.value.layoutName} · ${progressLabel.value}`,
+      elapsedSeconds: restoredProgress.elapsedSeconds,
+      restored: true,
+    });
+  } else {
+    emitStatus(false);
+  }
 });
 
 onBeforeUnmount(() => {

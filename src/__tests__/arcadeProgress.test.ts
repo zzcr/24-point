@@ -7,10 +7,16 @@ import {
   readArcadeProgressSlot,
   saveArcadeProgressSlot,
   validateGame2048Progress,
+  validateKlotskiProgress,
+  validateSudokuProgress,
   type ArcadeProgressStorage,
   type Game2048Progress,
+  type KlotskiProgress,
+  type SudokuProgress,
 } from '@/core/games/arcadeProgress';
 import { create2048Game } from '@/core/games/game2048';
+import { createKlotskiGame } from '@/core/games/klotski';
+import { generateSudokuPuzzle } from '@/core/games/sudoku';
 
 function memoryStorage(initial: Record<string, string> = {}): ArcadeProgressStorage & {
   data: Record<string, string>;
@@ -131,5 +137,113 @@ describe('validateGame2048Progress', () => {
     const progress = sample2048Progress();
     progress.state = { ...progress.state, over: true };
     expect(validateGame2048Progress(JSON.parse(JSON.stringify(progress)))).toBeNull();
+  });
+});
+
+
+function sampleKlotskiProgress(): KlotskiProgress {
+  const state = { ...createKlotskiGame('easy', 1), moves: 7 };
+  return {
+    difficulty: 'easy',
+    levelIndex: 1,
+    solvedCount: 1,
+    skippedCount: 0,
+    state,
+    history: [{ ...createKlotskiGame('easy', 1), moves: 6 }],
+    resultEmitted: false,
+    overlayMode: 'none',
+  };
+}
+
+describe('validateKlotskiProgress', () => {
+  it('合法系列存档通过且深拷贝棋子', () => {
+    const progress = sampleKlotskiProgress();
+    const validated = validateKlotskiProgress(JSON.parse(JSON.stringify(progress)));
+    expect(validated?.levelIndex).toBe(1);
+    expect(validated?.state.moves).toBe(7);
+    expect(validated?.history).toHaveLength(1);
+    expect(validated?.state.pieces).not.toBe(progress.state.pieces);
+  });
+
+  it('关卡越界/棋子重叠/布局不匹配都拒绝', () => {
+    const progress = sampleKlotskiProgress();
+    const bad = (mutate: (draft: Record<string, unknown>) => void) => {
+      const draft = JSON.parse(JSON.stringify(progress)) as Record<string, unknown>;
+      mutate(draft);
+      return validateKlotskiProgress(draft);
+    };
+    expect(bad((d) => (d.levelIndex = 3))).toBeNull();
+    expect(bad((d) => (d.difficulty = 'insane'))).toBeNull();
+    expect(
+      bad((d) => {
+        const pieces = (d.state as Record<string, unknown>).pieces as Record<string, unknown>[];
+        pieces[1]!.row = pieces[0]!.row;
+        pieces[1]!.col = pieces[0]!.col;
+      }),
+    ).toBeNull();
+    expect(bad((d) => ((d.state as Record<string, unknown>).layoutId = 'nope'))).toBeNull();
+    expect(bad((d) => (d.overlayMode = 'level'))).toBeNull();
+  });
+});
+
+function sampleSudokuProgress(): SudokuProgress {
+  const generated = generateSudokuPuzzle(42, 'easy');
+  const grid = [...generated.puzzle];
+  const emptyIndex = grid.findIndex((value) => value === 0);
+  grid[emptyIndex] = generated.solution[emptyIndex]!;
+  const notes = Array.from({ length: 16 }, () => [] as number[]);
+  const noteIndex = grid.findIndex((value) => value === 0);
+  notes[noteIndex] = [1, 3];
+  return {
+    difficulty: 'easy',
+    levelIndex: 2,
+    solvedCount: 1,
+    skippedCount: 1,
+    boardSize: generated.size,
+    boxRows: generated.boxRows,
+    boxCols: generated.boxCols,
+    puzzle: generated.puzzle,
+    solution: generated.solution,
+    grid,
+    notes,
+    hints: 2,
+    moves: 5,
+    resultEmitted: false,
+    overlayMode: 'none',
+  };
+}
+
+describe('validateSudokuProgress', () => {
+  it('合法系列存档通过，笔记数组保留', () => {
+    const progress = sampleSudokuProgress();
+    const validated = validateSudokuProgress(JSON.parse(JSON.stringify(progress)));
+    expect(validated?.levelIndex).toBe(2);
+    expect(validated?.hints).toBe(2);
+    expect(validated?.notes.flat()).toEqual([1, 3]);
+    expect(validated?.grid).not.toBe(progress.grid);
+  });
+
+  it('答案非法/线索被改/笔记残留已填格都拒绝', () => {
+    const progress = sampleSudokuProgress();
+    const bad = (mutate: (draft: Record<string, unknown>) => void) => {
+      const draft = JSON.parse(JSON.stringify(progress)) as Record<string, unknown>;
+      mutate(draft);
+      return validateSudokuProgress(draft);
+    };
+    expect(bad((d) => ((d.solution as number[])[0] = (d.solution as number[])[1]!))).toBeNull();
+    expect(
+      bad((d) => {
+        const clueIndex = (d.puzzle as number[]).findIndex((value) => value !== 0);
+        (d.grid as number[])[clueIndex] = 0;
+      }),
+    ).toBeNull();
+    expect(
+      bad((d) => {
+        const filledIndex = (d.grid as number[]).findIndex((value) => value !== 0);
+        (d.notes as number[][])[filledIndex] = [1];
+      }),
+    ).toBeNull();
+    expect(bad((d) => (d.hints = 9))).toBeNull();
+    expect(bad((d) => (d.levelIndex = 5))).toBeNull();
   });
 });
