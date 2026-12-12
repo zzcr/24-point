@@ -8,6 +8,7 @@ import { SCIENCE_QUIZ_KIND_LABELS, getScienceQuizCopy, resolveScienceInspectTarg
 import { useScienceStore } from '@/stores/useScienceStore';
 import EarthLabStage from '@/views/science/EarthLabStage.vue';
 import ScienceExplorePanel from '@/components/science/ScienceExplorePanel.vue';
+import PredictExperimentPanel from '@/components/science/PredictExperimentPanel.vue';
 
 const router = useRouter();
 const science = useScienceStore();
@@ -67,6 +68,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 
   <template v-if="science.subTab === 'lab'">
     <EarthLabStage />
+    <PredictExperimentPanel />
     <ScienceExplorePanel module="earth" @select="handleExploreSelect" />
   </template>
 
