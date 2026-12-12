@@ -37,6 +37,7 @@ import { shouldPlayCountdownTick } from '../core/game/countdown';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
 import { clearPuzzleStats } from '../core/puzzles/puzzleStats';
 import { SCIENCE_EXPLORE_KEY } from '../core/science/exploreProgress';
+import { LANDSCAPE_HINT_DISMISSED_KEY } from '../core/science/landscapeHint';
 import {
   isMistakeRecord,
   normalizeReviewRecord,
@@ -1339,6 +1340,7 @@ export class GameStore {
     // 科普探索进度（localStorage）随全部数据一起清空。
     try {
       localStorage.removeItem(SCIENCE_EXPLORE_KEY);
+      localStorage.removeItem(LANDSCAPE_HINT_DISMISSED_KEY);
     } catch {
       // 存储不可用时忽略。
     }
