@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block']),
     );
   });
 });
@@ -330,4 +330,94 @@ test('颜色排序/数字华容道/记忆翻牌存档损坏时回选难度不白
   await expect(page.locator('.game-restored-hint')).toHaveCount(0);
   const raw = await page.evaluate(() => localStorage.getItem('starsprout.arcade.progress.v1'));
   expect(raw).toBeNull();
+});
+
+test('星芽方块点选放置后刷新恢复棋盘与步数，大厅有继续徽标', async ({ page }) => {
+  await page.goto('/#/games/block');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.block-board')).toBeVisible();
+  await expect(page.locator('.block-cell')).toHaveCount(36);
+
+  // 点选第一块，再点左上角格预览，再点一次放下（空棋盘必能放）。
+  await page.locator('.block-tray-piece').nth(0).click();
+  await page.locator('.block-cell').nth(0).click();
+  await expect(page.locator('.block-cell.is-preview-valid').first()).toBeVisible();
+  await page.locator('.block-cell').nth(0).click();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  const filledBefore = await page.locator('.block-cell.is-filled').count();
+  expect(filledBefore).toBeGreaterThan(0);
+
+  await page.reload();
+  await expect(page.locator('.block-board')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  expect(await page.locator('.block-cell.is-filled').count()).toBe(filledBefore);
+
+  await page.goto('/#/games');
+  await expect(page.locator('.game-stat-chip.is-continue')).toContainText('继续 · 已走 1 步');
+});
+
+test('星芽方块满局结算后刷新不复活，回到难度选择', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    // 每行每列各留两个孤立空格：只有单格能放，放下不消除、其余两块仍放不下 -> 满局。
+    const board: number[] = [];
+    for (let row = 0; row < 6; row += 1) {
+      for (let col = 0; col < 6; col += 1) board.push((row + col) % 3 === 0 ? 0 : 1);
+    }
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          block: {
+            elapsedSeconds: 3,
+            moves: 5,
+            data: {
+              state: {
+                difficulty: 'easy',
+                size: 6,
+                board,
+                tray: [
+                  { shapeId: 'single', color: 2 },
+                  { shapeId: 'square2', color: 3 },
+                  { shapeId: 'line3-h', color: 4 },
+                ],
+                score: 10,
+                moves: 5,
+                streak: 0,
+                over: false,
+                rngSeed: 123,
+              },
+              history: [],
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/block');
+  await expect(page.locator('.block-board')).toBeVisible();
+  await page.locator('.block-tray-piece').nth(0).click();
+  await page.locator('.block-cell').nth(0).click();
+  await page.locator('.block-cell').nth(0).click();
+  await expect(page.getByText('棋盘满啦！')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('星芽方块存档损坏时回选难度不白屏', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      '{"version":1,"games":{"block":{"elapsedSeconds":5,"moves":9,"data":{"junk":true}}}}',
+    );
+  });
+  await page.goto('/#/games/block');
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
 });

@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block']),
     );
   });
 });
@@ -69,19 +69,20 @@ async function waitForStepCommitted(page: Page, timeout: number): Promise<boolea
     .catch(() => false);
 }
 
-test('game lobby opens from home and lists all six games', async ({ page }) => {
+test('game lobby opens from home and lists all games', async ({ page }) => {
   await page.goto('/#/');
   await page.getByRole('button', { name: /益智游戏馆/ }).click();
 
   await expect(page).toHaveURL(/\/#\/games$/);
   await expect(page.getByRole('heading', { name: '益智游戏馆' })).toBeVisible();
-  await expect(page.locator('.game-card')).toHaveCount(6);
+  await expect(page.locator('.game-card')).toHaveCount(7);
   await expect(page.locator('.game-card h3', { hasText: '2048' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '数独' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: /^华容道$/ })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '记忆翻牌' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '数字华容道' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '颜色排序' })).toBeVisible();
+  await expect(page.locator('.game-card h3', { hasText: '星芽方块' })).toBeVisible();
 });
 
 test('2048 board reacts to keyboard moves', async ({ page }) => {
@@ -530,6 +531,7 @@ test.describe('mobile game layout', () => {
     '/games/memory',
     '/games/slide',
     '/games/watersort',
+    '/games/block',
   ]) {
     test(`${path} has no horizontal overflow or dock overlap`, async ({ page }) => {
       await page.goto(`/#${path}`);
