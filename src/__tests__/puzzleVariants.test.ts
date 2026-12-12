@@ -157,6 +157,48 @@ describe('思维题变式', () => {
     }
   });
 
+  it('移多补少原题、固定变式与随机变式数量均为正，讲解不出现负数', () => {
+    const balanceExamples = PUZZLE_BANK.filter(
+      (problem): problem is Extract<PuzzleProblem, { kind: 'balance' }> => problem.kind === 'balance',
+    );
+    expect(balanceExamples.length).toBeGreaterThan(0);
+
+    const negativeNumber = /-\d/;
+    const checkBalance = (problem: Extract<PuzzleProblem, { kind: 'balance' }>) => {
+      expect(problem.countB, problem.id).toBeGreaterThanOrEqual(1);
+      expect(problem.countA, problem.id).toBeGreaterThan(problem.countB);
+      const solved = solveBalance(problem.countA, problem.countB);
+      expect(solved, problem.id).not.toBeNull();
+      expect(problem.countA - (solved?.moveCount ?? 0)).toBe(solved?.finalCount);
+      expect(problem.countB + (solved?.moveCount ?? 0)).toBe(solved?.finalCount);
+      expect(problem.question, problem.id).not.toMatch(negativeNumber);
+      expect(problem.formula ?? '', problem.id).not.toMatch(negativeNumber);
+      for (const step of buildDemo(problem, figures)) {
+        expect(step.say, `${problem.id} ${step.id}`).not.toMatch(negativeNumber);
+      }
+    };
+
+    for (const example of balanceExamples) {
+      checkBalance(example);
+      for (const index of [1, 2] as const) {
+        const variant = buildVariant(example, index, figures);
+        expect(variant, `${example.id} 变式 ${index}`).not.toBeNull();
+        if (variant?.kind === 'balance') checkBalance(variant);
+      }
+      for (let seed = 1; seed <= 500; seed += 1) {
+        const variant = buildRandomVariant(example, seed, figures);
+        expect(variant, `${example.id} seed ${seed}`).not.toBeNull();
+        if (variant?.kind === 'balance') checkBalance(variant);
+      }
+    }
+  });
+
+  it('solveBalance 拒绝负数个数', () => {
+    expect(solveBalance(11, -1)).toBeNull();
+    expect(solveBalance(-3, -9)).toBeNull();
+    expect(solveBalance(10, 4)).toMatchObject({ diff: 6, moveCount: 3, finalCount: 7 });
+  });
+
   it('变式 ID 可以往返解析，非法输入返回 null', () => {
     expect(parseVariantId('g3-chicken~v1')).toEqual({ baseId: 'g3-chicken', index: 1 });
     expect(parseVariantId('g3-chicken~v2')).toEqual({ baseId: 'g3-chicken', index: 2 });

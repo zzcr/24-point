@@ -128,18 +128,13 @@ describe('思维动画馆讲中检查点', () => {
     expect(wrongLabels('g1-cycle-lights')).toContain('1 组');
   });
 
-  it('balance 负数 countB 变式不进检查点文案与选项', () => {
+  it('balance 负数 countB 已在源头修复，检查点拒绝无解题', () => {
     const example = PUZZLE_BANK.find((problem) => problem.kind === 'balance');
     if (!example || example.kind !== 'balance') throw new Error('题库缺少 balance 题');
-    // 构造既有问题情形：countB 为负（variants 随机生成可达），不修 variants。
+    // 随机变式生成器已约束 countB ≥ 1，solveBalance 亦拒绝负数；
+    // 人为构造的负数题属于无解输入，与 buildDemo 一致直接抛错，
+    // 不再生成带负数的检查点文案与选项。
     const negative: PuzzleProblem = { ...example, countA: 11, countB: -1 };
-    const checkpoint = buildCheckpoint(negative, figures);
-    expect(checkpoint.prompt).not.toContain('-1');
-    expect(checkpoint.hint).not.toContain('-1');
-    for (const option of checkpoint.options) {
-      expect(option.label).not.toMatch(/-\d/);
-    }
-    // 差 12、移 6，正确答案仍可生成。
-    expect(checkpoint.options.find((option) => option.correct)?.label).toBe('6 个');
+    expect(() => buildCheckpoint(negative, figures)).toThrow('移多补少题无解');
   });
 });
