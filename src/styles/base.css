@@ -10,11 +10,18 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  max-width: 100%;
   font-family: var(--ss-font-family-display);
   color: var(--text-primary);
   background: var(--bg-page-gradient);
   background-attachment: fixed;
+  /* 移动端只允许纵向滚动：clip 不创建横向滚动容器，pan-y 同时挡住
+     双指缩放与放大后的横向平移；游戏区/内部横滚区有自己的 touch-action，
+     按规范只与最近的滚动容器取交集，不受这里影响。 */
   overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -38,9 +45,12 @@ body {
 #app {
   position: relative;
   z-index: var(--ss-z-app);
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 button {

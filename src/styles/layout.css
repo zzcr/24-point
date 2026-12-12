@@ -1,6 +1,7 @@
 .app-shell {
   width: 100%;
-  max-width: 1220px;
+  max-width: min(1220px, 100%);
+  overflow-x: clip;
   margin: 0 auto;
   padding: 14px 18px var(--ss-space-9);
   display: flex;
