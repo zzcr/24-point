@@ -10,6 +10,7 @@ import type { CosmosQuizMode } from '@/core/cosmos/cosmosQuizBank';
 import type { DeepSpaceTopic } from '@/data/cosmos/solarBodies';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import SolarSystemStage from '@/views/cosmos/SolarSystemStage.vue';
+import ScienceExplorePanel from '@/components/science/ScienceExplorePanel.vue';
 
 const router = useRouter();
 const cosmos = useCosmosStore();
@@ -44,6 +45,11 @@ function handleResume(): void {
 
 function handleInspect(payload: { questionId: string; targetId: string }): void {
   cosmos.focusSolarBody(payload.targetId);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function handleExploreSelect(bodyId: string): void {
+  cosmos.selectBody(bodyId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -103,6 +109,8 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
 
     <!-- Section 1: 实时 3D 透视太阳系 + 行星聚光灯 -->
     <SolarSystemStage @go-arena="cosmos.setSubTab('arena')" @start-quiz="handleMobileQuizStart" />
+
+    <ScienceExplorePanel module="cosmos" @select="handleExploreSelect" />
 
     <!-- Section 2: 深空百科 -->
     <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: 14px">

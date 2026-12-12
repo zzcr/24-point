@@ -7,6 +7,7 @@ import { contentCatalog } from '@/application/contentCatalog';
 import { SCIENCE_QUIZ_KIND_LABELS, getScienceQuizCopy, resolveScienceInspectTarget } from '@/application/quizCopy';
 import { useScienceStore } from '@/stores/useScienceStore';
 import EarthLabStage from '@/views/science/EarthLabStage.vue';
+import ScienceExplorePanel from '@/components/science/ScienceExplorePanel.vue';
 
 const router = useRouter();
 const science = useScienceStore();
@@ -25,6 +26,11 @@ function handleStartReview(questionIds?: string[]): void {
 
 function handleResume(): void {
   void router.push({ name: 'science-quiz' });
+}
+
+function handleExploreSelect(cityId: string): void {
+  science.setCity(cityId);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function handleInspect(payload: { questionId: string; targetId: string }): void {
@@ -59,7 +65,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     </div>
   </section>
 
-  <EarthLabStage v-if="science.subTab === 'lab'" />
+  <template v-if="science.subTab === 'lab'">
+    <EarthLabStage />
+    <ScienceExplorePanel module="earth" @select="handleExploreSelect" />
+  </template>
 
   <QuizArenaPanel
     v-else

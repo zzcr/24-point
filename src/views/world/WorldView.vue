@@ -11,6 +11,7 @@ import { useWorldStore } from '@/stores/useWorldStore';
 import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import VerticalScaleSvg from '@/views/world/VerticalScaleSvg.vue';
 import WorldGlobeStage from '@/views/world/WorldGlobeStage.vue';
+import ScienceExplorePanel from '@/components/science/ScienceExplorePanel.vue';
 
 const router = useRouter();
 const world = useWorldStore();
@@ -89,6 +90,8 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 
     <!-- Section 1: 3D 交互地球仪 + 实景聚光灯 -->
     <WorldGlobeStage ref="globeStageRef" @go-arena="world.setSubTab('arena')" @start-quiz="handleMobileQuizStart" />
+
+    <ScienceExplorePanel module="world" @select="selectGalleryCard" />
 
     <!-- Section 2: 12 大世界之最实景图鉴 -->
     <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: 14px">

@@ -36,6 +36,7 @@ import { createDefaultProfile, createDefaultSettings } from '../core/game/defaul
 import { shouldPlayCountdownTick } from '../core/game/countdown';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
 import { clearPuzzleStats } from '../core/puzzles/puzzleStats';
+import { SCIENCE_EXPLORE_KEY } from '../core/science/exploreProgress';
 import {
   isMistakeRecord,
   normalizeReviewRecord,
@@ -1335,6 +1336,12 @@ export class GameStore {
     await this.cache.clearRecentPuzzleKeys();
     // 思维动画馆听讲统计（localStorage）随全部数据一起清空。
     clearPuzzleStats();
+    // 科普探索进度（localStorage）随全部数据一起清空。
+    try {
+      localStorage.removeItem(SCIENCE_EXPLORE_KEY);
+    } catch {
+      // 存储不可用时忽略。
+    }
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
     narrator.setEnabled(fresh.settings.narrationEnabled);

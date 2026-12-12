@@ -17,6 +17,7 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { sharedGameRepo } from './index';
 import { useAppStore } from './useAppStore';
 import { useMath24Store } from './useMath24Store';
+import { useScienceExploreStore } from './useScienceExploreStore';
 
 export type ScienceSubTab = 'lab' | 'arena';
 
@@ -68,6 +69,7 @@ export const useScienceStore = defineStore('science', () => {
   function setCity(cityId: string): void {
     soundEngine.playSelect();
     labState.value = { ...labState.value, cityId };
+    useScienceExploreStore().explore('earth', cityId);
   }
 
   function togglePlay(): void {
