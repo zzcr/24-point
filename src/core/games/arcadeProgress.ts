@@ -27,6 +27,14 @@ import {
   type WaterSortState,
   type WaterTube,
 } from './watersort';
+import {
+  BLOCK_COLOR_COUNT,
+  getBlockShape,
+  getBlockSize,
+  isBlockOver,
+  type BlockPiece,
+  type BlockState,
+} from './block';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -622,4 +630,74 @@ export function validateMemoryProgress(data: unknown): MemoryProgress | null {
   if (state.won !== (matchedPairs >= shape.pairCount)) return null;
   if (state.won) return null;
   return { state };
+}
+
+/* ------------------------------------------------------------------ */
+/* 星芽方块                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface BlockProgress {
+  state: BlockState;
+  history: BlockState[];
+  /** 本局成绩是否已上报，避免恢复后重复记录。 */
+  resultEmitted: boolean;
+}
+
+function validateBlockPiece(value: unknown): BlockPiece | null {
+  if (!isRecord(value) || typeof value.shapeId !== 'string') return null;
+  if (!getBlockShape(value.shapeId)) return null;
+  if (!isIntInRange(value.color, 1, BLOCK_COLOR_COUNT)) return null;
+  return { shapeId: value.shapeId, color: value.color };
+}
+
+function validateBlockState(value: unknown): BlockState | null {
+  if (!isRecord(value) || !isDifficulty(value.difficulty)) return null;
+  const size = getBlockSize(value.difficulty);
+  if (value.size !== size) return null;
+  if (!isIntArray(value.board, size * size, 0, BLOCK_COLOR_COUNT)) return null;
+  if (!Array.isArray(value.tray) || value.tray.length !== 3) return null;
+  const tray: (BlockPiece | null)[] = [];
+  for (const item of value.tray) {
+    if (item === null) {
+      tray.push(null);
+      continue;
+    }
+    const piece = validateBlockPiece(item);
+    if (!piece) return null;
+    tray.push(piece);
+  }
+  // 三块放完会立刻重新发，存档里不会出现待放区全空。
+  if (tray.every((item) => item === null)) return null;
+  if (!isNonNegativeInt(value.score) || !isNonNegativeInt(value.moves)) return null;
+  if (!isNonNegativeInt(value.streak) || typeof value.over !== 'boolean') return null;
+  if (typeof value.rngSeed !== 'number' || !Number.isFinite(value.rngSeed)) return null;
+  const state: BlockState = {
+    difficulty: value.difficulty,
+    size,
+    board: [...value.board],
+    tray,
+    score: value.score,
+    moves: value.moves,
+    streak: value.streak,
+    over: value.over,
+    rngSeed: value.rngSeed,
+  };
+  if (state.over !== isBlockOver(state)) return null;
+  return state;
+}
+
+export function validateBlockProgress(data: unknown): BlockProgress | null {
+  if (!isRecord(data)) return null;
+  const state = validateBlockState(data.state);
+  // 已满局（死局）的存档不恢复，结算时本应已清槽位，这里兜底。
+  if (!state || state.over) return null;
+  if (!Array.isArray(data.history) || data.history.length > ARCADE_PROGRESS_MAX_HISTORY) return null;
+  const history: BlockState[] = [];
+  for (const entry of data.history) {
+    const validated = validateBlockState(entry);
+    if (!validated || validated.over || validated.difficulty !== state.difficulty) return null;
+    history.push(validated);
+  }
+  if (typeof data.resultEmitted !== 'boolean') return null;
+  return { state, history, resultEmitted: data.resultEmitted };
 }

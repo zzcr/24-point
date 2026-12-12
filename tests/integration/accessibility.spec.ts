@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block']),
     );
   });
 });

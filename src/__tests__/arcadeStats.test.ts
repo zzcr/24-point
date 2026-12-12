@@ -17,7 +17,7 @@ describe('arcade stats reducer', () => {
   it('creates zeroed stats for every arcade game', () => {
     const stats = createDefaultArcadeStats();
 
-    expect(Object.keys(stats.games).sort()).toEqual(['2048', 'klotski', 'memory', 'slide', 'sudoku', 'watersort']);
+    expect(Object.keys(stats.games).sort()).toEqual(['2048', 'block', 'klotski', 'memory', 'slide', 'sudoku', 'watersort']);
     for (const game of Object.values(stats.games)) {
       expect(game).toEqual({
         plays: 0,

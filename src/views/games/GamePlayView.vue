@@ -18,6 +18,7 @@ import MemoryBoard from './boards/MemoryBoard.vue';
 import SlideBoard from './boards/SlideBoard.vue';
 import SudokuBoard from './boards/SudokuBoard.vue';
 import WaterSortBoard from './boards/WaterSortBoard.vue';
+import BlockBoard from './boards/BlockBoard.vue';
 
 interface BoardStatus {
   score?: number;
@@ -50,6 +51,7 @@ const board = computed(() => {
   if (gameId.value === 'memory') return MemoryBoard;
   if (gameId.value === 'slide') return SlideBoard;
   if (gameId.value === 'watersort') return WaterSortBoard;
+  if (gameId.value === 'block') return BlockBoard;
   return null;
 });
 

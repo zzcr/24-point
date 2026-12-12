@@ -103,4 +103,21 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     preview: 'watersort',
     accent: 'orange',
   },
+  {
+    id: 'block',
+    name: '星芽方块',
+    tagline: '拖方块入盘，满行满列就消除',
+    description: '把待放区的方块拖进棋盘，填满一整行或一整列就会消除得分。没有计时，慢慢想落点。',
+    rules: [
+      '拖动待放区的方块到棋盘上，或先点选方块再点棋盘格子放下。',
+      '填满一整行或一整列就会消除，连续消除还有连消奖励。',
+      '简单 6×6、中等 7×7、困难 8×8，三块都放完会发新的三块。',
+      '三块都放不下时这一局就满啦，可以撤销一步或再来一局。',
+    ],
+    goalText: '满行满列消除',
+    bestMetric: 'score',
+    hasDifficulty: true,
+    preview: 'block',
+    accent: 'cyan',
+  },
 ] as const;
