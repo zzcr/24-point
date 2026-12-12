@@ -227,6 +227,25 @@ onMounted(() => {
               <span class="is-filled block-color-3"></span>
             </div>
 
+            <div v-else-if="game.preview === 'rainbow'" class="mini-board mini-rainbow">
+              <span class="is-endpoint rainbow-color-1"><i></i></span>
+              <span class="is-path rainbow-color-1"><i></i></span>
+              <span class="is-path rainbow-color-1"><i></i></span>
+              <span class="is-endpoint rainbow-color-2"><i></i></span>
+              <span class="is-endpoint rainbow-color-3"><i></i></span>
+              <span></span>
+              <span></span>
+              <span class="is-path rainbow-color-2"><i></i></span>
+              <span class="is-path rainbow-color-3"><i></i></span>
+              <span class="is-path rainbow-color-3"><i></i></span>
+              <span class="is-endpoint rainbow-color-1"><i></i></span>
+              <span class="is-endpoint rainbow-color-2"><i></i></span>
+              <span></span>
+              <span class="is-endpoint rainbow-color-3"><i></i></span>
+              <span></span>
+              <span></span>
+            </div>
+
             <div v-else class="mini-board mini-generic">
               <span>{{ game.name.slice(0, 1) }}</span>
             </div>

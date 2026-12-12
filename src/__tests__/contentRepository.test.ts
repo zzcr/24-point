@@ -20,6 +20,7 @@ describe('MockContentRepository', () => {
       'slide',
       'watersort',
       'block',
+      'rainbow',
     ]);
 
     // 四个内容模块不在首屏加载：load() 只给空占位。

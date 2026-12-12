@@ -120,4 +120,21 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     preview: 'block',
     accent: 'cyan',
   },
+  {
+    id: 'rainbow',
+    name: '彩虹连线',
+    tagline: '把同色圆点连起来，铺满棋盘',
+    description: '拖动手指把相同颜色的两个圆点连成线，所有颜色都连通、棋盘全部铺满就通关。每关都有解。',
+    rules: [
+      '按住一个圆点拖动，画线去找相同颜色的另一个圆点。',
+      '线可以退回去擦除，碰到别色的线会把对方截断。',
+      '简单 5×5 四色、中等 7×7 六色、困难 8×8 七色。',
+      '全部颜色连通并且棋盘铺满才算通关，步数越少越好。',
+    ],
+    goalText: '连通并铺满棋盘',
+    bestMetric: 'time',
+    hasDifficulty: true,
+    preview: 'rainbow',
+    accent: 'pink',
+  },
 ] as const;
