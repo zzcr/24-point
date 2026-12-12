@@ -168,6 +168,7 @@ export const useCosmosStore = defineStore('cosmos', () => {
       soundEngine.playWrong();
     }
 
+    useScienceExploreStore().stampActivity();
     persistStats({
       ...prevStats,
       totalAnswered: prevStats.totalAnswered + 1,

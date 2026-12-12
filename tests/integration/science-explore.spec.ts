@@ -8,6 +8,8 @@ test.describe('science guided routes and atlas', () => {
     const panel = page.getByTestId('explore-panel-world');
     await panel.scrollIntoViewIfNeeded();
     await expect(panel.getByTestId('explore-guide')).toBeVisible();
+    await expect(panel.locator('[data-mascot-mood="welcome"]')).toBeVisible();
+    await expect(panel.getByTestId('stamp-status')).toContainText('今天还没盖章');
     await expect(panel.getByTestId('route-station')).toContainText('世界最高峰');
 
     await panel.getByTestId('route-next').click();
@@ -26,6 +28,9 @@ test.describe('science guided routes and atlas', () => {
     await expect(panel2.getByTestId('route-station')).toContainText('世界屋脊');
     await expect(panel2.locator('[data-target="sahara"]')).toContainText('撒哈拉沙漠');
     await expect(panel2).toContainText('图鉴点亮');
+    // 探索后今日章已盖、首次点亮徽章解锁，刷新保留。
+    await expect(panel2.getByTestId('stamp-status')).toContainText('今天的章盖好啦');
+    await expect(panel2.locator('[data-badge="first-light"]')).toContainText('首次点亮');
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

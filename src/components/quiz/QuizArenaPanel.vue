@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import type { QuizArenaCopy } from '@/application/quizCopy';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import MascotBar from '@/components/common/MascotBar.vue';
+import StarMascot from '@/components/common/StarMascot.vue';
 import { imageSrcSet, preferredImageSrc } from '@/utils/responsiveImage';
 import {
   gradeQuiz,
@@ -312,6 +313,7 @@ onBeforeUnmount(() => {
       }"
     >
       <div v-if="!answered" class="focus-dock-inner focus-dock-idle">
+        <StarMascot mood="thinking" :size="40" label="星宝领航员陪你思考" />
         <button class="btn-soft focus-hint-btn" :disabled="session.showHint" @click="emit('hint')">
           <ControlIconSvg name="lightbulb" :size="15" />
           {{ session.showHint ? '线索已展开' : '看提示' }}
@@ -327,6 +329,11 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-else class="focus-dock-inner focus-dock-feedback">
+        <StarMascot
+          :mood="isCorrect ? 'celebrate' : 'encourage'"
+          :size="44"
+          :label="isCorrect ? '星宝领航员为你庆祝' : '星宝领航员鼓励你'"
+        />
         <div class="focus-feedback-copy">
           <div class="focus-feedback-title" :class="isCorrect ? 'txt-correct' : 'txt-wrong'">
             <span class="focus-feedback-icon">
@@ -398,6 +405,11 @@ onBeforeUnmount(() => {
           <div class="rank-medallion" :class="`rank-${summaryStats.rank}`">
             {{ summaryStats.rank }}
           </div>
+          <StarMascot
+            :mood="summaryStats.acc >= 50 ? 'celebrate' : 'encourage'"
+            :size="56"
+            :label="summaryStats.acc >= 50 ? '星宝领航员为你庆祝' : '星宝领航员鼓励你'"
+          />
           <div>
             <div class="stars-row" :aria-label="`获得${summaryStats.stars}星`">
               <ControlIconSvg

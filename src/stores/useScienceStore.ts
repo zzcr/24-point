@@ -205,6 +205,7 @@ export const useScienceStore = defineStore('science', () => {
       soundEngine.playWrong();
     }
 
+    useScienceExploreStore().stampActivity();
     persistStats({
       ...prevStats,
       totalAnswered: prevStats.totalAnswered + 1,

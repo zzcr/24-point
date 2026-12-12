@@ -7,6 +7,7 @@ import {
   pickRandomTarget,
   saveExploreState,
   setRouteProgress,
+  stampToday,
   type ScienceExploreState,
   type ScienceModuleId,
 } from '@/core/science/exploreProgress';
@@ -22,7 +23,13 @@ export const useScienceExploreStore = defineStore('science-explore', () => {
   }
 
   function explore(module: ScienceModuleId, targetId: string): void {
-    commit(markExplored(state.value, module, targetId));
+    // 探索即盖今日发现章（同日只盖一枚）。
+    commit(stampToday(markExplored(state.value, module, targetId)).state);
+  }
+
+  /** 答题等学习行为也盖今日发现章。 */
+  function stampActivity(): void {
+    commit(stampToday(state.value).state);
   }
 
   function setRoute(module: ScienceModuleId, index: number, done: boolean): void {
@@ -37,5 +44,5 @@ export const useScienceExploreStore = defineStore('science-explore', () => {
     return pickRandomTarget(state.value, module).id;
   }
 
-  return { state, explore, setRoute, seeGuide, randomTarget };
+  return { state, explore, stampActivity, setRoute, seeGuide, randomTarget };
 });
