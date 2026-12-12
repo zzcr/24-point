@@ -13,6 +13,9 @@ import { isArcadeGameId } from '@/core/games/types';
 /** 全局路由加载状态（驱动顶部细线进度条，消除懒加载等待焦虑） */
 export const isRouteLoading = ref(false);
 
+/** 正在进入的路由名（驱动模块形加载骨架，科普三模块各有舞台形骨架） */
+export const pendingRouteName = ref('');
+
 export const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior() {
@@ -127,6 +130,7 @@ const routeContentModules: Record<string, ContentModuleKey[]> = {
 router.beforeEach(async (to, from) => {
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
+    pendingRouteName.value = String(to.name ?? '');
   }
   // 先加载目标路由的内容模块，再放行：视图 setup 同步读题库，
   // 必须在组件挂载前补齐；顶部细线进度条会覆盖这段等待。
@@ -192,6 +196,7 @@ router.beforeEach(async (to, from) => {
 
 router.afterEach((to) => {
   isRouteLoading.value = false;
+  pendingRouteName.value = '';
   const science = useScienceStore();
   const world = useWorldStore();
   const cosmos = useCosmosStore();
@@ -203,4 +208,5 @@ router.afterEach((to) => {
 
 router.onError(() => {
   isRouteLoading.value = false;
+  pendingRouteName.value = '';
 });

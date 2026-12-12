@@ -4956,3 +4956,100 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   font-weight: var(--ss-weight-black);
   color: var(--text-primary);
 }
+
+/* 科普三模块加载骨架：舞台形占位（标题条 + 圆形天体舞台 + chips 行），
+   与目标模块结构对应；扫光动画由全局减弱动效规则关闭。 */
+.science-module-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-4);
+  border-radius: var(--ss-radius-2xl);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+}
+.science-skeleton-bar {
+  border-radius: var(--ss-radius-pill);
+  background: linear-gradient(
+    100deg,
+    var(--surface-inset) 40%,
+    var(--surface-hover) 50%,
+    var(--surface-inset) 60%
+  );
+  background-size: 200% 100%;
+  animation: science-skeleton-sweep 1.5s ease-in-out infinite;
+}
+.science-skeleton-title {
+  width: min(320px, 70%);
+  height: 22px;
+}
+.science-skeleton-stage {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  border-radius: var(--ss-radius-2xl);
+  background: var(--surface-sunken);
+}
+.science-skeleton-orb {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--accent-cyan-bright),
+    var(--accent-cyan) 55%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  animation: science-skeleton-pulse 1.5s ease-in-out infinite;
+}
+.science-skeleton-chips {
+  display: flex;
+  gap: var(--ss-space-2);
+  flex-wrap: wrap;
+}
+.science-skeleton-chip {
+  width: 72px;
+  height: 36px;
+}
+.science-skeleton-text {
+  margin: 0;
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-secondary);
+  font-weight: var(--ss-weight-bold);
+}
+@keyframes science-skeleton-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+@keyframes science-skeleton-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.65;
+  }
+}
+
+/* 桌面页眉压缩（≥1024px）：审计实测舞台在首屏 48%~60% 处才开始，
+   收紧面板/吉祥物条内边距与头像，舞台上移；移动端不变。 */
+@media (min-width: 1024px) {
+  .glass-panel {
+    padding: 14px var(--ss-space-5);
+  }
+  .mascot-bar {
+    padding: 8px var(--ss-space-4);
+  }
+  .mascot-avatar,
+  .mascot-avatar svg {
+    width: 52px;
+    height: 52px;
+  }
+}

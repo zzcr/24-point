@@ -1207,3 +1207,32 @@
     --focus-control-size: 44px;
   }
 }
+
+/* 桌面页眉压缩（≥1024px）：收紧外壳间距与顶栏，3D 舞台上移进首屏。 */
+@media (min-width: 1024px) {
+  .app-shell {
+    padding-top: 10px;
+    gap: 12px;
+  }
+  .top-header {
+    padding: 8px var(--ss-space-4);
+    gap: var(--ss-space-1);
+  }
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+  }
+  .main-stage,
+  .page-view {
+    gap: 12px;
+  }
+}
+
+/* 答题卡留白收敛：卡片撑满舞台高度，选项沉底，上下大片空白消除。 */
+.focus-question-card {
+  flex: 1;
+  margin: 0;
+}
+.focus-question-card .focus-options-grid {
+  margin-top: auto;
+}

@@ -1,5 +1,6 @@
 import type { SolarBody } from '../../data/cosmos/solarBodies';
 import { findNearestHit, fitCanvasFont } from './hitTest';
+import { VisibilityGate } from './visibilityGate';
 
 interface HitBody {
   id: string;
@@ -24,6 +25,7 @@ export class SolarSystemController {
   private width = 0;
   private height = 0;
   private rafId: number | null = null;
+  private gate: VisibilityGate | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private lastFrameMs = 0;
 
@@ -81,6 +83,10 @@ export class SolarSystemController {
     this.canvas.addEventListener('pointermove', this.handleHover);
     window.addEventListener('pointermove', this.handleDragMove);
     window.addEventListener('pointerup', this.handlePointerUp);
+    this.gate = new VisibilityGate(this.canvas, (active) => {
+      if (active) this.start();
+      else this.stopLoop();
+    });
     this.start();
   }
 
@@ -114,6 +120,8 @@ export class SolarSystemController {
   }
 
   destroy(): void {
+    this.gate?.destroy();
+    this.gate = null;
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -198,7 +206,15 @@ export class SolarSystemController {
     }
   };
 
+  private stopLoop(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
   private start(): void {
+    if (this.rafId !== null || (this.gate && !this.gate.active)) return;
     this.lastFrameMs = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameMs) / 1000));
@@ -331,6 +347,31 @@ export class SolarSystemController {
 
   private drawSunCenter(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, now: number): void {
     const isSel = this.selectedId === 'sun';
+    // 日冕光芒：12 道柔和光芒缓慢旋转（减弱动效时静止），克制不抢行星。
+    const coronaRot = this.reducedMotion ? 0 : now * 0.00004;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(coronaRot);
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const len = r * (i % 2 === 0 ? 2.15 : 1.7);
+      const grad = ctx.createLinearGradient(
+        Math.cos(ang) * r * 0.9,
+        Math.sin(ang) * r * 0.9,
+        Math.cos(ang) * len,
+        Math.sin(ang) * len,
+      );
+      grad.addColorStop(0, 'rgba(253, 224, 71, 0.5)');
+      grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = Math.max(2, r * 0.16);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r * 0.95, Math.sin(ang) * r * 0.95);
+      ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    ctx.restore();
     const halo = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 2.8);
     halo.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
     halo.addColorStop(0.35, 'rgba(251, 146, 60, 0.34)');

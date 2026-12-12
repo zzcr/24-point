@@ -1,3 +1,5 @@
+import { VisibilityGate } from './visibilityGate';
+
 interface Star {
   x: number;
   y: number;
@@ -25,6 +27,7 @@ export class StarfieldCanvas {
   private stars: Star[] = [];
   private shootingStars: ShootingStar[] = [];
   private rafId: number | null = null;
+  private gate: VisibilityGate | null = null;
   private reducedMotion = false;
   private eyeCareMode = false;
   private width = 0;
@@ -35,6 +38,10 @@ export class StarfieldCanvas {
     this.ctx = canvas.getContext('2d');
     this.resize();
     window.addEventListener('resize', this.resize);
+    this.gate = new VisibilityGate(this.canvas, (active) => {
+      if (active) this.syncLoop();
+      else this.stop();
+    });
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -84,7 +91,7 @@ export class StarfieldCanvas {
   };
 
   start(): void {
-    if (this.reducedMotion || this.rafId !== null) return;
+    if (this.reducedMotion || this.rafId !== null || (this.gate && !this.gate.active)) return;
     const loop = (time: number) => {
       this.drawFrame(time);
       this.rafId = window.requestAnimationFrame(loop);
@@ -97,6 +104,13 @@ export class StarfieldCanvas {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  destroy(): void {
+    this.stop();
+    this.gate?.destroy();
+    this.gate = null;
+    window.removeEventListener('resize', this.resize);
   }
 
   private drawFrame(time: number): void {

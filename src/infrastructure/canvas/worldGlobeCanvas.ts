@@ -1,6 +1,7 @@
 import type { WorldExtremeItem } from '../../data/world/extremes';
 import { getSharedEarth3DRenderer, spinEarthPrograde, type Earth3DRenderer } from './earth3d';
 import { findNearestHit, fitCanvasFont } from './hitTest';
+import { VisibilityGate } from './visibilityGate';
 
 const AUTO_SPIN_RAD_PER_SEC = 0.24;
 // Clouds ride along with the prograde spin and drift slightly faster eastward (westerlies).
@@ -36,6 +37,7 @@ export class WorldGlobeController {
   private width = 0;
   private height = 0;
   private rafId: number | null = null;
+  private gate: VisibilityGate | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private lastFrameMs = 0;
 
@@ -93,6 +95,10 @@ export class WorldGlobeController {
     this.canvas.addEventListener('pointermove', this.handleHoverMove);
     window.addEventListener('pointermove', this.handleDragMove);
     window.addEventListener('pointerup', this.handlePointerUp);
+    this.gate = new VisibilityGate(this.canvas, (active) => {
+      if (active) this.start();
+      else this.stopLoop();
+    });
     this.start();
   }
 
@@ -168,6 +174,8 @@ export class WorldGlobeController {
   }
 
   destroy(): void {
+    this.gate?.destroy();
+    this.gate = null;
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -260,7 +268,15 @@ export class WorldGlobeController {
     }
   };
 
+  private stopLoop(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
   private start(): void {
+    if (this.rafId !== null || (this.gate && !this.gate.active)) return;
     this.lastFrameMs = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameMs) / 1000));
