@@ -51,6 +51,11 @@ test.describe('3D stage native fullscreen', () => {
     test('fullscreen keeps the landscape hint available', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(String(error)));
+      // 横屏提示已读后不再常现（5 秒自动消失/可关闭并记住）；本用例验
+      // 「未读时全屏竖屏能看到提示」，每次导航清掉已读标记。
+      await page.addInitScript(() => {
+        window.localStorage.removeItem('starsprout.landscape-hint.dismissed.v1');
+      });
 
       for (const stage of stages) {
         await page.goto(stage.path);
