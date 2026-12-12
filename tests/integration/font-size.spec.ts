@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * 字号三档 + 允许页面缩放：设置里切档后根字号与 token 整套变化、
+ * 字号三档 + 页面禁缩放（2026-12-12 用户决定：移动端缩放易误触、
+ * 放大后横向平移看不全内容，改由字号三档承担可读性调节）：
+ * 设置里切档后根字号与 token 整套变化、
  * 刷新后仍保持，且首页/对局页/结算页在三档下均无横向溢出。
  * 全新浏览器上下文自带空 IndexedDB，即新用户状态（默认中档）。
  *
@@ -63,12 +65,12 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(overflow.bodyScroll).toBeLessThanOrEqual(overflow.innerWidth + 1);
 }
 
-test('viewport allows zoom and font size defaults to medium', async ({ page }) => {
+test('viewport locks zoom and font size defaults to medium', async ({ page }) => {
   await page.goto('/#/');
 
   const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
-  expect(viewport).not.toContain('maximum-scale');
-  expect(viewport).not.toContain('user-scalable');
+  expect(viewport).toContain('maximum-scale=1.0');
+  expect(viewport).toContain('user-scalable=no');
   expect(viewport).toContain('width=device-width');
 
   await expectFontSizeApplied(page, 'medium');
