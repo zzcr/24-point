@@ -21,6 +21,7 @@ import WaterSortBoard from './boards/WaterSortBoard.vue';
 import BlockBoard from './boards/BlockBoard.vue';
 import RainbowBoard from './boards/RainbowBoard.vue';
 import TripleBoard from './boards/TripleBoard.vue';
+import NonogramBoard from './boards/NonogramBoard.vue';
 
 interface BoardStatus {
   score?: number;
@@ -56,6 +57,7 @@ const board = computed(() => {
   if (gameId.value === 'block') return BlockBoard;
   if (gameId.value === 'rainbow') return RainbowBoard;
   if (gameId.value === 'triple') return TripleBoard;
+  if (gameId.value === 'nonogram') return NonogramBoard;
   return null;
 });
 

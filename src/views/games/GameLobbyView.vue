@@ -258,6 +258,14 @@ onMounted(() => {
               <span>🍎</span>
             </div>
 
+            <div v-else-if="game.preview === 'nonogram'" class="mini-board mini-nonogram">
+              <span></span><span class="is-on"></span><span class="is-on"></span><span></span><span class="is-on"></span>
+              <span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span>
+              <span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span>
+              <span></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span></span>
+              <span></span><span></span><span class="is-on"></span><span></span><span></span>
+            </div>
+
             <div v-else class="mini-board mini-generic">
               <span>{{ game.name.slice(0, 1) }}</span>
             </div>

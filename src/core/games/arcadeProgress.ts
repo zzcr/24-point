@@ -49,6 +49,12 @@ import {
   type TripleTile,
   type TripleTileStatus,
 } from './triple';
+import {
+  getNonogramShape,
+  isNonogramWon,
+  NONOGRAM_PATTERNS,
+  type NonogramState,
+} from './nonogram';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -931,6 +937,68 @@ export function validateTripleProgress(data: unknown): TripleProgress | null {
   const history: TripleState[] = [];
   for (const entry of data.history) {
     const validated = validateTripleState(entry);
+    if (!validated || validated.won || validated.difficulty !== state.difficulty) return null;
+    history.push(validated);
+  }
+  if (typeof data.resultEmitted !== 'boolean') return null;
+  return { state, history, resultEmitted: data.resultEmitted };
+}
+
+/* ------------------------------------------------------------------ */
+/* 数织涂画                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface NonogramProgress {
+  state: NonogramState;
+  history: NonogramState[];
+  /** 本局成绩是否已上报，避免恢复后重复记录。 */
+  resultEmitted: boolean;
+}
+
+function validateNonogramState(value: unknown): NonogramState | null {
+  if (!isRecord(value) || !isDifficulty(value.difficulty)) return null;
+  const shape = getNonogramShape(value.difficulty);
+  const total = shape.size * shape.size;
+  if (value.size !== shape.size) return null;
+  if (typeof value.patternName !== 'string') return null;
+  // 图案必须来自题库，线索唯一解才有保证。
+  const pattern = NONOGRAM_PATTERNS[value.difficulty].find(
+    (item) => item.name === value.patternName,
+  );
+  if (!pattern) return null;
+  const expectedSolution = pattern.rows.flatMap((row) =>
+    [...row].map((char) => (char === '#' ? 1 : 0)),
+  );
+  if (!isIntArray(value.solution, total, 0, 1)) return null;
+  if (value.solution.some((cell, index) => cell !== expectedSolution[index])) return null;
+  if (!isIntArray(value.cells, total, 0, 2)) return null;
+  if (value.mode !== 'fill' && value.mode !== 'cross') return null;
+  if (!isNonNegativeInt(value.moves) || typeof value.won !== 'boolean') return null;
+  if (typeof value.rngSeed !== 'number' || !Number.isFinite(value.rngSeed)) return null;
+  const state: NonogramState = {
+    difficulty: value.difficulty,
+    size: shape.size,
+    patternName: value.patternName,
+    solution: [...value.solution],
+    cells: [...value.cells],
+    mode: value.mode,
+    moves: value.moves,
+    won: value.won,
+    rngSeed: value.rngSeed,
+  };
+  if (state.won !== isNonogramWon(state)) return null;
+  return state;
+}
+
+export function validateNonogramProgress(data: unknown): NonogramProgress | null {
+  if (!isRecord(data)) return null;
+  const state = validateNonogramState(data.state);
+  // 已通关的局不恢复，结算时本应已清槽位，这里兜底。
+  if (!state || state.won) return null;
+  if (!Array.isArray(data.history) || data.history.length > ARCADE_PROGRESS_MAX_HISTORY) return null;
+  const history: NonogramState[] = [];
+  for (const entry of data.history) {
+    const validated = validateNonogramState(entry);
     if (!validated || validated.won || validated.difficulty !== state.difficulty) return null;
     history.push(validated);
   }

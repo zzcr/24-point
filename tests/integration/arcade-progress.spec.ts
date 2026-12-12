@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple', 'nonogram']),
     );
   });
 });
@@ -640,6 +640,84 @@ test('星芽三图消存档损坏时回选难度不白屏', async ({ page }) => 
     );
   });
   await page.goto('/#/games/triple');
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('数织涂画涂格后刷新恢复涂格与步数，大厅有继续徽标', async ({ page }) => {
+  await page.goto('/#/games/nonogram');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('.nonogram-cells')).toBeVisible();
+  await expect(page.locator('.nonogram-cell')).toHaveCount(25);
+
+  await page.locator('.nonogram-cell').first().click();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.nonogram-cell.is-filled')).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator('.nonogram-cells')).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toBeVisible();
+  await expect.poll(() => readMoves(page)).toBe(1);
+  await expect(page.locator('.nonogram-cell.is-filled')).toHaveCount(1);
+
+  await page.goto('/#/games');
+  await expect(page.locator('.game-stat-chip.is-continue')).toContainText('继续 · 已走 1 步');
+});
+
+test('数织涂画通关后刷新不复活，回到难度选择', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    // 爱心图案只差最后一格（第 5 行第 3 列）未涂。
+    const rows = ['.##.#', '#####', '#####', '.###.', '..#..'];
+    const solution = rows.flatMap((row) => [...row].map((char) => (char === '#' ? 1 : 0)));
+    const cells = solution.map((value, index) => (value === 1 && index !== 22 ? 1 : 0));
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          nonogram: {
+            elapsedSeconds: 30,
+            moves: 16,
+            data: {
+              state: {
+                difficulty: 'easy',
+                size: 5,
+                patternName: '爱心',
+                solution,
+                cells,
+                mode: 'fill',
+                moves: 16,
+                won: false,
+                rngSeed: 123,
+              },
+              history: [],
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/nonogram');
+  await expect(page.locator('.nonogram-cells')).toBeVisible();
+  await page.locator('.nonogram-cell').nth(22).click();
+  await expect(page.getByText(/图案揭晓：爱心/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
+  await expect(page.locator('.game-restored-hint')).toHaveCount(0);
+});
+
+test('数织涂画存档损坏时回选难度不白屏', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      '{"version":1,"games":{"nonogram":{"elapsedSeconds":5,"moves":9,"data":{"junk":true}}}}',
+    );
+  });
+  await page.goto('/#/games/nonogram');
   await expect(page.getByRole('button', { name: /简单/ })).toBeVisible();
   await expect(page.locator('.game-restored-hint')).toHaveCount(0);
 });

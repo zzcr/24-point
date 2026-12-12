@@ -154,4 +154,21 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     preview: 'triple',
     accent: 'gold',
   },
+  {
+    id: 'nonogram',
+    name: '数织涂画',
+    tagline: '按数字线索涂格，涂出隐藏图案',
+    description: '行列数字告诉你每段要涂几格，推理涂满后会显出一幅像素图案。每道题只有一个答案，涂错不判负。',
+    rules: [
+      '每行每列的数字表示连续涂格的段长，段与段之间至少空一格。',
+      '涂格模式点格涂色，打叉模式标记确定不涂的格，可以拖动连涂。',
+      '简单 5×5、中等 8×8、困难 10×10，完成的行列会自动打叉。',
+      '涂错不会判负，改回来就行；全部涂对图案揭晓。',
+    ],
+    goalText: '涂出隐藏图案',
+    bestMetric: 'time',
+    hasDifficulty: true,
+    preview: 'nonogram',
+    accent: 'emerald',
+  },
 ] as const;
