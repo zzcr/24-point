@@ -2,17 +2,19 @@
 
 本文件面向在本仓库协作的 AI Agent 与开发者，沉淀项目架构、从真实迭代中总结出的**「好用户体验」设计原则**，以及 **PC + 移动端双端工程注意事项**。后续所有功能开发、交互优化与重构均应遵循本指南。
 
+> Agent 入口与红线清单见 [`AGENTS.md`](AGENTS.md)；按任务类型另读项目 skills：样式 [`skills/ui-theme`](skills/ui-theme/SKILL.md)、交互 [`skills/interaction`](skills/interaction/SKILL.md)、架构 [`skills/architecture`](skills/architecture/SKILL.md)。
+
 ---
 
 ## 1. 项目概览与技术栈
 
 - **产品定位**：面向小学生的交互式科普与数学思维训练平台，包含六大核心模块：
   1. **速算 24 点**（`/math24` → `/math24/play`）：5 档难度星球、训练/比赛、分数精确运算、能量融合动效。
-  2. **思维动画馆**（`/puzzles` → `/puzzles/:id`）：参考《小学奥数举一反三》1~6 年级 122 道原创例题，每题配 2 道固定变式与参数化随机变式；14 大可交互可视化舞台与中文语音讲解。讲解语气可在系统设置中切换（亲切老师 / 小新风 / 志玲风 / 稳重老师），基于本机 `SpeechSynthesis` 调节语速与音调（见 `REQ-20261209-narration-style`）。
+  2. **思维动画馆**（`/puzzles` → `/puzzles/:id`）：参考《小学奥数举一反三》1~6 年级 136 道原创例题，每题配 2 道固定变式与参数化随机变式；16 种题型的可交互可视化舞台与中文语音讲解。讲解语气可在系统设置中切换（亲切老师 / 小新风 / 志玲风 / 稳重老师），基于本机 `SpeechSynthesis` 调节语速与音调（见 `REQ-20261209-narration-style`）。
   3. **地球课堂**（`/science` → `/science/quiz`）：3D 地球昼夜与四季实验室 + 天文分级赛题。
   4. **世界之最**（`/world` → `/world/quiz`）：3D 交互地球仪实景图鉴 + 地理分级赛题。
   5. **宇宙科普**（`/cosmos` → `/cosmos/quiz`）：3D 太阳系八大行星与深空百科 + 宇宙之最赛题。
-  6. **益智游戏馆**（`/games` → `/games/:gameId`）：2048、数独、华容道、记忆翻牌、数字华容道、颜色排序六款轻量益智游戏；纯 TypeScript 棋局引擎 + Vue DOM 棋盘，最佳成绩通过 `GameRepositoryPort` 持久化。数独难度循序渐进为 4×4 / 6×6 / 9×9，选档后进入 5 道同尺寸赛题并由易到难、可跳过（见 `REQ-20261209-sudoku-progressive-sizes`、`REQ-20261209-sudoku-run-mode`）；华容道按经典名局分简单 / 中等 / 困难，每档 3 局可跳过（见 `REQ-20261209-klotski-difficulties`）；记忆翻牌、数字华容道与水瓶颜色排序各三档难度（见 `REQ-20261209-arcade-memory-slide`、`REQ-20261209-arcade-watersort`）；数独数字键默认横排，可切换宫格放大触控（见 `REQ-20261209-sudoku-number-pad-grid`）。
+  6. **益智游戏馆**（`/games` → `/games/:gameId`）：2048、数独、华容道、记忆翻牌、数字华容道、颜色排序、星芽方块、彩虹连线、星芽三图消、数织涂画十款轻量益智游戏（单局进度 localStorage 持久化、刷新恢复）；纯 TypeScript 棋局引擎 + Vue DOM 棋盘，最佳成绩通过 `GameRepositoryPort` 持久化。数独难度循序渐进为 4×4 / 6×6 / 9×9，选档后进入 5 道同尺寸赛题并由易到难、可跳过（见 `REQ-20261209-sudoku-progressive-sizes`、`REQ-20261209-sudoku-run-mode`）；华容道按经典名局分简单 / 中等 / 困难，每档 3 局可跳过（见 `REQ-20261209-klotski-difficulties`）；记忆翻牌、数字华容道与水瓶颜色排序各三档难度（见 `REQ-20261209-arcade-memory-slide`、`REQ-20261209-arcade-watersort`）；数独数字键默认横排，可切换宫格放大触控（见 `REQ-20261209-sudoku-number-pad-grid`）。
 - **技术栈**：Vue 3 (`<script setup lang="ts">`) + TypeScript + Pinia + Vue Router (Hash History) + Vite + Vitest + anime.js + IndexedDB + ofetch + Web Audio / SpeechSynthesis。
 - **核心命令**：
   - `pnpm run dev`：本地开发服务器
