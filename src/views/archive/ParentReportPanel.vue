@@ -85,6 +85,22 @@ const hasAnyData = computed(
     report.value.puzzleLearning.masteredCount > 0,
 );
 
+/** 年级/专题分布：有记录的行照常展示，零行折叠为一行（呈现层，不动口径）。 */
+const nonzeroGradeRows = computed(() => report.value.puzzleLearning.byGrade.filter((item) => item.listens > 0));
+const zeroGradeLabel = computed(() =>
+  report.value.puzzleLearning.byGrade
+    .filter((item) => item.listens === 0)
+    .map((item) => `${item.grade} 年级`)
+    .join('、'),
+);
+const nonzeroTopicRows = computed(() => report.value.puzzleLearning.byTopic.filter((item) => item.listens > 0));
+const zeroTopicLabel = computed(() =>
+  report.value.puzzleLearning.byTopic
+    .filter((item) => item.listens === 0)
+    .map((item) => item.topic)
+    .join('、'),
+);
+
 const masteryRateText = computed(() =>
   report.value.review.masteryRate === null ? '暂无错题' : `${Math.round(report.value.review.masteryRate * 100)}%`,
 );
@@ -124,7 +140,7 @@ async function handleResetAll(): Promise<void> {
 </script>
 
 <template>
-  <div class="glass-panel parent-report-panel" data-testid="parent-report-panel">
+  <div class="glass-panel parent-report-panel" :class="{ 'is-empty': !hasAnyData }" data-testid="parent-report-panel">
     <div v-if="!hasAnyData" class="report-empty" data-testid="report-empty" role="status">
       还没有可以汇总的学习记录，先去玩一局 24 点吧！
     </div>
@@ -186,7 +202,36 @@ async function handleResetAll(): Promise<void> {
       <p class="report-footnote">口径：打卡 = 当天至少做对 1 道 24 点题。</p>
     </section>
 
-    <!-- 2. 错题掌握 -->
+<!-- 2. 本周 24 点小结（移动端优化：提前到打卡之后，家长先看本周） -->
+    <section class="report-section" data-testid="report-week" aria-label="本周 24 点小结">
+      <h3 class="section-title">
+        <ControlIconSvg name="clipboard" :size="18" />
+        本周 24 点小结
+      </h3>
+      <div class="stats-cards-grid">
+        <div class="stat-box">
+          <div class="stat-box-val">{{ report.week.sessions }}</div>
+          <div class="stat-box-label">本周局数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-emerald)">{{ report.week.solved }}</div>
+          <div class="stat-box-label">做对题数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ report.week.bestScore }}</div>
+          <div class="stat-box-label">最高分</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-cyan)">{{ report.week.bestCombo }}</div>
+          <div class="stat-box-label">最高连击</div>
+        </div>
+      </div>
+      <p class="report-footnote">
+        本周 = 过去 7 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}），只按对局完成时间统计。
+      </p>
+    </section>
+
+    <!-- 3. 错题掌握 -->
     <section class="report-section" data-testid="report-review" aria-label="错题掌握">
       <h3 class="section-title">
         <ControlIconSvg name="book" :size="18" />
@@ -222,7 +267,7 @@ async function handleResetAll(): Promise<void> {
       <p class="report-footnote">口径：掌握 = 错题复习连续答对 2 次；收藏题不算错题，不进复习排期。</p>
     </section>
 
-    <!-- 3. 各模块游玩分布 -->
+    <!-- 4. 各模块游玩分布 -->
     <section class="report-section" data-testid="report-modules" aria-label="各模块游玩分布">
       <h3 class="section-title">
         <ControlIconSvg name="chart" :size="18" />
@@ -247,7 +292,7 @@ async function handleResetAll(): Promise<void> {
       </p>
     </section>
 
-    <!-- 3.5 思维动画馆学习 -->
+    <!-- 5. 思维动画馆学习 -->
     <section class="report-section" data-testid="report-puzzles" aria-label="思维动画馆学习">
       <h3 class="section-title">
         <ControlIconSvg name="sparkle" :size="18" />
@@ -282,15 +327,23 @@ async function handleResetAll(): Promise<void> {
       </p>
       <template v-else>
         <ul class="report-diff-list" data-testid="report-puzzles-by-grade">
-          <li v-for="item in report.puzzleLearning.byGrade" :key="item.grade" class="report-diff-row">
+          <li v-for="item in nonzeroGradeRows" :key="item.grade" class="report-diff-row">
             <span>{{ item.grade }} 年级</span>
             <strong>{{ item.listens }} 次 · {{ formatPuzzleDuration(item.durationMs) }}</strong>
           </li>
+          <li v-if="zeroGradeLabel" class="report-diff-row report-diff-row-zero">
+            <span>{{ zeroGradeLabel }}</span>
+            <strong>0 次 · {{ formatPuzzleDuration(0) }}</strong>
+          </li>
         </ul>
         <ul class="report-diff-list" data-testid="report-puzzles-by-topic">
-          <li v-for="item in report.puzzleLearning.byTopic" :key="item.topic" class="report-diff-row">
+          <li v-for="item in nonzeroTopicRows" :key="item.topic" class="report-diff-row">
             <span>{{ item.topic }}</span>
             <strong>{{ item.listens }} 次 · {{ formatPuzzleDuration(item.durationMs) }}</strong>
+          </li>
+          <li v-if="zeroTopicLabel" class="report-diff-row report-diff-row-zero">
+            <span>{{ zeroTopicLabel }}</span>
+            <strong>0 次 · {{ formatPuzzleDuration(0) }}</strong>
           </li>
         </ul>
       </template>
@@ -301,7 +354,7 @@ async function handleResetAll(): Promise<void> {
       </p>
     </section>
 
-    <!-- 4. 成就 -->
+    <!-- 6. 成就 -->
     <section class="report-section" data-testid="report-achievements" aria-label="成就">
       <h3 class="section-title">
         <ControlIconSvg name="medal" :size="18" />
@@ -315,35 +368,6 @@ async function handleResetAll(): Promise<void> {
         <span class="report-caption">（{{ formatUnlockDate(report.latestAchievement.unlockedAt) }}）</span>
       </p>
       <p v-else class="report-line">还没有解锁勋章，去玩一局吧。</p>
-    </section>
-
-    <!-- 5. 本周 24 点小结 -->
-    <section class="report-section" data-testid="report-week" aria-label="本周 24 点小结">
-      <h3 class="section-title">
-        <ControlIconSvg name="clipboard" :size="18" />
-        本周 24 点小结
-      </h3>
-      <div class="stats-cards-grid">
-        <div class="stat-box">
-          <div class="stat-box-val">{{ report.week.sessions }}</div>
-          <div class="stat-box-label">本周局数</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: var(--accent-emerald)">{{ report.week.solved }}</div>
-          <div class="stat-box-label">做对题数</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: var(--accent-gold-bright)">{{ report.week.bestScore }}</div>
-          <div class="stat-box-label">最高分</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-val" style="color: var(--accent-cyan)">{{ report.week.bestCombo }}</div>
-          <div class="stat-box-label">最高连击</div>
-        </div>
-      </div>
-      <p class="report-footnote">
-        本周 = 过去 7 天（{{ report.weekStart.slice(5) }} ~ {{ report.weekEnd.slice(5) }}），只按对局完成时间统计。
-      </p>
     </section>
 
     <!-- 隐私说明 + 清空 -->
@@ -621,17 +645,109 @@ body.reduced-motion .parent-report-panel {
   min-height: 44px;
 }
 
+.report-diff-row-zero {
+  color: var(--text-muted);
+}
+
+.report-diff-row-zero span {
+  min-width: 0;
+}
+
 @media (max-width: 640px) {
-  .report-week-grid {
-    flex-basis: 100%;
+  /* 去双层嵌套感：面板/section padding 收紧，内容宽 298px → 330px */
+  .parent-report-panel {
+    gap: 10px;
+    padding: 12px 8px;
   }
 
+  .report-section {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .report-empty {
+    padding: 14px 12px;
+  }
+
+  /* 空状态收敛：只显示空态横幅 + 打卡块 + 隐私区，其余块移动端折叠（DOM 保留） */
+  .parent-report-panel.is-empty .report-section:not([data-testid='report-checkin']) {
+    display: none;
+  }
+
+  /* 打卡块重排：连续天数 + 今日目标圆环同行，7 天格子整宽第二行 */
+  .report-checkin-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'streak goal'
+      'week week';
+    align-items: center;
+    gap: 10px 16px;
+  }
+
+  .report-streak {
+    grid-area: streak;
+    align-items: flex-start;
+    min-width: 0;
+    padding-left: 6px;
+  }
+
+  .report-goal {
+    grid-area: goal;
+    width: 64px;
+    height: 64px;
+  }
+
+  .report-week-grid {
+    grid-area: week;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .report-day-cell {
+    position: relative;
+    min-height: 48px;
+    padding: 5px 2px;
+    gap: 1px;
+    line-height: 1.25;
+  }
+
+  .report-day-today {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    left: 0;
+    text-align: center;
+  }
+
+  /* 数字卡收紧（与档案总览同档） */
+  .stats-cards-grid {
+    gap: 8px;
+  }
+
+  .stat-box {
+    padding: 10px 8px;
+  }
+
+  .stat-box-val {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .report-diff-row {
+    padding: 5px 0;
+  }
+
+  /* 模块分布恢复占比：窄标签列腾位置，不再隐藏 share */
   .report-module-row {
-    grid-template-columns: 76px 1fr auto;
+    grid-template-columns: 68px minmax(0, 1fr) auto auto;
+    gap: 8px;
   }
 
   .report-module-share {
-    display: none;
+    min-width: 32px;
+  }
+
+  .report-privacy {
+    padding: 10px 12px;
   }
 }
 </style>
