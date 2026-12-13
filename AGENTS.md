@@ -37,7 +37,7 @@
 
 | Skill | 何时读 |
 | --- | --- |
-| [`skills/ui-theme`](skills/ui-theme/SKILL.md) | 改任何 `.vue/.css` 样式、页面、弹窗、主题；移动端密度、触控、字号、溢出验收 |
+| [`skills/ui-theme`](skills/ui-theme/SKILL.md) | 改任何 `.vue/.css` 样式、页面、弹窗、主题；移动端密度、触控、字号、溢出验收；去「AI 味」高光/chrome 分界（unslop 适配版） |
 | [`skills/interaction`](skills/interaction/SKILL.md) | 改交互行为：手势、提示、引导、存档恢复、答题/游戏流程、反馈与庆祝 |
 | [`skills/architecture`](skills/architecture/SKILL.md) | 改存储、题库、引擎、注册表、路由；新增游戏/模块；查 localStorage key、CI 抖动、测试教训 |
 | [`skills/new-feature`](skills/new-feature/SKILL.md) | 开发非琐碎新功能或跨模块优化（Spec 流程） |
