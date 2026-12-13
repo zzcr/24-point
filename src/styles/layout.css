@@ -15,11 +15,11 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--ss-space-2);
+  gap: var(--ss-space-1);
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 10px var(--ss-space-4);
+  padding: 8px var(--ss-space-4);
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
   border: 1px solid var(--border-soft);
@@ -48,6 +48,7 @@
 .brand-btn {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   min-width: 0;
   text-align: left;
@@ -268,7 +269,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--ss-space-2);
-    padding: 9px 11px;
+    padding: 7px 11px;
     border-radius: var(--ss-radius-lg);
   }
 
@@ -307,8 +308,8 @@
   }
 
   .mobile-top-right .icon-btn {
-    width: 31px;
-    height: 31px;
+    width: 44px;
+    height: 44px;
     font-size: var(--ss-font-size-base);
   }
 
@@ -570,7 +571,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 10px 22px;
+  padding: 8px 22px;
   background: var(--surface-glass);
   backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-soft);
@@ -612,7 +613,7 @@
 }
 
 .focus-topbar-btn {
-  --focus-control-size: 36px;
+  --focus-control-size: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -672,7 +673,7 @@
 }
 
 .focus-exit-btn {
-  --focus-control-size: 42px;
+  --focus-control-size: 44px;
   border-radius: var(--ss-radius-md);
 }
 
@@ -877,8 +878,8 @@
     grid-template-areas:
       'left right'
       'center center';
-    gap: 6px var(--ss-space-2);
-    padding: 7px var(--ss-space-3);
+    gap: 3px var(--ss-space-2);
+    padding: 4px var(--ss-space-3);
     overflow: hidden;
   }
 
@@ -901,13 +902,13 @@
   }
 
   .focus-topbar-btn {
-    --focus-control-size: 32px;
+    --focus-control-size: 44px;
     gap: var(--ss-space-1);
     font-size: var(--ss-font-size-xs);
   }
 
   .focus-exit-btn {
-    --focus-control-size: 38px;
+    --focus-control-size: 44px;
   }
 
   .focus-tier-badge {
@@ -975,6 +976,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   gap: 5px;
   padding: 6px 11px;
   border-radius: var(--ss-radius-pill);
@@ -1031,7 +1033,7 @@
   .mobile-menu-toggle {
     padding: 5px 10px;
     font-size: var(--ss-font-size-xs);
-    height: 31px;
+    height: 44px;
   }
 }
 
@@ -1041,8 +1043,8 @@
   }
 
   .mobile-top-right .icon-btn {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
   }
 
   .brand-logo {
@@ -1069,7 +1071,8 @@
   }
 
   .mobile-menu-toggle {
-    width: 28px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     justify-content: center;
   }
@@ -1195,18 +1198,8 @@
   }
 }
 
-/* 第一批第 6 项：≤640px 顶栏按钮触摸目标统一到 44px（后于 ≤780px 规则，覆盖 32/38px）。
-   只作用于 24 点对局页顶栏：.focus-topbar-btn 是各 focus 页共用类，全局放大
-   会撑高思维题 focus 页顶栏，挤占 paper 与底部坞之间 ≥8px 的间距（puzzle-guided.spec.ts:86）。 */
-@media (max-width: 640px) {
-  .math24-topbar .focus-topbar-btn {
-    --focus-control-size: 44px;
-  }
-
-  .math24-topbar .focus-exit-btn {
-    --focus-control-size: 44px;
-  }
-}
+/* 头部统一：focus 顶栏按钮全站 44px（曾只升 24 点页、其余 32/38px，
+   移动端反向压缩规则已删除；头部高度靠收紧 padding/gap 吸收）。 */
 
 /* 桌面页眉压缩（≥1024px）：收紧外壳间距与顶栏，3D 舞台上移进首屏。 */
 @media (min-width: 1024px) {
