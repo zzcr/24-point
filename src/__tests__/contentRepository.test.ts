@@ -24,6 +24,7 @@ describe('MockContentRepository', () => {
       'triple',
       'nonogram',
       'falling',
+      'match3',
     ]);
 
     // 四个内容模块不在首屏加载：load() 只给空占位。

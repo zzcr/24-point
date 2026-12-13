@@ -274,6 +274,13 @@ onMounted(() => {
               <span class="is-on falling-color-6"></span><span class="is-on falling-color-6"></span><span class="is-on falling-color-7"></span><span class="is-on falling-color-7"></span><span class="is-on falling-color-1"></span>
             </div>
 
+            <div v-else-if="game.preview === 'match3'" class="mini-board mini-match3">
+              <span class="match3-kind-0">★</span><span class="match3-kind-1">☾</span><span class="match3-kind-2">☁</span><span class="match3-kind-0">★</span>
+              <span class="match3-kind-3">❀</span><span class="match3-kind-0">★</span><span class="match3-kind-4">●</span><span class="match3-kind-1">☾</span>
+              <span class="match3-kind-2">☁</span><span class="match3-kind-5">☀</span><span class="match3-kind-0">★</span><span class="match3-kind-3">❀</span>
+              <span class="match3-kind-4">●</span><span class="match3-kind-2">☁</span><span class="match3-kind-1">☾</span><span class="match3-kind-5">☀</span>
+            </div>
+
             <div v-else class="mini-board mini-generic">
               <span>{{ game.name.slice(0, 1) }}</span>
             </div>

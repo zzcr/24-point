@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple', 'nonogram', 'falling']),
+      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple', 'nonogram', 'falling', 'match3']),
     );
   });
 });
@@ -75,7 +75,7 @@ test('game lobby opens from home and lists all games', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/#\/games$/);
   await expect(page.getByRole('heading', { name: '益智游戏馆' })).toBeVisible();
-  await expect(page.locator('.game-card')).toHaveCount(11);
+  await expect(page.locator('.game-card')).toHaveCount(12);
   await expect(page.locator('.game-card h3', { hasText: '2048' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: '数独' })).toBeVisible();
   await expect(page.locator('.game-card h3', { hasText: /^华容道$/ })).toBeVisible();

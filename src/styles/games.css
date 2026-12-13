@@ -3202,3 +3202,31 @@
 .mini-falling .falling-color-5 { background: var(--accent-pink); }
 .mini-falling .falling-color-6 { background: var(--accent-orange); }
 .mini-falling .falling-color-7 { background: color-mix(in srgb, var(--accent-cyan) 55%, var(--accent-purple)); }
+
+/* 星芽消消乐大厅预览 -------------------------------------------------- */
+.mini-match3 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 3px;
+  max-width: 132px;
+  aspect-ratio: 1;
+  padding: var(--ss-space-2);
+  border-radius: var(--ss-radius-sm);
+  background: var(--surface-sunken-strong);
+  border: 1px solid var(--border-faint);
+}
+.mini-match3 span {
+  display: grid;
+  place-items: center;
+  border-radius: 30%;
+  color: var(--text-on-brand);
+  font-size: var(--ss-font-size-base);
+  line-height: 1;
+}
+.mini-match3 .match3-kind-0 { background: var(--accent-gold); }
+.mini-match3 .match3-kind-1 { background: var(--accent-purple); }
+.mini-match3 .match3-kind-2 { background: var(--accent-cyan); }
+.mini-match3 .match3-kind-3 { background: var(--accent-emerald); }
+.mini-match3 .match3-kind-4 { background: var(--accent-orange); }
+.mini-match3 .match3-kind-5 { background: var(--accent-pink); }

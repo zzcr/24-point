@@ -63,6 +63,13 @@ import {
   type FallingPieceType,
   type FallingState,
 } from './falling';
+import {
+  findMatch3Groups,
+  getMatch3Shape,
+  MATCH3_RAINBOW_KIND,
+  type Match3Cell,
+  type Match3State,
+} from './match3';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -1069,6 +1076,69 @@ export function validateFallingProgress(data: unknown): FallingProgress | null {
   };
   // 已结束的局不恢复；活动块必须能合法放置（不与堆叠重叠）。
   if (state.over || !canPlaceFalling(state.board, state.active)) return null;
+  if (typeof data.resultEmitted !== 'boolean') return null;
+  return { state, resultEmitted: data.resultEmitted };
+}
+
+/* ------------------------------------------------------------------ */
+/* 星芽消消乐                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface Match3Progress {
+  state: Match3State;
+  /** 本局成绩是否已上报，避免恢复后重复记录。 */
+  resultEmitted: boolean;
+}
+
+const MATCH3_SPECIALS = ['none', 'row', 'col', 'bomb', 'rainbow'];
+
+export function validateMatch3Progress(data: unknown): Match3Progress | null {
+  if (!isRecord(data) || !isRecord(data.state)) return null;
+  const value = data.state;
+  if (!isDifficulty(value.difficulty)) return null;
+  const shape = getMatch3Shape(value.difficulty);
+  if (value.size !== shape.size || value.kindCount !== shape.kindCount) return null;
+  const total = shape.size * shape.size;
+  if (!Array.isArray(value.cells) || value.cells.length !== total) return null;
+  const ids = new Set<number>();
+  const cells: Match3Cell[] = [];
+  for (const raw of value.cells) {
+    if (!isRecord(raw) || !isNonNegativeInt(raw.id) || ids.has(raw.id)) return null;
+    if (!isIntInRange(raw.kind, 0, MATCH3_RAINBOW_KIND)) return null;
+    if (typeof raw.special !== 'string' || !MATCH3_SPECIALS.includes(raw.special)) return null;
+    if ((raw.kind === MATCH3_RAINBOW_KIND) !== (raw.special === 'rainbow')) return null;
+    ids.add(raw.id);
+    cells.push({ id: raw.id, kind: raw.kind, special: raw.special as Match3Cell['special'] });
+  }
+  if (!isIntArray(value.clouds, total, 0, 2)) return null;
+  if (!isRecord(value.target)) return null;
+  const target = value.target;
+  if (target.type !== 'collect' && target.type !== 'score' && target.type !== 'cloud') return null;
+  if (!isIntInRange(target.kind, -1, shape.kindCount - 1)) return null;
+  if (!isNonNegativeInt(target.need) || target.need === 0 || !isNonNegativeInt(target.got)) return null;
+  if (!isIntInRange(value.movesLeft, 0, shape.moves)) return null;
+  if (!isNonNegativeInt(value.moves) || !isNonNegativeInt(value.score)) return null;
+  if (typeof value.won !== 'boolean' || typeof value.over !== 'boolean') return null;
+  if (!isNonNegativeInt(value.nextId)) return null;
+  if (typeof value.rngSeed !== 'number' || !Number.isFinite(value.rngSeed)) return null;
+  const state: Match3State = {
+    difficulty: value.difficulty,
+    size: shape.size,
+    kindCount: shape.kindCount,
+    cells,
+    clouds: [...value.clouds],
+    target: { type: target.type, kind: target.kind, need: target.need, got: target.got },
+    movesLeft: value.movesLeft,
+    moves: value.moves,
+    score: value.score,
+    won: value.won,
+    over: value.over,
+    nextId: value.nextId,
+    rngSeed: value.rngSeed,
+  };
+  // 已结束的局不恢复；落定棋盘不应有现成三连。
+  if (state.over || state.won) return null;
+  if (findMatch3Groups(state.cells, state.size).length > 0) return null;
   if (typeof data.resultEmitted !== 'boolean') return null;
   return { state, resultEmitted: data.resultEmitted };
 }
