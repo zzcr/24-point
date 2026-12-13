@@ -19,6 +19,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { useMath24Store } from '@/stores/useMath24Store';
 
 type QuizModuleKey = 'science' | 'world' | 'cosmos';
 
@@ -74,6 +75,16 @@ watch(
     store.syncQuizTimer(true);
   },
   { immediate: true },
+);
+
+// 打开系统设置时暂停答题计时，关闭后恢复。
+const math24 = useMath24Store();
+watch(
+  () => math24.modal,
+  (modal) => {
+    if (modal !== 'none') activeStore().stopQuizTimer();
+    else activeStore().syncQuizTimer(true);
+  },
 );
 
 onBeforeUnmount(() => {

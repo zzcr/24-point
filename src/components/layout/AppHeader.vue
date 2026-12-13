@@ -55,9 +55,6 @@ function toggleDesktopMenu(): void {
   desktopMenuCollapsed.value = !desktopMenuCollapsed.value;
 }
 
-function toggleSound(): void {
-  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
-}
 </script>
 
 <template>
@@ -92,14 +89,6 @@ function toggleSound(): void {
         <button class="icon-btn" title="玩法与平台指南" aria-label="玩法说明" @click="math24.openModal('tutorial')">
           <ControlIconSvg name="help" :size="18" />
         </button>
-        <button
-          class="icon-btn"
-          :title="math24.settings.soundEnabled ? '关闭音效' : '开启音效'"
-          aria-label="切换音效"
-          @click="toggleSound"
-        >
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
-        </button>
         <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
           <ControlIconSvg name="settings" :size="18" />
         </button>
@@ -121,9 +110,6 @@ function toggleSound(): void {
       </div>
 
       <div class="mobile-top-right">
-        <button class="icon-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="18" />
-        </button>
         <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
           <ControlIconSvg name="settings" :size="18" />
         </button>

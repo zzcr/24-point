@@ -25,8 +25,8 @@ async function startDailyPuzzle(page: Page) {
 test('topbar buttons and dock buttons are at least 44px on a 360px phone', async ({ page }) => {
   await startDailyPuzzle(page);
 
-  // 顶栏：退出、暂停、首页、音效四个按钮。
-  for (const name of ['退出并返回大厅', '暂停计时', '返回首页', '切换音效']) {
+  // 顶栏：退出、暂停、首页、设置四个按钮。
+  for (const name of ['退出并返回大厅', '暂停计时', '返回首页', '系统设置']) {
     await expectMin44(page.getByRole('button', { name }), `顶栏按钮「${name}」`);
   }
 

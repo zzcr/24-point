@@ -488,9 +488,24 @@ function backToExample(): void {
   goProblem(exampleId.value);
 }
 
-function toggleSound(): void {
-  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+function openSettings(): void {
+  math24.openModal('settings');
 }
+
+// 打开系统设置时暂停讲解播放，关闭后若打开前在播则恢复。
+let wasPlayingBeforeSettings = false;
+watch(
+  () => math24.modal,
+  (modal, prev) => {
+    if (modal === 'settings' && prev !== 'settings') {
+      wasPlayingBeforeSettings = player.playing.value;
+      if (wasPlayingBeforeSettings) player.toggle();
+    } else if (modal === 'none' && prev === 'settings' && wasPlayingBeforeSettings) {
+      wasPlayingBeforeSettings = false;
+      if (!player.playing.value) player.toggle();
+    }
+  },
+);
 
 function onPick(cell: GridCell): void {
   if (problem.value.kind !== 'shape') return;
@@ -670,8 +685,8 @@ onBeforeUnmount(() => {
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
-        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
+        <button class="focus-topbar-btn focus-util-btn" title="系统设置" aria-label="系统设置" @click="openSettings">
+          <ControlIconSvg name="settings" />
         </button>
       </div>
     </header>

@@ -149,8 +149,9 @@ function stopTimer(): void {
   timer = 0;
 }
 
-watch([playing, guideOpen], ([isPlaying, isGuideOpen]) => {
-  if (isPlaying && !isGuideOpen) startTimer();
+// 打开系统设置时暂停计时，关闭后恢复（音量钮已换设置钮）。
+watch([playing, guideOpen, () => math24.modal], ([isPlaying, isGuideOpen, modal]) => {
+  if (isPlaying && !isGuideOpen && modal === 'none') startTimer();
   else stopTimer();
 });
 
@@ -227,8 +228,8 @@ function goHome(): void {
   void router.push({ name: 'home' });
 }
 
-function toggleSound(): void {
-  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+function openSettings(): void {
+  math24.openModal('settings');
 }
 
 onBeforeUnmount(() => {
@@ -283,8 +284,8 @@ onBeforeUnmount(() => {
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" :size="16" />
         </button>
-        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" :size="16" />
+        <button class="focus-topbar-btn focus-util-btn" title="系统设置" aria-label="系统设置" @click="openSettings">
+          <ControlIconSvg name="settings" :size="16" />
         </button>
       </div>
     </header>
