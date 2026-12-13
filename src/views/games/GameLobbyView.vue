@@ -266,6 +266,14 @@ onMounted(() => {
               <span></span><span></span><span class="is-on"></span><span></span><span></span>
             </div>
 
+            <div v-else-if="game.preview === 'falling'" class="mini-board mini-falling">
+              <span></span><span class="is-on falling-color-3"></span><span></span><span></span><span></span>
+              <span class="is-on falling-color-3"></span><span class="is-on falling-color-3"></span><span class="is-on falling-color-3"></span><span></span><span></span>
+              <span class="is-on falling-color-1"></span><span class="is-on falling-color-1"></span><span></span><span class="is-on falling-color-2"></span><span class="is-on falling-color-2"></span>
+              <span class="is-on falling-color-4"></span><span></span><span class="is-on falling-color-5"></span><span class="is-on falling-color-5"></span><span></span>
+              <span class="is-on falling-color-6"></span><span class="is-on falling-color-6"></span><span class="is-on falling-color-7"></span><span class="is-on falling-color-7"></span><span class="is-on falling-color-1"></span>
+            </div>
+
             <div v-else class="mini-board mini-generic">
               <span>{{ game.name.slice(0, 1) }}</span>
             </div>

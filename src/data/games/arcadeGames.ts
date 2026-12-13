@@ -171,4 +171,21 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     preview: 'nonogram',
     accent: 'emerald',
   },
+  {
+    id: 'falling',
+    name: '星块下落',
+    tagline: '方块从天上掉下来，凑满一行就消失',
+    description: '方块一块块往下掉，左右挪、转方向，凑满一整行就会消除得分。影子会告诉你它落在哪里。',
+    rules: [
+      '左右滑或点按钮挪位置，点棋盘或旋转钮让方块转方向。',
+      '下滑加速落下，快速下甩直接落到底，影子是落点预览。',
+      '凑满一整行消除得分，连消和一次消四行有额外奖励。',
+      '可以把当前方块暂存起来，堆到顶这一局就结束啦。',
+    ],
+    goalText: '凑满一行消除得分',
+    bestMetric: 'score',
+    hasDifficulty: true,
+    preview: 'falling',
+    accent: 'purple',
+  },
 ] as const;
