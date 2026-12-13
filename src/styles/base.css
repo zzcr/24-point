@@ -149,23 +149,7 @@ p {
   }
 }
 
-@keyframes spinOrbit {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes beamFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
-}
+/* 循环动效甄别：spinOrbit/beamFlow 已无引用（反应堆流光/轨道环改静态），删除。 */
 
 @keyframes readyInvite {
   0%,

@@ -946,38 +946,7 @@ body.reduced-motion .thinking-hint-item {
 .mod-banner-puzzle {
   background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-cyan) 46%, var(--accent-purple) 100%);
 }
-.puzzle-float-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 28px);
-  gap: 6px;
-}
-.puzzle-float-grid i {
-  display: block;
-  height: 28px;
-  border-radius: var(--ss-radius-xs);
-  background: var(--paper-cyan-pale);
-  border: 2px solid var(--border-on-brand);
-  animation: puzzle-pop 1.6s ease-in-out infinite;
-}
-.puzzle-float-grid i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.puzzle-float-grid i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-.puzzle-float-grid i:nth-child(5) {
-  background: var(--accent-gold);
-  animation-delay: 0.45s;
-}
-@keyframes puzzle-pop {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
+/* 循环动效甄别：.puzzle-float-grid 为无模板引用的死样式（装饰格子循环跳动），已整段删除。 */
 
 @media (max-width: 800px) {
   .puzzle-layout,
