@@ -315,7 +315,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: floatGentle 4.2s ease-in-out infinite;
+  /* 循环动效甄别：难度卡 5 颗星球同时漂浮是纯装饰，已去掉（选中态靠边框/底色表达）。 */
   flex-shrink: 0;
 }
 .planet-card-body {
@@ -758,8 +758,7 @@
 .reactor-beam.lit {
   width: 34px;
   background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold), var(--accent-pink), var(--accent-cyan));
-  background-size: 200% 100%;
-  animation: beamFlow 1.2s linear infinite;
+  /* 循环动效甄别：lit 状态靠宽度/渐变/发光已表达，去掉常驻流光。 */
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent-gold) 70%, transparent);
 }
 .reactor-core {
@@ -790,7 +789,7 @@
   inset: -6px;
   border-radius: 50%;
   border: 2px dashed color-mix(in srgb, var(--border-on-brand) 70%, transparent);
-  animation: spinOrbit 3.8s linear infinite;
+  /* 循环动效甄别：虚线环静态保留作 lit 标记，去掉常驻旋转。 */
 }
 .reactor-target {
   display: inline-flex;
@@ -1424,20 +1423,8 @@
   animation-delay: 0ms !important;
 }
 
-/* 档案勋章墙：已解锁的图标轻微浮动（transform only），未解锁保持灰色剪影。 */
-@keyframes badgeFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.badge-card.unlocked .badge-icon {
-  animation: badgeFloat 2.8s ease-in-out infinite;
-}
+/* 档案勋章墙：已解锁靠彩色图标与灰色剪影区分。
+   循环动效甄别：整墙已解锁图标同时浮动是纯装饰，已去掉。 */
 
 .list-row {
   display: flex;
