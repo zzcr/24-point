@@ -840,6 +840,11 @@
   flex-wrap: wrap;
 }
 
+.focus-think-dock .focus-step-btn,
+.focus-think-dock .focus-play-btn {
+  min-height: 44px;
+}
+
 .focus-next-btn {
   padding: 11px 22px;
   font-size: var(--ss-font-size-lg);
@@ -1137,25 +1142,28 @@
 
   .focus-think-dock .focus-feedback-actions {
     width: 100%;
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--ss-space-2);
   }
 
   .focus-think-dock .focus-step-btn,
   .focus-think-dock .focus-play-btn {
-    padding: 9px 10px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 6px;
+    justify-content: center;
     font-size: var(--ss-font-size-base);
     white-space: nowrap;
   }
 
   .focus-think-dock .focus-play-btn {
-    flex: 1 1 auto;
+    grid-column: 1 / -1;
   }
 
   .focus-think-dock .focus-variant-btn {
-    flex: 0 0 40px;
-    width: 40px;
-    padding: 0;
+    flex: none;
+    width: auto;
   }
 }
 
