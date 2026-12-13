@@ -3180,3 +3180,25 @@
     transition-duration: 150ms;
   }
 }
+
+/* 星块下落大厅预览 ---------------------------------------------------- */
+.mini-falling {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 2px;
+  max-width: 132px;
+  aspect-ratio: 1;
+  padding: var(--ss-space-2);
+  border-radius: var(--ss-radius-sm);
+  background: var(--surface-sunken-strong);
+  border: 1px solid var(--border-faint);
+}
+.mini-falling span { border-radius: var(--ss-radius-2xs); background: var(--surface-option); }
+.mini-falling .falling-color-1 { background: var(--accent-cyan); }
+.mini-falling .falling-color-2 { background: var(--accent-gold); }
+.mini-falling .falling-color-3 { background: var(--accent-purple); }
+.mini-falling .falling-color-4 { background: var(--accent-emerald); }
+.mini-falling .falling-color-5 { background: var(--accent-pink); }
+.mini-falling .falling-color-6 { background: var(--accent-orange); }
+.mini-falling .falling-color-7 { background: color-mix(in srgb, var(--accent-cyan) 55%, var(--accent-purple)); }

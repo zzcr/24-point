@@ -55,6 +55,14 @@ import {
   NONOGRAM_PATTERNS,
   type NonogramState,
 } from './nonogram';
+import {
+  canPlaceFalling,
+  FALLING_COLS,
+  FALLING_PIECE_TYPES,
+  FALLING_ROWS,
+  type FallingPieceType,
+  type FallingState,
+} from './falling';
 import { isArcadeGameId, type ArcadeGameId } from './types';
 
 /**
@@ -1004,4 +1012,63 @@ export function validateNonogramProgress(data: unknown): NonogramProgress | null
   }
   if (typeof data.resultEmitted !== 'boolean') return null;
   return { state, history, resultEmitted: data.resultEmitted };
+}
+
+/* ------------------------------------------------------------------ */
+/* 星块下落                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface FallingProgress {
+  state: FallingState;
+  /** 本局成绩是否已上报，避免恢复后重复记录。 */
+  resultEmitted: boolean;
+}
+
+function isFallingPieceType(value: unknown): value is FallingPieceType {
+  return typeof value === 'string' && (FALLING_PIECE_TYPES as readonly string[]).includes(value);
+}
+
+export function validateFallingProgress(data: unknown): FallingProgress | null {
+  if (!isRecord(data) || !isRecord(data.state)) return null;
+  const value = data.state;
+  if (!isDifficulty(value.difficulty)) return null;
+  if (!isIntArray(value.board, FALLING_ROWS * FALLING_COLS, 0, 7)) return null;
+  if (!isRecord(value.active) || !isFallingPieceType(value.active.type)) return null;
+  if (!isIntInRange(value.active.x, -3, FALLING_COLS - 1)) return null;
+  if (!isIntInRange(value.active.y, -2, FALLING_ROWS - 1)) return null;
+  if (!isIntInRange(value.active.rotation, 0, 3)) return null;
+  if (value.hold !== null && !isFallingPieceType(value.hold)) return null;
+  if (typeof value.holdUsed !== 'boolean' || typeof value.over !== 'boolean') return null;
+  if (!Array.isArray(value.queue) || value.queue.length < 1 || value.queue.length > 14) return null;
+  if (!value.queue.every(isFallingPieceType)) return null;
+  if (!isNonNegativeInt(value.score) || !isNonNegativeInt(value.lines)) return null;
+  if (!isNonNegativeInt(value.moves) || !isIntInRange(value.combo, -1, 999)) return null;
+  if (typeof value.backToBack !== 'boolean') return null;
+  if (value.level !== Math.floor(value.lines / 10) + 1) return null;
+  if (typeof value.rngSeed !== 'number' || !Number.isFinite(value.rngSeed)) return null;
+  const state: FallingState = {
+    difficulty: value.difficulty,
+    board: [...value.board],
+    active: {
+      type: value.active.type,
+      x: value.active.x,
+      y: value.active.y,
+      rotation: value.active.rotation,
+    },
+    hold: value.hold,
+    holdUsed: value.holdUsed,
+    queue: [...value.queue],
+    score: value.score,
+    lines: value.lines,
+    level: value.level,
+    combo: value.combo,
+    backToBack: value.backToBack,
+    moves: value.moves,
+    over: value.over,
+    rngSeed: value.rngSeed,
+  };
+  // 已结束的局不恢复；活动块必须能合法放置（不与堆叠重叠）。
+  if (state.over || !canPlaceFalling(state.board, state.active)) return null;
+  if (typeof data.resultEmitted !== 'boolean') return null;
+  return { state, resultEmitted: data.resultEmitted };
 }
