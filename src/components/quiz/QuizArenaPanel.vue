@@ -131,8 +131,8 @@ function optionClass(idx: number): string[] {
   return classes;
 }
 
-function toggleSound(): void {
-  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+function openSettings(): void {
+  math24.openModal('settings');
 }
 
 function handleKeyDown(e: KeyboardEvent): void {
@@ -235,8 +235,8 @@ onBeforeUnmount(() => {
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
-        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
+        <button class="focus-topbar-btn focus-util-btn" title="系统设置" aria-label="系统设置" @click="openSettings">
+          <ControlIconSvg name="settings" />
         </button>
       </div>
     </header>
@@ -393,8 +393,8 @@ onBeforeUnmount(() => {
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
-        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
+        <button class="focus-topbar-btn focus-util-btn" title="系统设置" aria-label="系统设置" @click="openSettings">
+          <ControlIconSvg name="settings" />
         </button>
       </div>
     </header>

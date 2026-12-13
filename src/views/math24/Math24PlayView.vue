@@ -708,9 +708,26 @@ function goHome(): void {
   void router.push({ name: 'home' });
 }
 
-function toggleSound(): void {
-  void math24.updateSettings({ soundEnabled: !math24.settings.soundEnabled });
+function openSettings(): void {
+  math24.openModal('settings');
 }
+
+// 打开系统设置时暂停对局计时，关闭后恢复；手动暂停/引导/已完成时不干预。
+let pausedForSettings = false;
+watch(
+  () => math24.modal,
+  (modal, prev) => {
+    if (modal === 'settings' && prev !== 'settings') {
+      if (!isPaused.value && !guideActive.value && !isFinishedQuestion.value) {
+        math24.pauseActiveSessionTimer();
+        pausedForSettings = true;
+      }
+    } else if (modal === 'none' && prev === 'settings' && pausedForSettings) {
+      pausedForSettings = false;
+      math24.resumeActiveSessionTimer();
+    }
+  },
+);
 
 function handleKeyDown(e: KeyboardEvent): void {
   if (math24.modal !== 'none' || !board.value || !session.value) return;
@@ -940,8 +957,8 @@ onBeforeUnmount(() => {
         <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
           <ControlIconSvg name="home" />
         </button>
-        <button class="focus-topbar-btn focus-util-btn" title="切换音效" aria-label="切换音效" @click="toggleSound">
-          <ControlIconSvg :name="math24.settings.soundEnabled ? 'volume-on' : 'volume-off'" />
+        <button class="focus-topbar-btn focus-util-btn" title="系统设置" aria-label="系统设置" @click="openSettings">
+          <ControlIconSvg name="settings" />
         </button>
       </div>
     </header>

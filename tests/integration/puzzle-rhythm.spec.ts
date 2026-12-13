@@ -144,14 +144,22 @@ test('讲解语音开关与全局音效解绑且各自持久化', async ({ page 
   await expect(narrationToggle).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: testInfo.outputPath('narration-toggle-on.png') });
 
-  // 关全局音效：讲解语音保持开，落盘互不影响。
-  await page.getByRole('button', { name: '切换音效' }).click();
+  // 关全局音效（经顶栏系统设置弹窗）：讲解语音保持开，落盘互不影响。
+  const toggleSoundInSettings = async () => {
+    await page.getByRole('button', { name: '系统设置' }).click();
+    const dialog = page.getByRole('dialog', { name: '系统设置' });
+    await expect(dialog).toBeVisible();
+    await dialog.locator('.toggle-row').nth(1).getByRole('button').click();
+    await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await toggleSoundInSettings();
   await expect.poll(async () => (await readSettings(page)).soundEnabled).toBe(false);
   await expect(narrationToggle).toContainText('讲解语音开');
   expect((await readSettings(page)).narrationEnabled).toBe(true);
 
   // 音效开回来，再关讲解语音：音效保持开。
-  await page.getByRole('button', { name: '切换音效' }).click();
+  await toggleSoundInSettings();
   await expect.poll(async () => (await readSettings(page)).soundEnabled).toBe(true);
   await narrationToggle.click();
   await expect(narrationToggle).toContainText('讲解语音关');
