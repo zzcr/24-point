@@ -36,7 +36,11 @@ async function solvePuzzle(page: Page, numbers: [number, number, number, number]
   for (let i = 0; i < solution.steps.length; i++) {
     const step = solution.steps[i]!;
     const sameValue = step.leftText === step.rightText;
-    await clickCard(page, step.leftText, 0);
+    // 融合后的新卡会自动选中：下一步左卡若正是它，再点一次会取消选中导致
+    // 后续融合不发生（2026-12-13 每日题 7/3/4/4 暴露）。已选中则跳过点击。
+    const leftCard = page.getByRole('button', { name: `数字卡片 ${step.leftText}` }).first();
+    const leftClass = (await leftCard.getAttribute('class')) ?? '';
+    if (!leftClass.includes('selected')) await leftCard.click();
     await clickOperator(page, step.op);
     await clickCard(page, step.rightText, sameValue ? 1 : 0);
     await expect(page.locator('.steps-trail')).toContainText(`第${i + 1}步`);
