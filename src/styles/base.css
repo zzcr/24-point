@@ -12,6 +12,9 @@ body {
   min-height: 100%;
   max-width: 100%;
   font-family: var(--ss-font-family-display);
+  /* 数字等宽：分数/步数/计时/统计跳动时宽度不抖（unslop 适配版，见 ui-theme skill）。
+     在根部一处声明继承全站，避免逐组件散改漏项；字体不支持 tnum 时自动回退。 */
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   background: var(--bg-page-gradient);
   background-attachment: fixed;
