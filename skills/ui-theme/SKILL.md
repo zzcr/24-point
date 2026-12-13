@@ -122,7 +122,7 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 
 ### 数字、圆角与强调色
 
-- **数字等宽对齐**：分数、步数、计时、题数、统计数字一律 `font-variant-numeric: tabular-nums`，避免跳动与错位（2026-12-13 实测全站仅 1 处，新代码默认加上，存量逐步补齐）。
+- **数字等宽对齐**：分数、步数、计时、题数、统计数字一律 `font-variant-numeric: tabular-nums`，避免跳动与错位。已在 `src/styles/base.css` 的 `html, body` 一处声明继承全站，新组件不要再逐处重复声明，也不要用 `proportional-nums` 覆盖。
 - **嵌套圆角**：内层圆角 = 外层圆角 − 内外间距，视觉上同心；用 `--ss-radius-*` 刻度就近取值（如外层 `lg` 18px、间距 6px 时内层取 `md` 12px），不要内外同值硬套。
 - **一个强调色克制**：每屏一个主强调色承担选中/主操作，其余 `--accent-*` 只作模块性格色小面积点缀（图标、徽标、进度），不同时满屏多色发光；中性层级靠 `--text-primary/secondary/muted` 与 `--surface-*` 色阶拉开。
 - 间距继续走 4px 基准 token（`--ss-space-*`），同类元素同尺寸（见「同排等高」）。
