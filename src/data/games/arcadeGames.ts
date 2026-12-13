@@ -188,4 +188,21 @@ export const ARCADE_GAMES: readonly ArcadeGameDef[] = [
     preview: 'falling',
     accent: 'purple',
   },
+  {
+    id: 'match3',
+    name: '星芽消消乐',
+    tagline: '滑一滑凑三个，星果连锁爆开',
+    description: '滑动交换星果，三个相同就消除，连锁越长分越高。凑四个、五个还有厉害的星光果，在步数用完前完成小目标。',
+    rules: [
+      '滑一滑交换相邻星果，凑成三个相同就会消除，换错了会弹回来不扣步。',
+      '凑成四个生成星光条清整行整列，五个生成彩虹星清全屏同色。',
+      '简单 7×7、中等 8×8、困难 8×8 还有星云要吹散。',
+      '步数用完前完成收集或分数目标，没完成就再试一次，不扣东西。',
+    ],
+    goalText: '完成收集目标',
+    bestMetric: 'score',
+    hasDifficulty: true,
+    preview: 'match3',
+    accent: 'pink',
+  },
 ] as const;

@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import { validateMatch3Progress } from '@/core/games/arcadeProgress';
+import {
+  createMatch3Game,
+  finalizeMatch3Win,
+  findMatch3Groups,
+  findMatch3Hint,
+  getMatch3Shape,
+  MATCH3_RAINBOW_KIND,
+  swapMatch3,
+  type Match3Cell,
+  type Match3Difficulty,
+  type Match3State,
+} from '@/core/games/match3';
+
+function boardFromRows(rows: number[][]): Match3Cell[] {
+  let id = 1;
+  return rows.flatMap((row) => row.map((kind) => ({ id: id++, kind, special: 'none' as const })));
+}
+
+function customState(cells: Match3Cell[], size = 5): Match3State {
+  return {
+    difficulty: 'easy',
+    size,
+    kindCount: 5,
+    cells,
+    clouds: Array(size * size).fill(0),
+    target: { type: 'score', kind: -1, need: 999999, got: 0 },
+    movesLeft: 10,
+    moves: 0,
+    score: 0,
+    won: false,
+    over: false,
+    nextId: 1000,
+    rngSeed: 424242,
+  };
+}
+
+describe('星芽消消乐引擎', () => {
+  it('保解生成批量：无现成三连且至少一步可走', () => {
+    for (const difficulty of ['easy', 'medium', 'hard'] as Match3Difficulty[]) {
+      const shape = getMatch3Shape(difficulty);
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const state = createMatch3Game(seed * 31337, difficulty);
+        expect(state.size).toBe(shape.size);
+        expect(state.cells).toHaveLength(shape.size * shape.size);
+        expect(findMatch3Groups(state.cells, state.size)).toHaveLength(0);
+        expect(findMatch3Hint(state.cells, state.size)).not.toBeNull();
+        expect(state.movesLeft).toBe(shape.moves);
+        if (state.target.type === 'cloud') {
+          expect(difficulty).toBe('hard');
+          expect(state.clouds.reduce((sum, layer) => sum + layer, 0)).toBe(state.target.need);
+        }
+      }
+    }
+  });
+
+  it('无效交换弹回不扣步；有效交换扣一步并结算连锁', () => {
+    const state = createMatch3Game(12345, 'medium');
+    const hint = findMatch3Hint(state.cells, state.size)!;
+    const result = swapMatch3(state, hint[0], hint[1])!;
+    expect(result).not.toBeNull();
+    expect(result.state.movesLeft).toBe(state.movesLeft - 1);
+    expect(result.waves.length).toBeGreaterThanOrEqual(1);
+    expect(result.gained).toBeGreaterThan(0);
+    expect(findMatch3Groups(result.state.cells, result.state.size)).toHaveLength(0);
+
+    // 构造确定无效交换：棋盘格花纹任意相邻交换不成线。
+    const pattern = boardFromRows([
+      [0, 1, 2, 3, 4],
+      [1, 2, 3, 4, 0],
+      [2, 3, 4, 0, 1],
+      [3, 4, 0, 1, 2],
+      [4, 0, 1, 2, 3],
+    ]);
+    const custom = customState(pattern);
+    expect(swapMatch3(custom, 0, 1)).toBeNull();
+    expect(custom.movesLeft).toBe(10);
+  });
+
+  it('四连生成星光条、五连生成彩虹星、L 形生成星爆果', () => {
+    // 横排 0 0 1 0，交换把 0 挪入成四连
+    const four = customState(boardFromRows([
+      [0, 0, 1, 0, 2],
+      [1, 2, 0, 3, 4],
+      [2, 3, 4, 1, 2],
+      [3, 4, 1, 2, 3],
+      [4, 1, 2, 3, 4],
+    ]));
+    const fourResult = swapMatch3(four, 2, 7)!;
+    expect(fourResult.waves[0]!.spawnedIndex).not.toBeNull();
+    const spawnedFour = fourResult.waves[0]!.boardAfter[fourResult.waves[0]!.spawnedIndex!]!;
+    expect(spawnedFour.special).toBe('row');
+
+    const five = customState(boardFromRows([
+      [0, 0, 1, 0, 0],
+      [1, 2, 0, 3, 4],
+      [2, 3, 4, 1, 2],
+      [3, 4, 1, 2, 3],
+      [4, 1, 2, 3, 4],
+    ]));
+    const fiveResult = swapMatch3(five, 2, 7)!;
+    const spawnedFive = fiveResult.waves[0]!.boardAfter[fiveResult.waves[0]!.spawnedIndex!]!;
+    expect(spawnedFive.special).toBe('rainbow');
+    expect(spawnedFive.kind).toBe(MATCH3_RAINBOW_KIND);
+
+    // L 形：横 0 0 ? 与竖 ? 0 0 在交点汇合
+    const ell = customState(boardFromRows([
+      [0, 0, 1, 0, 3],
+      [1, 2, 0, 3, 4],
+      [2, 3, 0, 4, 1],
+      [3, 4, 1, 2, 3],
+      [4, 1, 2, 3, 4],
+    ]));
+    const ellResult = swapMatch3(ell, 2, 3)!;
+    const spawnedEll = ellResult.waves[0]!.boardAfter[ellResult.waves[0]!.spawnedIndex!]!;
+    expect(spawnedEll.special).toBe('bomb');
+  });
+
+  it('特殊元素触发：星光条清整行，彩虹星清全屏同色', () => {
+    const cells = boardFromRows([
+      [0, 1, 2, 3, 4],
+      [1, 2, 3, 4, 0],
+      [2, 3, 4, 0, 1],
+      [3, 4, 0, 1, 2],
+      [4, 0, 1, 2, 3],
+    ]);
+    cells[12] = { ...cells[12]!, special: 'row' };
+    const rowResult = swapMatch3(customState(cells), 12, 13)!;
+    expect(rowResult.waves[0]!.clearedIndices.length).toBeGreaterThanOrEqual(5);
+
+    const rainbowCells = boardFromRows([
+      [0, 1, 2, 3, 4],
+      [1, 2, 3, 4, 0],
+      [2, 3, 0, 0, 1],
+      [3, 4, 0, 1, 2],
+      [4, 0, 1, 2, 3],
+    ]);
+    rainbowCells[12] = { id: 999, kind: MATCH3_RAINBOW_KIND, special: 'rainbow' };
+    const zerosBefore = rainbowCells.filter((cell) => cell.kind === 0).length;
+    const rainbowResult = swapMatch3(customState(rainbowCells), 12, 13)!;
+    expect(rainbowResult.waves[0]!.clearedIndices.length).toBeGreaterThanOrEqual(zerosBefore);
+  });
+
+  it('连锁倍率与目标结算：达标 won，步数耗尽 over，剩余步数转奖励', () => {
+    const state = createMatch3Game(777, 'easy');
+    const hint = findMatch3Hint(state.cells, state.size)!;
+    const nearWin: Match3State = {
+      ...state,
+      target: { type: 'score', kind: -1, need: 1, got: 0 },
+    };
+    const won = swapMatch3(nearWin, hint[0], hint[1])!;
+    expect(won.state.won).toBe(true);
+    const finalized = finalizeMatch3Win(won.state);
+    expect(finalized.bonus).toBe(won.state.movesLeft * 180);
+    expect(finalized.state.movesLeft).toBe(0);
+
+    const lastMove: Match3State = {
+      ...state,
+      movesLeft: 1,
+      target: { type: 'score', kind: -1, need: 999999, got: 0 },
+    };
+    const lost = swapMatch3(lastMove, hint[0], hint[1])!;
+    expect(lost.state.over).toBe(true);
+    expect(lost.state.won).toBe(false);
+  });
+
+  it('死局检测与洗牌后保解（多 seed 模拟整局）', () => {
+    for (let seed = 1; seed <= 15; seed += 1) {
+      let state = createMatch3Game(seed * 99991, 'medium');
+      let guard = 0;
+      while (!state.over && guard < 40) {
+        guard += 1;
+        const hint = findMatch3Hint(state.cells, state.size);
+        expect(hint).not.toBeNull();
+        const result = swapMatch3(state, hint![0], hint![1]);
+        expect(result).not.toBeNull();
+        state = result!.state;
+        expect(findMatch3Groups(state.cells, state.size)).toHaveLength(0);
+        if (!state.over) expect(findMatch3Hint(state.cells, state.size)).not.toBeNull();
+      }
+      expect(state.over).toBe(true);
+    }
+  });
+
+  it('存档校验：合法通过，损坏/已结束/现成三连回退 null', () => {
+    const state = createMatch3Game(2024, 'medium');
+    expect(validateMatch3Progress({ state, resultEmitted: false })?.state.size).toBe(8);
+    expect(validateMatch3Progress({ state: { ...state, over: true }, resultEmitted: false })).toBeNull();
+    expect(validateMatch3Progress({ state: { ...state, cells: state.cells.slice(1) }, resultEmitted: false })).toBeNull();
+    const tripled = {
+      ...state,
+      cells: state.cells.map((cell, index) => (index < 3 ? { ...cell, kind: 0, special: 'none' as const } : cell)),
+    };
+    expect(validateMatch3Progress({ state: tripled, resultEmitted: false })).toBeNull();
+    expect(validateMatch3Progress(null)).toBeNull();
+  });
+});

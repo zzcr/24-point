@@ -23,6 +23,7 @@ import RainbowBoard from './boards/RainbowBoard.vue';
 import TripleBoard from './boards/TripleBoard.vue';
 import NonogramBoard from './boards/NonogramBoard.vue';
 import FallingBoard from './boards/FallingBoard.vue';
+import Match3Board from './boards/Match3Board.vue';
 
 interface BoardStatus {
   score?: number;
@@ -60,6 +61,7 @@ const board = computed(() => {
   if (gameId.value === 'triple') return TripleBoard;
   if (gameId.value === 'nonogram') return NonogramBoard;
   if (gameId.value === 'falling') return FallingBoard;
+  if (gameId.value === 'match3') return Match3Board;
   return null;
 });
 
