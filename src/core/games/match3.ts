@@ -4,7 +4,7 @@ import type { ArcadeDifficulty } from './types';
 /**
  * 星芽消消乐引擎（纯函数）：滑动交换三消 + 目标制关卡。
  * 引擎产出连锁事件序列（每波清除集合/特殊生成/落定棋盘快照），
- * 组件只按事件播动画，规则与动画解耦。元素为自创星果/星石，
+ * 组件只按事件播动画，规则与动画解耦。元素为自创星球/星石，
  * 形状+颜色双编码；名称素材文案不抄任何商业产品。
  */
 
@@ -137,10 +137,7 @@ export function findMatch3Hint(cells: readonly Match3Cell[], size: number): [num
     }
   }
   for (let index = 0; index < cells.length; index += 1) {
-    const neighbors = [
-      index % size < size - 1 ? index + 1 : -1,
-      index + size < cells.length ? index + size : -1,
-    ];
+    const neighbors = [index % size < size - 1 ? index + 1 : -1, index + size < cells.length ? index + size : -1];
     for (const next of neighbors) {
       if (next < 0) continue;
       const swapped = [...cells];
@@ -234,11 +231,7 @@ export function createMatch3Game(seed: number, difficulty: Match3Difficulty): Ma
 }
 
 /** 展开特殊元素触发：清除集合迭代扩张（行/列/3×3/彩虹清同色）。 */
-function expandSpecials(
-  cells: readonly Match3Cell[],
-  size: number,
-  initial: ReadonlySet<number>,
-): Set<number> {
+function expandSpecials(cells: readonly Match3Cell[], size: number, initial: ReadonlySet<number>): Set<number> {
   const cleared = new Set(initial);
   const queue = [...initial];
   while (queue.length > 0) {
@@ -271,7 +264,10 @@ function expandSpecials(
       let bestKind = 0;
       let bestCount = -1;
       for (const [kind, count] of counts) {
-        if (count > bestCount) { bestKind = kind; bestCount = count; }
+        if (count > bestCount) {
+          bestKind = kind;
+          bestCount = count;
+        }
       }
       cells.forEach((item, i) => {
         if (item.kind === bestKind) add(i);
@@ -346,20 +342,14 @@ function applyGravity(
   };
 }
 
-function shuffleKinds(
-  cells: Match3Cell[],
-  size: number,
-  rngSeed: number,
-): { cells: Match3Cell[]; rngSeed: number } {
+function shuffleKinds(cells: Match3Cell[], size: number, rngSeed: number): { cells: Match3Cell[]; rngSeed: number } {
   let seed = rngSeed;
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const rng = createSeededRandom(seed);
     const movable = cells.filter((cell) => cell.special === 'none');
     const kinds = rng.shuffle(movable.map((cell) => cell.kind));
     let cursor = 0;
-    const shuffled = cells.map((cell) =>
-      cell.special === 'none' ? { ...cell, kind: kinds[cursor++]! } : cell,
-    );
+    const shuffled = cells.map((cell) => (cell.special === 'none' ? { ...cell, kind: kinds[cursor++]! } : cell));
     seed = rng.state;
     if (findMatch3Groups(shuffled, size).length === 0 && findMatch3Hint(shuffled, size)) {
       return { cells: shuffled, rngSeed: seed };
@@ -504,7 +494,7 @@ export function finalizeMatch3Win(state: Match3State): { state: Match3State; bon
 }
 
 export function match3TargetText(state: Match3State): string {
-  if (state.target.type === 'collect') return `收集 ${state.target.need} 颗星果`;
+  if (state.target.type === 'collect') return `收集 ${state.target.need} 颗星球`;
   if (state.target.type === 'cloud') return `吹散 ${state.target.need} 层星云`;
   return `达到 ${state.target.need} 分`;
 }

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import Match3Glyph from './boards/Match3Glyph.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { listArcadeProgressSlots, type ArcadeProgressSlot } from '@/core/games/arcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
@@ -27,6 +28,7 @@ const ACCENT_VARS: Record<ArcadeAccent, string> = {
 };
 
 const games = computed(() => contentCatalog.arcade.games);
+const MATCH3_PREVIEW_KINDS = [0, 1, 2, 0, 3, 0, 4, 1, 2, 5, 0, 3, 4, 2, 1, 5] as const;
 // 单局进度存档（localStorage 同步读），有存档的游戏卡片显示「继续」徽标。
 const progressSlots = ref<Partial<Record<ArcadeGameId, ArcadeProgressSlot>>>(listArcadeProgressSlots());
 
@@ -106,7 +108,9 @@ onMounted(() => {
         <p class="game-kicker">{{ games.map((game) => game.name).join(' · ') }}</p>
         <h1>益智游戏馆</h1>
         <p>
-          {{ games.length }} 款规则轻、单局短的经典益智游戏。{{ games.map((game) => game.tagline).join('；') }}，在玩的过程中练数感、逻辑、记忆与空间规划。
+          {{ games.length }} 款规则轻、单局短的经典益智游戏。{{
+            games.map((game) => game.tagline).join('；')
+          }}，在玩的过程中练数感、逻辑、记忆与空间规划。
         </p>
       </div>
       <div class="game-lobby-progress">
@@ -259,26 +263,29 @@ onMounted(() => {
             </div>
 
             <div v-else-if="game.preview === 'nonogram'" class="mini-board mini-nonogram">
-              <span></span><span class="is-on"></span><span class="is-on"></span><span></span><span class="is-on"></span>
-              <span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span>
-              <span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span>
-              <span></span><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span><span></span>
-              <span></span><span></span><span class="is-on"></span><span></span><span></span>
+              <span></span><span class="is-on"></span><span class="is-on"></span><span></span
+              ><span class="is-on"></span> <span class="is-on"></span><span class="is-on"></span
+              ><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span>
+              <span class="is-on"></span><span class="is-on"></span><span class="is-on"></span
+              ><span class="is-on"></span><span class="is-on"></span> <span></span><span class="is-on"></span
+              ><span class="is-on"></span><span class="is-on"></span><span></span> <span></span><span></span
+              ><span class="is-on"></span><span></span><span></span>
             </div>
 
             <div v-else-if="game.preview === 'falling'" class="mini-board mini-falling">
               <span></span><span class="is-on falling-color-3"></span><span></span><span></span><span></span>
-              <span class="is-on falling-color-3"></span><span class="is-on falling-color-3"></span><span class="is-on falling-color-3"></span><span></span><span></span>
-              <span class="is-on falling-color-1"></span><span class="is-on falling-color-1"></span><span></span><span class="is-on falling-color-2"></span><span class="is-on falling-color-2"></span>
-              <span class="is-on falling-color-4"></span><span></span><span class="is-on falling-color-5"></span><span class="is-on falling-color-5"></span><span></span>
-              <span class="is-on falling-color-6"></span><span class="is-on falling-color-6"></span><span class="is-on falling-color-7"></span><span class="is-on falling-color-7"></span><span class="is-on falling-color-1"></span>
+              <span class="is-on falling-color-3"></span><span class="is-on falling-color-3"></span
+              ><span class="is-on falling-color-3"></span><span></span><span></span>
+              <span class="is-on falling-color-1"></span><span class="is-on falling-color-1"></span><span></span
+              ><span class="is-on falling-color-2"></span><span class="is-on falling-color-2"></span>
+              <span class="is-on falling-color-4"></span><span></span><span class="is-on falling-color-5"></span
+              ><span class="is-on falling-color-5"></span><span></span> <span class="is-on falling-color-6"></span
+              ><span class="is-on falling-color-6"></span><span class="is-on falling-color-7"></span
+              ><span class="is-on falling-color-7"></span><span class="is-on falling-color-1"></span>
             </div>
 
             <div v-else-if="game.preview === 'match3'" class="mini-board mini-match3">
-              <span class="match3-kind-0">★</span><span class="match3-kind-1">☾</span><span class="match3-kind-2">☁</span><span class="match3-kind-0">★</span>
-              <span class="match3-kind-3">❀</span><span class="match3-kind-0">★</span><span class="match3-kind-4">●</span><span class="match3-kind-1">☾</span>
-              <span class="match3-kind-2">☁</span><span class="match3-kind-5">☀</span><span class="match3-kind-0">★</span><span class="match3-kind-3">❀</span>
-              <span class="match3-kind-4">●</span><span class="match3-kind-2">☁</span><span class="match3-kind-1">☾</span><span class="match3-kind-5">☀</span>
+              <Match3Glyph v-for="(kind, index) in MATCH3_PREVIEW_KINDS" :key="index" :kind="kind" />
             </div>
 
             <div v-else class="mini-board mini-generic">

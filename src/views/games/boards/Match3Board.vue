@@ -7,6 +7,8 @@ import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
 import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
 import GameCompletionOverlay from '../GameCompletionOverlay.vue';
+import Match3Glyph from './Match3Glyph.vue';
+import { MATCH3_KINDS, MATCH3_RAINBOW_NAME } from './match3Kinds';
 import { validateMatch3Progress, type Match3Progress } from '@/core/games/arcadeProgress';
 import {
   createMatch3Game,
@@ -44,20 +46,10 @@ const DIFFICULTY_OPTIONS: readonly {
   hint: string;
   icon: ControlIconId;
 }[] = [
-  { id: 'easy', label: '简单', sizeLabel: '7×7', hint: '5 种星果 · 26 步', icon: 'sparkle' },
-  { id: 'medium', label: '中等', sizeLabel: '8×8', hint: '5 种星果 · 24 步', icon: 'target' },
-  { id: 'hard', label: '困难', sizeLabel: '8×8', hint: '6 种星果 · 星云障碍', icon: 'flame' },
+  { id: 'easy', label: '简单', sizeLabel: '7×7', hint: '5 种星球 · 26 步', icon: 'sparkle' },
+  { id: 'medium', label: '中等', sizeLabel: '8×8', hint: '5 种星球 · 24 步', icon: 'target' },
+  { id: 'hard', label: '困难', sizeLabel: '8×8', hint: '6 种星球 · 星云障碍', icon: 'flame' },
 ];
-
-// 形状+颜色双编码，色弱也能靠形状区分。
-const KIND_META = [
-  { name: '星星果', path: 'M12 2.5l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.8 3.2 1.3-6.5L2.6 9.3l6.6-.8z' },
-  { name: '月亮果', path: 'M20 14.8A8.6 8.6 0 1 1 9.2 4a7.2 7.2 0 0 0 10.8 10.8z' },
-  { name: '云朵果', path: 'M7 18.5h10.2a4.1 4.1 0 0 0 .7-8.1A6.2 6.2 0 0 0 5.9 12 3.6 3.6 0 0 0 7 18.5z' },
-  { name: '叶子果', path: 'M5 19.5C5 10.5 10.8 4.5 20 4.5c0 9.2-5.5 15-13.5 15M5 19.5c1.8-5.8 5.6-9.8 10.8-11.8' },
-  { name: '水滴果', path: 'M12 3c3.4 4.4 5.8 7.8 5.8 10.8a5.8 5.8 0 1 1-11.6 0C6.2 10.8 8.6 7.4 12 3z' },
-  { name: '太阳果', path: 'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zM12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9' },
-] as const;
 
 interface DisplayItem {
   cell: Match3Cell;
@@ -76,15 +68,20 @@ const state = ref<Match3State>(restoredData?.state ?? createMatch3Game(Date.now(
 const resultEmitted = ref(restoredData?.resultEmitted ?? false);
 const overlay = ref(false);
 const animating = ref(false);
+const swapping = ref(false);
 const selected = ref<number | null>(null);
 const hintPair = ref<[number, number] | null>(null);
 const clearingIds = ref<Set<number>>(new Set());
 const burstingIds = ref<Set<number>>(new Set());
+const invalidIds = ref<Set<number>>(new Set());
+const snappingIndex = ref<number | null>(null);
 const shuffling = ref(false);
 const shuffleHint = ref(false);
 const floaters = ref<{ id: number; text: string }[]>([]);
 const particleLayer = ref<HTMLElement | null>(null);
 const displayScore = ref(state.value.score);
+const comboFlash = ref(0);
+const falling = ref(false);
 
 function toItems(cells: Match3Cell[], size: number): DisplayItem[] {
   return cells.map((cell, index) => ({ cell, col: index % size, row: Math.floor(index / size) }));
@@ -94,7 +91,10 @@ const displayClouds = ref<number[]>([...state.value.clouds]);
 
 let idleTimer = 0;
 let floaterSeq = 0;
-let pendingSelect: number | null = null;
+const pendingTaps: number[] = [];
+let scoreRaf = 0;
+let comboTimer = 0;
+let fallingTimer = 0;
 let destroyed = false;
 
 const difficultyLabel = computed(
@@ -102,21 +102,16 @@ const difficultyLabel = computed(
 );
 const targetText = computed(() => {
   if (state.value.target.type === 'collect') {
-    return `收集 ${state.value.target.need} 颗${KIND_META[state.value.target.kind]!.name}`;
+    return `收集 ${state.value.target.need} 颗${MATCH3_KINDS[state.value.target.kind]!.name}`;
   }
   return match3TargetText(state.value);
 });
-const targetGot = computed(() =>
-  state.value.target.type === 'score' ? displayScore.value : state.value.target.got,
-);
-const targetPercent = computed(() =>
-  Math.min(100, Math.round((targetGot.value / state.value.target.need) * 100)),
-);
+const targetGot = computed(() => (state.value.target.type === 'score' ? displayScore.value : state.value.target.got));
+const targetPercent = computed(() => Math.min(100, Math.round((targetGot.value / state.value.target.need) * 100)));
 
 function reducedMotion(): boolean {
   return (
-    document.body.classList.contains('reduced-motion') ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.body.classList.contains('reduced-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
 
@@ -128,6 +123,38 @@ function vibrate(pattern: number | number[]): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     navigator.vibrate(pattern);
   }
+}
+
+// 分数滚动到目标值，让连锁加分有「涨起来」的过程。
+function animateScoreTo(target: number): void {
+  if (scoreRaf) window.cancelAnimationFrame(scoreRaf);
+  const from = displayScore.value;
+  const delta = target - from;
+  if (reducedMotion() || delta === 0) {
+    displayScore.value = target;
+    emitStatus();
+    return;
+  }
+  const startedAt = performance.now();
+  const duration = 260;
+  const step = (now: number) => {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - (1 - progress) ** 3;
+    displayScore.value = Math.round(from + delta * eased);
+    if (progress < 1) {
+      scoreRaf = window.requestAnimationFrame(step);
+    } else {
+      scoreRaf = 0;
+      displayScore.value = target;
+    }
+    emitStatus();
+  };
+  scoreRaf = window.requestAnimationFrame(step);
+}
+
+function cancelScoreAnim(): void {
+  if (scoreRaf) window.cancelAnimationFrame(scoreRaf);
+  scoreRaf = 0;
 }
 
 function emitStatus(): void {
@@ -173,28 +200,63 @@ function spawnParticles(indices: number[], size: number): void {
   for (const index of capped) {
     const col = index % size;
     const row = Math.floor(index / size);
+    const kindClass = `match3-kind-${state.value.cells[index]?.kind ?? 0}`;
+    const left = `${((col + 0.5) / size) * 100}%`;
+    const top = `${((row + 0.5) / size) * 100}%`;
+    // 冲击环从消除格中心扩散，颜色跟随被消除的星球。
+    const shock = document.createElement('span');
+    shock.className = `match3-shock ${kindClass}`;
+    shock.style.left = left;
+    shock.style.top = top;
+    shock.style.width = `${100 / size}%`;
+    shock.style.height = `${100 / size}%`;
+    layer.appendChild(shock);
+    const shockAnim = shock.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0.9 },
+        { transform: 'translate(-50%, -50%) scale(2.1)', opacity: 0 },
+      ],
+      { duration: 460, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    shockAnim.onfinish = () => shock.remove();
     for (let i = 0; i < 5; i += 1) {
       const star = document.createElement('span');
-      star.className = 'match3-particle';
+      star.className = `match3-particle ${kindClass}`;
       star.textContent = '✦';
-      star.style.left = `${((col + 0.5) / size) * 100}%`;
-      star.style.top = `${((row + 0.5) / size) * 100}%`;
+      star.style.left = left;
+      star.style.top = top;
       layer.appendChild(star);
       const angle = Math.random() * Math.PI * 2;
       const distance = 22 + Math.random() * 34;
+      const drift = (Math.random() - 0.5) * 14;
       const anim = star.animate(
         [
           { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
           {
-            transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px), calc(-50% + ${Math.sin(angle) * distance}px)) scale(0.35)`,
+            transform: `translate(calc(-50% + ${Math.cos(angle) * distance * 0.7}px), calc(-50% + ${Math.sin(angle) * distance * 0.7}px)) scale(0.8)`,
+            opacity: 1,
+            offset: 0.55,
+          },
+          {
+            transform: `translate(calc(-50% + ${Math.cos(angle) * distance + drift}px), calc(-50% + ${Math.sin(angle) * distance + 10}px)) scale(0.3)`,
             opacity: 0,
           },
         ],
-        { duration: 420 + Math.random() * 200, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+        { duration: 520 + Math.random() * 220, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
       );
       anim.onfinish = () => star.remove();
     }
   }
+}
+
+// 连锁时棋盘轻闪一下，连锁越高越亮；减弱动效不闪。
+function flashCombo(combo: number): void {
+  if (reducedMotion() || combo < 2) return;
+  comboFlash.value = Math.min(combo, 4);
+  if (comboTimer) window.clearTimeout(comboTimer);
+  comboTimer = window.setTimeout(() => {
+    comboFlash.value = 0;
+  }, 420);
 }
 
 function resetIdleHint(): void {
@@ -214,13 +276,21 @@ function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): voi
     items.value = next;
     return;
   }
-  // 先摆到旧位置（新元素从上方外），下一帧滑到新位置形成重力下落。
+  // 先摆到旧位置（新元素按列叠在棋盘上方），下一帧滑到新位置形成重力下落。
+  const newAbove = new Map<number, number>();
   items.value = next.map((item) => {
     const before = previous.get(item.cell.id);
-    return before
-      ? { cell: item.cell, col: item.col, row: before.row }
-      : { cell: item.cell, col: item.col, row: item.row - size - 1 };
+    if (before) return { cell: item.cell, col: item.col, row: before.row };
+    const stacked = newAbove.get(item.col) ?? 0;
+    newAbove.set(item.col, stacked + 1);
+    return { cell: item.cell, col: item.col, row: -1 - stacked };
   });
+  // 下落段用回弹缓动，星球落定时轻轻一墩。
+  falling.value = true;
+  if (fallingTimer) window.clearTimeout(fallingTimer);
+  fallingTimer = window.setTimeout(() => {
+    falling.value = false;
+  }, 360);
   window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => {
       if (!destroyed) items.value = next;
@@ -229,13 +299,24 @@ function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): voi
 }
 
 function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
+  cancelScoreAnim();
   difficulty.value = nextDifficulty;
   state.value = createMatch3Game(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
   displayScore.value = 0;
   resultEmitted.value = false;
   overlay.value = false;
+  animating.value = false;
+  swapping.value = false;
   selected.value = null;
   clearingIds.value = new Set();
+  burstingIds.value = new Set();
+  invalidIds.value = new Set();
+  snappingIndex.value = null;
+  comboFlash.value = 0;
+  falling.value = false;
+  pendingTaps.length = 0;
+  drag.value = null;
+  dragStart = null;
   started.value = true;
   syncItems(state.value.cells, state.value.size, false);
   displayClouds.value = [...state.value.clouds];
@@ -247,9 +328,12 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
 
 function changeDifficulty(): void {
   progress.clear();
+  cancelScoreAnim();
   started.value = false;
   overlay.value = false;
   resultEmitted.value = false;
+  animating.value = false;
+  pendingTaps.length = 0;
   emitStatus();
 }
 
@@ -273,9 +357,9 @@ async function finishRound(): Promise<void> {
     burstingIds.value = new Set();
     const finalized = finalizeMatch3Win(state.value);
     state.value = finalized.state;
-    displayScore.value = state.value.score;
+    animateScoreTo(state.value.score);
     if (finalized.bonus > 0) addFloater(`剩余步数奖励 +${finalized.bonus}`);
-    await wait(350);
+    await wait(400);
   }
   persistProgress();
   if (!resultEmitted.value) {
@@ -296,9 +380,14 @@ async function attemptSwap(a: number, b: number): Promise<void> {
   const size = state.value.size;
   const result = swapMatch3(state.value, a, b);
   animating.value = true;
+  swapping.value = true;
   selected.value = null;
   hintPair.value = null;
-  // 交换动画：两格互换位置。
+  // 同一帧清掉拖拽位移并互换格子，让格子从手指位置直接滑向邻格。
+  drag.value = null;
+  dragStart = null;
+  if (result) soundEngine.playSelect();
+  else soundEngine.playUndo();
   const itemA = items.value.find((item) => item.row * size + item.col === a);
   const itemB = items.value.find((item) => item.row * size + item.col === b);
   if (itemA && itemB) {
@@ -309,35 +398,41 @@ async function attemptSwap(a: number, b: number): Promise<void> {
   await wait(160);
   if (!result) {
     // 无效交换弹回，不扣步。
+    invalidIds.value = new Set([itemA?.cell.id, itemB?.cell.id].filter((id): id is number => id !== undefined));
     if (itemA && itemB) {
       [itemA.col, itemB.col] = [itemB.col, itemA.col];
       [itemA.row, itemB.row] = [itemB.row, itemA.row];
       items.value = [...items.value];
     }
     vibrate(6);
-    await wait(170);
+    await wait(160);
+    invalidIds.value = new Set();
+    swapping.value = false;
     animating.value = false;
     resetIdleHint();
+    drainPendingTaps();
     return;
   }
-  soundEngine.playSelect();
+  swapping.value = false;
   let runningScore = displayScore.value;
   for (const wave of result.waves) {
     if (destroyed) return;
     clearingIds.value = new Set(wave.clearedIds);
     spawnParticles(wave.clearedIndices, size);
     runningScore += wave.gained;
-    displayScore.value = runningScore;
+    animateScoreTo(runningScore);
     if (wave.combo > 1) addFloater(`连锁 ×${wave.combo}！`);
     else if (wave.gained >= 360) addFloater(`+${wave.gained}`);
+    flashCombo(wave.combo);
     soundEngine.playMerge(wave.combo > 1 ? '*' : '+');
     vibrate(wave.combo > 1 ? [10, 30, 10] : 10);
-    await wait(330);
+    await wait(280);
     clearingIds.value = new Set();
     displayClouds.value = [...wave.cloudsAfter];
     syncItems(wave.boardAfter, size, true);
-    await wait(400);
+    await wait(340);
   }
+  cancelScoreAnim();
   state.value = result.state;
   displayScore.value = state.value.score;
   displayClouds.value = [...state.value.clouds];
@@ -355,16 +450,24 @@ async function attemptSwap(a: number, b: number): Promise<void> {
   emitStatus();
   persistProgress();
   animating.value = false;
+  resetIdleHint();
   if (state.value.over) {
     await finishRound();
   } else {
-    resetIdleHint();
-    if (pendingSelect !== null) {
-      const pending = pendingSelect;
-      pendingSelect = null;
-      selected.value = pending;
-    }
+    drainPendingTaps();
   }
+}
+
+// 动画期间的点选按顺序补发，快速「点-点-点」不丢操作。
+function drainPendingTaps(): void {
+  if (!pendingTaps.length || animating.value || state.value.over) return;
+  const [first, second] = pendingTaps.splice(0, 2);
+  if (second === undefined) {
+    selected.value = first!;
+    return;
+  }
+  onCellTap(first!);
+  if (selected.value === first) onCellTap(second);
 }
 
 function indexOfItem(item: DisplayItem): number {
@@ -374,7 +477,7 @@ function indexOfItem(item: DisplayItem): number {
 function onCellTap(index: number): void {
   if (!started.value || overlay.value) return;
   if (animating.value) {
-    pendingSelect = index;
+    if (pendingTaps.length < 2 && !pendingTaps.includes(index)) pendingTaps.push(index);
     return;
   }
   resetIdleHint();
@@ -385,11 +488,13 @@ function onCellTap(index: number): void {
   }
   if (selected.value === index) {
     selected.value = null;
+    pendingTaps.length = 0;
     return;
   }
   const size = state.value.size;
   const dx = Math.abs((selected.value % size) - (index % size));
   const dy = Math.abs(Math.floor(selected.value / size) - Math.floor(index / size));
+  pendingTaps.length = 0;
   if (dx + dy === 1) {
     void attemptSwap(selected.value, index);
   } else {
@@ -397,15 +502,22 @@ function onCellTap(index: number): void {
   }
 }
 
-// 滑动跟手：按下放大，12px 方向判定，拖动跟随、邻格让位，松手完成交换。
-const drag = ref<{ index: number; dx: number; dy: number; neighbor: number | null } | null>(null);
-let dragStart: { x: number; y: number; index: number } | null = null;
+// 滑动跟手：锁定主轴，拖动跟随、邻格让位，松手从手指位置接续交换。
+const drag = ref<{
+  index: number;
+  dx: number;
+  dy: number;
+  neighbor: number | null;
+  moved: boolean;
+} | null>(null);
+let dragStart: { x: number; y: number; index: number; axis: '' | 'x' | 'y' } | null = null;
 
 function onPointerDown(event: PointerEvent, item: DisplayItem): void {
-  if (!started.value || overlay.value || animating.value) return;
+  if (!started.value || overlay.value || animating.value || drag.value) return;
   const index = indexOfItem(item);
-  dragStart = { x: event.clientX, y: event.clientY, index };
-  drag.value = { index, dx: 0, dy: 0, neighbor: null };
+  if (snappingIndex.value === index) snappingIndex.value = null;
+  dragStart = { x: event.clientX, y: event.clientY, index, axis: '' };
+  drag.value = { index, dx: 0, dy: 0, neighbor: null, moved: false };
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
 
@@ -419,34 +531,52 @@ function onPointerMove(event: PointerEvent): void {
   const index = dragStart.index;
   const col = index % size;
   const row = Math.floor(index / size);
+  if (!dragStart.axis) {
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 10) return;
+    dragStart.axis = ax > ay ? 'x' : 'y';
+  }
   let neighbor: number | null = null;
-  if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 12) {
+  if (dragStart.axis === 'x') {
     dy = 0;
     dx = Math.max(-cellPx, Math.min(cellPx, dx));
     if (dx > 0 && col < size - 1) neighbor = index + 1;
     if (dx < 0 && col > 0) neighbor = index - 1;
     if (!neighbor) dx = Math.max(-cellPx / 3, Math.min(cellPx / 3, dx));
-  } else if (Math.abs(dy) > 12) {
+  } else {
     dx = 0;
     dy = Math.max(-cellPx, Math.min(cellPx, dy));
     if (dy > 0 && row < size - 1) neighbor = index + size;
     if (dy < 0 && row > 0) neighbor = index - size;
     if (!neighbor) dy = Math.max(-cellPx / 3, Math.min(cellPx / 3, dy));
-  } else {
-    dx = 0;
-    dy = 0;
   }
-  drag.value = { index, dx, dy, neighbor };
+  const moved = Math.abs(dx) + Math.abs(dy) > 10;
+  drag.value = { index, dx, dy, neighbor, moved };
 }
 
-function onPointerUp(): void {
+function onPointerUp(event: PointerEvent): void {
   if (!dragStart) return;
   const current = drag.value;
   const index = dragStart.index;
-  dragStart = null;
-  drag.value = null;
+  const cell = event.currentTarget as HTMLElement | null;
+  try {
+    if (cell?.hasPointerCapture(event.pointerId)) cell.releasePointerCapture(event.pointerId);
+  } catch {
+    // 指针可能已被系统回收。
+  }
   if (current?.neighbor !== null && current?.neighbor !== undefined) {
     void attemptSwap(index, current.neighbor);
+    return;
+  }
+  dragStart = null;
+  drag.value = null;
+  if (current?.moved) {
+    // 拖到边缘没换出去：弹回原位，不当作点选。
+    snappingIndex.value = index;
+    window.setTimeout(() => {
+      if (snappingIndex.value === index) snappingIndex.value = null;
+    }, 160);
   } else {
     onCellTap(index);
   }
@@ -456,21 +586,25 @@ function itemStyle(item: DisplayItem): Record<string, string> {
   const size = state.value.size;
   let dx = 0;
   let dy = 0;
+  let scale = 1;
   const index = indexOfItem(item);
   if (drag.value) {
     if (drag.value.index === index) {
       dx = drag.value.dx;
       dy = drag.value.dy;
+      scale = 1.08;
     } else if (drag.value.neighbor === index) {
       dx = -drag.value.dx;
       dy = -drag.value.dy;
+      scale = 0.94;
     }
   }
   return {
     width: `calc(100% / ${size})`,
     height: `calc(100% / ${size})`,
-    transform: `translate(calc(${item.col * 100}% + ${dx}px), calc(${item.row * 100}% + ${dy}px))`,
-    zIndex: drag.value?.index === index || selected.value === index ? '3' : '1',
+    transform: `translate(calc(${item.col * 100}% + ${dx}px), calc(${item.row * 100}% + ${dy}px)) scale(${scale})`,
+    zIndex:
+      drag.value?.index === index ? '4' : drag.value?.neighbor === index ? '3' : selected.value === index ? '2' : '1',
   };
 }
 
@@ -515,7 +649,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true;
+  cancelScoreAnim();
   if (idleTimer) window.clearTimeout(idleTimer);
+  if (comboTimer) window.clearTimeout(comboTimer);
+  if (fallingTimer) window.clearTimeout(fallingTimer);
 });
 </script>
 
@@ -527,7 +664,7 @@ onBeforeUnmount(() => {
           <div class="sudoku-start-copy">
             <p class="sudoku-start-kicker">益智游戏馆</p>
             <h2>星芽消消乐</h2>
-            <p>滑一滑把相同的星果凑成三个，连锁爆开超解压。</p>
+            <p>滑一滑把相同的星球凑成三个，连锁爆开超解压。</p>
           </div>
         </div>
         <div class="sudoku-difficulty-grid" role="group" aria-label="选择难度">
@@ -572,7 +709,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="match3-target" role="status" :aria-label="`${targetText}，已完成 ${targetGot} / ${state.target.need}`">
+        <div
+          class="match3-target"
+          role="status"
+          :aria-label="`${targetText}，已完成 ${targetGot} / ${state.target.need}`"
+        >
           <span class="match3-target-label">{{ targetText }}</span>
           <span class="match3-target-track">
             <span class="match3-target-fill" :style="{ width: `${targetPercent}%` }"></span>
@@ -583,11 +724,18 @@ onBeforeUnmount(() => {
         <div class="game-board-stage">
           <div
             class="match3-board"
-            :class="{ 'is-shuffling': shuffling }"
+            :class="{
+              'is-shuffling': shuffling,
+              'is-swapping': swapping,
+              'is-falling': falling,
+              'is-combo': comboFlash > 0,
+              [`is-combo-${comboFlash}`]: comboFlash > 0,
+            }"
             role="group"
-            aria-label="星芽消消乐棋盘，滑动交换相邻星果"
+            aria-label="星芽消消乐棋盘，滑动交换相邻星球"
             data-match3-board
           >
+            <span class="match3-stars" aria-hidden="true"></span>
             <span
               v-for="(cloud, index) in displayClouds"
               :key="`cloud-${index}`"
@@ -612,38 +760,34 @@ onBeforeUnmount(() => {
                   'is-hint': hintPair?.includes(indexOfItem(item)),
                   'is-clearing': clearingIds.has(item.cell.id),
                   'is-bursting': burstingIds.has(item.cell.id),
+                  'is-invalid': invalidIds.has(item.cell.id),
                   'is-dragging': drag?.index === indexOfItem(item),
+                  'is-neighbor': drag?.neighbor === indexOfItem(item),
+                  'is-snapping': snappingIndex === indexOfItem(item),
                   [`is-special-${item.cell.special}`]: item.cell.special !== 'none',
                 },
               ]"
               :style="itemStyle(item)"
               :data-index="indexOfItem(item)"
               :data-kind="item.cell.kind"
-              :aria-label="item.cell.kind === MATCH3_RAINBOW_KIND ? '彩虹星' : KIND_META[item.cell.kind]!.name"
+              :aria-label="
+                item.cell.kind === MATCH3_RAINBOW_KIND ? MATCH3_RAINBOW_NAME : MATCH3_KINDS[item.cell.kind]!.name
+              "
               @pointerdown="onPointerDown($event, item)"
               @pointermove="onPointerMove"
               @pointerup="onPointerUp"
-              @pointercancel="drag = null; dragStart = null"
+              @pointercancel="
+                drag = null;
+                dragStart = null;
+              "
             >
-              <span class="match3-gem">
-                <svg v-if="item.cell.kind !== MATCH3_RAINBOW_KIND" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    :d="KIND_META[item.cell.kind]!.path"
-                    :fill="item.cell.kind === 3 || item.cell.kind === 5 ? 'none' : 'currentColor'"
-                    :stroke="item.cell.kind === 3 || item.cell.kind === 5 ? 'currentColor' : 'none'"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2.5l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.8 3.2 1.3-6.5L2.6 9.3l6.6-.8z" fill="currentColor" />
-                </svg>
+              <Match3Glyph :kind="item.cell.kind">
                 <i v-if="item.cell.special === 'row'" class="match3-stripe is-row" aria-hidden="true"></i>
                 <i v-if="item.cell.special === 'col'" class="match3-stripe is-col" aria-hidden="true"></i>
                 <i v-if="item.cell.special === 'bomb'" class="match3-bomb-ring" aria-hidden="true"></i>
-              </span>
+              </Match3Glyph>
             </button>
+            <span v-if="comboFlash > 0" class="match3-flash" aria-hidden="true"></span>
             <div ref="particleLayer" class="match3-particles" aria-hidden="true"></div>
             <div class="match3-floaters" aria-hidden="true">
               <span v-for="floater in floaters" :key="floater.id" class="match3-floater">{{ floater.text }}</span>
@@ -652,7 +796,7 @@ onBeforeUnmount(() => {
         </div>
 
         <p v-if="shuffleHint" class="game-hint-line" role="status">没有能消的啦，帮你重新排一排，不扣步数</p>
-        <p v-else class="game-hint-line">滑一滑交换星果，三个相同就消除，换错弹回不扣步</p>
+        <p v-else class="game-hint-line">滑一滑交换星球，三个相同就消除，换错弹回不扣步</p>
       </template>
 
       <GameCompletionOverlay v-if="overlay">
@@ -661,7 +805,8 @@ onBeforeUnmount(() => {
         </span>
         <h3 class="game-overlay-title">{{ state.won ? '目标完成啦！' : '就差一点点！' }}</h3>
         <p class="game-overlay-text">
-          {{ difficultyLabel }} · {{ targetText }}，得了 {{ state.score }} 分，用了 {{ state.moves }} 步，成绩已记入游戏馆。
+          {{ difficultyLabel }} · {{ targetText }}，得了 {{ state.score }} 分，用了
+          {{ state.moves }} 步，成绩已记入游戏馆。
         </p>
         <div class="game-overlay-actions">
           <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
@@ -740,33 +885,180 @@ onBeforeUnmount(() => {
   margin: 0 auto;
   aspect-ratio: 1;
   border-radius: var(--ss-radius-lg);
-  background: var(--surface-sunken-strong);
+  background: radial-gradient(circle at 50% 42%, var(--surface-sunken) 0%, var(--surface-sunken-strong) 72%);
   border: 1px solid var(--border-faint);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
 }
-.match3-board.is-shuffling .match3-cell {
+.match3-stars {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 14% 18%,
+      color-mix(in srgb, var(--text-on-brand) 45%, transparent) 0 1px,
+      transparent 1.6px
+    ),
+    radial-gradient(
+      circle at 78% 9%,
+      color-mix(in srgb, var(--text-on-brand) 38%, transparent) 0 1px,
+      transparent 1.6px
+    ),
+    radial-gradient(
+      circle at 91% 36%,
+      color-mix(in srgb, var(--text-on-brand) 32%, transparent) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 7% 57%,
+      color-mix(in srgb, var(--text-on-brand) 30%, transparent) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 64% 88%,
+      color-mix(in srgb, var(--text-on-brand) 36%, transparent) 0 1px,
+      transparent 1.6px
+    ),
+    radial-gradient(
+      circle at 30% 92%,
+      color-mix(in srgb, var(--text-on-brand) 28%, transparent) 0 1px,
+      transparent 1.5px
+    );
+  pointer-events: none;
+}
+.match3-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--accent-gold-bright) 22%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 7;
+  animation: match3Flash 420ms var(--ss-easing-out) forwards;
+}
+.match3-board.is-combo-3 .match3-flash,
+.match3-board.is-combo-4 .match3-flash {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--accent-gold-bright) 34%, transparent),
+    transparent 72%
+  );
+}
+@keyframes match3Flash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.match3-board.is-combo {
+  animation: match3ComboPulse 420ms var(--ss-easing-out);
+}
+@keyframes match3ComboPulse {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.match3-board.is-falling .match3-cell {
+  transition-timing-function: var(--ss-easing-bounce);
+}
+.match3-board.is-shuffling .match3-gem {
   animation: match3Shuffle 600ms var(--ss-easing-standard);
 }
 @keyframes match3Shuffle {
-  0% { opacity: 1; }
-  45% { opacity: 0.25; }
-  100% { opacity: 1; }
+  0% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.5) rotate(20deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.7) rotate(-10deg);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
 }
 .match3-cloud {
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: 42%;
-  background: color-mix(in srgb, var(--text-secondary) 42%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text-primary) 22%, transparent);
+  background:
+    radial-gradient(
+      ellipse 30% 24% at 64% 36%,
+      color-mix(in srgb, var(--accent-pink-bright) 70%, transparent) 0 40%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 48% 40% at 38% 44%,
+      color-mix(in srgb, var(--accent-purple) 96%, transparent) 0 58%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 44% 40% at 62% 62%,
+      color-mix(in srgb, var(--accent-purple-deep) 98%, transparent) 0 58%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 34% 30% at 40% 68%,
+      color-mix(in srgb, var(--accent-purple) 96%, transparent) 0 56%,
+      transparent 100%
+    );
   pointer-events: none;
   z-index: 4;
 }
+.match3-cloud::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 34%, var(--text-on-brand) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 58% 26%, var(--text-on-brand) 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 58%, var(--text-on-brand) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 42% 66%, var(--text-on-brand) 0 1px, transparent 2px),
+    radial-gradient(circle at 24% 58%, var(--text-on-brand) 0 1px, transparent 2px);
+  opacity: 0.85;
+}
 .match3-cloud.is-thick {
-  background: color-mix(in srgb, var(--text-secondary) 68%, transparent);
+  background:
+    radial-gradient(
+      ellipse 30% 24% at 64% 36%,
+      color-mix(in srgb, var(--accent-pink-bright) 90%, transparent) 0 40%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 48% 40% at 38% 44%,
+      color-mix(in srgb, var(--accent-purple-bright) 60%, transparent) 0 58%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 44% 40% at 62% 62%,
+      color-mix(in srgb, var(--accent-purple) 100%, transparent) 0 58%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 34% 30% at 40% 68%,
+      color-mix(in srgb, var(--accent-purple-deep) 100%, transparent) 0 56%,
+      transparent 100%
+    );
 }
 .match3-cell {
   position: absolute;
@@ -779,62 +1071,97 @@ onBeforeUnmount(() => {
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 300ms cubic-bezier(0.25, 0.9, 0.35, 1.15);
+  transition: transform 300ms var(--ss-easing-out);
   will-change: transform;
 }
-.match3-cell.is-dragging {
+.match3-board.is-swapping .match3-cell,
+.match3-cell.is-snapping {
+  transition-duration: 160ms;
+}
+.match3-cell.is-dragging,
+.match3-cell.is-neighbor {
   transition: none;
 }
 .match3-gem {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 30%;
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--text-primary) 16%, transparent), var(--ss-shadow-flat);
-  transition: transform 140ms var(--ss-easing-out), opacity 140ms linear;
+  transition:
+    transform 140ms var(--ss-easing-out),
+    opacity 140ms linear,
+    box-shadow 140ms var(--ss-easing-out);
 }
-.match3-gem svg {
-  width: 68%;
-  height: 68%;
-  color: var(--text-on-brand);
-}
-.match3-kind-0 .match3-gem { background: var(--accent-gold); }
-.match3-kind-1 .match3-gem { background: var(--accent-purple); }
-.match3-kind-2 .match3-gem { background: var(--accent-cyan); }
-.match3-kind-3 .match3-gem { background: var(--accent-emerald); }
-.match3-kind-4 .match3-gem { background: var(--accent-orange); }
-.match3-kind-5 .match3-gem { background: var(--accent-pink); }
-.match3-kind-6 .match3-gem {
-  background: conic-gradient(var(--accent-pink), var(--accent-gold), var(--accent-emerald), var(--accent-cyan), var(--accent-purple), var(--accent-pink));
+.match3-board.is-swapping .match3-gem {
+  transform: scale(1.06);
 }
 .match3-cell.is-selected .match3-gem,
 .match3-cell.is-dragging .match3-gem {
   transform: scale(1.1);
-  box-shadow: 0 0 0 3px var(--accent-gold), var(--ss-shadow-flat);
+}
+.match3-cell.is-selected .match3-gem :deep(.match3-orb),
+.match3-cell.is-dragging .match3-gem :deep(.match3-orb) {
+  box-shadow:
+    0 0 0 3px var(--accent-gold),
+    var(--ss-shadow-flat);
+}
+.match3-cell.is-neighbor .match3-gem :deep(.match3-orb) {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent-gold) 70%, transparent),
+    var(--ss-shadow-flat);
+}
+.match3-cell.is-invalid .match3-gem {
+  animation: match3InvalidShake 160ms var(--ss-easing-standard);
+}
+@keyframes match3InvalidShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
 }
 .match3-cell.is-hint .match3-gem {
   animation: match3HintPulse 700ms var(--ss-easing-standard) infinite alternate;
 }
 @keyframes match3HintPulse {
-  from { transform: scale(1); }
-  to { transform: scale(1.12); }
+  from {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 color-mix(in srgb, var(--accent-gold) 0%, transparent));
+  }
+  to {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-gold) 75%, transparent));
+  }
 }
 .match3-cell.is-clearing .match3-gem,
 .match3-cell.is-bursting .match3-gem {
-  animation: match3ClearPop 330ms var(--ss-easing-out) forwards;
+  animation: match3ClearPop 280ms var(--ss-easing-out) forwards;
 }
 @keyframes match3ClearPop {
-  0% { transform: scale(1); filter: brightness(1); opacity: 1; }
-  35% { transform: scale(1.22); filter: brightness(1.9); opacity: 1; }
-  100% { transform: scale(0.1); filter: brightness(1.6); opacity: 0; }
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1.28);
+    filter: brightness(1.8) saturate(1.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.2) rotate(20deg);
+    filter: brightness(1.6);
+    opacity: 0;
+  }
 }
 .match3-stripe {
   position: absolute;
+  z-index: 2;
   background: var(--text-on-brand);
   border-radius: var(--ss-radius-pill);
   opacity: 0.92;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--text-on-brand) 70%, transparent);
   pointer-events: none;
 }
 .match3-stripe.is-row {
@@ -851,10 +1178,14 @@ onBeforeUnmount(() => {
 }
 .match3-bomb-ring {
   position: absolute;
-  inset: 12%;
+  z-index: 2;
+  inset: 14%;
   border: 3px solid var(--text-on-brand);
   border-radius: 50%;
   opacity: 0.92;
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--text-on-brand) 70%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--text-on-brand) 70%, transparent);
   pointer-events: none;
 }
 .match3-particles {
@@ -864,10 +1195,19 @@ onBeforeUnmount(() => {
   overflow: hidden;
   z-index: 5;
 }
-.match3-particle {
+.match3-particles :deep(.match3-particle) {
   position: absolute;
-  color: var(--accent-gold);
+  color: var(--gem-bright);
   font-size: var(--ss-font-size-base);
+  pointer-events: none;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--gem-bright) 80%, transparent);
+}
+.match3-particles :deep(.match3-shock) {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 2px solid var(--gem-bright);
+  border-radius: 50%;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gem-bright) 60%, transparent);
   pointer-events: none;
 }
 .match3-floaters {
@@ -890,10 +1230,21 @@ onBeforeUnmount(() => {
   animation: match3Floater 1.1s var(--ss-easing-out) forwards;
 }
 @keyframes match3Floater {
-  0% { opacity: 0; transform: translateY(8px) scale(0.9); }
-  20% { opacity: 1; transform: translateY(0) scale(1); }
-  75% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-12px); }
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .match3-cell {
@@ -901,10 +1252,20 @@ onBeforeUnmount(() => {
   }
   .match3-cell.is-hint .match3-gem,
   .match3-cell.is-clearing .match3-gem,
-  .match3-board.is-shuffling .match3-cell,
+  .match3-cell.is-invalid .match3-gem,
+  .match3-board.is-shuffling .match3-gem,
+  .match3-board.is-combo,
+  .match3-flash,
   .match3-floater {
     animation-duration: 150ms;
     animation-iteration-count: 1;
+  }
+  .match3-flash {
+    animation: none;
+  }
+  .match3-board.is-swapping .match3-cell,
+  .match3-cell.is-snapping {
+    transition-duration: 150ms;
   }
   .match3-target-fill {
     transition-duration: 150ms;

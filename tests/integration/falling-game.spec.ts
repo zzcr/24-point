@@ -6,7 +6,19 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple', 'nonogram', 'falling']),
+      JSON.stringify([
+        '2048',
+        'sudoku',
+        'klotski',
+        'memory',
+        'slide',
+        'watersort',
+        'block',
+        'rainbow',
+        'triple',
+        'nonogram',
+        'falling',
+      ]),
     );
   });
 });
@@ -29,7 +41,7 @@ test('星块下落开局、按钮落底、刷新恢复先暂停', async ({ page 
   await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
   await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(4);
 
-  const dockButtons = page.locator('.falling-dock-btn');
+  const dockButtons = page.locator('.falling-dock-btn:visible');
   await expect(dockButtons).toHaveCount(6);
   for (let i = 0; i < 6; i += 1) {
     const box = await dockButtons.nth(i).boundingBox();
@@ -97,9 +109,7 @@ test('星块下落桌面放大棋盘显示键盘提示，移动端保留按钮�
 test('星块下落堆满温和结算，弹窗可关闭看堆形', async ({ page }, testInfo) => {
   // 播种接近堆满的棋盘：只剩左下 2×2 空位，活动 O 块落定后新块出生被堵。
   // 可见区第 2 列起全堆满：T 块出生即触堆，整块锁在隐藏区判堆满结束。
-  const board = Array.from({ length: 220 }, (_, index) =>
-    Math.floor(index / 10) >= 2 && index % 10 >= 2 ? 3 : 0,
-  );
+  const board = Array.from({ length: 220 }, (_, index) => (Math.floor(index / 10) >= 2 && index % 10 >= 2 ? 3 : 0));
   await page.goto('/#/games');
   await page.evaluate((seedBoard) => {
     localStorage.setItem(
@@ -198,7 +208,9 @@ test('星块下落快速连点旋转不触发双击放大屏蔽层生效', async
     page.evaluate(() => {
       const cells = [...document.querySelectorAll('.falling-cell')];
       const points = cells
-        .map((cell, index) => (cell.classList.contains('is-active') ? [Math.floor(index / 10), index % 10] as [number, number] : null))
+        .map((cell, index) =>
+          cell.classList.contains('is-active') ? ([Math.floor(index / 10), index % 10] as [number, number]) : null,
+        )
         .filter((point): point is [number, number] => point !== null);
       const minRow = Math.min(...points.map((point) => point[0]));
       const minCol = Math.min(...points.map((point) => point[1]));
@@ -260,4 +272,128 @@ test('星块下落快速连点旋转不触发双击放大屏蔽层生效', async
   expect(guards.scale).toBe(1);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('falling-rapid-tap-rotate.png') });
+});
+
+// 手机端布局：两侧竖栏收成顶部状态条，棋盘吃满剩余高度，重开/难度进底部操作栏。
+test('星块下落手机布局：状态条 + 大棋盘 + 六个操作按钮', async ({ page }, testInfo) => {
+  await page.goto('/#/games/falling');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('[data-falling-board]')).toBeVisible();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('.falling-side:visible')).toHaveCount(0);
+  await expect(page.locator('.falling-bar-box:visible')).toHaveCount(3);
+  for (const box of await page.locator('.falling-bar-box:visible').all()) {
+    const rect = (await box.boundingBox())!;
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+  }
+  const board = (await page.locator('[data-falling-board]').boundingBox())!;
+  expect(board.width).toBeGreaterThanOrEqual(270);
+  expect(board.height).toBeLessThanOrEqual(844 - 73 - 110);
+
+  const names = await page
+    .locator('.falling-dock-btn:visible')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+  expect(names).toEqual(['左移', '右移', '旋转', '落到底', '重新开始', '换难度']);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('falling-mobile-layout.png') });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(200);
+  await expect(page.locator('.falling-side:visible')).toHaveCount(2);
+  await expect(page.locator('.falling-bar-box:visible')).toHaveCount(0);
+  // 桌面精细指针以键盘为主，按钮坞隐藏（与 main 的桌面布局一致）
+  await expect(page.locator('.falling-dock-btn:visible')).toHaveCount(0);
+  await expect(page.locator('.falling-hint-keys')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('falling-desktop-layout.png') });
+});
+
+// 手机端手势：横滑按格移动且松手补算、点按旋转、下滑超过两格直接落底。
+test('星块下落手势：横滑移动、点按旋转、下滑落底', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          falling: {
+            elapsedSeconds: 3,
+            moves: 1,
+            data: {
+              state: {
+                difficulty: 'easy',
+                board: Array.from({ length: 220 }, () => 0),
+                active: { type: 'T', x: 3, y: 4, rotation: 0 },
+                hold: null,
+                holdUsed: false,
+                queue: ['T', 'I', 'O', 'S', 'Z', 'J', 'L'],
+                score: 0,
+                lines: 0,
+                level: 1,
+                combo: -1,
+                backToBack: false,
+                moves: 1,
+                over: false,
+                rngSeed: 12345,
+              },
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/falling');
+  await page.locator('.falling-pause-overlay').click();
+  await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+
+  const board = (await page.locator('[data-falling-board]').boundingBox())!;
+  const cell = board.width / 10;
+  const boardX = board.x;
+  const boardY = board.y;
+  const cx = board.x + board.width / 2;
+  const cy = board.y + board.height * 0.35;
+  const shape = async () =>
+    page.locator('.falling-cell.is-active').evaluateAll(
+      (els, origin) =>
+        els
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return `${Math.round((r.x - origin.x) / origin.cell)},${Math.round((r.y - origin.y) / origin.cell)}`;
+          })
+          .sort()
+          .join('|'),
+      { x: boardX, y: boardY, cell },
+    );
+  const activeX = async () => {
+    const xs = await page
+      .locator('.falling-cell.is-active')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().x));
+    return Math.min(...xs);
+  };
+
+  // 右滑 1.4 格：移动 2 格
+  const x0 = await activeX();
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + cell * 1.4, cy, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  expect(Math.round(((await activeX()) - x0) / cell)).toBe(2);
+
+  // 点按：T 块旋转后形状改变
+  const before = await shape();
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(100);
+  expect(await shape()).not.toBe(before);
+
+  // 缓慢下滑 3 格再松手：直接落到底，4 格落定
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy + cell * 3, { steps: 12 });
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await expect(page.locator('.falling-cell.is-settled')).toHaveCount(4, { timeout: 3000 });
 });

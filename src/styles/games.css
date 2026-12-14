@@ -2496,7 +2496,6 @@
   font-weight: var(--ss-weight-bold);
 }
 
-
 /* 星芽方块 ------------------------------------------------------------ */
 
 .mini-block {
@@ -2518,27 +2517,51 @@
 }
 
 .is-filled.block-color-1 {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-cyan) 88%, var(--text-on-brand)), color-mix(in srgb, var(--accent-cyan) 72%, var(--surface-option)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-cyan) 88%, var(--text-on-brand)),
+    color-mix(in srgb, var(--accent-cyan) 72%, var(--surface-option))
+  );
 }
 
 .is-filled.block-color-2 {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-emerald) 88%, var(--text-on-brand)), color-mix(in srgb, var(--accent-emerald) 72%, var(--surface-option)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-emerald) 88%, var(--text-on-brand)),
+    color-mix(in srgb, var(--accent-emerald) 72%, var(--surface-option))
+  );
 }
 
 .is-filled.block-color-3 {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-gold) 88%, var(--text-on-brand)), color-mix(in srgb, var(--accent-gold) 72%, var(--surface-option)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-gold) 88%, var(--text-on-brand)),
+    color-mix(in srgb, var(--accent-gold) 72%, var(--surface-option))
+  );
 }
 
 .is-filled.block-color-4 {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-purple) 88%, var(--text-on-brand)), color-mix(in srgb, var(--accent-purple) 72%, var(--surface-option)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-purple) 88%, var(--text-on-brand)),
+    color-mix(in srgb, var(--accent-purple) 72%, var(--surface-option))
+  );
 }
 
 .is-filled.block-color-5 {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-pink) 88%, var(--text-on-brand)), color-mix(in srgb, var(--accent-pink) 72%, var(--surface-option)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-pink) 88%, var(--text-on-brand)),
+    color-mix(in srgb, var(--accent-pink) 72%, var(--surface-option))
+  );
 }
 
 .is-filled.block-color-6 {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-orange) 88%, var(--text-on-brand)), color-mix(in srgb, var(--accent-orange) 72%, var(--surface-option)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-orange) 88%, var(--text-on-brand)),
+    color-mix(in srgb, var(--accent-orange) 72%, var(--surface-option))
+  );
 }
 
 .block-stage {
@@ -2571,7 +2594,9 @@
   background: var(--surface-option);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background var(--ss-duration-fast) var(--ss-easing-standard), box-shadow var(--ss-duration-fast) var(--ss-easing-standard);
+  transition:
+    background var(--ss-duration-fast) var(--ss-easing-standard),
+    box-shadow var(--ss-duration-fast) var(--ss-easing-standard);
 }
 
 .block-cell.is-filled {
@@ -2660,7 +2685,10 @@
   cursor: grab;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color var(--ss-duration-fast) var(--ss-easing-standard), background var(--ss-duration-fast) var(--ss-easing-standard), opacity var(--ss-duration-fast) var(--ss-easing-standard);
+  transition:
+    border-color var(--ss-duration-fast) var(--ss-easing-standard),
+    background var(--ss-duration-fast) var(--ss-easing-standard),
+    opacity var(--ss-duration-fast) var(--ss-easing-standard);
 }
 
 .block-tray-piece.is-selected {
@@ -2720,7 +2748,6 @@
     animation-duration: 150ms;
   }
 }
-
 
 /* 彩虹连线 ------------------------------------------------------------ */
 
@@ -2829,7 +2856,9 @@
   width: 0;
   height: 0;
   border-radius: var(--ss-radius-pill);
-  transition: width var(--ss-duration-fast) var(--ss-easing-standard), height var(--ss-duration-fast) var(--ss-easing-standard);
+  transition:
+    width var(--ss-duration-fast) var(--ss-easing-standard),
+    height var(--ss-duration-fast) var(--ss-easing-standard);
 }
 
 .rainbow-cell.is-path {
@@ -2846,7 +2875,9 @@
 .rainbow-cell.is-endpoint i {
   width: 62%;
   height: 62%;
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--text-on-brand) 55%, transparent), var(--ss-shadow-flat);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--text-on-brand) 55%, transparent),
+    var(--ss-shadow-flat);
 }
 
 .rainbow-cell.is-complete i {
@@ -2938,7 +2969,9 @@
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--ss-duration-fast) var(--ss-easing-standard), opacity var(--ss-duration-fast) var(--ss-easing-standard);
+  transition:
+    transform var(--ss-duration-fast) var(--ss-easing-standard),
+    opacity var(--ss-duration-fast) var(--ss-easing-standard);
 }
 
 .triple-tile.is-pickable:active {
@@ -3207,14 +3240,31 @@
   background: var(--surface-sunken-strong);
   border: 1px solid var(--border-faint);
 }
-.mini-falling span { border-radius: var(--ss-radius-2xs); background: var(--surface-option); }
-.mini-falling .falling-color-1 { background: var(--accent-cyan); }
-.mini-falling .falling-color-2 { background: var(--accent-gold); }
-.mini-falling .falling-color-3 { background: var(--accent-purple); }
-.mini-falling .falling-color-4 { background: var(--accent-emerald); }
-.mini-falling .falling-color-5 { background: var(--accent-pink); }
-.mini-falling .falling-color-6 { background: var(--accent-orange); }
-.mini-falling .falling-color-7 { background: color-mix(in srgb, var(--accent-cyan) 55%, var(--accent-purple)); }
+.mini-falling span {
+  border-radius: var(--ss-radius-2xs);
+  background: var(--surface-option);
+}
+.mini-falling .falling-color-1 {
+  background: var(--accent-cyan);
+}
+.mini-falling .falling-color-2 {
+  background: var(--accent-gold);
+}
+.mini-falling .falling-color-3 {
+  background: var(--accent-purple);
+}
+.mini-falling .falling-color-4 {
+  background: var(--accent-emerald);
+}
+.mini-falling .falling-color-5 {
+  background: var(--accent-pink);
+}
+.mini-falling .falling-color-6 {
+  background: var(--accent-orange);
+}
+.mini-falling .falling-color-7 {
+  background: color-mix(in srgb, var(--accent-cyan) 55%, var(--accent-purple));
+}
 
 /* 星芽消消乐大厅预览 -------------------------------------------------- */
 .mini-match3 {
@@ -3229,17 +3279,72 @@
   background: var(--surface-sunken-strong);
   border: 1px solid var(--border-faint);
 }
-.mini-match3 span {
-  display: grid;
-  place-items: center;
-  border-radius: 30%;
-  color: var(--text-on-brand);
-  font-size: var(--ss-font-size-base);
-  line-height: 1;
+.mini-match3 .match3-gem {
+  width: 100%;
+  height: 100%;
 }
-.mini-match3 .match3-kind-0 { background: var(--accent-gold); }
-.mini-match3 .match3-kind-1 { background: var(--accent-purple); }
-.mini-match3 .match3-kind-2 { background: var(--accent-cyan); }
-.mini-match3 .match3-kind-3 { background: var(--accent-emerald); }
-.mini-match3 .match3-kind-4 { background: var(--accent-orange); }
-.mini-match3 .match3-kind-5 { background: var(--accent-pink); }
+
+/* 消消乐星球色板：球体高光 / 本色 / 暗部 + 纹饰色，棋盘粒子与大厅预览共用。 */
+.match3-kind-0 {
+  --gem-bright: var(--accent-gold-bright);
+  --gem-base: var(--accent-gold);
+  --gem-deep: var(--accent-gold-deep);
+  --gem-shade: var(--accent-gold-deep);
+  --gem-detail: var(--accent-gold-bright);
+  --gem-ring: color-mix(in srgb, var(--accent-gold-bright) 65%, var(--text-on-brand));
+  --gem-shine: var(--text-on-brand);
+}
+.match3-kind-1 {
+  --gem-bright: var(--accent-purple-bright);
+  --gem-base: var(--accent-purple);
+  --gem-deep: var(--accent-purple-deep);
+  --gem-shade: var(--accent-purple-deep);
+  --gem-detail: var(--accent-purple-bright);
+  --gem-ring: color-mix(in srgb, var(--accent-purple-bright) 65%, var(--text-on-brand));
+  --gem-shine: var(--text-on-brand);
+}
+.match3-kind-2 {
+  --gem-bright: var(--accent-cyan-bright);
+  --gem-base: var(--accent-cyan);
+  --gem-deep: var(--accent-cyan-deep);
+  --gem-shade: var(--accent-cyan-deep);
+  --gem-detail: var(--accent-emerald-bright);
+  --gem-ring: color-mix(in srgb, var(--accent-cyan-bright) 65%, var(--text-on-brand));
+  --gem-shine: var(--text-on-brand);
+}
+.match3-kind-3 {
+  --gem-bright: var(--accent-emerald-bright);
+  --gem-base: var(--accent-emerald);
+  --gem-deep: var(--accent-emerald-deep);
+  --gem-shade: var(--accent-emerald-deep);
+  --gem-detail: var(--accent-emerald-bright);
+  --gem-ring: color-mix(in srgb, var(--accent-emerald-bright) 55%, var(--text-on-brand));
+  --gem-shine: var(--text-on-brand);
+}
+.match3-kind-4 {
+  --gem-bright: var(--accent-orange-bright);
+  --gem-base: var(--accent-orange);
+  --gem-deep: var(--accent-orange-deep);
+  --gem-shade: var(--accent-orange-deep);
+  --gem-detail: var(--accent-orange-bright);
+  --gem-ring: color-mix(in srgb, var(--accent-orange-bright) 65%, var(--text-on-brand));
+  --gem-shine: var(--text-on-brand);
+}
+.match3-kind-5 {
+  --gem-bright: var(--accent-pink-bright);
+  --gem-base: var(--accent-pink);
+  --gem-deep: var(--accent-pink-deep);
+  --gem-shade: var(--accent-pink-deep);
+  --gem-detail: var(--accent-pink-bright);
+  --gem-ring: color-mix(in srgb, var(--accent-pink-bright) 65%, var(--text-on-brand));
+  --gem-shine: var(--text-on-brand);
+}
+.match3-kind-6 {
+  --gem-bright: var(--accent-gold-bright);
+  --gem-base: var(--accent-purple);
+  --gem-deep: var(--accent-purple-deep);
+  --gem-shade: var(--accent-purple-deep);
+  --gem-detail: var(--accent-gold-bright);
+  --gem-ring: var(--accent-gold-bright);
+  --gem-shine: var(--text-on-brand);
+}
