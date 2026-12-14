@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
@@ -15,6 +15,7 @@ import {
   FALLING_HIDDEN_ROWS,
   FALLING_LOCK_DELAY_MS,
   FALLING_LOCK_RESET_LIMIT,
+  FALLING_ROWS,
   FALLING_VISIBLE_ROWS,
   fallingCells,
   fallingGhostY,
@@ -80,6 +81,12 @@ const clearing = ref<{ rows: number[]; placedBoard: number[] } | null>(null);
 const floaters = ref<{ id: number; text: string }[]>([]);
 const shaking = ref(false);
 const particleLayer = ref<HTMLElement | null>(null);
+const boardEl = ref<HTMLElement | null>(null);
+const lockedCells = ref<Set<number>>(new Set());
+const trailCells = ref<Set<string>>(new Set());
+const dropShifts = ref<number[] | null>(null);
+const dropStarting = ref(false);
+const spawning = ref(false);
 
 let rafId = 0;
 let lastTs = 0;
@@ -92,6 +99,16 @@ let overlayTimer = 0;
 let floaterSeq = 0;
 const pendingActions: string[] = [];
 const dasTimers: number[] = [];
+let lockTimer = 0;
+let trailTimer = 0;
+let spawnTimer = 0;
+let dropTimer = 0;
+let dropShiftTimer = 0;
+let flipSnapshot: { active: DOMRect[]; ghost: DOMRect[] } | null = null;
+const heldDirs: ('left' | 'right')[] = [];
+let dasTimer = 0;
+let arrTimer = 0;
+let dasDir: '' | 'left' | 'right' = '';
 
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
@@ -99,18 +116,16 @@ const difficultyLabel = computed(
 const previewCount = computed(() => (difficulty.value === 'easy' ? 2 : 1));
 const nextPieces = computed(() => state.value.queue.slice(0, previewCount.value));
 const stackHigh = computed(() =>
-  state.value.board.some(
-    (cell, index) => cell !== 0 && Math.floor(index / FALLING_COLS) < FALLING_HIDDEN_ROWS + 5,
-  ),
+  state.value.board.some((cell, index) => cell !== 0 && Math.floor(index / FALLING_COLS) < FALLING_HIDDEN_ROWS + 5),
 );
 const canPlay = computed(
   () => started.value && !paused.value && !overlay.value && !clearing.value && !state.value.over,
 );
+const grounded = computed(() => started.value && !state.value.over && isFallingGrounded(state.value));
 
 function reducedMotion(): boolean {
   return (
-    document.body.classList.contains('reduced-motion') ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.body.classList.contains('reduced-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
 
@@ -118,6 +133,161 @@ function vibrate(pattern: number | number[]): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     navigator.vibrate(pattern);
   }
+}
+
+// 活动块/影子按格子重建，DOM 节点会换；用 FLIP 从旧位置滑到新位置。
+function captureFlip(): void {
+  const board = boardEl.value;
+  if (!board || reducedMotion()) return;
+  flipSnapshot = {
+    active: [...board.querySelectorAll<HTMLElement>('.falling-cell.is-active')].map((el) => el.getBoundingClientRect()),
+    ghost: [...board.querySelectorAll<HTMLElement>('.falling-cell.is-ghost')].map((el) => el.getBoundingClientRect()),
+  };
+}
+
+function animateFlip(board: HTMLElement, selector: string, rects: DOMRect[]): void {
+  if (!rects.length) return;
+  board.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    let best = rects[0]!;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const old of rects) {
+      const dist = (old.left - rect.left) ** 2 + (old.top - rect.top) ** 2;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = old;
+      }
+    }
+    const dx = best.left - rect.left;
+    const dy = best.top - rect.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
+      duration: 70,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
+  });
+}
+
+function playFlip(): void {
+  const snapshot = flipSnapshot;
+  flipSnapshot = null;
+  const board = boardEl.value;
+  if (!snapshot || !board) return;
+  animateFlip(board, '.falling-cell.is-active', snapshot.active);
+  animateFlip(board, '.falling-cell.is-ghost', snapshot.ghost);
+}
+
+function rowDropShifts(clearedRows: number[]): number[] {
+  const shifts: number[] = [];
+  let kept = 0;
+  for (let oldRow = 0; oldRow < FALLING_ROWS; oldRow += 1) {
+    if (clearedRows.includes(oldRow)) continue;
+    shifts[kept] = oldRow - kept;
+    kept += 1;
+  }
+  return shifts;
+}
+
+function playRowDrop(clearedRows: number[]): number {
+  if (reducedMotion()) return 0;
+  dropShifts.value = rowDropShifts(clearedRows);
+  dropStarting.value = true;
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      dropStarting.value = false;
+      if (dropShiftTimer) window.clearTimeout(dropShiftTimer);
+      dropShiftTimer = window.setTimeout(() => {
+        dropShifts.value = null;
+      }, 220);
+    });
+  });
+  return 220;
+}
+
+function spawnNewPiece(): void {
+  if (reducedMotion()) return;
+  spawning.value = true;
+  if (spawnTimer) window.clearTimeout(spawnTimer);
+  spawnTimer = window.setTimeout(() => {
+    spawning.value = false;
+  }, 180);
+}
+
+function flashLocked(indices: number[]): void {
+  if (reducedMotion()) return;
+  lockedCells.value = new Set(indices);
+  if (lockTimer) window.clearTimeout(lockTimer);
+  lockTimer = window.setTimeout(() => {
+    lockedCells.value = new Set();
+  }, 220);
+}
+
+function resetMotionState(): void {
+  lockedCells.value = new Set();
+  trailCells.value = new Set();
+  dropShifts.value = null;
+  dropStarting.value = false;
+  spawning.value = false;
+  flipSnapshot = null;
+  if (lockTimer) window.clearTimeout(lockTimer);
+  if (trailTimer) window.clearTimeout(trailTimer);
+  if (spawnTimer) window.clearTimeout(spawnTimer);
+  if (dropTimer) window.clearTimeout(dropTimer);
+  if (dropShiftTimer) window.clearTimeout(dropShiftTimer);
+  lockTimer = 0;
+  trailTimer = 0;
+  spawnTimer = 0;
+  dropTimer = 0;
+  dropShiftTimer = 0;
+}
+
+function showHardDropTrail(): void {
+  if (reducedMotion()) return;
+  const ghostY = fallingGhostY(state.value);
+  const trail = new Set<string>();
+  for (const cell of fallingCells(state.value.active)) {
+    const finalY = ghostY + (cell.y - state.value.active.y);
+    for (let y = cell.y; y < finalY; y += 1) trail.add(`${cell.x},${y}`);
+  }
+  trailCells.value = trail;
+  if (trailTimer) window.clearTimeout(trailTimer);
+  trailTimer = window.setTimeout(() => {
+    trailCells.value = new Set();
+  }, 240);
+}
+
+function clearPressTimers(): void {
+  while (dasTimers.length) {
+    const timer = dasTimers.pop()!;
+    window.clearTimeout(timer);
+    window.clearInterval(timer);
+  }
+}
+
+function clearDas(): void {
+  if (dasTimer) window.clearTimeout(dasTimer);
+  if (arrTimer) window.clearInterval(arrTimer);
+  dasTimer = 0;
+  arrTimer = 0;
+  dasDir = '';
+}
+
+function startDas(dir: 'left' | 'right'): void {
+  clearDas();
+  dasDir = dir;
+  applyAction(dir);
+  dasTimer = window.setTimeout(() => {
+    arrTimer = window.setInterval(() => applyAction(dir), 45);
+  }, 150);
+}
+
+function stopDas(dir: 'left' | 'right'): void {
+  const index = heldDirs.lastIndexOf(dir);
+  if (index >= 0) heldDirs.splice(index, 1);
+  if (dasDir !== dir) return;
+  clearDas();
+  const next = heldDirs[heldDirs.length - 1];
+  if (next) startDas(next);
 }
 
 function emitStatus(): void {
@@ -192,6 +362,12 @@ function guideSeen(): boolean {
 function startGame(nextDifficulty: FallingDifficulty, notify: boolean): void {
   if (clearTimer) window.clearTimeout(clearTimer);
   if (overlayTimer) window.clearTimeout(overlayTimer);
+  resetMotionState();
+  clearDas();
+  heldDirs.length = 0;
+  softHeld = false;
+  clearPressTimers();
+  pendingActions.length = 0;
   difficulty.value = nextDifficulty;
   state.value = createFallingGame(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
   resultEmitted.value = false;
@@ -207,6 +383,7 @@ function startGame(nextDifficulty: FallingDifficulty, notify: boolean): void {
   if (notify) emit('new-game');
   emitStatus();
   persistProgress();
+  spawnNewPiece();
 }
 
 function changeDifficulty(): void {
@@ -215,6 +392,12 @@ function changeDifficulty(): void {
   overlay.value = false;
   paused.value = false;
   resultEmitted.value = false;
+  resetMotionState();
+  clearDas();
+  heldDirs.length = 0;
+  softHeld = false;
+  clearPressTimers();
+  pendingActions.length = 0;
   emitStatus();
 }
 
@@ -225,6 +408,12 @@ function restart(): void {
 
 function setPaused(value: boolean, text?: string): void {
   if (!started.value || state.value.over) return;
+  if (value) {
+    clearDas();
+    heldDirs.length = 0;
+    softHeld = false;
+    clearPressTimers();
+  }
   paused.value = value;
   if (text) pauseText.value = text;
   if (value) persistProgress();
@@ -272,13 +461,19 @@ function doLock(result: FallingLockResult): void {
       () => {
         clearing.value = null;
         state.value = result.state;
-        afterLock();
+        emitStatus();
+        const dropMs = playRowDrop(result.clearedRows);
+        spawnNewPiece();
+        if (dropTimer) window.clearTimeout(dropTimer);
+        dropTimer = window.setTimeout(afterLock, dropMs);
       },
-      reducedMotion() ? 150 : 450,
+      reducedMotion() ? 150 : 300,
     );
     return;
   }
+  flashLocked(fallingCells(state.value.active).map((cell) => cell.y * FALLING_COLS + cell.x));
   state.value = result.state;
+  spawnNewPiece();
   afterLock();
 }
 
@@ -307,6 +502,7 @@ function applyAction(action: string): void {
       gravityAcc = 0;
     }
   } else if (action === 'hard') {
+    showHardDropTrail();
     const { result } = hardDropFalling(state.value);
     soundEngine.playMerge();
     vibrate(10);
@@ -321,8 +517,11 @@ function applyAction(action: string): void {
     return;
   }
   if (!next) return;
+  captureFlip();
   state.value = next;
+  void nextTick(playFlip);
   if (action === 'hold') {
+    spawnNewPiece();
     emitStatus();
     persistProgress();
     if (state.value.over) afterLock();
@@ -354,11 +553,17 @@ function tick(ts: number): void {
     ? Math.min(45, fallingIntervalMs(difficulty.value, state.value.level) / 16)
     : fallingIntervalMs(difficulty.value, state.value.level);
   gravityAcc += dt;
-  while (gravityAcc >= interval && canPlay.value && !isFallingGrounded(state.value)) {
-    gravityAcc -= interval;
-    const next = moveFalling(state.value, 0, 1);
-    if (!next) break;
-    state.value = softHeld ? { ...next, score: next.score + 1 } : next;
+  let moved = false;
+  if (gravityAcc >= interval) {
+    captureFlip();
+    while (gravityAcc >= interval && canPlay.value && !isFallingGrounded(state.value)) {
+      gravityAcc -= interval;
+      const next = moveFalling(state.value, 0, 1);
+      if (!next) break;
+      state.value = softHeld ? { ...next, score: next.score + 1 } : next;
+      moved = true;
+    }
+    if (moved) void nextTick(playFlip);
   }
   if (softHeld) emitStatus();
 }
@@ -366,7 +571,11 @@ function tick(ts: number): void {
 // 棋盘渲染：已落定 + 影子 + 活动块（消行期间展示消行前棋盘闪光）。
 const displayCells = computed(() => {
   const board = clearing.value ? clearing.value.placedBoard : state.value.board;
-  const cells: { value: number; kind: 'settled' | 'ghost' | 'active' | 'clearing' | 'empty' }[] = [];
+  const cells: {
+    value: number;
+    row: number;
+    kind: 'settled' | 'ghost' | 'active' | 'clearing' | 'trail' | 'empty';
+  }[] = [];
   const ghostSet = new Set<string>();
   const activeSet = new Set<string>();
   if (!clearing.value && started.value && !state.value.over) {
@@ -384,20 +593,29 @@ const displayCells = computed(() => {
       const key = `${col},${row}`;
       const settled = board[row * FALLING_COLS + col] ?? 0;
       if (clearing.value && clearing.value.rows.includes(row) && settled !== 0) {
-        cells.push({ value: settled, kind: 'clearing' });
+        cells.push({ value: settled, row, kind: 'clearing' });
       } else if (activeSet.has(key)) {
-        cells.push({ value: activeValue, kind: 'active' });
+        cells.push({ value: activeValue, row, kind: 'active' });
       } else if (settled !== 0) {
-        cells.push({ value: settled, kind: 'settled' });
+        cells.push({ value: settled, row, kind: 'settled' });
       } else if (ghostSet.has(key)) {
-        cells.push({ value: activeValue, kind: 'ghost' });
+        cells.push({ value: activeValue, row, kind: 'ghost' });
+      } else if (trailCells.value.has(key)) {
+        cells.push({ value: activeValue, row, kind: 'trail' });
       } else {
-        cells.push({ value: 0, kind: 'empty' });
+        cells.push({ value: 0, row, kind: 'empty' });
       }
     }
   }
   return cells;
 });
+
+// 消行后让上方格子从旧位置滑到新位置，而不是瞬移。
+function cellStyle(cell: { row: number; kind: string }): Record<string, string> {
+  const shift = dropShifts.value?.[cell.row];
+  if (cell.kind !== 'settled' || !shift) return {};
+  return { transform: `translateY(calc(-${shift} * (100% + 1px)))` };
+}
 
 function previewStyle(type: FallingPieceType): Record<string, string> {
   const cells = fallingPreviewCells(type);
@@ -438,11 +656,24 @@ function pressStart(action: string): void {
 
 function pressEnd(action: string): void {
   if (action === 'down') softHeld = false;
-  while (dasTimers.length) {
-    const timer = dasTimers.pop()!;
-    window.clearTimeout(timer);
-    window.clearInterval(timer);
-  }
+  clearPressTimers();
+}
+
+// 棋盘手势：锁定主轴，左右滑移动、下滑软降、下甩硬降、点按旋转。
+let gesture: {
+  x: number;
+  y: number;
+  lastX: number;
+  lastY: number;
+  start: number;
+  moved: boolean;
+  axis: '' | 'x' | 'y';
+  step: number;
+} | null = null;
+
+function gestureStep(): number {
+  const width = boardEl.value?.clientWidth ?? 240;
+  return Math.max(16, (width / FALLING_COLS) * 0.9);
 }
 
 // 双击放大屏蔽（iOS Safari 忽略 user-scalable=no，点按旋转连点易触发双击缩放）：
@@ -459,46 +690,75 @@ function onRapidTouchEnd(event: TouchEvent): void {
 function onGestureStart(event: Event): void {
   event.preventDefault();
 }
-
-// 棋盘手势：左右滑移动、下滑软降、下甩硬降、点按旋转。
-let gesture: { x: number; y: number; lastX: number; lastY: number; start: number; moved: boolean } | null = null;
 function onPointerDown(event: PointerEvent): void {
   if (event.pointerType === 'touch') event.preventDefault();
   if (paused.value) {
     setPaused(false);
     return;
   }
-  gesture = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, start: performance.now(), moved: false };
+  gesture = {
+    x: event.clientX,
+    y: event.clientY,
+    lastX: event.clientX,
+    lastY: event.clientY,
+    start: performance.now(),
+    moved: false,
+    axis: '',
+    step: gestureStep(),
+  };
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
 function onPointerMove(event: PointerEvent): void {
   if (!gesture || !canPlay.value) return;
-  const dx = event.clientX - gesture.lastX;
-  const dy = event.clientY - gesture.lastY;
-  if (Math.abs(dx) >= 24) {
-    const steps = Math.trunc(dx / 24);
+  if (!gesture.axis) {
+    const ax = Math.abs(event.clientX - gesture.x);
+    const ay = Math.abs(event.clientY - gesture.y);
+    if (Math.max(ax, ay) < 8) return;
+    gesture.axis = ax > ay ? 'x' : 'y';
+  }
+  if (gesture.axis === 'x') {
+    const dx = event.clientX - gesture.lastX;
+    if (Math.abs(dx) < gesture.step) return;
+    const steps = Math.trunc(dx / gesture.step);
     for (let i = 0; i < Math.abs(steps); i += 1) applyAction(steps > 0 ? 'right' : 'left');
-    gesture.lastX += steps * 24;
+    gesture.lastX += steps * gesture.step;
     gesture.moved = true;
+    return;
   }
-  if (dy >= 24) {
-    const steps = Math.trunc(dy / 24);
-    for (let i = 0; i < steps; i += 1) applyAction('down');
-    gesture.lastY += steps * 24;
-    gesture.moved = true;
-  }
+  const dy = event.clientY - gesture.lastY;
+  if (dy < gesture.step) return;
+  const steps = Math.trunc(dy / gesture.step);
+  for (let i = 0; i < steps; i += 1) applyAction('down');
+  gesture.lastY += steps * gesture.step;
+  gesture.moved = true;
 }
 function onPointerUp(event: PointerEvent): void {
   if (!gesture) return;
   const totalDy = event.clientY - gesture.y;
   const totalDx = event.clientX - gesture.x;
   const dt = performance.now() - gesture.start;
-  if (totalDy > 70 && dt < 300) applyAction('hard');
-  else if (!gesture.moved && Math.abs(totalDx) < 10 && Math.abs(totalDy) < 10 && dt < 300) {
+  const quickDown = gesture.axis === 'y' && totalDy > 70 && dt < 300;
+  const tapped = !gesture.moved && Math.abs(totalDx) < 10 && Math.abs(totalDy) < 10 && dt < 300;
+  gesture = null;
+  if (quickDown) applyAction('hard');
+  else if (tapped) {
     applyAction('rotate');
   }
-  gesture = null;
 }
+
+const KEY_ACTIONS: Record<string, string> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowDown: 'down',
+  ArrowUp: 'rotate',
+  x: 'rotate',
+  X: 'rotate',
+  z: 'rotate-ccw',
+  Z: 'rotate-ccw',
+  ' ': 'hard',
+  c: 'hold',
+  C: 'hold',
+};
 
 function onKeydown(event: KeyboardEvent): void {
   if (!started.value || overlay.value) return;
@@ -510,25 +770,33 @@ function onKeydown(event: KeyboardEvent): void {
     return;
   }
   if (paused.value) return;
-  const map: Record<string, string> = {
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    ArrowDown: 'down',
-    ArrowUp: 'rotate',
-    x: 'rotate',
-    X: 'rotate',
-    z: 'rotate-ccw',
-    Z: 'rotate-ccw',
-    ' ': 'hard',
-    c: 'hold',
-    C: 'hold',
-  };
-  const action = map[key];
+  const action = KEY_ACTIONS[key];
   if (!action) return;
   event.preventDefault();
-  if (!event.repeat || action === 'left' || action === 'right' || action === 'down') {
-    applyAction(action);
+  if (event.repeat) return;
+  if (action === 'left' || action === 'right') {
+    if (!heldDirs.includes(action)) heldDirs.push(action);
+    startDas(action);
+    return;
   }
+  if (action === 'down') {
+    softHeld = true;
+  }
+  applyAction(action);
+}
+
+function onKeyup(event: KeyboardEvent): void {
+  const action = KEY_ACTIONS[event.key];
+  if (!action) return;
+  if (action === 'left' || action === 'right') stopDas(action);
+  else if (action === 'down') softHeld = false;
+}
+
+function releaseInputs(): void {
+  clearDas();
+  heldDirs.length = 0;
+  softHeld = false;
+  clearPressTimers();
 }
 
 function askRestart(): void {
@@ -566,6 +834,8 @@ onMounted(() => {
   rafId = window.requestAnimationFrame(tick);
   window.addEventListener('keydown', onKeydown);
   document.addEventListener('gesturestart', onGestureStart, { passive: false });
+  window.addEventListener('keyup', onKeyup);
+  window.addEventListener('blur', releaseInputs);
   document.addEventListener('visibilitychange', onVisibility);
   if (restoredProgress) {
     emit('status', {
@@ -584,10 +854,13 @@ onBeforeUnmount(() => {
   window.cancelAnimationFrame(rafId);
   window.removeEventListener('keydown', onKeydown);
   document.removeEventListener('gesturestart', onGestureStart);
+  window.removeEventListener('keyup', onKeyup);
+  window.removeEventListener('blur', releaseInputs);
   document.removeEventListener('visibilitychange', onVisibility);
   if (clearTimer) window.clearTimeout(clearTimer);
   if (overlayTimer) window.clearTimeout(overlayTimer);
-  pressEnd('down');
+  releaseInputs();
+  resetMotionState();
 });
 </script>
 
@@ -665,7 +938,9 @@ onBeforeUnmount(() => {
                 <i
                   v-for="index in previewCellCount(state.hold)"
                   :key="index"
-                  :class="previewCellOn(state.hold, index - 1) ? `falling-color-${fallingPieceValue(state.hold)} is-on` : ''"
+                  :class="
+                    previewCellOn(state.hold, index - 1) ? `falling-color-${fallingPieceValue(state.hold)} is-on` : ''
+                  "
                 ></i>
               </span>
               <span v-else class="falling-side-empty">空</span>
@@ -679,8 +954,9 @@ onBeforeUnmount(() => {
           </div>
 
           <div
+            ref="boardEl"
             class="falling-board"
-            :class="{ 'is-shaking': shaking, 'is-stack-high': stackHigh }"
+            :class="{ 'is-shaking': shaking, 'is-stack-high': stackHigh, 'is-grounded': grounded }"
             role="group"
             aria-label="星块下落棋盘，左右滑移动，点按旋转，下甩落到底"
             data-falling-board
@@ -694,7 +970,16 @@ onBeforeUnmount(() => {
               v-for="(cell, index) in displayCells"
               :key="index"
               class="falling-cell"
-              :class="[cell.value ? `falling-color-${cell.value}` : '', `is-${cell.kind}`]"
+              :class="[
+                cell.value ? `falling-color-${cell.value}` : '',
+                `is-${cell.kind}`,
+                {
+                  'is-locked': lockedCells.has(index + FALLING_HIDDEN_ROWS * FALLING_COLS),
+                  'is-spawning': spawning && cell.kind === 'active',
+                  'is-drop-start': dropStarting && cell.kind === 'settled',
+                },
+              ]"
+              :style="cellStyle(cell)"
             ></span>
             <div ref="particleLayer" class="falling-particles" aria-hidden="true"></div>
             <div class="falling-floaters" aria-hidden="true">
@@ -737,7 +1022,8 @@ onBeforeUnmount(() => {
         </span>
         <h3 class="game-overlay-title">堆得好高啦！</h3>
         <p class="game-overlay-text">
-          {{ difficultyLabel }} · 得了 {{ state.score }} 分，消了 {{ state.lines }} 行，升到 {{ state.level }} 级，成绩已记入游戏馆。
+          {{ difficultyLabel }} · 得了 {{ state.score }} 分，消了 {{ state.lines }} 行，升到
+          {{ state.level }} 级，成绩已记入游戏馆。
         </p>
         <div class="game-overlay-actions">
           <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
@@ -750,11 +1036,7 @@ onBeforeUnmount(() => {
 
   <footer v-if="started && !overlay" class="focus-bottom-dock game-dock falling-dock" @dblclick.prevent @touchend="onRapidTouchEnd">
     <div class="falling-dock-grid" role="group" aria-label="星块下落操作按钮">
-      <button
-        class="falling-dock-btn"
-        aria-label="暂存"
-        @pointerdown.prevent="pressStart('hold')"
-      >
+      <button class="falling-dock-btn" aria-label="暂存" @pointerdown.prevent="pressStart('hold')">
         <ControlIconSvg name="save" :size="18" /><span>暂存</span>
       </button>
       <button
@@ -911,39 +1193,132 @@ onBeforeUnmount(() => {
 .falling-board.is-shaking {
   animation: fallingShake 160ms var(--ss-easing-standard);
 }
+.falling-board.is-grounded {
+  animation: fallingGroundPulse 600ms var(--ss-easing-standard) infinite;
+}
+@keyframes fallingGroundPulse {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  50% {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-gold) 55%, transparent);
+  }
+}
 @keyframes fallingShake {
-  0% { transform: translateY(0); }
-  40% { transform: translateY(2px); }
-  100% { transform: translateY(0); }
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 .falling-cell {
   border-radius: var(--ss-radius-2xs);
   background: var(--surface-option);
-  transition: opacity 60ms linear;
+  transition:
+    background-color 220ms var(--ss-easing-standard),
+    box-shadow 220ms var(--ss-easing-standard),
+    transform 220ms var(--ss-easing-out),
+    opacity 60ms linear;
 }
 .falling-cell.is-active,
 .falling-cell.is-settled {
-  box-shadow: inset 0 0 0 1px var(--border-soft), inset 0 -3px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--border-soft),
+    inset 0 -3px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+.falling-cell.is-active {
+  filter: brightness(1.12);
+  z-index: 1;
+}
+.falling-cell.is-spawning {
+  animation: fallingSpawn 180ms var(--ss-easing-out);
+}
+@keyframes fallingSpawn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.falling-cell.is-locked {
+  animation: fallingLockPulse 220ms var(--ss-easing-out);
+}
+@keyframes fallingLockPulse {
+  0% {
+    transform: scale(0.86);
+    filter: brightness(1.5);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+.falling-cell.is-drop-start {
+  transition: none;
 }
 .falling-cell.is-ghost {
   opacity: 0.28;
   box-shadow: inset 0 0 0 2px var(--border-strong);
 }
+.falling-cell.is-trail {
+  opacity: 0.22;
+  animation: fallingTrail 240ms var(--ss-easing-out) forwards;
+}
+@keyframes fallingTrail {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .falling-cell.is-clearing {
-  animation: fallingClearFlash 450ms var(--ss-easing-out) forwards;
+  animation: fallingClearFlash 300ms var(--ss-easing-out) forwards;
 }
 @keyframes fallingClearFlash {
-  0% { filter: brightness(1); opacity: 1; }
-  30% { filter: brightness(2.2); opacity: 1; }
-  100% { filter: brightness(1.6); opacity: 0; transform: scale(0.6); }
+  0% {
+    filter: brightness(1);
+    opacity: 1;
+  }
+  30% {
+    filter: brightness(2.2);
+    opacity: 1;
+  }
+  100% {
+    filter: brightness(1.6);
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
-.falling-color-1 { background: var(--accent-cyan); }
-.falling-color-2 { background: var(--accent-gold); }
-.falling-color-3 { background: var(--accent-purple); }
-.falling-color-4 { background: var(--accent-emerald); }
-.falling-color-5 { background: var(--accent-pink); }
-.falling-color-6 { background: var(--accent-orange); }
-.falling-color-7 { background: color-mix(in srgb, var(--accent-cyan) 55%, var(--accent-purple)); }
+.falling-color-1 {
+  background: var(--accent-cyan);
+}
+.falling-color-2 {
+  background: var(--accent-gold);
+}
+.falling-color-3 {
+  background: var(--accent-purple);
+}
+.falling-color-4 {
+  background: var(--accent-emerald);
+}
+.falling-color-5 {
+  background: var(--accent-pink);
+}
+.falling-color-6 {
+  background: var(--accent-orange);
+}
+.falling-color-7 {
+  background: color-mix(in srgb, var(--accent-cyan) 55%, var(--accent-purple));
+}
 .falling-particles {
   position: absolute;
   inset: 0;
@@ -974,10 +1349,21 @@ onBeforeUnmount(() => {
   animation: fallingFloater 1.3s var(--ss-easing-out) forwards;
 }
 @keyframes fallingFloater {
-  0% { opacity: 0; transform: translateY(8px); }
-  18% { opacity: 1; transform: translateY(0); }
-  75% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-14px); }
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
 .falling-pause-overlay {
   position: absolute;
@@ -1098,9 +1484,16 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .falling-board.is-shaking,
+  .falling-board.is-grounded,
+  .falling-cell.is-spawning,
+  .falling-cell.is-locked,
+  .falling-cell.is-trail,
   .falling-cell.is-clearing,
   .falling-floater {
     animation-duration: 150ms;
+  }
+  .falling-board.is-grounded {
+    animation-iteration-count: 1;
   }
   .falling-cell {
     transition-duration: 150ms;
