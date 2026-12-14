@@ -152,3 +152,112 @@ test('星块下落堆满温和结算，弹窗可关闭看堆形', async ({ page 
   const saved = await page.evaluate(() => localStorage.getItem('starsprout.arcade.progress.v1'));
   expect(saved ?? '').not.toContain('falling');
 });
+
+test('星块下落快速连点旋转不触发双击放大屏蔽层生效', async ({ page }, testInfo) => {
+  // 播种空棋盘 + T 块，恢复后点任意处继续，再快速连点棋盘旋转。
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          falling: {
+            elapsedSeconds: 0,
+            moves: 0,
+            data: {
+              state: {
+                difficulty: 'easy',
+                board: Array.from({ length: 220 }, () => 0),
+                active: { type: 'T', x: 3, y: 2, rotation: 0 },
+                hold: null,
+                holdUsed: false,
+                queue: ['I', 'O', 'S', 'Z', 'J', 'L', 'T'],
+                score: 0,
+                lines: 0,
+                level: 1,
+                combo: -1,
+                backToBack: false,
+                moves: 0,
+                over: false,
+                rngSeed: 12345,
+              },
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/falling');
+  await expect(page.locator('.falling-pause-overlay')).toBeVisible();
+  await page.locator('.falling-pause-overlay').click();
+  await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+
+  const activeShape = () =>
+    page.evaluate(() => {
+      const cells = [...document.querySelectorAll('.falling-cell')];
+      const points = cells
+        .map((cell, index) => (cell.classList.contains('is-active') ? [Math.floor(index / 10), index % 10] as [number, number] : null))
+        .filter((point): point is [number, number] => point !== null);
+      const minRow = Math.min(...points.map((point) => point[0]));
+      const minCol = Math.min(...points.map((point) => point[1]));
+      return points.map(([row, col]) => `${row - minRow},${col - minCol}`).sort();
+    });
+
+  const board = page.locator('[data-falling-board]');
+  const box = await board.boundingBox();
+  expect(box).not.toBeNull();
+  const centerX = box!.x + box!.width / 2;
+  const centerY = box!.y + box!.height / 2;
+
+  // 快速连点 4 次：每次都应旋转（形状变化），4 次转回原方向，不吞操作。
+  const before = await activeShape();
+  await page.mouse.click(centerX, centerY);
+  const afterOne = await activeShape();
+  expect(afterOne).not.toEqual(before);
+  await page.mouse.click(centerX, centerY);
+  await page.mouse.click(centerX, centerY);
+  await page.mouse.click(centerX, centerY);
+  expect(await activeShape()).toEqual(before);
+
+  // 多层屏蔽：touch-action、dblclick、快速 touchend、gesturestart 均被拦截，
+  // 且页面缩放比例与布局不变。
+  const guards = await page.evaluate(() => {
+    const boardEl = document.querySelector('[data-falling-board]')!;
+    const dockBtn = document.querySelector('.falling-dock-btn[aria-label="旋转"]')!;
+    const card = document.querySelector('.falling-card')!;
+    const sideBtn = document.querySelector('.falling-hold-btn')!;
+    const dblclickPrevented = !boardEl.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    const dockDblclickPrevented = !dockBtn.dispatchEvent(
+      new MouseEvent('dblclick', { bubbles: true, cancelable: true }),
+    );
+    boardEl.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true }));
+    const rapidTouchEndPrevented = !boardEl.dispatchEvent(
+      new TouchEvent('touchend', { bubbles: true, cancelable: true }),
+    );
+    const gesturePrevented = !document.dispatchEvent(new Event('gesturestart', { cancelable: true }));
+    return {
+      boardTouchAction: getComputedStyle(boardEl).touchAction,
+      dockTouchAction: getComputedStyle(dockBtn).touchAction,
+      cardTouchAction: getComputedStyle(card).touchAction,
+      sideTouchAction: getComputedStyle(sideBtn).touchAction,
+      dblclickPrevented,
+      dockDblclickPrevented,
+      rapidTouchEndPrevented,
+      gesturePrevented,
+      scale: window.visualViewport?.scale ?? 1,
+    };
+  });
+  expect(guards.boardTouchAction).toBe('none');
+  expect(guards.dockTouchAction).toBe('none');
+  expect(guards.cardTouchAction).toBe('manipulation');
+  expect(guards.sideTouchAction).toBe('manipulation');
+  expect(guards.dblclickPrevented).toBe(true);
+  expect(guards.dockDblclickPrevented).toBe(true);
+  expect(guards.rapidTouchEndPrevented).toBe(true);
+  expect(guards.gesturePrevented).toBe(true);
+  expect(guards.scale).toBe(1);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('falling-rapid-tap-rotate.png') });
+});

@@ -59,6 +59,9 @@ body {
 button {
   font-family: inherit;
   cursor: pointer;
+  /* 禁双击缩放（保留滚动/捏合语义由祖先交集决定）：方向键、数字键、
+     旋转键等高频连点按钮在 iOS 上不触发双击放大。 */
+  touch-action: manipulation;
   border: none;
   background: none;
   color: inherit;
