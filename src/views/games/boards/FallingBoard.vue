@@ -445,9 +445,25 @@ function pressEnd(action: string): void {
   }
 }
 
+// 双击放大屏蔽（iOS Safari 忽略 user-scalable=no，点按旋转连点易触发双击缩放）：
+// 棋盘/按钮坞 touch-action:none 之外再叠三层——触摸 pointerdown preventDefault
+// 抑制兼容鼠标事件与 dblclick 合成；350ms 内第二次 touchend preventDefault
+// 挡双击缩放（旋转已在 pointerup 完成，不吞操作）；dblclick 在模板层 prevent。
+// gesturestart 在挂载期拦截捏合缩放手势，卸载移除，不影响其他页面。
+let lastTouchEndAt = 0;
+function onRapidTouchEnd(event: TouchEvent): void {
+  const now = performance.now();
+  if (now - lastTouchEndAt < 350) event.preventDefault();
+  lastTouchEndAt = now;
+}
+function onGestureStart(event: Event): void {
+  event.preventDefault();
+}
+
 // 棋盘手势：左右滑移动、下滑软降、下甩硬降、点按旋转。
 let gesture: { x: number; y: number; lastX: number; lastY: number; start: number; moved: boolean } | null = null;
 function onPointerDown(event: PointerEvent): void {
+  if (event.pointerType === 'touch') event.preventDefault();
   if (paused.value) {
     setPaused(false);
     return;
@@ -549,6 +565,7 @@ defineExpose({ restart });
 onMounted(() => {
   rafId = window.requestAnimationFrame(tick);
   window.addEventListener('keydown', onKeydown);
+  document.addEventListener('gesturestart', onGestureStart, { passive: false });
   document.addEventListener('visibilitychange', onVisibility);
   if (restoredProgress) {
     emit('status', {
@@ -566,6 +583,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.cancelAnimationFrame(rafId);
   window.removeEventListener('keydown', onKeydown);
+  document.removeEventListener('gesturestart', onGestureStart);
   document.removeEventListener('visibilitychange', onVisibility);
   if (clearTimer) window.clearTimeout(clearTimer);
   if (overlayTimer) window.clearTimeout(overlayTimer);
@@ -575,7 +593,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="focus-arena-main game-arena">
-    <div class="game-board-card falling-card" :class="{ 'is-setup': !started }">
+    <div class="game-board-card falling-card" :class="{ 'is-setup': !started }" @dblclick.prevent>
       <div v-if="!started" class="sudoku-start">
         <div class="sudoku-start-brand">
           <div class="sudoku-start-copy">
@@ -670,6 +688,7 @@ onBeforeUnmount(() => {
             @pointermove="onPointerMove"
             @pointerup="onPointerUp"
             @pointercancel="gesture = null"
+            @touchend="onRapidTouchEnd"
           >
             <span
               v-for="(cell, index) in displayCells"
@@ -729,7 +748,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <footer v-if="started && !overlay" class="focus-bottom-dock game-dock falling-dock">
+  <footer v-if="started && !overlay" class="focus-bottom-dock game-dock falling-dock" @dblclick.prevent @touchend="onRapidTouchEnd">
     <div class="falling-dock-grid" role="group" aria-label="星块下落操作按钮">
       <button
         class="falling-dock-btn"
@@ -780,6 +799,26 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 双击放大屏蔽：卡片/按钮坞 manipulation（禁双击缩放、保留纵向滚动），
+   棋盘与坞按钮 none 更强；连点不选字、不弹长按菜单。 */
+.falling-card {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.falling-layout,
+.falling-dock {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.falling-dock {
+  touch-action: manipulation;
+}
+.falling-hold-btn,
+.falling-pause-btn,
+.falling-pause-overlay {
+  touch-action: manipulation;
+}
 .falling-layout {
   display: flex;
   justify-content: center;
@@ -861,6 +900,7 @@ onBeforeUnmount(() => {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   overflow: hidden;
 }
