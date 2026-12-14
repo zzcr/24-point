@@ -204,14 +204,22 @@
 }
 
 .game-restored-hint {
+  /* 悬浮提示：不占布局高度，避免把棋盘/按钮坞顶出首屏；点击穿透不遮操作 */
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--ss-z-toast);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: var(--ss-space-2) auto 0;
+  margin: 0;
   padding: 6px 14px;
   width: fit-content;
   max-width: calc(100% - var(--ss-space-4));
+  white-space: nowrap;
+  pointer-events: none;
   border-radius: var(--ss-radius-pill);
   background: var(--surface-option-active-gold);
   border: 1px solid var(--surface-option-active-gold-border);
@@ -496,6 +504,7 @@
 /* Play shell --------------------------------------------------------------- */
 
 .game-play-shell {
+  position: relative;
   background: var(--bg-page-gradient);
 }
 
@@ -2275,6 +2284,10 @@
 }
 
 @media (max-width: 640px) {
+  .game-restored-hint {
+    top: 119px;
+  }
+
   .game-arena {
     padding: var(--ss-space-2);
   }
