@@ -620,8 +620,8 @@ function cellStyle(cell: { row: number; kind: string }): Record<string, string> 
 function previewStyle(type: FallingPieceType): Record<string, string> {
   const cells = fallingPreviewCells(type);
   return {
-    gridTemplateColumns: `repeat(${cells[0]!.cols}, 1fr)`,
-    gridTemplateRows: `repeat(${cells[0]!.rows}, 1fr)`,
+    gridTemplateColumns: `repeat(${cells[0]!.cols}, var(--falling-preview-cell))`,
+    gridTemplateRows: `repeat(${cells[0]!.rows}, var(--falling-preview-cell))`,
   };
 }
 
@@ -1199,17 +1199,24 @@ onBeforeUnmount(() => {
 }
 .falling-preview {
   display: grid;
-  gap: 2px;
-  width: 40px;
-  aspect-ratio: 1;
-  align-content: center;
+  --falling-preview-cell: 11px;
+  gap: 1px;
 }
 .falling-preview i {
-  border-radius: var(--ss-radius-2xs);
-  min-height: 8px;
+  width: var(--falling-preview-cell);
+  height: var(--falling-preview-cell);
+  border-radius: calc(var(--ss-radius-2xs) / 2);
 }
 .falling-preview i.is-on {
-  box-shadow: inset 0 0 0 1px var(--border-soft);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--text-on-brand) 30%, transparent) 0%,
+    color-mix(in srgb, var(--text-on-brand) 10%, transparent) 38%,
+    transparent 55%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--border-soft),
+    inset 0 -2px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
 }
 .falling-bar {
   display: none;
@@ -1222,7 +1229,8 @@ onBeforeUnmount(() => {
   gap: 2px;
   flex: none;
   width: 56px;
-  height: 52px;
+  height: 64px;
+  --falling-preview-cell: 11px;
   padding: var(--ss-space-1);
   border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-md);
@@ -1239,20 +1247,33 @@ onBeforeUnmount(() => {
 .falling-bar-preview {
   display: grid;
   gap: 1px;
-  width: 26px;
-  aspect-ratio: 1;
-  align-content: center;
 }
 .falling-bar-preview i {
-  border-radius: var(--ss-radius-2xs);
-  min-height: 5px;
+  width: var(--falling-preview-cell);
+  height: var(--falling-preview-cell);
+  border-radius: calc(var(--ss-radius-2xs) / 2);
 }
 .falling-bar-preview i.is-on {
-  box-shadow: inset 0 0 0 1px var(--border-soft);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--text-on-brand) 30%, transparent) 0%,
+    color-mix(in srgb, var(--text-on-brand) 10%, transparent) 38%,
+    transparent 55%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--border-soft),
+    inset 0 -2px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
 }
 .falling-bar-empty {
+  display: grid;
+  place-items: center;
+  width: calc(var(--falling-preview-cell) * 2 + 1px);
+  height: calc(var(--falling-preview-cell) * 2 + 1px);
+  border: 1px dashed var(--border-strong);
+  border-radius: calc(var(--ss-radius-2xs) / 2);
   color: var(--text-muted);
   font-size: var(--ss-font-size-2xs);
+  line-height: 1;
 }
 .falling-board {
   position: relative;
