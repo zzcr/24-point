@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="focus-arena-main game-arena">
-    <div class="game-board-card" :class="{ 'is-setup': !started }">
+    <div class="game-board-card falling-card" :class="{ 'is-setup': !started }">
       <div v-if="!started" class="sudoku-start">
         <div class="sudoku-start-brand">
           <div class="sudoku-start-copy">
@@ -708,7 +708,8 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <p class="game-hint-line">左右滑挪位置 · 点棋盘旋转 · 下甩落到底 · 影子是落点</p>
+        <p class="game-hint-line falling-hint-touch">左右滑挪位置 · 点棋盘旋转 · 下甩落到底 · 影子是落点</p>
+        <p class="game-hint-line falling-hint-keys">← → 移动 · ↑ / X 旋转 · Z 反转 · ↓ 加速 · 空格落底 · C 暂存 · P 暂停</p>
       </template>
 
       <GameCompletionOverlay v-if="overlay">
@@ -789,8 +790,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--ss-space-2);
-  width: 64px;
+  width: 56px;
   flex: none;
+}
+.falling-hint-keys {
+  display: none;
 }
 .falling-side-box {
   display: flex;
@@ -798,7 +802,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-1);
   min-height: 64px;
-  padding: var(--ss-space-2) var(--ss-space-1);
+  padding: var(--ss-space-2) 2px;
   border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-md);
   background: var(--surface-sunken);
@@ -813,8 +817,9 @@ onBeforeUnmount(() => {
 }
 .falling-side-label {
   color: var(--text-muted);
-  font-size: var(--ss-font-size-sm);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
+  white-space: nowrap;
 }
 .falling-side-num {
   font-size: var(--ss-font-size-xl);
@@ -845,7 +850,9 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(10, 1fr);
   grid-template-rows: repeat(20, 1fr);
   gap: 1px;
-  width: min(240px, 58vw);
+  flex: none;
+  /* 移动端：侧栏收窄后棋盘吃满剩余宽，同时受视口高约束保证一屏 */
+  width: min(240px, calc(100vw - 168px), calc((100dvh - 264px) / 2));
   aspect-ratio: 1 / 2;
   padding: var(--ss-space-1);
   border: 1px solid var(--border-soft);
@@ -992,6 +999,63 @@ onBeforeUnmount(() => {
   border-color: color-mix(in srgb, var(--accent-gold) 60%, transparent);
   color: var(--accent-gold);
 }
+/* 平板：棋盘与侧栏随空间放大，不再是移动窄列 */
+@media (min-width: 641px) {
+  .falling-card {
+    max-width: 600px;
+  }
+  .falling-side {
+    width: 88px;
+  }
+  .falling-side-box {
+    min-height: 80px;
+  }
+  .falling-preview {
+    width: 56px;
+  }
+  .falling-board {
+    width: min(300px, 42vw, calc((100dvh - 264px) / 2));
+  }
+  .falling-dock-grid {
+    width: min(100%, 600px);
+  }
+}
+
+/* 桌面：棋盘按视口高放大、侧栏舒展；精细指针设备以键盘为主，
+   按钮坞隐藏腾出高度（鼠标仍可拖/点棋盘，侧栏暂存/重开/难度保留） */
+@media (min-width: 900px) {
+  .falling-card {
+    max-width: 640px;
+  }
+  .falling-side {
+    width: 112px;
+  }
+  .falling-side-box {
+    min-height: 92px;
+  }
+  .falling-preview {
+    width: 64px;
+  }
+  .falling-board {
+    width: min(296px, calc((100dvh - 264px) / 2));
+  }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .falling-dock {
+    display: none;
+  }
+  .falling-hint-touch {
+    display: none;
+  }
+  .falling-hint-keys {
+    display: block;
+  }
+  .falling-board {
+    /* 无按钮坞后多出约 80px 高，棋盘继续放大且整页一屏 */
+    width: min(300px, calc((100dvh - 218px) / 2));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .falling-board.is-shaking,
   .falling-cell.is-clearing,

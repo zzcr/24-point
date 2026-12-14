@@ -60,6 +60,40 @@ test('星块下落开局、按钮落底、刷新恢复先暂停', async ({ page 
   await expectNoHorizontalOverflow(page);
 });
 
+test('星块下落桌面放大棋盘显示键盘提示，移动端保留按钮坞', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/games/falling');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('[data-falling-board]')).toBeVisible();
+
+  const desktopBoard = await page.locator('[data-falling-board]').boundingBox();
+  expect(desktopBoard).not.toBeNull();
+  expect(desktopBoard!.width).toBeGreaterThanOrEqual(280);
+  expect(desktopBoard!.y + desktopBoard!.height).toBeLessThanOrEqual(800);
+  await expect(page.locator('.falling-dock')).toBeHidden();
+  await expect(page.locator('.falling-hint-keys')).toBeVisible();
+  await expect(page.locator('.falling-hint-touch')).toBeHidden();
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('falling-desktop.png') });
+
+  // 键盘可操作：空格落底一步
+  await page.keyboard.press(' ');
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('.game-hud-chip')].some((el) => el.textContent?.includes('1 步')),
+    undefined,
+    { timeout: 5000 },
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.falling-dock')).toBeVisible();
+  const mobileBoard = await page.locator('[data-falling-board]').boundingBox();
+  expect(mobileBoard).not.toBeNull();
+  expect(mobileBoard!.width).toBeGreaterThanOrEqual(210);
+  expect(mobileBoard!.y + mobileBoard!.height).toBeLessThanOrEqual(844);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('falling-mobile.png') });
+});
+
 test('星块下落堆满温和结算，弹窗可关闭看堆形', async ({ page }, testInfo) => {
   // 播种接近堆满的棋盘：只剩左下 2×2 空位，活动 O 块落定后新块出生被堵。
   // 可见区第 2 列起全堆满：T 块出生即触堆，整块锁在隐藏区判堆满结束。
