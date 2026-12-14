@@ -659,7 +659,7 @@ function pressEnd(action: string): void {
   clearPressTimers();
 }
 
-// 棋盘手势：锁定主轴，左右滑移动、下滑软降、下甩硬降、点按旋转。
+// 棋盘手势：锁定主轴，左右滑移动、下滑软降、滑够两格或快速下甩即落底、点按旋转。
 let gesture: {
   x: number;
   y: number;
@@ -669,11 +669,12 @@ let gesture: {
   moved: boolean;
   axis: '' | 'x' | 'y';
   step: number;
+  cell: number;
 } | null = null;
 
-function gestureStep(): number {
+function gestureCell(): number {
   const width = boardEl.value?.clientWidth ?? 240;
-  return Math.max(16, (width / FALLING_COLS) * 0.9);
+  return Math.max(16, width / FALLING_COLS);
 }
 
 // 双击放大屏蔽（iOS Safari 忽略 user-scalable=no，点按旋转连点易触发双击缩放）：
@@ -704,7 +705,8 @@ function onPointerDown(event: PointerEvent): void {
     start: performance.now(),
     moved: false,
     axis: '',
-    step: gestureStep(),
+    step: gestureCell() * 0.7,
+    cell: gestureCell(),
   };
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
@@ -726,19 +728,27 @@ function onPointerMove(event: PointerEvent): void {
     return;
   }
   const dy = event.clientY - gesture.lastY;
-  if (dy < gesture.step) return;
-  const steps = Math.trunc(dy / gesture.step);
+  const dropStep = gesture.cell * 1.2;
+  if (dy < dropStep) return;
+  const steps = Math.trunc(dy / dropStep);
   for (let i = 0; i < steps; i += 1) applyAction('down');
-  gesture.lastY += steps * gesture.step;
+  gesture.lastY += steps * dropStep;
   gesture.moved = true;
 }
 function onPointerUp(event: PointerEvent): void {
   if (!gesture) return;
+  // 快速一甩时浏览器可能只派发少数 move 事件，松手时把剩余位移补算进去。
+  if (gesture.axis === 'x') {
+    const restX = event.clientX - gesture.lastX;
+    const steps = Math.trunc(restX / gesture.step);
+    for (let i = 0; i < Math.abs(steps); i += 1) applyAction(steps > 0 ? 'right' : 'left');
+    if (steps !== 0) gesture.moved = true;
+  }
   const totalDy = event.clientY - gesture.y;
   const totalDx = event.clientX - gesture.x;
   const dt = performance.now() - gesture.start;
-  const quickDown = gesture.axis === 'y' && totalDy > 70 && dt < 300;
-  const tapped = !gesture.moved && Math.abs(totalDx) < 10 && Math.abs(totalDy) < 10 && dt < 300;
+  const quickDown = gesture.axis === 'y' && (totalDy >= gesture.cell * 2 || (totalDy > 40 && dt < 250));
+  const tapped = !gesture.moved && Math.abs(totalDx) < 12 && Math.abs(totalDy) < 12 && dt < 400;
   gesture = null;
   if (quickDown) applyAction('hard');
   else if (tapped) {
@@ -901,11 +911,41 @@ onBeforeUnmount(() => {
 
       <template v-else>
         <div class="game-board-head">
-          <div>
+          <div class="falling-head-title">
             <h2>星块下落</h2>
             <p>{{ difficultyLabel }} · {{ state.level }} 级</p>
           </div>
-          <div class="sudoku-head-chips">
+          <div class="falling-bar">
+            <button
+              class="falling-bar-box falling-hold-btn"
+              :class="{ 'is-used': state.holdUsed }"
+              aria-label="暂存当前方块"
+              @click="applyAction('hold')"
+            >
+              <span class="falling-bar-label">暂存</span>
+              <span v-if="state.hold" class="falling-bar-preview" :style="previewStyle(state.hold)">
+                <i
+                  v-for="index in previewCellCount(state.hold)"
+                  :key="index"
+                  :class="
+                    previewCellOn(state.hold, index - 1) ? `falling-color-${fallingPieceValue(state.hold)} is-on` : ''
+                  "
+                ></i>
+              </span>
+              <span v-else class="falling-bar-empty">空</span>
+            </button>
+            <div v-for="(piece, index) in nextPieces" :key="index" class="falling-bar-box">
+              <span class="falling-bar-label">{{ index === 0 ? '下一个' : '再下一个' }}</span>
+              <span class="falling-bar-preview" :style="previewStyle(piece)">
+                <i
+                  v-for="cellIndex in previewCellCount(piece)"
+                  :key="cellIndex"
+                  :class="previewCellOn(piece, cellIndex - 1) ? `falling-color-${fallingPieceValue(piece)} is-on` : ''"
+                ></i>
+              </span>
+            </div>
+          </div>
+          <div class="sudoku-head-chips falling-head-chips">
             <span class="game-best-chip">
               <ControlIconSvg name="star" :size="12" />
               {{ state.score }} 分
@@ -958,7 +998,7 @@ onBeforeUnmount(() => {
             class="falling-board"
             :class="{ 'is-shaking': shaking, 'is-stack-high': stackHigh, 'is-grounded': grounded }"
             role="group"
-            aria-label="星块下落棋盘，左右滑移动，点按旋转，下甩落到底"
+            aria-label="星块下落棋盘，左右滑移动，点按旋转，下滑落到底"
             data-falling-board
             @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
@@ -1012,7 +1052,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <p class="game-hint-line falling-hint-touch">左右滑挪位置 · 点棋盘旋转 · 下甩落到底 · 影子是落点</p>
+        <p class="game-hint-line falling-hint-touch">左右滑挪位置 · 点棋盘旋转 · 下滑落到底 · 影子是落点</p>
         <p class="game-hint-line falling-hint-keys">← → 移动 · ↑ / X 旋转 · Z 反转 · ↓ 加速 · 空格落底 · C 暂存 · P 暂停</p>
       </template>
 
@@ -1036,7 +1076,7 @@ onBeforeUnmount(() => {
 
   <footer v-if="started && !overlay" class="focus-bottom-dock game-dock falling-dock" @dblclick.prevent @touchend="onRapidTouchEnd">
     <div class="falling-dock-grid" role="group" aria-label="星块下落操作按钮">
-      <button class="falling-dock-btn" aria-label="暂存" @pointerdown.prevent="pressStart('hold')">
+      <button class="falling-dock-btn is-desktop-only" aria-label="暂存" @pointerdown.prevent="pressStart('hold')">
         <ControlIconSvg name="save" :size="18" /><span>暂存</span>
       </button>
       <button
@@ -1063,7 +1103,7 @@ onBeforeUnmount(() => {
         <ControlIconSvg name="refresh" :size="18" /><span>旋转</span>
       </button>
       <button
-        class="falling-dock-btn"
+        class="falling-dock-btn is-desktop-only"
         aria-label="加速下落"
         @pointerdown.prevent="pressStart('down')"
         @pointerup="pressEnd('down')"
@@ -1074,6 +1114,12 @@ onBeforeUnmount(() => {
       </button>
       <button class="falling-dock-btn is-hard" aria-label="落到底" @pointerdown.prevent="pressStart('hard')">
         <ControlIconSvg name="bolt" :size="18" /><span>落底</span>
+      </button>
+      <button class="falling-dock-btn is-mobile-only" aria-label="重新开始" @click="askRestart">
+        <ControlIconSvg name="refresh" :size="18" /><span>重开</span>
+      </button>
+      <button class="falling-dock-btn is-mobile-only" aria-label="换难度" @click="askChangeDifficulty">
+        <ControlIconSvg name="target" :size="18" /><span>难度</span>
       </button>
     </div>
   </footer>
@@ -1165,6 +1211,49 @@ onBeforeUnmount(() => {
 .falling-preview i.is-on {
   box-shadow: inset 0 0 0 1px var(--border-soft);
 }
+.falling-bar {
+  display: none;
+}
+.falling-bar-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: none;
+  width: 56px;
+  height: 52px;
+  padding: var(--ss-space-1);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--ss-radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+}
+.falling-bar-label {
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-2xs);
+  font-weight: var(--ss-weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.falling-bar-preview {
+  display: grid;
+  gap: 1px;
+  width: 26px;
+  aspect-ratio: 1;
+  align-content: center;
+}
+.falling-bar-preview i {
+  border-radius: var(--ss-radius-2xs);
+  min-height: 5px;
+}
+.falling-bar-preview i.is-on {
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+.falling-bar-empty {
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-2xs);
+}
 .falling-board {
   position: relative;
   display: grid;
@@ -1227,6 +1316,12 @@ onBeforeUnmount(() => {
 }
 .falling-cell.is-active,
 .falling-cell.is-settled {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--text-on-brand) 30%, transparent) 0%,
+    color-mix(in srgb, var(--text-on-brand) 10%, transparent) 38%,
+    transparent 55%
+  );
   box-shadow:
     inset 0 0 0 1px var(--border-soft),
     inset 0 -3px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
@@ -1437,7 +1532,7 @@ onBeforeUnmount(() => {
     min-height: 80px;
   }
   .falling-preview {
-    width: 56px;
+    --falling-preview-cell: 13px;
   }
   .falling-board {
     width: min(300px, 42vw, calc((100dvh - 264px) / 2));
@@ -1460,7 +1555,7 @@ onBeforeUnmount(() => {
     min-height: 92px;
   }
   .falling-preview {
-    width: 64px;
+    --falling-preview-cell: 15px;
   }
   .falling-board {
     width: min(296px, calc((100dvh - 264px) / 2));
@@ -1481,7 +1576,47 @@ onBeforeUnmount(() => {
     width: min(300px, calc((100dvh - 218px) / 2));
   }
 }
-
+.falling-dock-btn.is-mobile-only {
+  display: none;
+}
+/* 手机：侧栏收进顶部状态条，棋盘吃满剩余高度 */
+@media (max-width: 640px) {
+  .falling-head-title {
+    display: none;
+  }
+  .game-board-head:has(.falling-bar) {
+    align-items: center;
+    flex: none;
+  }
+  .falling-head-chips .game-best-chip {
+    display: none;
+  }
+  .falling-bar {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: var(--ss-space-2);
+  }
+  .falling-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+  .falling-side {
+    display: none;
+  }
+  .falling-board {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
+  .falling-dock-btn.is-desktop-only {
+    display: none;
+  }
+  .falling-dock-btn.is-mobile-only {
+    display: flex;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .falling-board.is-shaking,
   .falling-board.is-grounded,
