@@ -21,9 +21,9 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(metrics.scrollX).toBe(0);
 }
 
-async function seedMatch3(page: Page, targetNeed: number): Promise<void> {
+async function seedMatch3(page: Page, targetNeed: number, rowSpecial = false): Promise<void> {
   await page.goto('/#/games');
-  await page.evaluate((need) => {
+  await page.evaluate(({ need, rowSpecial: withSpecial }) => {
     const size = 7;
     const cells = Array.from({ length: size * size }, (_, index) => ({
       id: index + 1,
@@ -35,6 +35,8 @@ async function seedMatch3(page: Page, targetNeed: number): Promise<void> {
     cells[1] = { id: 2, kind: 0, special: 'none' };
     cells[2] = { id: 3, kind: 1, special: 'none' };
     cells[9] = { id: 10, kind: 0, special: 'none' };
+    // 称赞用例：三连里埋横条特殊，触发后应出中称赞中央大字。
+    if (withSpecial) cells[0] = { id: 1, kind: 0, special: 'row' };
     localStorage.setItem(
       'starsprout.arcade.progress.v1',
       JSON.stringify({
@@ -65,7 +67,7 @@ async function seedMatch3(page: Page, targetNeed: number): Promise<void> {
         },
       }),
     );
-  }, targetNeed);
+  }, { need: targetNeed, rowSpecial });
 }
 
 test('星芽消消乐开局、交换消除扣步、刷新恢复', async ({ page }, testInfo) => {
@@ -175,4 +177,39 @@ test('星芽消消乐消除粒子分层，单波节点不超上限', async ({ pa
   expect(maxParticles).toBeGreaterThan(0);
   expect(maxParticles).toBeLessThanOrEqual(64);
   await expect(page.getByText('还剩 19 步', { exact: true })).toBeVisible();
+});
+
+test('星芽消消乐动态称赞：中央大字同屏一句、节点上限、点击穿透', async ({ page }, testInfo) => {
+  await seedMatch3(page, 99999, true);
+  await page.goto('/#/games/match3');
+  await expect(page.locator('.match3-cell')).toHaveCount(49);
+  await page.locator('.match3-cell[data-index="2"]').click();
+  await page.locator('.match3-cell[data-index="9"]').click();
+  const praise = page.locator('[data-match3-praise]');
+  await expect(praise).toHaveCount(1, { timeout: 8000 });
+  const metrics = await page.evaluate(() => {
+    const layer = document.querySelector('[data-match3-praise]')!;
+    const board = document.querySelector('[data-match3-board]')!.getBoundingClientRect();
+    const center = document.elementFromPoint(board.left + board.width / 2, board.top + board.height * 0.42);
+    return {
+      level: layer.getAttribute('data-level'),
+      pointerEvents: getComputedStyle(layer).pointerEvents,
+      patternNodes: layer.querySelectorAll(
+        '.match3-praise-rays, .match3-praise-ring, .match3-praise-star, .match3-praise-ribbon',
+      ).length,
+      // 称赞层点击穿透：棋盘中央命中元素不是称赞层本身。
+      centerIsPraise: center !== null && layer.contains(center),
+      text: layer.querySelector('.match3-praise-text')?.textContent ?? '',
+    };
+  });
+  expect(Number(metrics.level)).toBeGreaterThanOrEqual(2);
+  expect(metrics.pointerEvents).toBe('none');
+  expect(metrics.patternNodes).toBeLessThanOrEqual(24);
+  expect(metrics.centerIsPraise).toBe(false);
+  expect(metrics.text.length).toBeGreaterThan(0);
+  await page.screenshot({ path: testInfo.outputPath('match3-praise.png') });
+  await expect(page.getByText('还剩 19 步', { exact: true })).toBeVisible({ timeout: 8000 });
+  // 称赞自动消退，不常驻遮挡。
+  await expect(praise).toHaveCount(0, { timeout: 8000 });
+  await expectNoHorizontalOverflow(page);
 });
