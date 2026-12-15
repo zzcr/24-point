@@ -37,6 +37,13 @@
   box-shadow: var(--glow-cyan);
 }
 
+/* 设置里试听 + 开关同排等高。 */
+.praise-voice-actions {
+  display: flex;
+  gap: var(--ss-space-2);
+  flex-shrink: 0;
+}
+
 .icon-btn {
   width: 44px;
   height: 44px;

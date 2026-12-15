@@ -11,6 +11,7 @@ import { NARRATION_STYLE_OPTIONS, type NarrationStyleId } from '@/core/game/narr
 import type { UserSettings } from '@/core/game/types';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { narrator } from '@/infrastructure/audio/narrator';
+import { praiseVoice } from '@/infrastructure/audio/praiseVoice';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
@@ -47,6 +48,14 @@ function toggleSetting(key: keyof Omit<UserSettings, 'id'>): void {
   const cur = math24.settings[key];
   if (typeof cur !== 'boolean') return;
   void math24.updateSettings({ [key]: !cur });
+}
+
+// 开启称赞语音的手势内试听一句，同时完成 iOS 首次语音解锁；关闭立即停播。
+function togglePraiseVoice(): void {
+  const next = !math24.settings.match3PraiseVoiceEnabled;
+  void math24.updateSettings({ match3PraiseVoiceEnabled: next });
+  if (next) praiseVoice.preview();
+  else praiseVoice.cancel();
 }
 
 function selectNarrationStyle(styleId: NarrationStyleId): void {
@@ -260,6 +269,30 @@ async function handleResetAll(): Promise<void> {
             >
               {{ math24.settings.fallingGhostEnabled ? '已开启' : '已关闭' }}
             </button>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="sparkle" :size="16" />
+                消消乐称赞语音
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">连锁时喊出称赞，默认关，与音效独立</div>
+            </div>
+            <div class="praise-voice-actions">
+              <button type="button" class="nav-pill" data-praise-voice-preview @click="praiseVoice.preview()">
+                试听
+              </button>
+              <button
+                class="nav-pill"
+                :class="{ active: math24.settings.match3PraiseVoiceEnabled }"
+                :aria-pressed="math24.settings.match3PraiseVoiceEnabled"
+                data-praise-voice-setting
+                @click="togglePraiseVoice"
+              >
+                {{ math24.settings.match3PraiseVoiceEnabled ? '已开启' : '已关闭' }}
+              </button>
+            </div>
           </div>
 
           <div class="narration-style-block">

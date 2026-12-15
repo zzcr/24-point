@@ -114,4 +114,12 @@ describe('normalizeUserSettings', () => {
     expect(normalizeUserSettings({ fallingGhostEnabled: true }).fallingGhostEnabled).toBe(true);
     expect(normalizeUserSettings({ fallingGhostEnabled: 'on' as never }).fallingGhostEnabled).toBe(false);
   });
+
+  it('消消乐称赞语音默认关，老存档缺字段归一化为 false，显式开保留', () => {
+    expect(createDefaultSettings().match3PraiseVoiceEnabled).toBe(false);
+    expect(normalizeUserSettings(null).match3PraiseVoiceEnabled).toBe(false);
+    expect(normalizeUserSettings({}).match3PraiseVoiceEnabled).toBe(false);
+    expect(normalizeUserSettings({ match3PraiseVoiceEnabled: true }).match3PraiseVoiceEnabled).toBe(true);
+    expect(normalizeUserSettings({ match3PraiseVoiceEnabled: 'on' as never }).match3PraiseVoiceEnabled).toBe(false);
+  });
 });
