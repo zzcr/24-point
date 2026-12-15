@@ -304,14 +304,23 @@ test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作�
   }
   const half = 390 / 2;
   for (const [name, box] of Object.entries(boxes)) {
-    expect(box.width).toBeGreaterThanOrEqual(56);
+    expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(68);
-    if (['左移', '加速下落', '右移'].includes(name)) {
-      expect(box.x + box.width).toBeLessThanOrEqual(half);
-    } else {
+    if (['旋转', '落到底'].includes(name)) {
       expect(box.x).toBeGreaterThanOrEqual(half);
     }
   }
+  // 宽度按使用频率分级：左右移动最常用最宽（390 约 77px），加速收窄（约 50px，仍 ≥44）
+  expect(boxes['左移']!.width).toBeGreaterThanOrEqual(72);
+  expect(boxes['右移']!.width).toBeGreaterThanOrEqual(72);
+  expect(Math.abs(boxes['左移']!.width - boxes['右移']!.width)).toBeLessThanOrEqual(1);
+  expect(boxes['加速下落']!.width).toBeGreaterThanOrEqual(44);
+  expect(boxes['加速下落']!.width).toBeLessThanOrEqual(52);
+  expect(boxes['左移']!.height).toBe(boxes['加速下落']!.height);
+  expect(boxes['右移']!.height).toBe(boxes['加速下落']!.height);
+  // 相邻键间隙防误触
+  expect(boxes['加速下落']!.x - (boxes['左移']!.x + boxes['左移']!.width)).toBeGreaterThanOrEqual(4);
+  expect(boxes['右移']!.x - (boxes['加速下落']!.x + boxes['加速下落']!.width)).toBeGreaterThanOrEqual(4);
   const rotate = boxes['旋转']!;
   const hard = boxes['落到底']!;
   expect(hard.x - (rotate.x + rotate.width)).toBeGreaterThanOrEqual(8);
@@ -328,6 +337,14 @@ test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作�
   // 矮屏受高度限制：棋盘 1:2，上方站点头部 + 状态条约 195px，下方按键区 89px
   expect(narrowBoard.width).toBeGreaterThanOrEqual(180);
   expect(narrowBoard.height).toBeLessThanOrEqual(667 - 195 - 89);
+  // 375 窄屏同样左右移动最宽（约 71px）、加速收窄但不低于 44px
+  const narrowLeft = (await page.getByRole('button', { name: '左移', exact: true }).boundingBox())!;
+  const narrowDown = (await page.getByRole('button', { name: '加速下落', exact: true }).boundingBox())!;
+  const narrowRight = (await page.getByRole('button', { name: '右移', exact: true }).boundingBox())!;
+  expect(narrowLeft.width).toBeGreaterThanOrEqual(68);
+  expect(narrowRight.width).toBeGreaterThanOrEqual(68);
+  expect(narrowDown.width).toBeGreaterThanOrEqual(44);
+  expect(narrowDown.width).toBeLessThan(narrowLeft.width);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('falling-mobile-layout-375.png') });
 
