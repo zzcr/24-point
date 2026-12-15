@@ -52,37 +52,91 @@ function markAttrs(mark: Match3Mark): Record<string, string | number | undefined
   width: 100%;
   height: 100%;
 }
+/* 接触阴影：星球正下方的椭圆投影，让它像坐在凹槽里而不是贴纸。 */
+.match3-gem::before {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: 1%;
+  height: 13%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--surface-backdrop) 72%, transparent), transparent 72%);
+  pointer-events: none;
+  transition:
+    transform 140ms var(--ss-easing-out),
+    opacity 140ms var(--ss-easing-out);
+}
 
 .match3-orb {
   position: absolute;
-  inset: 8%;
+  inset: 3%;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, var(--gem-bright) 0%, var(--gem-base) 48%, var(--gem-deep) 100%);
+  /* 玻璃星球四段光学层：左上亮点 → 保色中段 → 边缘加深，静态渐变模拟不做 backdrop-filter。 */
+  background: radial-gradient(
+    circle at 30% 24%,
+    color-mix(in srgb, var(--gem-bright) 72%, var(--text-on-brand)) 0%,
+    var(--gem-bright) 26%,
+    var(--gem-base) 58%,
+    var(--gem-deep) 100%
+  );
   box-shadow:
-    inset -2px -3px 5px color-mix(in srgb, var(--gem-deep) 55%, transparent),
-    inset 1px 1px 1px color-mix(in srgb, var(--text-on-brand) 50%, transparent),
-    var(--ss-shadow-flat);
+    inset 0 0 0 1px color-mix(in srgb, var(--text-on-brand) 42%, transparent),
+    inset 0 2px 3px color-mix(in srgb, var(--text-on-brand) 55%, transparent),
+    inset -4px -6px 9px color-mix(in srgb, var(--gem-deep) 68%, transparent),
+    inset 0 -5px 6px color-mix(in srgb, var(--gem-bright) 58%, transparent),
+    0 3px 5px color-mix(in srgb, var(--surface-backdrop) 55%, transparent);
   transition:
     box-shadow 140ms var(--ss-easing-out),
     transform 140ms var(--ss-easing-out);
   pointer-events: none;
 }
-.match3-kind-6 .match3-orb {
-  background: conic-gradient(
-    var(--accent-pink),
-    var(--accent-gold),
-    var(--accent-emerald),
-    var(--accent-cyan),
-    var(--accent-purple),
-    var(--accent-pink)
+/* 镜面高光斑：玻璃感的第一来源，左上小椭圆羽化。 */
+.match3-orb::before {
+  content: '';
+  position: absolute;
+  left: 13%;
+  top: 7%;
+  width: 38%;
+  height: 25%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--text-on-brand) 88%, transparent) 0%,
+    color-mix(in srgb, var(--text-on-brand) 34%, transparent) 52%,
+    transparent 78%
   );
-  animation: match3OrbSpin 7s linear infinite;
+  transform: rotate(-24deg);
+  pointer-events: none;
 }
-/* 彩虹星的旋转是特殊元素的标识，减弱动效时停转。 */
-@keyframes match3OrbSpin {
-  to {
-    transform: rotate(360deg);
-  }
+/* 底部反光弧：模拟光穿过玻璃球体在下缘透出。 */
+.match3-orb::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 4%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--gem-bright) 62%, var(--text-on-brand)) 0%,
+    transparent 74%
+  );
+  opacity: 0.62;
+  pointer-events: none;
+}
+.match3-kind-6 .match3-orb {
+  background:
+    radial-gradient(circle at 30% 24%, color-mix(in srgb, var(--text-on-brand) 72%, transparent), transparent 46%),
+    conic-gradient(
+      var(--accent-pink),
+      var(--accent-gold),
+      var(--accent-emerald),
+      var(--accent-cyan),
+      var(--accent-purple),
+      var(--accent-pink)
+    );
 }
 .match3-mark {
   position: absolute;
@@ -90,12 +144,7 @@ function markAttrs(mark: Match3Mark): Record<string, string | number | undefined
   width: 100%;
   height: 100%;
   overflow: visible;
+  opacity: 0.94;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .match3-kind-6 .match3-orb {
-    animation: none;
-  }
 }
 </style>

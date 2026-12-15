@@ -77,6 +77,15 @@ test('星芽消消乐开局、交换消除扣步、刷新恢复', async ({ page 
   const cellBox = await page.locator('.match3-cell').first().boundingBox();
   expect(cellBox).not.toBeNull();
   expect(cellBox!.width).toBeGreaterThanOrEqual(40);
+  // 玻璃星球占格比与托盘阴影（PR A 量化验收）。
+  const glass = await page.evaluate(() => {
+    const cell = document.querySelector('.match3-cell')!.getBoundingClientRect();
+    const orb = document.querySelector('.match3-orb')!.getBoundingClientRect();
+    const board = document.querySelector('[data-match3-board]')!;
+    return { ratio: orb.width / cell.width, shadow: getComputedStyle(board).boxShadow };
+  });
+  expect(glass.ratio).toBeGreaterThanOrEqual(0.88);
+  expect(glass.shadow).not.toBe('none');
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('match3-playing.png') });
 
