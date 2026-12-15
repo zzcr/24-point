@@ -1622,7 +1622,8 @@ onBeforeUnmount(() => {
 }
 .falling-dock-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  /* 宽度按使用频率分级：左右移动最常用给最宽，加速相对收窄（同排等高不变） */
+  grid-template-columns: 0.9fr 1.55fr 1.55fr 1.1fr 1fr 1.1fr;
   gap: var(--ss-space-2);
   width: min(100%, 560px);
   margin: 0 auto;
@@ -1746,21 +1747,26 @@ onBeforeUnmount(() => {
   .falling-dock-grid {
     display: none;
   }
-  /* 按钮加大后收紧坞上下内边距，棋盘高度不被挤小 */
+  /* 按钮加大后收紧坞内边距，棋盘高度不被挤小；左右内边距收紧给移动键让宽 */
   .falling-dock {
     padding-top: var(--ss-space-1);
+    padding-right: 6px;
     padding-bottom: calc(var(--ss-space-1) + env(safe-area-inset-bottom, 0px));
+    padding-left: 6px;
   }
   .falling-pad {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--ss-space-2);
+    gap: 6px;
     width: 100%;
   }
+  /* 左右移动使用最多、接触面积最大；加速相对收窄（仍 ≥44px），同排等高不变。
+     390 实测约左/右 77px、加速 50px；375 约左/右 71px、加速 46px。 */
   .falling-pad-move {
     display: grid;
-    grid-template-columns: repeat(3, minmax(48px, 58px));
+    flex: 1;
+    grid-template-columns: minmax(64px, 1.55fr) minmax(44px, 1fr) minmax(64px, 1.55fr);
     gap: var(--ss-space-1);
     min-width: 0;
   }
