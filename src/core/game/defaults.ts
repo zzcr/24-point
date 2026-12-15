@@ -109,6 +109,7 @@ export function createDefaultSettings(): UserSettings {
     narrationStyle: 'teacher',
     fontSize: DEFAULT_FONT_SIZE,
     hasSeenMath24Guide: false,
+    fallingGhostEnabled: false,
   };
 }
 
@@ -130,6 +131,8 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
   // 不受 soundEnabled 影响；显式存过的 false 保留。
   const narrationEnabled =
     typeof source.narrationEnabled === 'boolean' ? source.narrationEnabled : defaults.narrationEnabled;
+  const fallingGhostEnabled =
+    typeof source.fallingGhostEnabled === 'boolean' ? source.fallingGhostEnabled : defaults.fallingGhostEnabled;
 
   return {
     ...defaults,
@@ -141,5 +144,6 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     fontSize,
     hasSeenMath24Guide,
     narrationEnabled,
+    fallingGhostEnabled,
   };
 }

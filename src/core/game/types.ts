@@ -156,6 +156,8 @@ export interface UserSettings {
   fontSize: FontSizeId;
   /** 是否已完成 24 点新手 3 步互动引导（完成后不再自动弹出）。 */
   hasSeenMath24Guide: boolean;
+  /** 星块下落落点影子开关，默认关（用户要求，有影子太简单）；想开在设置打开。老存档缺失归一化为 false（IndexedDB v4 字段加法）。 */
+  fallingGhostEnabled: boolean;
 }
 
 export interface SolvedPuzzleRecord {

@@ -243,6 +243,25 @@ async function handleResetAll(): Promise<void> {
             </button>
           </div>
 
+          <div class="toggle-row">
+            <div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="target" :size="16" />
+                星块下落影子
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">显示落点影子更容易；关掉更挑战判断</div>
+            </div>
+            <button
+              class="nav-pill"
+              :class="{ active: math24.settings.fallingGhostEnabled }"
+              :aria-pressed="math24.settings.fallingGhostEnabled"
+              data-falling-ghost-setting
+              @click="toggleSetting('fallingGhostEnabled')"
+            >
+              {{ math24.settings.fallingGhostEnabled ? '已开启' : '已关闭' }}
+            </button>
+          </div>
+
           <div class="narration-style-block">
             <div class="modal-setting-title">
               <ControlIconSvg name="sparkle" :size="16" />

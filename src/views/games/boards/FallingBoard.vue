@@ -579,9 +579,11 @@ const displayCells = computed(() => {
   const ghostSet = new Set<string>();
   const activeSet = new Set<string>();
   if (!clearing.value && started.value && !state.value.over) {
-    const ghostY = fallingGhostY(state.value);
-    for (const cell of fallingCells({ ...state.value.active, y: ghostY })) {
-      ghostSet.add(`${cell.x},${cell.y}`);
+    if (math24.settings.fallingGhostEnabled === true) {
+      const ghostY = fallingGhostY(state.value);
+      for (const cell of fallingCells({ ...state.value.active, y: ghostY })) {
+        ghostSet.add(`${cell.x},${cell.y}`);
+      }
     }
     for (const cell of fallingCells(state.value.active)) {
       activeSet.add(`${cell.x},${cell.y}`);
@@ -1067,7 +1069,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <p class="game-hint-line falling-hint-touch">影子是落点 · 棋盘上横滑可挪位、下滑可落底</p>
+        <p class="game-hint-line falling-hint-touch">{{ math24.settings.fallingGhostEnabled !== true ? '影子已关 · 棋盘上横滑可挪位、下滑可落底' : '影子是落点 · 棋盘上横滑可挪位、下滑可落底' }}</p>
         <p class="game-hint-line falling-hint-keys">
           ← → 移动 · ↑ / X 旋转 · Z 反转 · ↓ 加速 · 空格落底 · C 暂存 · P 暂停
         </p>
@@ -1625,7 +1627,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 2px;
   min-width: 44px;
-  height: 56px;
+  height: 64px;
   border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-md);
   background: var(--surface-hover);
@@ -1737,28 +1739,33 @@ onBeforeUnmount(() => {
   .falling-dock-grid {
     display: none;
   }
+  /* 按钮加大后收紧坞上下内边距，棋盘高度不被挤小 */
+  .falling-dock {
+    padding-top: var(--ss-space-1);
+    padding-bottom: calc(var(--ss-space-1) + env(safe-area-inset-bottom, 0px));
+  }
   .falling-pad {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--ss-space-3);
+    gap: var(--ss-space-2);
     width: 100%;
   }
   .falling-pad-move {
     display: grid;
-    grid-template-columns: repeat(3, minmax(44px, 58px));
+    grid-template-columns: repeat(3, minmax(48px, 58px));
     gap: var(--ss-space-1);
     min-width: 0;
   }
   .falling-pad-action {
     display: flex;
     align-items: flex-end;
-    gap: var(--ss-space-4);
+    gap: var(--ss-space-2);
     flex: none;
   }
   .falling-key {
     width: 100%;
-    height: 64px;
+    height: 76px;
     padding: 0;
     background: var(--surface-sunken);
   }
@@ -1767,8 +1774,8 @@ onBeforeUnmount(() => {
     background: var(--surface-selected);
   }
   .falling-key.is-round {
-    width: 72px;
-    height: 72px;
+    width: 84px;
+    height: 84px;
     flex: none;
     border-radius: var(--ss-radius-pill);
     background: var(--surface-card);
@@ -1778,8 +1785,8 @@ onBeforeUnmount(() => {
     color: var(--text-primary);
   }
   .falling-key.is-hard {
-    width: 56px;
-    height: 56px;
+    width: 68px;
+    height: 68px;
     background: var(--surface-card);
   }
 }
