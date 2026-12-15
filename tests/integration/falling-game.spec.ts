@@ -535,3 +535,83 @@ test('星块下落影子默认关，设置打开后显示且刷新保留', async
   await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(4);
   await expectNoHorizontalOverflow(page);
 });
+
+// 硬降只留落点上方短拖影：整条路径点亮会拖出近一屏长尾巴（用户反馈）。
+test('星块下落硬降拖影短促收敛不拖长尾', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          falling: {
+            elapsedSeconds: 0,
+            moves: 0,
+            data: {
+              state: {
+                difficulty: 'easy',
+                board: Array.from({ length: 220 }, () => 0),
+                active: { type: 'T', x: 3, y: 2, rotation: 0 },
+                hold: null,
+                holdUsed: false,
+                queue: ['I', 'O', 'S', 'Z', 'J', 'L', 'T'],
+                score: 0,
+                lines: 0,
+                level: 1,
+                combo: -1,
+                backToBack: false,
+                moves: 0,
+                over: false,
+                rngSeed: 12345,
+              },
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/falling');
+  await page.locator('.falling-pause-overlay').click();
+  await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+
+  // 拖影只有 90ms，轮询会错过；点击前注入帧采样器记录峰值。
+  await page.evaluate(() => {
+    const w = window as unknown as { __trailMax: { count: number; rowSpan: number; transitionDuration: string } };
+    w.__trailMax = { count: 0, rowSpan: 0, transitionDuration: '' };
+    const startedAt = performance.now();
+    const sample = () => {
+      const cells = [...document.querySelectorAll('.falling-cell')];
+      const indices = cells
+        .map((cell, index) => (cell.classList.contains('is-trail') ? index : -1))
+        .filter((index) => index >= 0);
+      if (indices.length > w.__trailMax.count) {
+        const rows = indices.map((index) => Math.floor(index / 10));
+        w.__trailMax = {
+          count: indices.length,
+          rowSpan: Math.max(...rows) - Math.min(...rows) + 1,
+          transitionDuration: getComputedStyle(cells[indices[0]!]!).transitionDuration,
+        };
+      }
+      if (performance.now() - startedAt < 800) requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.getByRole('button', { name: '落到底' }).dispatchEvent('pointerdown');
+  await expect(page.locator('.falling-cell.is-settled')).toHaveCount(4);
+  await page.waitForTimeout(250);
+  const trail = await page.evaluate(
+    () =>
+      (window as unknown as { __trailMax: { count: number; rowSpan: number; transitionDuration: string } })
+        .__trailMax,
+  );
+  expect(trail.count).toBeGreaterThan(0);
+  // 改前整条路径 54 格 / 19 行；改后只剩落点上方数格。
+  expect(trail.count).toBeLessThanOrEqual(12);
+  expect(trail.rowSpan).toBeLessThanOrEqual(4);
+  expect(trail.transitionDuration).toBe('0s');
+  await expect(page.locator('.falling-cell.is-trail')).toHaveCount(0, { timeout: 1000 });
+  await expect(page.locator('.falling-cell.is-settled')).toHaveCount(4);
+  await expectNoHorizontalOverflow(page);
+});
