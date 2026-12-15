@@ -734,6 +734,7 @@ onBeforeUnmount(() => {
             role="group"
             aria-label="星芽消消乐棋盘，滑动交换相邻星球"
             data-match3-board
+            :style="{ '--match3-size': state.size }"
           >
             <span class="match3-stars" aria-hidden="true"></span>
             <span
@@ -885,12 +886,49 @@ onBeforeUnmount(() => {
   margin: 0 auto;
   aspect-ratio: 1;
   border-radius: var(--ss-radius-lg);
-  background: radial-gradient(circle at 50% 42%, var(--surface-sunken) 0%, var(--surface-sunken-strong) 72%);
-  border: 1px solid var(--border-faint);
+  /* 玻璃托盘：顶部内高光 + 边缘亮线 + 外投影，浅凹槽棋盘格只做承托。 */
+  background:
+    conic-gradient(
+      color-mix(in srgb, var(--text-on-brand) 4%, transparent) 25%,
+      transparent 0 50%,
+      color-mix(in srgb, var(--text-on-brand) 4%, transparent) 0 75%,
+      transparent 0
+    ),
+    radial-gradient(circle at 50% 42%, var(--surface-sunken) 0%, var(--surface-sunken-strong) 72%);
+  background-size:
+    calc(200% / var(--match3-size, 8)) calc(200% / var(--match3-size, 8)),
+    100% 100%;
+  background-position:
+    0 0,
+    0 0;
+  border: 1px solid var(--border-soft);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-on-brand) 26%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text-on-brand) 7%, transparent),
+    inset 0 -14px 24px color-mix(in srgb, var(--surface-backdrop) 34%, transparent),
+    var(--shadow-glass);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
+}
+/* 每格浅凹槽：内阴影网格线，明暗差克制不抢元素。 */
+.match3-board::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--surface-backdrop) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--surface-backdrop) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--text-on-brand) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text-on-brand) 6%, transparent) 1px, transparent 1px);
+  background-size: calc(100% / var(--match3-size, 8)) calc(100% / var(--match3-size, 8));
+  background-position:
+    0 0,
+    0 0,
+    1px 0,
+    0 1px;
+  pointer-events: none;
 }
 .match3-stars {
   position: absolute;
@@ -898,12 +936,12 @@ onBeforeUnmount(() => {
   background:
     radial-gradient(
       circle at 14% 18%,
-      color-mix(in srgb, var(--text-on-brand) 45%, transparent) 0 1px,
+      color-mix(in srgb, var(--text-on-brand) 30%, transparent) 0 1px,
       transparent 1.6px
     ),
     radial-gradient(
       circle at 78% 9%,
-      color-mix(in srgb, var(--text-on-brand) 38%, transparent) 0 1px,
+      color-mix(in srgb, var(--text-on-brand) 26%, transparent) 0 1px,
       transparent 1.6px
     ),
     radial-gradient(
@@ -1004,26 +1042,27 @@ onBeforeUnmount(() => {
   background:
     radial-gradient(
       ellipse 30% 24% at 64% 36%,
-      color-mix(in srgb, var(--accent-pink-bright) 70%, transparent) 0 40%,
+      color-mix(in srgb, var(--accent-pink-bright) 42%, transparent) 0 40%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 48% 40% at 38% 44%,
-      color-mix(in srgb, var(--accent-purple) 96%, transparent) 0 58%,
+      color-mix(in srgb, var(--accent-purple) 52%, transparent) 0 58%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 44% 40% at 62% 62%,
-      color-mix(in srgb, var(--accent-purple-deep) 98%, transparent) 0 58%,
+      color-mix(in srgb, var(--accent-purple-deep) 54%, transparent) 0 58%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 34% 30% at 40% 68%,
-      color-mix(in srgb, var(--accent-purple) 96%, transparent) 0 56%,
+      color-mix(in srgb, var(--accent-purple) 52%, transparent) 0 56%,
       transparent 100%
     );
   pointer-events: none;
-  z-index: 4;
+  z-index: 0;
+  opacity: 0.62;
 }
 .match3-cloud::after {
   content: '';
@@ -1035,28 +1074,28 @@ onBeforeUnmount(() => {
     radial-gradient(circle at 68% 58%, var(--text-on-brand) 0 1.5px, transparent 2.5px),
     radial-gradient(circle at 42% 66%, var(--text-on-brand) 0 1px, transparent 2px),
     radial-gradient(circle at 24% 58%, var(--text-on-brand) 0 1px, transparent 2px);
-  opacity: 0.85;
+  opacity: 0.55;
 }
 .match3-cloud.is-thick {
   background:
     radial-gradient(
       ellipse 30% 24% at 64% 36%,
-      color-mix(in srgb, var(--accent-pink-bright) 90%, transparent) 0 40%,
+      color-mix(in srgb, var(--accent-pink-bright) 58%, transparent) 0 40%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 48% 40% at 38% 44%,
-      color-mix(in srgb, var(--accent-purple-bright) 60%, transparent) 0 58%,
+      color-mix(in srgb, var(--accent-purple-bright) 42%, transparent) 0 58%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 44% 40% at 62% 62%,
-      color-mix(in srgb, var(--accent-purple) 100%, transparent) 0 58%,
+      color-mix(in srgb, var(--accent-purple) 68%, transparent) 0 58%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 34% 30% at 40% 68%,
-      color-mix(in srgb, var(--accent-purple-deep) 100%, transparent) 0 56%,
+      color-mix(in srgb, var(--accent-purple-deep) 70%, transparent) 0 56%,
       transparent 100%
     );
 }
@@ -1066,7 +1105,7 @@ onBeforeUnmount(() => {
   left: 0;
   display: grid;
   place-items: center;
-  padding: 3px;
+  padding: 1px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -1095,16 +1134,29 @@ onBeforeUnmount(() => {
 .match3-cell.is-dragging .match3-gem {
   transform: scale(1.1);
 }
+.match3-cell.is-selected .match3-gem,
+.match3-cell.is-dragging .match3-gem {
+  transform: translateY(-2px) scale(1.1);
+}
 .match3-cell.is-selected .match3-gem :deep(.match3-orb),
 .match3-cell.is-dragging .match3-gem :deep(.match3-orb) {
   box-shadow:
     0 0 0 3px var(--accent-gold),
-    var(--ss-shadow-flat);
+    inset 0 2px 3px color-mix(in srgb, var(--text-on-brand) 55%, transparent),
+    inset -4px -6px 9px color-mix(in srgb, var(--gem-deep) 68%, transparent),
+    0 8px 12px color-mix(in srgb, var(--surface-backdrop) 58%, transparent);
+}
+.match3-cell.is-selected .match3-gem::before,
+.match3-cell.is-dragging .match3-gem::before {
+  transform: scale(1.18);
+  opacity: 0.55;
 }
 .match3-cell.is-neighbor .match3-gem :deep(.match3-orb) {
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--accent-gold) 70%, transparent),
-    var(--ss-shadow-flat);
+    inset 0 2px 3px color-mix(in srgb, var(--text-on-brand) 55%, transparent),
+    inset -4px -6px 9px color-mix(in srgb, var(--gem-deep) 68%, transparent),
+    0 3px 5px color-mix(in srgb, var(--surface-backdrop) 55%, transparent);
 }
 .match3-cell.is-invalid .match3-gem {
   animation: match3InvalidShake 160ms var(--ss-easing-standard);
@@ -1158,35 +1210,98 @@ onBeforeUnmount(() => {
 .match3-stripe {
   position: absolute;
   z-index: 2;
-  background: var(--text-on-brand);
+  background: linear-gradient(
+    color-mix(in srgb, var(--text-on-brand) 92%, transparent),
+    var(--text-on-brand),
+    color-mix(in srgb, var(--accent-gold-bright) 82%, transparent)
+  );
   border-radius: var(--ss-radius-pill);
-  opacity: 0.92;
-  box-shadow: 0 0 6px color-mix(in srgb, var(--text-on-brand) 70%, transparent);
+  opacity: 0.96;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-gold) 72%, transparent),
+    0 0 8px color-mix(in srgb, var(--text-on-brand) 72%, transparent);
   pointer-events: none;
 }
+/* 方向箭头：静止时也能预示横/竖清的方向。 */
+.match3-stripe::before,
+.match3-stripe::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+}
 .match3-stripe.is-row {
-  left: 8%;
-  right: 8%;
-  top: calc(50% - 2px);
-  height: 4px;
+  left: 5%;
+  right: 5%;
+  top: calc(50% - 3px);
+  height: 6px;
+}
+.match3-stripe.is-row::before {
+  left: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-right-color: var(--text-on-brand);
+  border-left: 0;
+}
+.match3-stripe.is-row::after {
+  right: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left-color: var(--text-on-brand);
+  border-right: 0;
 }
 .match3-stripe.is-col {
-  top: 8%;
-  bottom: 8%;
-  left: calc(50% - 2px);
-  width: 4px;
+  top: 5%;
+  bottom: 5%;
+  left: calc(50% - 3px);
+  width: 6px;
+}
+.match3-stripe.is-col::before {
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-bottom-color: var(--text-on-brand);
+  border-top: 0;
+}
+.match3-stripe.is-col::after {
+  bottom: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-top-color: var(--text-on-brand);
+  border-bottom: 0;
 }
 .match3-bomb-ring {
   position: absolute;
   z-index: 2;
-  inset: 14%;
+  inset: 9%;
   border: 3px solid var(--text-on-brand);
   border-radius: 50%;
-  opacity: 0.92;
+  opacity: 0.96;
   box-shadow:
-    0 0 6px color-mix(in srgb, var(--text-on-brand) 70%, transparent),
-    inset 0 0 6px color-mix(in srgb, var(--text-on-brand) 70%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--accent-gold) 72%, transparent),
+    0 0 8px color-mix(in srgb, var(--text-on-brand) 72%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--text-on-brand) 52%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--text-on-brand) 62%, transparent);
   pointer-events: none;
+}
+/* 炸弹核心亮点：双环 + 核心，静止可辨。 */
+.match3-bomb-ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--text-on-brand),
+    var(--accent-gold-bright) 58%,
+    var(--accent-gold) 100%
+  );
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-gold-bright) 82%, transparent);
 }
 .match3-particles {
   position: absolute;
