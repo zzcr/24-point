@@ -50,6 +50,9 @@ export interface Match3Wave {
   clearedIndices: number[];
   clearedIds: number[];
   spawnedIndex: number | null;
+  /** 本波触发的特殊元素（组件播光束/波纹/牵引用）。 */
+  triggeredSpecials: { index: number; special: Match3Special; kind: number }[];
+  spawnedSpecial: Match3Special | null;
   boardAfter: Match3Cell[];
   cloudsAfter: number[];
   gained: number;
@@ -437,6 +440,9 @@ export function swapMatch3(state: Match3State, a: number, b: number): Match3Swap
       }
     }
     const clearedIds = [...cleared].map((index) => cells[index]!.id);
+    const triggeredSpecials = [...cleared]
+      .filter((index) => cells[index]!.special !== 'none')
+      .map((index) => ({ index, special: cells[index]!.special, kind: cells[index]!.kind }));
     const gravity = applyGravity(cells, size, kindCount, cleared, spawn, nextId, rngSeed);
     cells = gravity.cells;
     nextId = gravity.nextId;
@@ -445,6 +451,8 @@ export function swapMatch3(state: Match3State, a: number, b: number): Match3Swap
       clearedIndices: [...cleared],
       clearedIds,
       spawnedIndex: gravity.spawnedIndex,
+      triggeredSpecials,
+      spawnedSpecial: spawn?.special ?? null,
       boardAfter: cells.map((cell) => ({ ...cell })),
       cloudsAfter: [...clouds],
       gained,
@@ -515,4 +523,25 @@ export function match3SwapDuration(remainingRatio: number): number {
 export function match3FallDuration(distanceCells: number): number {
   if (distanceCells <= 0) return 0;
   return Math.min(420, 180 + Math.round(distanceCells) * 55);
+}
+
+/** 连锁节拍：每波目标总时长随连锁递减（消除段 + 下落段）。 */
+export function match3WaveMs(combo: number): number {
+  if (combo <= 1) return 520;
+  if (combo === 2) return 460;
+  return 400;
+}
+
+export function match3ClearMs(combo: number): number {
+  if (combo <= 1) return 220;
+  if (combo === 2) return 200;
+  return 180;
+}
+
+/** 单波粒子节点预算：普通三消小而快，特殊/大连锁才放大，上限 64。 */
+export function match3ParticleBudget(clearedCount: number, combo: number, hasSpecial: boolean): { perCell: number; rings: number } {
+  const rings = hasSpecial || combo >= 3 ? 1 : 0;
+  const desired = clearedCount >= 4 || hasSpecial ? 6 : 4;
+  const perCell = Math.max(2, Math.min(desired, Math.floor((64 - rings) / Math.max(1, clearedCount))));
+  return { perCell, rings };
 }

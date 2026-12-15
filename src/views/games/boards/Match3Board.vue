@@ -14,9 +14,12 @@ import {
   createMatch3Game,
   finalizeMatch3Win,
   findMatch3Hint,
+  match3ClearMs,
   match3DragCommits,
   match3FallDuration,
+  match3ParticleBudget,
   match3SwapDuration,
+  match3WaveMs,
   MATCH3_RAINBOW_KIND,
   match3TargetText,
   swapMatch3,
@@ -82,7 +85,10 @@ const invalidIds = ref<Set<number>>(new Set());
 const snappingIndex = ref<number | null>(null);
 const shuffling = ref(false);
 const shuffleHint = ref(false);
-const floaters = ref<{ id: number; text: string }[]>([]);
+const floaters = ref<{ id: number; text: string; left: number; top: number; big: boolean }[]>([]);
+const clearMs = ref(220);
+const spawningId = ref<number | null>(null);
+const targetPulse = ref(false);
 const particleLayer = ref<HTMLElement | null>(null);
 const displayScore = ref(state.value.score);
 const comboFlash = ref(0);
@@ -198,68 +204,191 @@ function persistProgress(): void {
 
 progress.bindSnapshot(progressSnapshot);
 
-function addFloater(text: string): void {
+function addFloater(text: string, at?: { left: number; top: number }, big = false): void {
   const id = ++floaterSeq;
-  floaters.value = [...floaters.value.slice(-2), { id, text }];
+  floaters.value = [
+    ...floaters.value.slice(-2),
+    { id, text, left: at?.left ?? 50, top: at?.top ?? 12, big },
+  ];
   window.setTimeout(() => {
     floaters.value = floaters.value.filter((item) => item.id !== id);
   }, 1100);
 }
 
-function spawnParticles(indices: number[], size: number): void {
+function centroidOf(indices: number[], size: number): { left: number; top: number } {
+  if (!indices.length) return { left: 50, top: 12 };
+  const col = indices.reduce((sum, index) => sum + (index % size), 0) / indices.length;
+  const row = indices.reduce((sum, index) => sum + Math.floor(index / size), 0) / indices.length;
+  return { left: ((col + 0.5) / size) * 100, top: ((row + 0.5) / size) * 100 };
+}
+
+function spawnParticles(
+  indices: number[],
+  size: number,
+  options: { combo?: number; hasSpecial?: boolean; kinds?: Map<number, number> } = {},
+): void {
   if (reducedMotion() || !particleLayer.value) return;
   const layer = particleLayer.value;
-  const capped = indices.slice(0, 16);
-  for (const index of capped) {
-    const col = index % size;
-    const row = Math.floor(index / size);
-    const kindClass = `match3-kind-${state.value.cells[index]?.kind ?? 0}`;
-    const left = `${((col + 0.5) / size) * 100}%`;
-    const top = `${((row + 0.5) / size) * 100}%`;
-    // 冲击环从消除格中心扩散，颜色跟随被消除的星球。
+  const combo = options.combo ?? 1;
+  const { perCell, rings } = match3ParticleBudget(indices.length, combo, options.hasSpecial ?? false);
+  // 大环只在特殊/大连锁时于消除重心出一个，普通三消无环。
+  if (rings > 0 && indices.length) {
+    const center = centroidOf(indices, size);
     const shock = document.createElement('span');
-    shock.className = `match3-shock ${kindClass}`;
-    shock.style.left = left;
-    shock.style.top = top;
-    shock.style.width = `${100 / size}%`;
-    shock.style.height = `${100 / size}%`;
+    shock.className = 'match3-shock';
+    shock.style.left = `${center.left}%`;
+    shock.style.top = `${center.top}%`;
+    shock.style.width = `${(100 / size) * 1.6}%`;
+    shock.style.height = `${(100 / size) * 1.6}%`;
     layer.appendChild(shock);
     const shockAnim = shock.animate(
       [
         { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0.9 },
-        { transform: 'translate(-50%, -50%) scale(2.1)', opacity: 0 },
+        { transform: 'translate(-50%, -50%) scale(2.4)', opacity: 0 },
       ],
-      { duration: 460, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     );
     shockAnim.onfinish = () => shock.remove();
-    for (let i = 0; i < 5; i += 1) {
+  }
+  for (const index of indices) {
+    const col = index % size;
+    const row = Math.floor(index / size);
+    const kind = options.kinds?.get(index) ?? state.value.cells[index]?.kind ?? 0;
+    const kindClass = `match3-kind-${kind}`;
+    const left = `${((col + 0.5) / size) * 100}%`;
+    const top = `${((row + 0.5) / size) * 100}%`;
+    for (let i = 0; i < perCell; i += 1) {
       const star = document.createElement('span');
       star.className = `match3-particle ${kindClass}`;
-      star.textContent = '✦';
+      star.textContent = i % 3 === 0 ? '✦' : '•';
       star.style.left = left;
       star.style.top = top;
       layer.appendChild(star);
       const angle = Math.random() * Math.PI * 2;
-      const distance = 22 + Math.random() * 34;
-      const drift = (Math.random() - 0.5) * 14;
+      const distance = 16 + Math.random() * 26;
       const anim = star.animate(
         [
           { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
           {
-            transform: `translate(calc(-50% + ${Math.cos(angle) * distance * 0.7}px), calc(-50% + ${Math.sin(angle) * distance * 0.7}px)) scale(0.8)`,
-            opacity: 1,
-            offset: 0.55,
-          },
-          {
-            transform: `translate(calc(-50% + ${Math.cos(angle) * distance + drift}px), calc(-50% + ${Math.sin(angle) * distance + 10}px)) scale(0.3)`,
+            transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px), calc(-50% + ${Math.sin(angle) * distance + 8}px)) scale(0.3)`,
             opacity: 0,
           },
         ],
-        { duration: 520 + Math.random() * 220, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+        { duration: 380 + Math.random() * 140, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
       );
       anim.onfinish = () => star.remove();
     }
   }
+}
+
+/** 特殊触发可视化：横/竖光束、炸弹波纹、彩虹同色牵引亮起。 */
+function spawnSpecialFx(
+  triggered: { index: number; special: string; kind: number }[],
+  clearedIndices: number[],
+  size: number,
+): void {
+  if (reducedMotion() || !particleLayer.value) return;
+  const layer = particleLayer.value;
+  for (const item of triggered) {
+    const col = item.index % size;
+    const row = Math.floor(item.index / size);
+    if (item.special === 'row' || item.special === 'col') {
+      const beam = document.createElement('span');
+      beam.className = `match3-beam is-${item.special} match3-kind-${item.kind}`;
+      if (item.special === 'row') {
+        beam.style.left = '0';
+        beam.style.width = '100%';
+        beam.style.top = `${((row + 0.5) / size) * 100}%`;
+        beam.style.height = `${100 / size}%`;
+      } else {
+        beam.style.top = '0';
+        beam.style.height = '100%';
+        beam.style.left = `${((col + 0.5) / size) * 100}%`;
+        beam.style.width = `${100 / size}%`;
+      }
+      layer.appendChild(beam);
+      const anim = beam.animate(
+        item.special === 'row'
+          ? [
+              { transform: 'translateY(-50%) scaleX(0.2)', opacity: 0 },
+              { transform: 'translateY(-50%) scaleX(1)', opacity: 1, offset: 0.3 },
+              { transform: 'translateY(-50%) scaleX(1)', opacity: 0 },
+            ]
+          : [
+              { transform: 'translateX(-50%) scaleY(0.2)', opacity: 0 },
+              { transform: 'translateX(-50%) scaleY(1)', opacity: 1, offset: 0.3 },
+              { transform: 'translateX(-50%) scaleY(1)', opacity: 0 },
+            ],
+        { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      );
+      anim.onfinish = () => beam.remove();
+    } else if (item.special === 'bomb') {
+      const ripple = document.createElement('span');
+      ripple.className = `match3-ripple match3-kind-${item.kind}`;
+      ripple.style.left = `${((col + 0.5) / size) * 100}%`;
+      ripple.style.top = `${((row + 0.5) / size) * 100}%`;
+      ripple.style.width = `${(100 / size) * 3}%`;
+      ripple.style.height = `${(100 / size) * 3}%`;
+      layer.appendChild(ripple);
+      const anim = ripple.animate(
+        [
+          { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0.95 },
+          { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 0 },
+        ],
+        { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      );
+      anim.onfinish = () => ripple.remove();
+    } else if (item.special === 'rainbow') {
+      // 同色牵引：被清格依次亮起小星芒，错峰总时长收住。
+      clearedIndices.slice(0, 14).forEach((index, order) => {
+        const spark = document.createElement('span');
+        spark.className = 'match3-particle match3-kind-6';
+        spark.textContent = '✦';
+        spark.style.left = `${(((index % size) + 0.5) / size) * 100}%`;
+        spark.style.top = `${((Math.floor(index / size) + 0.5) / size) * 100}%`;
+        layer.appendChild(spark);
+        const anim = spark.animate(
+          [
+            { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0 },
+            { transform: 'translate(-50%, -50%) scale(1.5)', opacity: 1, offset: 0.45 },
+            { transform: 'translate(-50%, -50%) scale(0.6)', opacity: 0 },
+          ],
+          { duration: 320, delay: Math.min(30 * order, 300), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+        );
+        anim.onfinish = () => spark.remove();
+      });
+    }
+  }
+}
+
+/** 收集目标时小星飞向顶部目标条。 */
+function flyToTarget(indices: number[], size: number, kind: number): void {
+  if (reducedMotion() || !particleLayer.value || !indices.length) return;
+  const layer = particleLayer.value;
+  const height = layer.clientHeight;
+  indices.slice(0, 3).forEach((index, order) => {
+    const star = document.createElement('span');
+    star.className = `match3-particle match3-kind-${kind}`;
+    star.textContent = '★';
+    star.style.left = `${(((index % size) + 0.5) / size) * 100}%`;
+    star.style.top = `${((Math.floor(index / size) + 0.5) / size) * 100}%`;
+    layer.appendChild(star);
+    const anim = star.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(1.1)', opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${(50 - (((index % size) + 0.5) / size) * 100) * 2.4}px), calc(-50% - ${height * 0.92}px)) scale(0.55)`,
+          opacity: 0.9,
+        },
+      ],
+      { duration: 480, delay: order * 70, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
+    );
+    anim.onfinish = () => star.remove();
+  });
+  targetPulse.value = true;
+  window.setTimeout(() => {
+    targetPulse.value = false;
+  }, 520);
 }
 
 // 连锁时棋盘轻闪一下，连锁越高越亮；减弱动效不闪。
@@ -335,6 +464,8 @@ function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): num
         landedIds.value = new Set(landed);
         window.setTimeout(() => {
           landedIds.value = new Set();
+  targetPulse.value = false;
+  spawningId.value = null;
         }, 160);
       }, maxMs);
     });
@@ -391,6 +522,7 @@ function restart(): void {
 }
 
 async function finishRound(): Promise<void> {
+  if (state.value.won) targetPulse.value = true;
   if (state.value.won && state.value.movesLeft > 0) {
     // 剩余步数逐个点爆收尾，再转奖励分。
     const bursts = Math.min(state.value.movesLeft, 6);
@@ -465,22 +597,43 @@ async function attemptSwap(a: number, b: number, dragOffsetPx = 0, cellPx = 44):
   }
   swapping.value = false;
   let runningScore = displayScore.value;
+  let currentCells = state.value.cells;
   for (const wave of result.waves) {
     if (destroyed) return;
+    clearMs.value = match3ClearMs(wave.combo);
     clearingIds.value = new Set(wave.clearedIds);
-    spawnParticles(wave.clearedIndices, size);
+    const kinds = new Map(wave.clearedIndices.map((index) => [index, currentCells[index]?.kind ?? 0]));
+    spawnParticles(wave.clearedIndices, size, {
+      combo: wave.combo,
+      hasSpecial: wave.triggeredSpecials.length > 0,
+      kinds,
+    });
+    spawnSpecialFx(wave.triggeredSpecials, wave.clearedIndices, size);
+    if (state.value.target.type === 'collect') {
+      const collected = wave.clearedIndices.filter((index) => kinds.get(index) === state.value.target.kind);
+      if (collected.length) flyToTarget(collected, size, state.value.target.kind);
+    }
     runningScore += wave.gained;
     animateScoreTo(runningScore);
-    if (wave.combo > 1) addFloater(`连锁 ×${wave.combo}！`);
-    else if (wave.gained >= 360) addFloater(`+${wave.gained}`);
+    const center = centroidOf(wave.clearedIndices, size);
+    if (wave.combo > 1) addFloater(`连锁 ×${wave.combo}！`, center, wave.combo >= 3);
+    else if (wave.gained >= 240) addFloater(`+${wave.gained}`, center);
     flashCombo(wave.combo);
-    soundEngine.playMerge(wave.combo > 1 ? '*' : '+');
+    soundEngine.playMatch3Clear(wave.combo);
     vibrate(wave.combo > 1 ? [10, 30, 10] : 10);
-    await wait(280);
+    await wait(clearMs.value);
     clearingIds.value = new Set();
     displayClouds.value = [...wave.cloudsAfter];
     const fallMs = syncItems(wave.boardAfter, size, true);
-    await wait(Math.max(200, fallMs + 60));
+    if (wave.spawnedIndex !== null) {
+      spawningId.value = wave.boardAfter[wave.spawnedIndex]?.id ?? null;
+      window.setTimeout(() => {
+        spawningId.value = null;
+      }, 320);
+    }
+    currentCells = wave.boardAfter;
+    // 每波总节拍 520→460→400ms；下落更久时不截断动画。
+    await wait(Math.max(match3WaveMs(wave.combo) - clearMs.value, Math.min(fallMs + 40, 420)));
   }
   cancelScoreAnim();
   state.value = result.state;
@@ -850,7 +1003,7 @@ onBeforeUnmount(() => {
           :aria-label="`${targetText}，已完成 ${targetGot} / ${state.target.need}`"
         >
           <span class="match3-target-label">{{ targetText }}</span>
-          <span class="match3-target-track">
+          <span class="match3-target-track" :class="{ 'is-pulse': targetPulse, 'is-done': state.won }">
             <span class="match3-target-fill" :style="{ width: `${targetPercent}%` }"></span>
           </span>
           <strong class="match3-target-num">{{ targetGot }}/{{ state.target.need }}</strong>
@@ -869,7 +1022,7 @@ onBeforeUnmount(() => {
             role="group"
             aria-label="星芽消消乐棋盘，滑动交换相邻星球"
             data-match3-board
-            :style="{ '--match3-size': state.size }"
+            :style="{ '--match3-size': state.size, '--match3-clear-ms': `${clearMs}ms` }"
           >
             <span class="match3-stars" aria-hidden="true"></span>
             <span
@@ -901,6 +1054,7 @@ onBeforeUnmount(() => {
                   'is-neighbor': drag?.neighbor === indexOfItem(item),
                   'is-snapping': snappingIndex === indexOfItem(item) || snapBack?.neighbor === indexOfItem(item),
                   'is-landed': landedIds.has(item.cell.id),
+                  'is-spawning': spawningId === item.cell.id,
                   [`is-special-${item.cell.special}`]: item.cell.special !== 'none',
                 },
               ]"
@@ -928,7 +1082,14 @@ onBeforeUnmount(() => {
             <span v-if="comboFlash > 0" class="match3-flash" aria-hidden="true"></span>
             <div ref="particleLayer" class="match3-particles" aria-hidden="true"></div>
             <div class="match3-floaters" aria-hidden="true">
-              <span v-for="floater in floaters" :key="floater.id" class="match3-floater">{{ floater.text }}</span>
+              <span
+                v-for="floater in floaters"
+                :key="floater.id"
+                class="match3-floater"
+                :class="{ 'is-big': floater.big }"
+                :style="{ left: `${floater.left}%`, top: `${floater.top}%` }"
+                >{{ floater.text }}</span
+              >
             </div>
           </div>
         </div>
@@ -1005,8 +1166,41 @@ onBeforeUnmount(() => {
   display: block;
   height: 100%;
   border-radius: var(--ss-radius-pill);
-  background: var(--accent-gold);
+  background: linear-gradient(
+    color-mix(in srgb, var(--accent-gold-bright) 88%, transparent),
+    var(--accent-gold)
+  );
   transition: width var(--ss-duration-slow) var(--ss-easing-out);
+}
+.match3-target-track.is-pulse {
+  animation: match3TargetPulse 480ms var(--ss-easing-out);
+}
+@keyframes match3TargetPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.04);
+  }
+}
+.match3-target-track.is-done .match3-target-fill {
+  background: linear-gradient(
+    100deg,
+    var(--accent-gold) 20%,
+    var(--text-on-brand) 50%,
+    var(--accent-gold) 80%
+  );
+  background-size: 200% 100%;
+  animation: match3TargetGloss 900ms var(--ss-easing-out);
+}
+@keyframes match3TargetGloss {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
 }
 .match3-target-num {
   font-size: var(--ss-font-size-sm);
@@ -1329,7 +1523,24 @@ onBeforeUnmount(() => {
 }
 .match3-cell.is-clearing .match3-gem,
 .match3-cell.is-bursting .match3-gem {
-  animation: match3ClearPop 280ms var(--ss-easing-out) forwards;
+  animation: match3ClearPop var(--match3-clear-ms, 220ms) var(--ss-easing-out) forwards;
+}
+.match3-cell.is-spawning .match3-gem {
+  animation: match3SpawnConverge 280ms var(--ss-easing-out);
+}
+@keyframes match3SpawnConverge {
+  0% {
+    transform: scale(0.35);
+    filter: brightness(1.9);
+  }
+  60% {
+    transform: scale(1.18);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
 }
 @keyframes match3ClearPop {
   0% {
@@ -1466,40 +1677,61 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 8px color-mix(in srgb, var(--gem-bright) 60%, transparent);
   pointer-events: none;
 }
+.match3-particles :deep(.match3-beam) {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--ss-radius-pill);
+  background: linear-gradient(
+    color-mix(in srgb, var(--text-on-brand) 88%, transparent),
+    color-mix(in srgb, var(--gem-bright) 72%, transparent),
+    color-mix(in srgb, var(--text-on-brand) 88%, transparent)
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--gem-bright) 78%, transparent);
+}
+.match3-particles :deep(.match3-ripple) {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 3px solid var(--gem-bright);
+  border-radius: 50%;
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--gem-bright) 66%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--gem-bright) 44%, transparent);
+  pointer-events: none;
+}
 .match3-floaters {
   position: absolute;
-  top: 10%;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ss-space-1);
+  inset: 0;
   pointer-events: none;
   z-index: 6;
 }
 .match3-floater {
+  position: absolute;
+  transform: translate(-50%, -50%);
   color: var(--accent-gold);
-  font-size: var(--ss-font-size-2xl);
+  font-size: var(--ss-font-size-xl);
   font-weight: var(--ss-weight-extrabold);
+  white-space: nowrap;
   text-shadow: 0 1px 8px var(--surface-backdrop);
   animation: match3Floater 1.1s var(--ss-easing-out) forwards;
+}
+.match3-floater.is-big {
+  font-size: var(--ss-font-size-2xl);
 }
 @keyframes match3Floater {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.9);
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.9);
   }
   20% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(-50%, -50%) scale(1);
   }
   75% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translateY(-12px);
+    transform: translate(-50%, calc(-50% - 16px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1509,6 +1741,9 @@ onBeforeUnmount(() => {
   .match3-cell.is-hint .match3-gem,
   .match3-cell.is-clearing .match3-gem,
   .match3-cell.is-landed .match3-gem,
+  .match3-cell.is-spawning .match3-gem,
+  .match3-target-track.is-pulse,
+  .match3-target-track.is-done .match3-target-fill,
   .match3-board.is-shuffling .match3-gem,
   .match3-board.is-combo,
   .match3-flash,
