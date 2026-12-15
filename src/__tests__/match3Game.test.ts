@@ -6,6 +6,9 @@ import {
   findMatch3Groups,
   findMatch3Hint,
   getMatch3Shape,
+  match3DragCommits,
+  match3FallDuration,
+  match3SwapDuration,
   MATCH3_RAINBOW_KIND,
   swapMatch3,
   type Match3Cell,
@@ -194,5 +197,17 @@ describe('星芽消消乐引擎', () => {
     };
     expect(validateMatch3Progress({ state: tripled, resultEmitted: false })).toBeNull();
     expect(validateMatch3Progress(null)).toBeNull();
+  });
+  it('交换手感：成交门槛、吸附与下落时长按距离', () => {
+    expect(match3DragCommits(10, 44, 0)).toBe(false);
+    expect(match3DragCommits(15, 44, 0)).toBe(true);
+    expect(match3DragCommits(6, 44, 0.4)).toBe(true);
+    expect(match3SwapDuration(0)).toBe(110);
+    expect(match3SwapDuration(1)).toBe(170);
+    expect(match3SwapDuration(0.5)).toBe(140);
+    expect(match3FallDuration(0)).toBe(0);
+    expect(match3FallDuration(1)).toBe(235);
+    expect(match3FallDuration(3)).toBe(345);
+    expect(match3FallDuration(9)).toBe(420);
   });
 });

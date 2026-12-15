@@ -14,6 +14,9 @@ import {
   createMatch3Game,
   finalizeMatch3Win,
   findMatch3Hint,
+  match3DragCommits,
+  match3FallDuration,
+  match3SwapDuration,
   MATCH3_RAINBOW_KIND,
   match3TargetText,
   swapMatch3,
@@ -55,6 +58,8 @@ interface DisplayItem {
   cell: Match3Cell;
   col: number;
   row: number;
+  fallMs?: number;
+  fallDelayMs?: number;
 }
 
 const confirm = useArcadeConfirm();
@@ -82,6 +87,9 @@ const particleLayer = ref<HTMLElement | null>(null);
 const displayScore = ref(state.value.score);
 const comboFlash = ref(0);
 const falling = ref(false);
+const swapMs = ref(160);
+const landedIds = ref<Set<number>>(new Set());
+const snapBack = ref<{ index: number; dx: number; dy: number; neighbor: number | null } | null>(null);
 
 function toItems(cells: Match3Cell[], size: number): DisplayItem[] {
   return cells.map((cell, index) => ({ cell, col: index % size, row: Math.floor(index / size) }));
@@ -95,7 +103,12 @@ const pendingTaps: number[] = [];
 let scoreRaf = 0;
 let comboTimer = 0;
 let fallingTimer = 0;
+let landedTimer = 0;
+let snapTimer = 0;
 let destroyed = false;
+// 动画期间的拖动缓冲：记元素 id 与方向，连锁结束后按当前位置补发。
+let pendingDragSwap: { id: number; dc: number; dr: number } | null = null;
+let bufferedDrag: { id: number; x: number; y: number; axis: '' | 'x' | 'y'; dc: number; dr: number } | null = null;
 
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
@@ -269,33 +282,64 @@ function resetIdleHint(): void {
   }, 6000);
 }
 
-function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): void {
+function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): number {
   const previous = new Map(items.value.map((item) => [item.cell.id, item]));
   const next = toItems(cells, size);
   if (!animateFall || reducedMotion()) {
     items.value = next;
-    return;
+    return 0;
   }
   // 先摆到旧位置（新元素按列叠在棋盘上方），下一帧滑到新位置形成重力下落。
   const newAbove = new Map<number, number>();
-  items.value = next.map((item) => {
+  const columnOrder = new Map<number, number>();
+  let maxMs = 0;
+  const staged = next.map((item) => {
     const before = previous.get(item.cell.id);
-    if (before) return { cell: item.cell, col: item.col, row: before.row };
-    const stacked = newAbove.get(item.col) ?? 0;
-    newAbove.set(item.col, stacked + 1);
-    return { cell: item.cell, col: item.col, row: -1 - stacked };
+    let fromRow: number;
+    if (before) {
+      fromRow = before.row;
+    } else {
+      const stacked = newAbove.get(item.col) ?? 0;
+      newAbove.set(item.col, stacked + 1);
+      fromRow = -1 - stacked;
+    }
+    const distance = Math.max(0, item.row - fromRow);
+    const order = columnOrder.get(item.col) ?? 0;
+    if (distance > 0) columnOrder.set(item.col, order + 1);
+    const fallMs = match3FallDuration(distance);
+    const fallDelayMs = distance > 0 ? Math.min(60, order * 12) : 0;
+    maxMs = Math.max(maxMs, fallMs + fallDelayMs);
+    return { ...item, fallMs, fallDelayMs, fromRow, distance };
   });
-  // 下落段用回弹缓动，星球落定时轻轻一墩。
+  items.value = staged.map((item) => ({
+    cell: item.cell,
+    col: item.col,
+    row: item.fromRow,
+    fallMs: 0,
+    fallDelayMs: 0,
+  }));
   falling.value = true;
   if (fallingTimer) window.clearTimeout(fallingTimer);
   fallingTimer = window.setTimeout(() => {
     falling.value = false;
-  }, 360);
+  }, maxMs + 160);
   window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => {
-      if (!destroyed) items.value = next;
+      if (destroyed) return;
+      items.value = staged.map(({ fromRow: _fromRow, distance: _distance, ...item }) => item);
+      // 落地 squash：等最慢一颗落定后统一轻轻一墩。
+      const landed = staged.filter((item) => item.distance > 0).map((item) => item.cell.id);
+      if (landedTimer) window.clearTimeout(landedTimer);
+      landedTimer = window.setTimeout(() => {
+        if (destroyed) return;
+        landedIds.value = new Set(landed);
+        window.setTimeout(() => {
+          landedIds.value = new Set();
+        }, 160);
+      }, maxMs);
     });
   });
+  return maxMs;
 }
 
 function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
@@ -314,6 +358,10 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
   snappingIndex.value = null;
   comboFlash.value = 0;
   falling.value = false;
+  landedIds.value = new Set();
+  snapBack.value = null;
+  pendingDragSwap = null;
+  bufferedDrag = null;
   pendingTaps.length = 0;
   drag.value = null;
   dragStart = null;
@@ -375,7 +423,7 @@ async function finishRound(): Promise<void> {
   emitStatus();
 }
 
-async function attemptSwap(a: number, b: number): Promise<void> {
+async function attemptSwap(a: number, b: number, dragOffsetPx = 0, cellPx = 44): Promise<void> {
   if (animating.value || state.value.over) return;
   const size = state.value.size;
   const result = swapMatch3(state.value, a, b);
@@ -395,22 +443,24 @@ async function attemptSwap(a: number, b: number): Promise<void> {
     [itemA.row, itemB.row] = [itemB.row, itemA.row];
     items.value = [...items.value];
   }
-  await wait(160);
+  // 成交吸附按剩余距离定时；无效交换滑出 90 + 弹回 130，全程 ≤220ms。
+  swapMs.value = result ? match3SwapDuration(1 - Math.min(1, Math.abs(dragOffsetPx) / Math.max(1, cellPx))) : 90;
+  await wait(swapMs.value);
   if (!result) {
-    // 无效交换弹回，不扣步。
     invalidIds.value = new Set([itemA?.cell.id, itemB?.cell.id].filter((id): id is number => id !== undefined));
+    swapMs.value = 130;
     if (itemA && itemB) {
       [itemA.col, itemB.col] = [itemB.col, itemA.col];
       [itemA.row, itemB.row] = [itemB.row, itemA.row];
       items.value = [...items.value];
     }
     vibrate(6);
-    await wait(160);
+    await wait(130);
     invalidIds.value = new Set();
     swapping.value = false;
     animating.value = false;
     resetIdleHint();
-    drainPendingTaps();
+    if (!drainPendingDrag()) drainPendingTaps();
     return;
   }
   swapping.value = false;
@@ -429,8 +479,8 @@ async function attemptSwap(a: number, b: number): Promise<void> {
     await wait(280);
     clearingIds.value = new Set();
     displayClouds.value = [...wave.cloudsAfter];
-    syncItems(wave.boardAfter, size, true);
-    await wait(340);
+    const fallMs = syncItems(wave.boardAfter, size, true);
+    await wait(Math.max(200, fallMs + 60));
   }
   cancelScoreAnim();
   state.value = result.state;
@@ -452,8 +502,9 @@ async function attemptSwap(a: number, b: number): Promise<void> {
   animating.value = false;
   resetIdleHint();
   if (state.value.over) {
+    pendingDragSwap = null;
     await finishRound();
-  } else {
+  } else if (!drainPendingDrag()) {
     drainPendingTaps();
   }
 }
@@ -468,6 +519,20 @@ function drainPendingTaps(): void {
   }
   onCellTap(first!);
   if (selected.value === first) onCellTap(second);
+}
+
+function drainPendingDrag(): boolean {
+  if (!pendingDragSwap || animating.value || state.value.over) return false;
+  const pending = pendingDragSwap;
+  pendingDragSwap = null;
+  const item = items.value.find((entry) => entry.cell.id === pending.id);
+  if (!item) return false;
+  const size = state.value.size;
+  const col = item.col + pending.dc;
+  const row = item.row + pending.dr;
+  if (col < 0 || col >= size || row < 0 || row >= size) return false;
+  void attemptSwap(item.row * size + item.col, row * size + col);
+  return true;
 }
 
 function indexOfItem(item: DisplayItem): number {
@@ -510,19 +575,55 @@ const drag = ref<{
   neighbor: number | null;
   moved: boolean;
 } | null>(null);
-let dragStart: { x: number; y: number; index: number; axis: '' | 'x' | 'y' } | null = null;
+let dragStart: {
+  x: number;
+  y: number;
+  index: number;
+  axis: '' | 'x' | 'y';
+  samples: { x: number; y: number; t: number }[];
+} | null = null;
 
 function onPointerDown(event: PointerEvent, item: DisplayItem): void {
-  if (!started.value || overlay.value || animating.value || drag.value) return;
+  if (!started.value || overlay.value || drag.value) return;
+  if (animating.value) {
+    // 动画期拖动先缓冲方向，连锁结束补发，不吞操作。
+    bufferedDrag = { id: item.cell.id, x: event.clientX, y: event.clientY, axis: '', dc: 0, dr: 0 };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    return;
+  }
   const index = indexOfItem(item);
   if (snappingIndex.value === index) snappingIndex.value = null;
-  dragStart = { x: event.clientX, y: event.clientY, index, axis: '' };
+  snapBack.value = null;
+  dragStart = {
+    x: event.clientX,
+    y: event.clientY,
+    index,
+    axis: '',
+    samples: [{ x: event.clientX, y: event.clientY, t: performance.now() }],
+  };
   drag.value = { index, dx: 0, dy: 0, neighbor: null, moved: false };
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
 
 function onPointerMove(event: PointerEvent): void {
+  if (bufferedDrag) {
+    const dx = event.clientX - bufferedDrag.x;
+    const dy = event.clientY - bufferedDrag.y;
+    if (!bufferedDrag.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+      bufferedDrag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (bufferedDrag.axis === 'x') {
+      bufferedDrag.dc = Math.sign(dx);
+      bufferedDrag.dr = 0;
+    } else if (bufferedDrag.axis === 'y') {
+      bufferedDrag.dc = 0;
+      bufferedDrag.dr = Math.sign(dy);
+    }
+    return;
+  }
   if (!dragStart || !drag.value) return;
+  dragStart.samples.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+  if (dragStart.samples.length > 6) dragStart.samples.shift();
   const size = state.value.size;
   const boardEl = (event.currentTarget as HTMLElement).parentElement;
   const cellPx = boardEl ? boardEl.clientWidth / size : 44;
@@ -534,7 +635,7 @@ function onPointerMove(event: PointerEvent): void {
   if (!dragStart.axis) {
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
-    if (Math.max(ax, ay) < 10) return;
+    if (Math.max(ax, ay) < 8) return;
     dragStart.axis = ax > ay ? 'x' : 'y';
   }
   let neighbor: number | null = null;
@@ -551,30 +652,54 @@ function onPointerMove(event: PointerEvent): void {
     if (dy < 0 && row > 0) neighbor = index - size;
     if (!neighbor) dy = Math.max(-cellPx / 3, Math.min(cellPx / 3, dy));
   }
-  const moved = Math.abs(dx) + Math.abs(dy) > 10;
+  const moved = Math.abs(dx) + Math.abs(dy) > 8;
   drag.value = { index, dx, dy, neighbor, moved };
 }
 
 function onPointerUp(event: PointerEvent): void {
-  if (!dragStart) return;
-  const current = drag.value;
-  const index = dragStart.index;
   const cell = event.currentTarget as HTMLElement | null;
   try {
     if (cell?.hasPointerCapture(event.pointerId)) cell.releasePointerCapture(event.pointerId);
   } catch {
     // 指针可能已被系统回收。
   }
-  if (current?.neighbor !== null && current?.neighbor !== undefined) {
-    void attemptSwap(index, current.neighbor);
+  if (bufferedDrag) {
+    if (bufferedDrag.dc !== 0 || bufferedDrag.dr !== 0) {
+      pendingDragSwap = { id: bufferedDrag.id, dc: bufferedDrag.dc, dr: bufferedDrag.dr };
+    }
+    bufferedDrag = null;
     return;
   }
+  if (!dragStart) return;
+  const current = drag.value;
+  const index = dragStart.index;
+  const size = state.value.size;
+  const boardEl = cell?.parentElement;
+  const cellPx = boardEl ? boardEl.clientWidth / size : 44;
+  const offset = current ? (Math.abs(current.dx) > 0 ? current.dx : current.dy) : 0;
+  const samples = dragStart.samples;
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  let velocity = 0;
+  if (first && last && last.t > first.t) {
+    velocity = (Math.abs(offset) > 0 && current && Math.abs(current.dx) > 0 ? last.x - first.x : last.y - first.y) / (last.t - first.t);
+  }
   dragStart = null;
+  if (current?.neighbor !== null && current?.neighbor !== undefined && match3DragCommits(offset, cellPx, velocity)) {
+    void attemptSwap(index, current.neighbor, offset, cellPx);
+    return;
+  }
   drag.value = null;
   if (current?.moved) {
-    // 拖到边缘没换出去：弹回原位，不当作点选。
+    // 未过成交门槛或拖到边缘：140ms 弹性回位，不当点选、不扣步。
     snappingIndex.value = index;
-    window.setTimeout(() => {
+    snapBack.value = { index, dx: current.dx, dy: current.dy, neighbor: current.neighbor };
+    window.requestAnimationFrame(() => {
+      if (snapBack.value?.index === index) snapBack.value = { index, dx: 0, dy: 0, neighbor: current.neighbor };
+    });
+    if (snapTimer) window.clearTimeout(snapTimer);
+    snapTimer = window.setTimeout(() => {
+      snapBack.value = null;
       if (snappingIndex.value === index) snappingIndex.value = null;
     }, 160);
   } else {
@@ -588,24 +713,32 @@ function itemStyle(item: DisplayItem): Record<string, string> {
   let dy = 0;
   let scale = 1;
   const index = indexOfItem(item);
-  if (drag.value) {
-    if (drag.value.index === index) {
-      dx = drag.value.dx;
-      dy = drag.value.dy;
+  const activeDrag = drag.value ?? snapBack.value;
+  if (activeDrag) {
+    if (activeDrag.index === index) {
+      dx = activeDrag.dx;
+      dy = activeDrag.dy;
       scale = 1.08;
-    } else if (drag.value.neighbor === index) {
-      dx = -drag.value.dx;
-      dy = -drag.value.dy;
-      scale = 0.94;
+    } else if (activeDrag.neighbor === index) {
+      // 邻格按 0.55 倍让位，两球保持贴合，松手才吸附成交。
+      dx = -activeDrag.dx * 0.55;
+      dy = -activeDrag.dy * 0.55;
+      scale = 0.96;
     }
   }
-  return {
+  const style: Record<string, string> = {
     width: `calc(100% / ${size})`,
     height: `calc(100% / ${size})`,
     transform: `translate(calc(${item.col * 100}% + ${dx}px), calc(${item.row * 100}% + ${dy}px)) scale(${scale})`,
     zIndex:
       drag.value?.index === index ? '4' : drag.value?.neighbor === index ? '3' : selected.value === index ? '2' : '1',
   };
+  if (swapping.value) style.transitionDuration = `${swapMs.value}ms`;
+  else if (falling.value && item.fallMs) {
+    style.transitionDuration = `${item.fallMs}ms`;
+    style.transitionDelay = `${item.fallDelayMs ?? 0}ms`;
+  }
+  return style;
 }
 
 function showHint(): void {
@@ -653,6 +786,8 @@ onBeforeUnmount(() => {
   if (idleTimer) window.clearTimeout(idleTimer);
   if (comboTimer) window.clearTimeout(comboTimer);
   if (fallingTimer) window.clearTimeout(fallingTimer);
+  if (landedTimer) window.clearTimeout(landedTimer);
+  if (snapTimer) window.clearTimeout(snapTimer);
 });
 </script>
 
@@ -764,7 +899,8 @@ onBeforeUnmount(() => {
                   'is-invalid': invalidIds.has(item.cell.id),
                   'is-dragging': drag?.index === indexOfItem(item),
                   'is-neighbor': drag?.neighbor === indexOfItem(item),
-                  'is-snapping': snappingIndex === indexOfItem(item),
+                  'is-snapping': snappingIndex === indexOfItem(item) || snapBack?.neighbor === indexOfItem(item),
+                  'is-landed': landedIds.has(item.cell.id),
                   [`is-special-${item.cell.special}`]: item.cell.special !== 'none',
                 },
               ]"
@@ -780,6 +916,7 @@ onBeforeUnmount(() => {
               @pointercancel="
                 drag = null;
                 dragStart = null;
+                bufferedDrag = null;
               "
             >
               <Match3Glyph :kind="item.cell.kind">
@@ -1012,7 +1149,22 @@ onBeforeUnmount(() => {
   }
 }
 .match3-board.is-falling .match3-cell {
-  transition-timing-function: var(--ss-easing-bounce);
+  transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.match3-cell.is-landed .match3-gem {
+  animation: match3LandSquash 140ms var(--ss-easing-out);
+  transform-origin: 50% 92%;
+}
+@keyframes match3LandSquash {
+  0% {
+    transform: scale(1.06, 0.92);
+  }
+  55% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
 }
 .match3-board.is-shuffling .match3-gem {
   animation: match3Shuffle 600ms var(--ss-easing-standard);
@@ -1113,9 +1265,12 @@ onBeforeUnmount(() => {
   transition: transform 300ms var(--ss-easing-out);
   will-change: transform;
 }
-.match3-board.is-swapping .match3-cell,
+.match3-board.is-swapping .match3-cell {
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
 .match3-cell.is-snapping {
-  transition-duration: 160ms;
+  transition-duration: 140ms;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.2);
 }
 .match3-cell.is-dragging,
 .match3-cell.is-neighbor {
@@ -1158,21 +1313,7 @@ onBeforeUnmount(() => {
     inset -4px -6px 9px color-mix(in srgb, var(--gem-deep) 68%, transparent),
     0 3px 5px color-mix(in srgb, var(--surface-backdrop) 55%, transparent);
 }
-.match3-cell.is-invalid .match3-gem {
-  animation: match3InvalidShake 160ms var(--ss-easing-standard);
-}
-@keyframes match3InvalidShake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  30% {
-    transform: translateX(-3px);
-  }
-  70% {
-    transform: translateX(3px);
-  }
-}
+/* 无效交换只靠快速弹回表达，不再叠抖动拖时长。 */
 .match3-cell.is-hint .match3-gem {
   animation: match3HintPulse 700ms var(--ss-easing-standard) infinite alternate;
 }
@@ -1367,7 +1508,7 @@ onBeforeUnmount(() => {
   }
   .match3-cell.is-hint .match3-gem,
   .match3-cell.is-clearing .match3-gem,
-  .match3-cell.is-invalid .match3-gem,
+  .match3-cell.is-landed .match3-gem,
   .match3-board.is-shuffling .match3-gem,
   .match3-board.is-combo,
   .match3-flash,

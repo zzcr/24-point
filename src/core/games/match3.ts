@@ -498,3 +498,21 @@ export function match3TargetText(state: Match3State): string {
   if (state.target.type === 'cloud') return `吹散 ${state.target.need} 层星云`;
   return `达到 ${state.target.need} 分`;
 }
+
+/** 交换手感纯函数（组件动画与单测共用，避免时序数字散落）。 */
+export function match3DragCommits(offsetPx: number, cellPx: number, velocityPxPerMs: number): boolean {
+  if (cellPx <= 0) return false;
+  return Math.abs(offsetPx) >= cellPx * 0.32 || Math.abs(velocityPxPerMs) >= 0.35;
+}
+
+/** 成交吸附时长：按剩余距离 110–170ms。remainingRatio 0=已到邻格，1=整格未动。 */
+export function match3SwapDuration(remainingRatio: number): number {
+  const ratio = Math.max(0, Math.min(1, remainingRatio));
+  return Math.round(110 + ratio * 60);
+}
+
+/** 下落时长按距离：180ms + 每格 55ms，上限 420ms。 */
+export function match3FallDuration(distanceCells: number): number {
+  if (distanceCells <= 0) return 0;
+  return Math.min(420, 180 + Math.round(distanceCells) * 55);
+}
