@@ -84,6 +84,7 @@ const particleLayer = ref<HTMLElement | null>(null);
 const boardEl = ref<HTMLElement | null>(null);
 const lockedCells = ref<Set<number>>(new Set());
 const trailCells = ref<Set<string>>(new Set());
+const trailValue = ref(0);
 const dropShifts = ref<number[] | null>(null);
 const dropStarting = ref(false);
 const spawning = ref(false);
@@ -245,15 +246,18 @@ function showHardDropTrail(): void {
   if (reducedMotion()) return;
   const ghostY = fallingGhostY(state.value);
   const trail = new Set<string>();
+  // 只留落点上方 3 格的短促拖影：整条下落路径点亮会拖出近一屏长尾巴。
   for (const cell of fallingCells(state.value.active)) {
     const finalY = ghostY + (cell.y - state.value.active.y);
-    for (let y = cell.y; y < finalY; y += 1) trail.add(`${cell.x},${y}`);
+    for (let y = Math.max(cell.y, finalY - 3); y < finalY; y += 1) trail.add(`${cell.x},${y}`);
   }
   trailCells.value = trail;
+  // 拖影保留刚落下那块的颜色，不要在锁定时变成下一块的颜色。
+  trailValue.value = fallingPieceValue(state.value.active.type);
   if (trailTimer) window.clearTimeout(trailTimer);
   trailTimer = window.setTimeout(() => {
     trailCells.value = new Set();
-  }, 240);
+  }, 90);
 }
 
 function clearPressTimers(): void {
@@ -326,7 +330,7 @@ function addFloater(text: string): void {
   }, 1300);
 }
 
-function spawnParticles(count: number): void {
+function spawnParticles(count: number, durationMs = 520): void {
   if (reducedMotion() || !particleLayer.value) return;
   const layer = particleLayer.value;
   for (let i = 0; i < count; i += 1) {
@@ -343,7 +347,7 @@ function spawnParticles(count: number): void {
         { transform: 'translate(0, 0) scale(1)', opacity: 1 },
         { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0 },
       ],
-      { duration: 520 + Math.random() * 240, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      { duration: durationMs + Math.random() * (durationMs * 0.45), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
     );
     anim.onfinish = () => star.remove();
   }
@@ -511,7 +515,7 @@ function applyAction(action: string): void {
       window.setTimeout(() => {
         shaking.value = false;
       }, 160);
-      spawnParticles(8);
+      spawnParticles(5, 220);
     }
     doLock(result);
     return;
@@ -603,7 +607,7 @@ const displayCells = computed(() => {
       } else if (ghostSet.has(key)) {
         cells.push({ value: activeValue, row, kind: 'ghost' });
       } else if (trailCells.value.has(key)) {
-        cells.push({ value: activeValue, row, kind: 'trail' });
+        cells.push({ value: trailValue.value || activeValue, row, kind: 'trail' });
       } else {
         cells.push({ value: 0, row, kind: 'empty' });
       }
@@ -1454,12 +1458,14 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 2px var(--border-strong);
 }
 .falling-cell.is-trail {
-  opacity: 0.22;
-  animation: fallingTrail 240ms var(--ss-easing-out) forwards;
+  opacity: 0.18;
+  /* 不继承棋盘格 220ms 背景过渡，否则拖影移除后还会残留渐隐。 */
+  transition: none;
+  animation: fallingTrail 90ms var(--ss-easing-out) forwards;
 }
 @keyframes fallingTrail {
   0% {
-    opacity: 0.45;
+    opacity: 0.32;
   }
   100% {
     opacity: 0;
@@ -1510,7 +1516,8 @@ onBeforeUnmount(() => {
   pointer-events: none;
   overflow: hidden;
 }
-.falling-particle {
+/* 粒子是 createElement 动态节点，没有 scoped 属性，必须 :deep 才能命中定位 */
+.falling-particles :deep(.falling-particle) {
   position: absolute;
   color: var(--accent-gold);
   font-size: var(--ss-font-size-sm);
