@@ -642,9 +642,11 @@ function previewCellCount(type: FallingPieceType): number {
 function pressStart(action: string): void {
   if (action === 'down') {
     softHeld = true;
+    vibrate(4);
     return;
   }
   applyAction(action);
+  if (action !== 'hard') vibrate(6);
   if (action === 'left' || action === 'right') {
     const delay = window.setTimeout(() => {
       const repeat = window.setInterval(() => applyAction(action), 60);
@@ -958,7 +960,7 @@ onBeforeUnmount(() => {
               class="falling-pause-btn"
               :aria-label="paused ? '继续' : '暂停'"
               :title="paused ? '继续' : '暂停'"
-              @click="setPaused(!paused)"
+              @click="paused ? setPaused(false) : setPaused(true, '暂停中，点任意处继续')"
             >
               <ControlIconSvg :name="paused ? 'play' : 'pause'" :size="16" />
             </button>
@@ -1025,10 +1027,23 @@ onBeforeUnmount(() => {
             <div class="falling-floaters" aria-hidden="true">
               <span v-for="floater in floaters" :key="floater.id" class="falling-floater">{{ floater.text }}</span>
             </div>
-            <button v-if="paused && !overlay" class="falling-pause-overlay" @click="setPaused(false)">
-              <ControlIconSvg name="play" :size="28" />
-              <span>{{ pauseText }}</span>
-            </button>
+            <div v-if="paused && !overlay" class="falling-pause-overlay" @click="setPaused(false)">
+              <button class="falling-pause-resume" @click.stop="setPaused(false)">
+                <ControlIconSvg name="play" :size="28" />
+                <span>{{ pauseText }}</span>
+              </button>
+              <!-- 菜单不冒泡：棋盘的「点任意处继续」在 pointerdown 就会恢复游戏 -->
+              <div class="falling-pause-menu" @pointerdown.stop @click.stop @keydown.enter.stop>
+                <button class="falling-pause-menu-btn" @click="askRestart">
+                  <ControlIconSvg name="refresh" :size="16" />
+                  <span>重新开始</span>
+                </button>
+                <button class="falling-pause-menu-btn" @click="askChangeDifficulty">
+                  <ControlIconSvg name="target" :size="16" />
+                  <span>换难度</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="falling-side">
@@ -1052,8 +1067,10 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <p class="game-hint-line falling-hint-touch">左右滑挪位置 · 点棋盘旋转 · 下滑落到底 · 影子是落点</p>
-        <p class="game-hint-line falling-hint-keys">← → 移动 · ↑ / X 旋转 · Z 反转 · ↓ 加速 · 空格落底 · C 暂存 · P 暂停</p>
+        <p class="game-hint-line falling-hint-touch">影子是落点 · 棋盘上横滑可挪位、下滑可落底</p>
+        <p class="game-hint-line falling-hint-keys">
+          ← → 移动 · ↑ / X 旋转 · Z 反转 · ↓ 加速 · 空格落底 · C 暂存 · P 暂停
+        </p>
       </template>
 
       <GameCompletionOverlay v-if="overlay">
@@ -1074,9 +1091,14 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <footer v-if="started && !overlay" class="focus-bottom-dock game-dock falling-dock" @dblclick.prevent @touchend="onRapidTouchEnd">
+  <footer
+    v-if="started && !overlay"
+    class="focus-bottom-dock game-dock falling-dock"
+    @dblclick.prevent
+    @touchend="onRapidTouchEnd"
+  >
     <div class="falling-dock-grid" role="group" aria-label="星块下落操作按钮">
-      <button class="falling-dock-btn is-desktop-only" aria-label="暂存" @pointerdown.prevent="pressStart('hold')">
+      <button class="falling-dock-btn" aria-label="暂存" @pointerdown.prevent="pressStart('hold')">
         <ControlIconSvg name="save" :size="18" /><span>暂存</span>
       </button>
       <button
@@ -1103,7 +1125,7 @@ onBeforeUnmount(() => {
         <ControlIconSvg name="refresh" :size="18" /><span>旋转</span>
       </button>
       <button
-        class="falling-dock-btn is-desktop-only"
+        class="falling-dock-btn"
         aria-label="加速下落"
         @pointerdown.prevent="pressStart('down')"
         @pointerup="pressEnd('down')"
@@ -1115,12 +1137,57 @@ onBeforeUnmount(() => {
       <button class="falling-dock-btn is-hard" aria-label="落到底" @pointerdown.prevent="pressStart('hard')">
         <ControlIconSvg name="bolt" :size="18" /><span>落底</span>
       </button>
-      <button class="falling-dock-btn is-mobile-only" aria-label="重新开始" @click="askRestart">
-        <ControlIconSvg name="refresh" :size="18" /><span>重开</span>
-      </button>
-      <button class="falling-dock-btn is-mobile-only" aria-label="换难度" @click="askChangeDifficulty">
-        <ControlIconSvg name="target" :size="18" /><span>难度</span>
-      </button>
+    </div>
+    <!-- 手机端：左手方向组（移动/软降）、右手动作组（旋转/落底），重开与难度在暂停菜单 -->
+    <div class="falling-pad" role="group" aria-label="星块下落操作按键">
+      <div class="falling-pad-move">
+        <button
+          class="falling-dock-btn falling-key"
+          aria-label="左移"
+          @pointerdown.prevent="pressStart('left')"
+          @pointerup="pressEnd('left')"
+          @pointerleave="pressEnd('left')"
+          @pointercancel="pressEnd('left')"
+        >
+          <ControlIconSvg name="arrow-left" :size="22" /><span>左移</span>
+        </button>
+        <button
+          class="falling-dock-btn falling-key"
+          aria-label="加速下落"
+          @pointerdown.prevent="pressStart('down')"
+          @pointerup="pressEnd('down')"
+          @pointerleave="pressEnd('down')"
+          @pointercancel="pressEnd('down')"
+        >
+          <ControlIconSvg name="chevron-down" :size="22" /><span>加速</span>
+        </button>
+        <button
+          class="falling-dock-btn falling-key"
+          aria-label="右移"
+          @pointerdown.prevent="pressStart('right')"
+          @pointerup="pressEnd('right')"
+          @pointerleave="pressEnd('right')"
+          @pointercancel="pressEnd('right')"
+        >
+          <ControlIconSvg name="arrow-right" :size="22" /><span>右移</span>
+        </button>
+      </div>
+      <div class="falling-pad-action">
+        <button
+          class="falling-dock-btn falling-key is-round is-rotate"
+          aria-label="旋转"
+          @pointerdown.prevent="pressStart('rotate')"
+        >
+          <ControlIconSvg name="refresh" :size="26" /><span>旋转</span>
+        </button>
+        <button
+          class="falling-dock-btn falling-key is-round is-hard"
+          aria-label="落到底"
+          @pointerdown.prevent="pressStart('hard')"
+        >
+          <ControlIconSvg name="bolt" :size="20" /><span>落底</span>
+        </button>
+      </div>
     </div>
   </footer>
   <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
@@ -1489,13 +1556,49 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-3);
-  border: 0;
   background: color-mix(in srgb, var(--surface-backdrop) 72%, transparent);
   color: var(--text-primary);
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-bold);
   cursor: pointer;
   z-index: 3;
+}
+.falling-pause-resume {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-3);
+  min-height: 44px;
+  padding: var(--ss-space-2) var(--ss-space-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.falling-pause-menu {
+  position: absolute;
+  bottom: var(--ss-space-4);
+  display: flex;
+  gap: var(--ss-space-2);
+  cursor: default;
+}
+.falling-pause-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-1);
+  min-height: 44px;
+  padding: 0 var(--ss-space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--ss-radius-pill);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  cursor: pointer;
+}
+.falling-pause-menu-btn:active {
+  background: var(--surface-selected);
 }
 .falling-pause-btn {
   display: grid;
@@ -1540,6 +1643,9 @@ onBeforeUnmount(() => {
 .falling-dock-btn.is-hard {
   border-color: color-mix(in srgb, var(--accent-gold) 60%, transparent);
   color: var(--accent-gold);
+}
+.falling-pad {
+  display: none;
 }
 /* 平板：棋盘与侧栏随空间放大，不再是移动窄列 */
 @media (min-width: 641px) {
@@ -1597,9 +1703,6 @@ onBeforeUnmount(() => {
     width: min(300px, calc((100dvh - 218px) / 2));
   }
 }
-.falling-dock-btn.is-mobile-only {
-  display: none;
-}
 /* 手机：侧栏收进顶部状态条，棋盘吃满剩余高度 */
 @media (max-width: 640px) {
   .falling-head-title {
@@ -1631,11 +1734,53 @@ onBeforeUnmount(() => {
     height: 100%;
     max-width: 100%;
   }
-  .falling-dock-btn.is-desktop-only {
+  .falling-dock-grid {
     display: none;
   }
-  .falling-dock-btn.is-mobile-only {
+  .falling-pad {
     display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--ss-space-3);
+    width: 100%;
+  }
+  .falling-pad-move {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(44px, 58px));
+    gap: var(--ss-space-1);
+    min-width: 0;
+  }
+  .falling-pad-action {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--ss-space-4);
+    flex: none;
+  }
+  .falling-key {
+    width: 100%;
+    height: 64px;
+    padding: 0;
+    background: var(--surface-sunken);
+  }
+  .falling-key:active {
+    transform: scale(0.94);
+    background: var(--surface-selected);
+  }
+  .falling-key.is-round {
+    width: 72px;
+    height: 72px;
+    flex: none;
+    border-radius: var(--ss-radius-pill);
+    background: var(--surface-card);
+  }
+  .falling-key.is-rotate {
+    border-color: color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+    color: var(--text-primary);
+  }
+  .falling-key.is-hard {
+    width: 56px;
+    height: 56px;
+    background: var(--surface-card);
   }
 }
 @media (prefers-reduced-motion: reduce) {
