@@ -7,7 +7,10 @@ import {
   findMatch3Hint,
   getMatch3Shape,
   match3DragCommits,
+  match3ClearMs,
   match3FallDuration,
+  match3ParticleBudget,
+  match3WaveMs,
   match3SwapDuration,
   MATCH3_RAINBOW_KIND,
   swapMatch3,
@@ -209,5 +212,16 @@ describe('星芽消消乐引擎', () => {
     expect(match3FallDuration(1)).toBe(235);
     expect(match3FallDuration(3)).toBe(345);
     expect(match3FallDuration(9)).toBe(420);
+  });
+  it('连锁节拍逐波加速，粒子预算分层且不超 64 节点', () => {
+    expect(match3WaveMs(1)).toBe(520);
+    expect(match3WaveMs(2)).toBe(460);
+    expect(match3WaveMs(5)).toBe(400);
+    expect(match3ClearMs(1)).toBe(220);
+    expect(match3ClearMs(3)).toBe(180);
+    expect(match3ParticleBudget(3, 1, false)).toEqual({ perCell: 4, rings: 0 });
+    expect(match3ParticleBudget(4, 1, false).perCell).toBe(6);
+    const big = match3ParticleBudget(20, 3, true);
+    expect(big.perCell * 20 + big.rings).toBeLessThanOrEqual(64);
   });
 });

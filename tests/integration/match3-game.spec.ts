@@ -155,3 +155,24 @@ test('星芽消消乐拖动成交门槛：轻蹭不成交，拖过三分之一�
   await expect(page.getByText('还剩 19 步', { exact: true })).toBeVisible({ timeout: 8000 });
   await expectNoHorizontalOverflow(page);
 });
+
+test('星芽消消乐消除粒子分层，单波节点不超上限', async ({ page }) => {
+  await seedMatch3(page, 99999);
+  await page.goto('/#/games/match3');
+  await expect(page.locator('.match3-cell')).toHaveCount(49);
+  const sampling = page.evaluate(async () => {
+    let max = 0;
+    const timer = window.setInterval(() => {
+      max = Math.max(max, document.querySelectorAll('.match3-particle, .match3-shock').length);
+    }, 30);
+    await new Promise((resolve) => window.setTimeout(resolve, 2200));
+    window.clearInterval(timer);
+    return max;
+  });
+  await page.locator('.match3-cell[data-index="2"]').click();
+  await page.locator('.match3-cell[data-index="9"]').click();
+  const maxParticles = await sampling;
+  expect(maxParticles).toBeGreaterThan(0);
+  expect(maxParticles).toBeLessThanOrEqual(64);
+  await expect(page.getByText('还剩 19 步', { exact: true })).toBeVisible();
+});

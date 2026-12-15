@@ -122,6 +122,14 @@ class SoundEngine {
     }
   }
 
+  /** 消消乐连锁音高逐级上升（声音默认关时 getContext 直接返回）。 */
+  playMatch3Clear(combo: number): void {
+    const step = Math.min(Math.max(combo, 1), 6) - 1;
+    const base = 523.25 * 2 ** (step * 2 / 12);
+    this.playTone(base, 0.13, 'triangle', 0.12, 0, base * 1.335);
+    this.playTone(base * 1.5, 0.15, 'sine', 0.09, 0.04, base * 2);
+  }
+
   playUndo(): void {
     this.playTone(520, 0.11, 'sine', 0.09, 0, 320);
     this.playTone(390, 0.1, 'triangle', 0.07, 0.04, 260);
