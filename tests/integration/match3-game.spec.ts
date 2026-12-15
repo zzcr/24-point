@@ -129,3 +129,29 @@ test('星芽消消乐达标结算可关闭看棋盘，结算清槽', async ({ pa
   const saved = await page.evaluate(() => localStorage.getItem('starsprout.arcade.progress.v1'));
   expect(saved ?? '').not.toContain('match3');
 });
+
+test('星芽消消乐拖动成交门槛：轻蹭不成交，拖过三分之一格成交', async ({ page }) => {
+  await seedMatch3(page, 99999);
+  await page.goto('/#/games/match3');
+  await expect(page.locator('.match3-cell')).toHaveCount(49);
+  const cell = page.locator('.match3-cell[data-index="2"]');
+  const box = await cell.boundingBox();
+  expect(box).not.toBeNull();
+  const cx = box!.x + box!.width / 2;
+  const cy = box!.y + box!.height / 2;
+  // 慢速轻蹭 10px（< 32% 格）：弹性回位，不扣步。
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy + 10, { steps: 10 });
+  await page.waitForTimeout(250);
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  await expect(page.getByText('还剩 20 步', { exact: true })).toBeVisible();
+  // 拖过门槛成交消除，扣一步。
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy + box!.height * 0.7, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByText('还剩 19 步', { exact: true })).toBeVisible({ timeout: 8000 });
+  await expectNoHorizontalOverflow(page);
+});
