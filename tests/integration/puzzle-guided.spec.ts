@@ -114,6 +114,45 @@ test.describe('mobile puzzle stage', () => {
       await page.locator('.mini-step-dot').last().click();
 
       await expect(page.locator('.iq-stage')).toBeVisible();
+      // 点最后一步后纸面/坞有入场与内容高度动画，单次采样会量到动画中间帧
+      // （CI 曾量到 gap=-3.34 的瞬时重叠）。等纸面与坞内无运行中动画、
+      // 且两者的位置连续多帧稳定后，再按原口径断言最终布局。
+      await page.evaluate(() => {
+        const w = window as unknown as { __paperDockSignature?: string; __paperDockStable?: number };
+        delete w.__paperDockSignature;
+        delete w.__paperDockStable;
+      });
+      await page.waitForFunction(
+        () => {
+          const paperEl = document.querySelector('.focus-puzzle-paper');
+          const dockEl = document.querySelector('.focus-bottom-dock');
+          if (!paperEl || !dockEl) return false;
+          const running = document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === 'running' &&
+                animation.effect instanceof KeyframeEffect &&
+                animation.effect.target instanceof Element &&
+                (paperEl.contains(animation.effect.target) || dockEl.contains(animation.effect.target)),
+            );
+          const paper = paperEl.getBoundingClientRect();
+          const dock = dockEl.getBoundingClientRect();
+          const signature = [paper.top, paper.bottom, dock.top, dock.bottom]
+            .map((value) => Math.round(value * 10) / 10)
+            .join('/');
+          const w = window as unknown as { __paperDockSignature?: string; __paperDockStable?: number };
+          if (!running && w.__paperDockSignature === signature) {
+            w.__paperDockStable = (w.__paperDockStable ?? 0) + 1;
+          } else {
+            w.__paperDockSignature = signature;
+            w.__paperDockStable = 0;
+          }
+          return (w.__paperDockStable ?? 0) >= 5;
+        },
+        undefined,
+        { timeout: 10000 },
+      );
       const layout = await page.evaluate(() => {
         const paper = document.querySelector('.focus-puzzle-paper')?.getBoundingClientRect();
         const dock = document.querySelector('.focus-bottom-dock')?.getBoundingClientRect();
@@ -169,6 +208,16 @@ test.describe('single-step replay', () => {
     await page.waitForTimeout(700);
     await page.screenshot({ path: testInfo.outputPath('journey-replay-mid.png') });
     await expect(page.locator('.iq-legend-row')).toContainText('已走 120 km', { timeout: 5000 });
+    // DOM 断言先看到 120 时，30ms 间隔的采样器可能还没采到最后一帧
+    // （CI 曾采到末值 118）。等采样器自己采到终态再停表，断言口径不变。
+    await page.waitForFunction(
+      () => {
+        const w = window as unknown as { __samples: number[] };
+        return w.__samples[w.__samples.length - 1] === 120;
+      },
+      undefined,
+      { timeout: 5000 },
+    );
     const samples = await page.evaluate(() => {
       const w = window as unknown as { __samples: number[]; __timer: number };
       window.clearInterval(w.__timer);
