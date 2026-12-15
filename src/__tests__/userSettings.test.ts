@@ -106,4 +106,12 @@ describe('normalizeUserSettings', () => {
     expect(normalizeUserSettings({ narrationStyle: 'robot' as never }).narrationStyle).toBe('teacher');
     expect(normalizeUserSettings({ narrationStyle: 'lively' }).narrationStyle).toBe('lively');
   });
+
+  it('星块下落影子默认关，老存档缺字段归一化为 false，显式开保留', () => {
+    expect(createDefaultSettings().fallingGhostEnabled).toBe(false);
+    expect(normalizeUserSettings(null).fallingGhostEnabled).toBe(false);
+    expect(normalizeUserSettings({}).fallingGhostEnabled).toBe(false);
+    expect(normalizeUserSettings({ fallingGhostEnabled: true }).fallingGhostEnabled).toBe(true);
+    expect(normalizeUserSettings({ fallingGhostEnabled: 'on' as never }).fallingGhostEnabled).toBe(false);
+  });
 });

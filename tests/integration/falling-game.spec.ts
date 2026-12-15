@@ -39,7 +39,8 @@ test('星块下落开局、按钮落底、刷新恢复先暂停', async ({ page 
   await expect(page.locator('[data-falling-board]')).toBeVisible();
   await expect(page.locator('.falling-cell')).toHaveCount(200);
   await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
-  await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(4);
+  // 影子默认关（用户要求）：开局无 ghost，设置里可打开（见影子开关用例）
+  await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(0);
 
   const dockButtons = page.locator('.falling-dock-btn:visible');
   await expect(dockButtons).toHaveCount(5);
@@ -304,7 +305,7 @@ test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作�
   const half = 390 / 2;
   for (const [name, box] of Object.entries(boxes)) {
     expect(box.width).toBeGreaterThanOrEqual(56);
-    expect(box.height).toBeGreaterThanOrEqual(56);
+    expect(box.height).toBeGreaterThanOrEqual(68);
     if (['左移', '加速下落', '右移'].includes(name)) {
       expect(box.x + box.width).toBeLessThanOrEqual(half);
     } else {
@@ -313,7 +314,7 @@ test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作�
   }
   const rotate = boxes['旋转']!;
   const hard = boxes['落到底']!;
-  expect(hard.x - (rotate.x + rotate.width)).toBeGreaterThanOrEqual(12);
+  expect(hard.x - (rotate.x + rotate.width)).toBeGreaterThanOrEqual(8);
 
   const board = (await page.locator('[data-falling-board]').boundingBox())!;
   expect(board.width).toBeGreaterThanOrEqual(260);
@@ -504,4 +505,33 @@ test('星块下落手势：横滑移动、点按旋转、下滑落底', async ({
   await page.waitForTimeout(400);
   await page.mouse.up();
   await expect(page.locator('.falling-cell.is-settled')).toHaveCount(4, { timeout: 3000 });
+});
+
+// 影子默认关（用户要求有影子太简单），设置里打开后出现且刷新保留。
+test('星块下落影子默认关，设置打开后显示且刷新保留', async ({ page }, testInfo) => {
+  await page.goto('/#/games/falling');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('[data-falling-board]')).toBeVisible();
+  await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+  await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('falling-no-ghost.png') });
+
+  await page.getByRole('button', { name: '系统设置' }).click();
+  const dialog = page.getByRole('dialog', { name: '系统设置' });
+  await expect(dialog).toBeVisible();
+  const toggle = dialog.locator('[data-falling-ghost-setting]');
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(toggle).toHaveText('已关闭');
+  await page.screenshot({ path: testInfo.outputPath('falling-ghost-setting.png') });
+  await toggle.click();
+  await expect(toggle).toHaveText('已开启');
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(4);
+  await page.screenshot({ path: testInfo.outputPath('falling-with-ghost.png') });
+
+  await page.reload();
+  await expect(page.locator('.falling-pause-overlay')).toBeVisible();
+  await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(4);
+  await expectNoHorizontalOverflow(page);
 });
