@@ -538,6 +538,72 @@ export function match3ClearMs(combo: number): number {
   return 180;
 }
 
+/** 称赞等级：0 无、1 小（消除处小字）、2 中、3 大、4 顶格（棋盘中央大字）。 */
+export type Match3PraiseLevel = 0 | 1 | 2 | 3 | 4;
+
+/** 原创星空主题称赞台词（分级轮换防重复，不催促不攀比，每句至多一个感叹号）。 */
+export const MATCH3_PRAISE_LINES: Record<1 | 2 | 3 | 4, readonly string[]> = {
+  1: ['星光一闪', '亮起来啦', '好眼力', '星星眨眼啦'],
+  2: ['星星连成线', '闪闪发光', '连上了', '星光小爆发'],
+  3: ['星河大爆发', '满天星光', '太闪亮啦', '星星开派对'],
+  4: ['星辰大海', '银河都亮啦', '满天都是星星'],
+};
+
+export interface Match3PraiseEvent {
+  combo: number;
+  clearedCount: number;
+  spawnedSpecial: Match3Special | null;
+  triggeredCount: number;
+}
+
+/**
+ * 称赞引擎纯函数：普通三消不喊话，反馈强度随成就逐级放大。
+ * 4 连/生成特殊→小；连锁×2/5 连/特殊触发/单波≥8→中；
+ * 连锁×3/单波≥10→大；连锁×4+/双特殊→顶格。pickIndex 轮换台词。
+ */
+export function match3PraiseForWave(
+  event: Match3PraiseEvent,
+  pickIndex: number,
+): { level: Exclude<Match3PraiseLevel, 0>; text: string } | null {
+  let level: Match3PraiseLevel = 0;
+  if (event.spawnedSpecial && event.spawnedSpecial !== 'none') {
+    level = event.spawnedSpecial === 'rainbow' ? 2 : 1;
+  }
+  if (event.clearedCount >= 8) level = Math.max(level, 2) as Match3PraiseLevel;
+  if (event.clearedCount >= 10) level = Math.max(level, 3) as Match3PraiseLevel;
+  if (event.triggeredCount >= 1) level = Math.max(level, 2) as Match3PraiseLevel;
+  if (event.triggeredCount >= 2) level = 4;
+  if (event.combo === 2) level = Math.max(level, 2) as Match3PraiseLevel;
+  if (event.combo === 3) level = Math.max(level, 3) as Match3PraiseLevel;
+  if (event.combo >= 4) level = 4;
+  if (level === 0) return null;
+  const lines = MATCH3_PRAISE_LINES[level as 1 | 2 | 3 | 4];
+  return { level: level as Exclude<Match3PraiseLevel, 0>, text: lines[Math.abs(pickIndex) % lines.length]! };
+}
+
+/** 中央大字总时长：级别越高停留越久（入场弹跳 260ms + 停留 + 上浮淡出）。 */
+export function match3PraiseDurationMs(level: Match3PraiseLevel): number {
+  if (level >= 4) return 1300;
+  if (level === 3) return 1100;
+  if (level === 2) return 900;
+  return 800;
+}
+
+/**
+ * 称赞冷却：中称赞两次间隔 ≥1.2s 防刷屏，期间同级不重复、只允许升级；
+ * 大/顶格稀有不受冷却限制。
+ */
+export function match3PraiseCooldownOk(
+  lastAtMs: number,
+  lastLevel: Match3PraiseLevel,
+  nextLevel: Match3PraiseLevel,
+  nowMs: number,
+): boolean {
+  if (nextLevel >= 3) return true;
+  if (nextLevel > lastLevel) return true;
+  return nowMs - lastAtMs >= 1200;
+}
+
 /** 单波粒子节点预算：普通三消小而快，特殊/大连锁才放大，上限 64。 */
 export function match3ParticleBudget(clearedCount: number, combo: number, hasSpecial: boolean): { perCell: number; rings: number } {
   const rings = hasSpecial || combo >= 3 ? 1 : 0;

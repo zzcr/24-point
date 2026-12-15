@@ -18,6 +18,10 @@ import {
   match3DragCommits,
   match3FallDuration,
   match3ParticleBudget,
+  match3PraiseCooldownOk,
+  match3PraiseDurationMs,
+  match3PraiseForWave,
+  type Match3PraiseLevel,
   match3SwapDuration,
   match3WaveMs,
   MATCH3_RAINBOW_KIND,
@@ -85,7 +89,16 @@ const invalidIds = ref<Set<number>>(new Set());
 const snappingIndex = ref<number | null>(null);
 const shuffling = ref(false);
 const shuffleHint = ref(false);
-const floaters = ref<{ id: number; text: string; left: number; top: number; big: boolean }[]>([]);
+const floaters = ref<{ id: number; text: string; left: number; top: number; big: boolean; praise?: boolean }[]>([]);
+// 动态称赞界面：棋盘中央大字 + 星芒/光环/彩带图案层，同屏永远一句、点击穿透。
+const praise = ref<{
+  id: number;
+  level: Exclude<Match3PraiseLevel, 0>;
+  text: string;
+  combo: number;
+  durationMs: number;
+  reduced: boolean;
+} | null>(null);
 const clearMs = ref(220);
 const spawningId = ref<number | null>(null);
 const targetPulse = ref(false);
@@ -108,6 +121,11 @@ let floaterSeq = 0;
 const pendingTaps: number[] = [];
 let scoreRaf = 0;
 let comboTimer = 0;
+let praiseTimer = 0;
+let praiseSeq = 0;
+let praisePick = 0;
+let lastPraiseAt = 0;
+let lastPraiseLevel: Match3PraiseLevel = 0;
 let fallingTimer = 0;
 let landedTimer = 0;
 let snapTimer = 0;
@@ -204,11 +222,11 @@ function persistProgress(): void {
 
 progress.bindSnapshot(progressSnapshot);
 
-function addFloater(text: string, at?: { left: number; top: number }, big = false): void {
+function addFloater(text: string, at?: { left: number; top: number }, big = false, praiseStyle = false): void {
   const id = ++floaterSeq;
   floaters.value = [
     ...floaters.value.slice(-2),
-    { id, text, left: at?.left ?? 50, top: at?.top ?? 12, big },
+    { id, text, left: at?.left ?? 50, top: at?.top ?? 12, big, praise: praiseStyle },
   ];
   window.setTimeout(() => {
     floaters.value = floaters.value.filter((item) => item.id !== id);
@@ -401,6 +419,85 @@ function flashCombo(combo: number): void {
   }, 420);
 }
 
+/**
+ * 动态称赞：L1 消除处小字弹跳；L2+ 棋盘中央大字 + 图案层。
+ * 新称赞替换旧称赞不排队；中称赞 1.2s 冷却防刷屏（期间只升级）。
+ * 全程 pointer-events:none，不挡下一次滑动、不阻塞输入缓冲。
+ */
+function showPraise(wave: {
+  combo: number;
+  clearedIndices: number[];
+  spawnedSpecial: Match3State['cells'][number]['special'] | null;
+  triggeredSpecials: { index: number }[];
+}): void {
+  const result = match3PraiseForWave(
+    {
+      combo: wave.combo,
+      clearedCount: wave.clearedIndices.length,
+      spawnedSpecial: wave.spawnedSpecial,
+      triggeredCount: wave.triggeredSpecials.length,
+    },
+    praisePick,
+  );
+  if (!result) return;
+  const now = performance.now();
+  if (result.level === 1) {
+    praisePick += 1;
+    addFloater(result.text, centroidOf(wave.clearedIndices, state.value.size), false, true);
+    return;
+  }
+  if (!match3PraiseCooldownOk(lastPraiseAt, lastPraiseLevel, result.level, now)) return;
+  praisePick += 1;
+  lastPraiseAt = now;
+  lastPraiseLevel = result.level;
+  const reduced = reducedMotion();
+  praise.value = {
+    id: ++praiseSeq,
+    level: result.level,
+    text: result.text,
+    combo: wave.combo,
+    durationMs: reduced ? 900 : match3PraiseDurationMs(result.level),
+    reduced,
+  };
+  if (praiseTimer) window.clearTimeout(praiseTimer);
+  praiseTimer = window.setTimeout(() => {
+    praise.value = null;
+  }, praise.value.durationMs);
+}
+
+function clearPraise(): void {
+  if (praiseTimer) window.clearTimeout(praiseTimer);
+  praiseTimer = 0;
+  praise.value = null;
+  lastPraiseLevel = 0;
+  lastPraiseAt = 0;
+}
+
+// 图案层节点（确定性排布，称赞层总节点 ≤24）：星芒 1 + 光环 ≤2 + 星点 ≤10 + 彩带 ≤10。
+const praiseStars = computed(() => {
+  if (!praise.value || praise.value.reduced) return [];
+  const count = praise.value.level >= 4 ? 10 : praise.value.level === 3 ? 8 : 8;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2 + praise.value!.id * 0.7;
+    return {
+      left: 50 + Math.cos(angle) * (30 + (i % 3) * 6),
+      top: 42 + Math.sin(angle) * (16 + (i % 2) * 5),
+      delay: i * 35,
+      glyph: i % 3 === 0 ? '✦' : '★',
+    };
+  });
+});
+const praiseRibbons = computed(() => {
+  if (!praise.value || praise.value.reduced || praise.value.level < 3) return [];
+  const count = praise.value.level >= 4 ? 10 : 8;
+  return Array.from({ length: count }, (_, i) => ({
+    left: 12 + (i * 76) / Math.max(1, count - 1),
+    delay: i * 45,
+    drift: ((i * 37) % 25) - 12,
+    kind: i % 7,
+  }));
+});
+
 function resetIdleHint(): void {
   hintPair.value = null;
   if (idleTimer) window.clearTimeout(idleTimer);
@@ -488,6 +585,8 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
   invalidIds.value = new Set();
   snappingIndex.value = null;
   comboFlash.value = 0;
+  clearPraise();
+  floaters.value = [];
   falling.value = false;
   landedIds.value = new Set();
   snapBack.value = null;
@@ -506,6 +605,7 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
 }
 
 function changeDifficulty(): void {
+  clearPraise();
   progress.clear();
   cancelScoreAnim();
   started.value = false;
@@ -616,8 +716,9 @@ async function attemptSwap(a: number, b: number, dragOffsetPx = 0, cellPx = 44):
     runningScore += wave.gained;
     animateScoreTo(runningScore);
     const center = centroidOf(wave.clearedIndices, size);
-    if (wave.combo > 1) addFloater(`连锁 ×${wave.combo}！`, center, wave.combo >= 3);
-    else if (wave.gained >= 240) addFloater(`+${wave.gained}`, center);
+    // 中央称赞是「全场播报」，消除处飘分是「局部账目」，两者分工。
+    showPraise(wave);
+    if (wave.gained >= 240) addFloater(`+${wave.gained}`, center, wave.combo >= 3);
     flashCombo(wave.combo);
     soundEngine.playMatch3Clear(wave.combo);
     vibrate(wave.combo > 1 ? [10, 30, 10] : 10);
@@ -938,6 +1039,7 @@ onBeforeUnmount(() => {
   cancelScoreAnim();
   if (idleTimer) window.clearTimeout(idleTimer);
   if (comboTimer) window.clearTimeout(comboTimer);
+  if (praiseTimer) window.clearTimeout(praiseTimer);
   if (fallingTimer) window.clearTimeout(fallingTimer);
   if (landedTimer) window.clearTimeout(landedTimer);
   if (snapTimer) window.clearTimeout(snapTimer);
@@ -1086,10 +1188,46 @@ onBeforeUnmount(() => {
                 v-for="floater in floaters"
                 :key="floater.id"
                 class="match3-floater"
-                :class="{ 'is-big': floater.big }"
+                :class="{ 'is-big': floater.big, 'is-praise': floater.praise }"
                 :style="{ left: `${floater.left}%`, top: `${floater.top}%` }"
                 >{{ floater.text }}</span
               >
+            </div>
+            <div
+              v-if="praise"
+              :key="praise.id"
+              class="match3-praise"
+              :class="[`is-level-${praise.level}`, { 'is-reduced': praise.reduced }]"
+              :style="{ '--praise-ms': `${praise.durationMs}ms` }"
+              data-match3-praise
+              :data-level="praise.level"
+              aria-live="polite"
+            >
+              <span class="match3-praise-rays" aria-hidden="true"></span>
+              <span class="match3-praise-ring" aria-hidden="true"></span>
+              <span v-if="praise.level >= 4" class="match3-praise-ring is-second" aria-hidden="true"></span>
+              <span
+                v-for="(star, index) in praiseStars"
+                :key="`star-${index}`"
+                class="match3-praise-star"
+                :style="{ left: `${star.left}%`, top: `${star.top}%`, animationDelay: `${star.delay}ms` }"
+                aria-hidden="true"
+                >{{ star.glyph }}</span
+              >
+              <span
+                v-for="(ribbon, index) in praiseRibbons"
+                :key="`ribbon-${index}`"
+                class="match3-praise-ribbon"
+                :class="`match3-kind-${ribbon.kind}`"
+                :style="{
+                  left: `${ribbon.left}%`,
+                  animationDelay: `${ribbon.delay}ms`,
+                  '--ribbon-drift': `${ribbon.drift}px`,
+                }"
+                aria-hidden="true"
+              ></span>
+              <span class="match3-praise-text">{{ praise.text }}</span>
+              <span v-if="praise.combo > 1" class="match3-praise-combo">连锁 ×{{ praise.combo }}</span>
             </div>
           </div>
         </div>
@@ -1734,6 +1872,279 @@ onBeforeUnmount(() => {
     transform: translate(-50%, calc(-50% - 16px));
   }
 }
+.match3-floater.is-praise {
+  color: var(--accent-gold-bright);
+  font-size: var(--ss-font-size-2xl);
+  text-shadow:
+    0 2px 0 color-mix(in srgb, var(--surface-backdrop) 72%, transparent),
+    0 0 12px color-mix(in srgb, var(--accent-gold) 72%, transparent);
+  animation: match3PraiseSmall 900ms var(--ss-easing-out) forwards;
+}
+@keyframes match3PraiseSmall {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5) rotate(-4deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15) rotate(0);
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 18px)) scale(1);
+  }
+}
+/* 动态称赞界面：中央大字是本屏高光（渐变字/柔光只用在此层），全程点击穿透。 */
+.match3-praise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+.match3-praise-rays {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 92%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--accent-gold-bright) 36%, transparent) 0deg 7deg,
+    transparent 7deg 18deg
+  );
+  -webkit-mask-image: radial-gradient(circle, var(--text-on-brand) 0 40%, transparent 70%);
+  mask-image: radial-gradient(circle, var(--text-on-brand) 0 40%, transparent 70%);
+  animation: match3PraiseRays var(--praise-ms, 900ms) var(--ss-easing-out) forwards;
+}
+@keyframes match3PraiseRays {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45) rotate(-14deg);
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.08) rotate(16deg);
+  }
+}
+.match3-praise-ring {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 46%;
+  aspect-ratio: 1;
+  border: 3px solid color-mix(in srgb, var(--accent-gold-bright) 82%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--accent-gold) 55%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--accent-gold) 38%, transparent);
+  animation: match3PraiseRing var(--praise-ms, 900ms) var(--ss-easing-out) forwards;
+}
+.match3-praise-ring.is-second {
+  border-color: color-mix(in srgb, var(--accent-pink-bright) 78%, transparent);
+  animation-delay: 110ms;
+}
+@keyframes match3PraiseRing {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+.match3-praise-star {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--accent-gold-bright);
+  font-size: var(--ss-font-size-xl);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 85%, transparent);
+  animation: match3PraiseStar var(--praise-ms, 900ms) var(--ss-easing-out) forwards;
+}
+@keyframes match3PraiseStar {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(-30deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.35) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 22px)) scale(0.8) rotate(24deg);
+  }
+}
+.match3-praise-ribbon {
+  position: absolute;
+  top: 16%;
+  width: 7px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(var(--gem-bright), var(--gem-deep, var(--gem-bright)));
+  opacity: 0;
+  animation: match3PraiseRibbon var(--praise-ms, 1100ms) var(--ss-easing-out) forwards;
+}
+@keyframes match3PraiseRibbon {
+  0% {
+    opacity: 0;
+    transform: translate(0, -12px) rotate(0);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--ribbon-drift, 0), 150px) rotate(320deg);
+  }
+}
+.match3-praise-text {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-weight: var(--ss-weight-black);
+  letter-spacing: 0.04em;
+  background: linear-gradient(
+    var(--text-on-brand) 8%,
+    var(--accent-gold-bright) 52%,
+    var(--accent-gold) 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 2px 0 color-mix(in srgb, var(--surface-backdrop) 78%, transparent))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--accent-gold) 62%, transparent));
+  animation: match3PraiseText var(--praise-ms, 900ms) var(--ss-easing-out) forwards;
+}
+.match3-praise.is-level-2 .match3-praise-text {
+  font-size: clamp(var(--ss-font-size-4xl), 10vw, var(--ss-font-size-5xl));
+}
+.match3-praise.is-level-3 .match3-praise-text {
+  font-size: clamp(var(--ss-font-size-5xl), 11.5vw, var(--ss-font-size-6xl));
+}
+.match3-praise.is-level-4 .match3-praise-text {
+  font-size: clamp(var(--ss-font-size-6xl), 13.5vw, var(--ss-font-size-7xl));
+}
+@keyframes match3PraiseText {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5) rotate(-4deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15) rotate(0);
+  }
+  38% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 26px)) scale(1.02);
+  }
+}
+.match3-praise-combo {
+  position: absolute;
+  left: 50%;
+  top: calc(42% + 44px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--text-on-brand);
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-weight-extrabold);
+  text-shadow:
+    0 2px 0 color-mix(in srgb, var(--surface-backdrop) 78%, transparent),
+    0 0 10px color-mix(in srgb, var(--accent-gold) 70%, transparent);
+  animation: match3PraiseCombo var(--praise-ms, 900ms) var(--ss-easing-out) forwards;
+}
+@keyframes match3PraiseCombo {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1.08);
+  }
+  45% {
+    transform: translateX(-50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-16px);
+  }
+}
+/* 减弱动效：150ms 纯淡入淡出、无弹跳无彩带，图案只留静态星芒一帧。 */
+.match3-praise.is-reduced .match3-praise-rays {
+  animation: match3PraiseFade 900ms linear forwards;
+  transform: translate(-50%, -50%);
+}
+.match3-praise.is-reduced .match3-praise-ring,
+.match3-praise.is-reduced .match3-praise-star,
+.match3-praise.is-reduced .match3-praise-ribbon {
+  display: none;
+}
+.match3-praise.is-reduced .match3-praise-text {
+  animation: match3PraiseFadeText 900ms linear forwards;
+}
+.match3-praise.is-reduced .match3-praise-combo {
+  animation: match3PraiseFade 900ms linear forwards;
+}
+@keyframes match3PraiseFade {
+  0% {
+    opacity: 0;
+  }
+  17% {
+    opacity: 1;
+  }
+  83% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes match3PraiseFadeText {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  17% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  83% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .match3-cell {
     transition-duration: 150ms;
@@ -1747,7 +2158,13 @@ onBeforeUnmount(() => {
   .match3-board.is-shuffling .match3-gem,
   .match3-board.is-combo,
   .match3-flash,
-  .match3-floater {
+  .match3-floater,
+  .match3-praise-rays,
+  .match3-praise-ring,
+  .match3-praise-star,
+  .match3-praise-ribbon,
+  .match3-praise-text,
+  .match3-praise-combo {
     animation-duration: 150ms;
     animation-iteration-count: 1;
   }

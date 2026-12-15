@@ -10,6 +10,10 @@ import {
   match3ClearMs,
   match3FallDuration,
   match3ParticleBudget,
+  match3PraiseCooldownOk,
+  match3PraiseDurationMs,
+  match3PraiseForWave,
+  MATCH3_PRAISE_LINES,
   match3WaveMs,
   match3SwapDuration,
   MATCH3_RAINBOW_KIND,
@@ -223,5 +227,41 @@ describe('星芽消消乐引擎', () => {
     expect(match3ParticleBudget(4, 1, false).perCell).toBe(6);
     const big = match3ParticleBudget(20, 3, true);
     expect(big.perCell * 20 + big.rings).toBeLessThanOrEqual(64);
+  });
+  it('称赞分级：普通三消不喊，成就逐级放大', () => {
+    const base = { combo: 1, clearedCount: 3, spawnedSpecial: null, triggeredCount: 0 } as const;
+    expect(match3PraiseForWave(base, 0)).toBeNull();
+    expect(match3PraiseForWave({ ...base, spawnedSpecial: 'row' }, 0)?.level).toBe(1);
+    expect(match3PraiseForWave({ ...base, spawnedSpecial: 'bomb' }, 0)?.level).toBe(1);
+    expect(match3PraiseForWave({ ...base, spawnedSpecial: 'rainbow' }, 0)?.level).toBe(2);
+    expect(match3PraiseForWave({ ...base, combo: 2 }, 0)?.level).toBe(2);
+    expect(match3PraiseForWave({ ...base, triggeredCount: 1 }, 0)?.level).toBe(2);
+    expect(match3PraiseForWave({ ...base, clearedCount: 8 }, 0)?.level).toBe(2);
+    expect(match3PraiseForWave({ ...base, combo: 3 }, 0)?.level).toBe(3);
+    expect(match3PraiseForWave({ ...base, clearedCount: 10 }, 0)?.level).toBe(3);
+    expect(match3PraiseForWave({ ...base, combo: 4 }, 0)?.level).toBe(4);
+    expect(match3PraiseForWave({ ...base, combo: 9 }, 0)?.level).toBe(4);
+    expect(match3PraiseForWave({ ...base, triggeredCount: 2 }, 0)?.level).toBe(4);
+    // 高成就覆盖低成就，不降级。
+    expect(match3PraiseForWave({ combo: 3, clearedCount: 3, spawnedSpecial: 'row', triggeredCount: 0 }, 0)?.level).toBe(3);
+  });
+  it('称赞台词轮换、时长与冷却防刷屏', () => {
+    const wave = { combo: 2, clearedCount: 3, spawnedSpecial: null, triggeredCount: 0 } as const;
+    const first = match3PraiseForWave(wave, 0)!;
+    const second = match3PraiseForWave(wave, 1)!;
+    expect(MATCH3_PRAISE_LINES[2]).toContain(first.text);
+    expect(second.text).not.toBe(first.text);
+    for (const lines of Object.values(MATCH3_PRAISE_LINES)) {
+      for (const line of lines) expect((line.match(/！/g) ?? []).length).toBeLessThanOrEqual(1);
+    }
+    expect(match3PraiseDurationMs(2)).toBe(900);
+    expect(match3PraiseDurationMs(3)).toBe(1100);
+    expect(match3PraiseDurationMs(4)).toBe(1300);
+    // 中称赞 1.2s 内同级不重复、升级放行；大/顶格不受冷却限制。
+    expect(match3PraiseCooldownOk(1000, 2, 2, 1800)).toBe(false);
+    expect(match3PraiseCooldownOk(1000, 2, 2, 2200)).toBe(true);
+    expect(match3PraiseCooldownOk(1000, 2, 3, 1100)).toBe(true);
+    expect(match3PraiseCooldownOk(1000, 4, 4, 1100)).toBe(true);
+    expect(match3PraiseCooldownOk(0, 0, 2, 100)).toBe(true);
   });
 });
