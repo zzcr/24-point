@@ -213,3 +213,54 @@ test('星芽消消乐动态称赞：中央大字同屏一句、节点上限、�
   await expect(praise).toHaveCount(0, { timeout: 8000 });
   await expectNoHorizontalOverflow(page);
 });
+
+test('星芽消消乐称赞语音：一次性入口开启试听，连锁称赞播报', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __spoken: string[]; __cancels: number };
+    w.__spoken = [];
+    w.__cancels = 0;
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        speak: (utter: SpeechSynthesisUtterance) => w.__spoken.push(utter.text),
+        cancel: () => {
+          w.__cancels += 1;
+        },
+        getVoices: () => [],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      },
+    });
+  });
+  await seedMatch3(page, 99999, true);
+  await page.goto('/#/games/match3');
+  await expect(page.locator('.match3-cell')).toHaveCount(49);
+  // 默认关：一次性小入口出现，点开启在手势内试听解锁。
+  const hint = page.locator('[data-praise-voice-hint]');
+  await expect(hint).toBeVisible();
+  await page.getByRole('button', { name: '开启称赞语音' }).click();
+  await expect(hint).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken))
+    .toContain('星星连成线');
+  // 触发特殊消除出中称赞，语音播报称赞句且先 cancel 打断。
+  await page.locator('.match3-cell[data-index="2"]').click();
+  await page.locator('.match3-cell[data-index="9"]').click();
+  await expect(page.locator('[data-match3-praise]')).toHaveCount(1, { timeout: 8000 });
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.length), {
+      timeout: 8000,
+    })
+    .toBeGreaterThanOrEqual(2);
+  const voiceState = await page.evaluate(() => {
+    const w = window as unknown as { __spoken: string[]; __cancels: number };
+    return { spoken: w.__spoken, cancels: w.__cancels };
+  });
+  expect(voiceState.spoken.length).toBeGreaterThanOrEqual(2);
+  expect(voiceState.cancels).toBeGreaterThanOrEqual(1);
+  // 刷新后入口不再弹（已读 + 已开启）。
+  await page.reload();
+  await expect(page.locator('[data-match3-board]')).toBeVisible();
+  await expect(page.locator('[data-praise-voice-hint]')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+});

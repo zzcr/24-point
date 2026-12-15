@@ -110,6 +110,7 @@ export function createDefaultSettings(): UserSettings {
     fontSize: DEFAULT_FONT_SIZE,
     hasSeenMath24Guide: false,
     fallingGhostEnabled: false,
+    match3PraiseVoiceEnabled: false,
   };
 }
 
@@ -133,6 +134,10 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     typeof source.narrationEnabled === 'boolean' ? source.narrationEnabled : defaults.narrationEnabled;
   const fallingGhostEnabled =
     typeof source.fallingGhostEnabled === 'boolean' ? source.fallingGhostEnabled : defaults.fallingGhostEnabled;
+  const match3PraiseVoiceEnabled =
+    typeof source.match3PraiseVoiceEnabled === 'boolean'
+      ? source.match3PraiseVoiceEnabled
+      : defaults.match3PraiseVoiceEnabled;
 
   return {
     ...defaults,
@@ -145,5 +150,6 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     hasSeenMath24Guide,
     narrationEnabled,
     fallingGhostEnabled,
+    match3PraiseVoiceEnabled,
   };
 }

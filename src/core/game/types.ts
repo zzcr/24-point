@@ -158,6 +158,8 @@ export interface UserSettings {
   hasSeenMath24Guide: boolean;
   /** 星块下落落点影子开关，默认关（用户要求，有影子太简单）；想开在设置打开。老存档缺失归一化为 false（IndexedDB v4 字段加法）。 */
   fallingGhostEnabled: boolean;
+  /** 星芽消消乐称赞语音开关，默认关；开启后连锁称赞用浏览器中文 TTS 播报。老存档缺失归一化为 false（IndexedDB v4 字段加法）。 */
+  match3PraiseVoiceEnabled: boolean;
 }
 
 export interface SolvedPuzzleRecord {

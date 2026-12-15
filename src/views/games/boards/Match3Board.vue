@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { praiseVoice } from '@/infrastructure/audio/praiseVoice';
+import { useMath24Store } from '@/stores/useMath24Store';
 import { useArcadeProgress } from '@/composables/useArcadeProgress';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
 import type { ArcadeDifficulty } from '@/core/games/types';
@@ -69,6 +71,7 @@ interface DisplayItem {
   fallDelayMs?: number;
 }
 
+const math24 = useMath24Store();
 const confirm = useArcadeConfirm();
 const progress = useArcadeProgress<Match3Progress>('match3', validateMatch3Progress);
 const restoredProgress = progress.restored;
@@ -459,6 +462,8 @@ function showPraise(wave: {
     durationMs: reduced ? 900 : match3PraiseDurationMs(result.level),
     reduced,
   };
+  // 称赞语音默认关；开启后只播 L2+，新句打断旧句（praiseVoice 内 cancel）。
+  if (math24.settings.match3PraiseVoiceEnabled) praiseVoice.speak(result.text, result.level);
   if (praiseTimer) window.clearTimeout(praiseTimer);
   praiseTimer = window.setTimeout(() => {
     praise.value = null;
@@ -472,6 +477,36 @@ function clearPraise(): void {
   lastPraiseLevel = 0;
   lastPraiseAt = 0;
 }
+
+// 称赞语音一次性小入口：未开启且没见过才出现，可关闭、10s 自动消失、记已读不再弹。
+const PRAISE_VOICE_HINT_KEY = 'starsprout.match3.praiseVoiceHint.v1';
+const praiseVoiceHintSeen = ref(
+  typeof window !== 'undefined' && window.localStorage.getItem(PRAISE_VOICE_HINT_KEY) === '1',
+);
+const showPraiseVoiceHint = computed(
+  () => started.value && !overlay.value && !math24.settings.match3PraiseVoiceEnabled && !praiseVoiceHintSeen.value,
+);
+let praiseVoiceHintTimer = 0;
+function dismissPraiseVoiceHint(): void {
+  praiseVoiceHintSeen.value = true;
+  try {
+    window.localStorage.setItem(PRAISE_VOICE_HINT_KEY, '1');
+  } catch {
+    /* 隐私模式写失败不阻塞游戏 */
+  }
+  if (praiseVoiceHintTimer) window.clearTimeout(praiseVoiceHintTimer);
+  praiseVoiceHintTimer = 0;
+}
+function enablePraiseVoice(): void {
+  void math24.updateSettings({ match3PraiseVoiceEnabled: true });
+  praiseVoice.preview();
+  dismissPraiseVoiceHint();
+}
+watch(showPraiseVoiceHint, (visible) => {
+  if (visible && !praiseVoiceHintTimer) {
+    praiseVoiceHintTimer = window.setTimeout(dismissPraiseVoiceHint, 10000);
+  }
+});
 
 // 图案层节点（确定性排布，称赞层总节点 ≤24）：星芒 1 + 光环 ≤2 + 星点 ≤10 + 彩带 ≤10。
 const praiseStars = computed(() => {
@@ -571,6 +606,7 @@ function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): num
 }
 
 function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
+  praiseVoice.cancel();
   cancelScoreAnim();
   difficulty.value = nextDifficulty;
   state.value = createMatch3Game(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
@@ -605,6 +641,7 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
 }
 
 function changeDifficulty(): void {
+  praiseVoice.cancel();
   clearPraise();
   progress.clear();
   cancelScoreAnim();
@@ -652,6 +689,10 @@ async function finishRound(): Promise<void> {
     });
   }
   overlay.value = true;
+  // 结算称赞播一次（开启称赞语音时）；未达标温和鼓励不催促。
+  if (math24.settings.match3PraiseVoiceEnabled) {
+    praiseVoice.speak(state.value.won ? '目标完成啦' : '就差一点点，再试一次', state.value.won ? 3 : 2);
+  }
   emitStatus();
 }
 
@@ -1019,7 +1060,12 @@ function askChangeDifficulty(): void {
 
 defineExpose({ restart });
 
+function onVisibilityChange(): void {
+  if (document.hidden) praiseVoice.cancel();
+}
+
 onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange);
   if (restoredProgress) {
     emit('status', {
       score: state.value.score,
@@ -1036,6 +1082,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true;
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  praiseVoice.cancel();
+  if (praiseVoiceHintTimer) window.clearTimeout(praiseVoiceHintTimer);
   cancelScoreAnim();
   if (idleTimer) window.clearTimeout(idleTimer);
   if (comboTimer) window.clearTimeout(comboTimer);
@@ -1234,6 +1283,18 @@ onBeforeUnmount(() => {
 
         <p v-if="shuffleHint" class="game-hint-line" role="status">没有能消的啦，帮你重新排一排，不扣步数</p>
         <p v-else class="game-hint-line">滑一滑交换星球，三个相同就消除，换错弹回不扣步</p>
+        <div v-if="showPraiseVoiceHint" class="match3-voice-hint" data-praise-voice-hint>
+          <span class="match3-voice-hint-text">连锁时可以喊出称赞哦</span>
+          <button type="button" class="match3-voice-hint-enable" @click="enablePraiseVoice">开启称赞语音</button>
+          <button
+            type="button"
+            class="match3-voice-hint-close"
+            aria-label="关闭称赞语音入口"
+            @click="dismissPraiseVoiceHint"
+          >
+            <ControlIconSvg name="close" :size="16" />
+          </button>
+        </div>
       </template>
 
       <GameCompletionOverlay v-if="overlay">
@@ -1871,6 +1932,46 @@ onBeforeUnmount(() => {
     opacity: 0;
     transform: translate(-50%, calc(-50% - 16px));
   }
+}
+/* 称赞语音一次性小入口：文档流内小条，不遮棋盘与操作区。 */
+.match3-voice-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  width: min(100%, 440px);
+  margin: var(--ss-space-2) auto 0;
+  padding: 0 var(--ss-space-1) 0 var(--ss-space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--ss-radius-pill);
+  background: var(--surface-glass);
+}
+.match3-voice-hint-text {
+  flex: 1;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  white-space: nowrap;
+}
+.match3-voice-hint-enable {
+  min-height: 44px;
+  padding: 0 var(--ss-space-3);
+  border: 0;
+  background: transparent;
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.match3-voice-hint-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
 }
 .match3-floater.is-praise {
   color: var(--accent-gold-bright);
