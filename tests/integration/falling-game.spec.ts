@@ -42,8 +42,8 @@ test('星块下落开局、按钮落底、刷新恢复先暂停', async ({ page 
   await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(4);
 
   const dockButtons = page.locator('.falling-dock-btn:visible');
-  await expect(dockButtons).toHaveCount(6);
-  for (let i = 0; i < 6; i += 1) {
+  await expect(dockButtons).toHaveCount(5);
+  for (let i = 0; i < 5; i += 1) {
     const box = await dockButtons.nth(i).boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44);
@@ -274,8 +274,8 @@ test('星块下落快速连点旋转不触发双击放大屏蔽层生效', async
   await page.screenshot({ path: testInfo.outputPath('falling-rapid-tap-rotate.png') });
 });
 
-// 手机端布局：两侧竖栏收成顶部状态条，棋盘吃满剩余高度，重开/难度进底部操作栏。
-test('星块下落手机布局：状态条 + 大棋盘 + 六个操作按钮', async ({ page }, testInfo) => {
+// 手机端布局：两侧竖栏收成顶部状态条，棋盘吃满剩余高度，操作区为手持游戏机式左右分组。
+test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作组', async ({ page }, testInfo) => {
   await page.goto('/#/games/falling');
   await page.getByRole('button', { name: /简单/ }).click();
   await expect(page.locator('[data-falling-board]')).toBeVisible();
@@ -288,16 +288,47 @@ test('星块下落手机布局：状态条 + 大棋盘 + 六个操作按钮', as
     expect(rect.width).toBeGreaterThanOrEqual(44);
     expect(rect.height).toBeGreaterThanOrEqual(44);
   }
-  const board = (await page.locator('[data-falling-board]').boundingBox())!;
-  expect(board.width).toBeGreaterThanOrEqual(270);
-  expect(board.height).toBeLessThanOrEqual(844 - 73 - 110);
 
   const names = await page
     .locator('.falling-dock-btn:visible')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
-  expect(names).toEqual(['左移', '右移', '旋转', '落到底', '重新开始', '换难度']);
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
+  expect(names).toEqual(['左移', '加速下落', '右移', '旋转', '落到底']);
+  const dock = page.locator('footer.falling-dock');
+  await expect(dock.getByRole('button', { name: '重新开始' })).toHaveCount(0);
+  await expect(dock.getByRole('button', { name: '换难度' })).toHaveCount(0);
+
+  const boxes: Record<string, { x: number; y: number; width: number; height: number }> = {};
+  for (const name of names) {
+    boxes[name] = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+  }
+  const half = 390 / 2;
+  for (const [name, box] of Object.entries(boxes)) {
+    expect(box.width).toBeGreaterThanOrEqual(56);
+    expect(box.height).toBeGreaterThanOrEqual(56);
+    if (['左移', '加速下落', '右移'].includes(name)) {
+      expect(box.x + box.width).toBeLessThanOrEqual(half);
+    } else {
+      expect(box.x).toBeGreaterThanOrEqual(half);
+    }
+  }
+  const rotate = boxes['旋转']!;
+  const hard = boxes['落到底']!;
+  expect(hard.x - (rotate.x + rotate.width)).toBeGreaterThanOrEqual(12);
+
+  const board = (await page.locator('[data-falling-board]').boundingBox())!;
+  expect(board.width).toBeGreaterThanOrEqual(260);
+  expect(board.height).toBeLessThanOrEqual(844 - 73 - 100);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('falling-mobile-layout.png') });
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.waitForTimeout(200);
+  const narrowBoard = (await page.locator('[data-falling-board]').boundingBox())!;
+  // 矮屏受高度限制：棋盘 1:2，上方站点头部 + 状态条约 195px，下方按键区 89px
+  expect(narrowBoard.width).toBeGreaterThanOrEqual(180);
+  expect(narrowBoard.height).toBeLessThanOrEqual(667 - 195 - 89);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('falling-mobile-layout-375.png') });
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForTimeout(200);
@@ -307,6 +338,83 @@ test('星块下落手机布局：状态条 + 大棋盘 + 六个操作按钮', as
   await expect(page.locator('.falling-dock-btn:visible')).toHaveCount(0);
   await expect(page.locator('.falling-hint-keys')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('falling-desktop-layout.png') });
+});
+
+// 手机端按键：按住左移连发、按住加速持续软降，松开后停止。
+test('星块下落手机按键：按住左移连发、按住加速软降', async ({ page }) => {
+  await page.goto('/#/games/falling');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('[data-falling-board]')).toBeVisible();
+  // 方块从隐藏出生区落进可见区后才有 is-active 格子
+  await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+
+  const board = (await page.locator('[data-falling-board]').boundingBox())!;
+  const cell = board.width / 10;
+  const minX = async () => {
+    const xs = await page
+      .locator('.falling-cell.is-active')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().x));
+    return Math.min(...xs);
+  };
+  const minY = async () => {
+    const ys = await page
+      .locator('.falling-cell.is-active')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
+    return Math.min(...ys);
+  };
+  const hold = async (name: string, ms: number) => {
+    const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+  };
+
+  const x0 = await minX();
+  await hold('左移', 450);
+  const x1 = await minX();
+  expect(Math.round((x0 - x1) / cell)).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(150);
+  expect(await minX()).toBe(x1);
+
+  const y0 = await minY();
+  await hold('加速下落', 500);
+  const y1 = await minY();
+  expect(Math.round((y1 - y0) / cell)).toBeGreaterThanOrEqual(2);
+  // 松开后回到自然速度：取一个 300ms 内没有锁死的活动块，下落不超过 1 格
+  let naturalCells = Number.POSITIVE_INFINITY;
+  for (let attempt = 0; attempt < 4 && !Number.isFinite(naturalCells); attempt += 1) {
+    await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+    const y2 = await minY();
+    await page.waitForTimeout(300);
+    if ((await page.locator('.falling-cell.is-active').count()) !== 4) continue;
+    naturalCells = (await minY()) - y2;
+  }
+  expect(naturalCells / cell).toBeLessThanOrEqual(1.01);
+});
+
+// 重开/换难度只在暂停菜单里；有进度时重开仍需确认。
+test('星块下落暂停菜单提供重开与换难度，重开有进度先确认', async ({ page }) => {
+  await page.goto('/#/games/falling');
+  await page.getByRole('button', { name: /简单/ }).click();
+  await expect(page.locator('[data-falling-board]')).toBeVisible();
+
+  await page.getByRole('button', { name: '落到底' }).dispatchEvent('pointerdown');
+  await expect(page.locator('.falling-cell.is-settled')).toHaveCount(4);
+
+  await page.locator('.falling-pause-btn').click();
+  const overlay = page.locator('.falling-pause-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByRole('button', { name: '重新开始' })).toBeVisible();
+  await expect(overlay.getByRole('button', { name: '换难度' })).toBeVisible();
+
+  // 点菜单按钮不应顺带恢复游戏
+  await overlay.getByRole('button', { name: '重新开始' }).click();
+  await expect(page.getByText('重新开始这一局？')).toBeVisible();
+  await expect(overlay).toBeVisible();
+  await page.getByRole('alertdialog').getByRole('button', { name: '重新开始' }).click();
+  await expect(page.locator('.falling-cell.is-settled')).toHaveCount(0);
+  await expect(page.locator('.falling-pause-overlay')).toHaveCount(0);
 });
 
 // 手机端手势：横滑按格移动且松手补算、点按旋转、下滑超过两格直接落底。
