@@ -3522,3 +3522,7 @@ body.reduced-motion .mastery-option-btn:hover {
 @media (prefers-reduced-motion: reduce) {
   .puzzle-stage-shell > * { transform: none; transition: none; }
 }
+
+/* 手势（PR C）：scrub 轨触控高 44px，舞台纵滚保留。 */
+.mini-step-dots.scrub-track { min-height: 44px; align-items: center; touch-action: pan-y; cursor: pointer; }
+.puzzle-stage-shell { touch-action: pan-y; }
