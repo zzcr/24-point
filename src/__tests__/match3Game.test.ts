@@ -218,9 +218,9 @@ describe('星芽消消乐引擎', () => {
     expect(match3SwapDuration(1)).toBe(170);
     expect(match3SwapDuration(0.5)).toBe(140);
     expect(match3FallDuration(0)).toBe(0);
-    expect(match3FallDuration(1)).toBe(235);
-    expect(match3FallDuration(3)).toBe(345);
-    expect(match3FallDuration(9)).toBe(420);
+    expect(match3FallDuration(1)).toBe(195);
+    expect(match3FallDuration(3)).toBe(285);
+    expect(match3FallDuration(9)).toBe(380);
   });
   it('拖动丝滑：死区补偿首帧不跳、吸附时长按松手速度连续', () => {
     expect(match3DragVisualOffset(0)).toBe(0);
@@ -240,8 +240,8 @@ describe('星芽消消乐引擎', () => {
     expect(match3WaveMs(1)).toBe(520);
     expect(match3WaveMs(2)).toBe(460);
     expect(match3WaveMs(5)).toBe(400);
-    expect(match3ClearMs(1)).toBe(220);
-    expect(match3ClearMs(3)).toBe(180);
+    expect(match3ClearMs(1)).toBe(200);
+    expect(match3ClearMs(3)).toBe(170);
     expect(match3ParticleBudget(3, 1, false)).toEqual({ perCell: 4, rings: 0 });
     expect(match3ParticleBudget(4, 1, false).perCell).toBe(6);
     const big = match3ParticleBudget(20, 3, true);

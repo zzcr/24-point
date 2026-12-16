@@ -107,7 +107,7 @@ const praise = ref<{
   durationMs: number;
   reduced: boolean;
 } | null>(null);
-const clearMs = ref(220);
+const clearMs = ref(200);
 const spawningId = ref<number | null>(null);
 const targetPulse = ref(false);
 const targetGloss = ref(false);
@@ -115,6 +115,11 @@ const targetGloss = ref(false);
 const settlementStars = ref<0 | 1 | 2 | 3>(0);
 const particleLayer = ref<HTMLElement | null>(null);
 const displayScore = ref(state.value.score);
+// 分数/目标条逐帧量直写 DOM，不写响应式状态，消除期棋盘零逐帧重渲染。
+const scoreChipEl = ref<HTMLElement | null>(null);
+const targetFillEl = ref<HTMLElement | null>(null);
+const targetNumEl = ref<HTMLElement | null>(null);
+let scoreShown = state.value.score;
 const comboFlash = ref(0);
 const falling = ref(false);
 const swapMs = ref(160);
@@ -138,7 +143,7 @@ let praisePick = 0;
 let lastPraiseAt = 0;
 let lastPraiseLevel: Match3PraiseLevel = 0;
 let fallingTimer = 0;
-let landedTimer = 0;
+let landedTimers: number[] = [];
 let destroyed = false;
 // 动画期间的拖动缓冲：记元素 id 与方向，连锁结束后按当前位置补发。
 let pendingDragSwap: { id: number; dc: number; dr: number } | null = null;
@@ -172,13 +177,27 @@ function vibrate(pattern: number | number[]): void {
   }
 }
 
-// 分数滚动到目标值，让连锁加分有「涨起来」的过程。
+// 分数滚动到目标值：逐帧直写分数 chip 与目标条，状态通知只在滚动结束发一次。
+function writeScoreDom(value: number): void {
+  scoreShown = value;
+  if (scoreChipEl.value) scoreChipEl.value.textContent = `${value} 分`;
+  if (state.value.target.type === 'score') {
+    const need = Math.max(1, state.value.target.need);
+    if (targetFillEl.value) {
+      targetFillEl.value.style.transition = 'none';
+      targetFillEl.value.style.transform = `scaleX(${Math.min(1, value / need)})`;
+    }
+    if (targetNumEl.value) targetNumEl.value.textContent = `${value}/${state.value.target.need}`;
+  }
+}
+
 function animateScoreTo(target: number): void {
   if (scoreRaf) window.cancelAnimationFrame(scoreRaf);
-  const from = displayScore.value;
+  const from = scoreShown;
   const delta = target - from;
   if (reducedMotion() || delta === 0) {
     displayScore.value = target;
+    writeScoreDom(target);
     emitStatus();
     return;
   }
@@ -187,14 +206,15 @@ function animateScoreTo(target: number): void {
   const step = (now: number) => {
     const progress = Math.min(1, (now - startedAt) / duration);
     const eased = 1 - (1 - progress) ** 3;
-    displayScore.value = Math.round(from + delta * eased);
+    writeScoreDom(Math.round(from + delta * eased));
     if (progress < 1) {
       scoreRaf = window.requestAnimationFrame(step);
     } else {
       scoreRaf = 0;
       displayScore.value = target;
+      writeScoreDom(target);
+      emitStatus();
     }
-    emitStatus();
   };
   scoreRaf = window.requestAnimationFrame(step);
 }
@@ -250,6 +270,18 @@ function centroidOf(indices: number[], size: number): { left: number; top: numbe
   return { left: ((col + 0.5) / size) * 100, top: ((row + 0.5) / size) * 100 };
 }
 
+// 粒子 DOM 池：预创建复用，只动 transform/opacity，结束回收不销毁。
+const particlePool: HTMLSpanElement[] = [];
+function acquireParticle(layer: HTMLElement): HTMLSpanElement {
+  const star = particlePool.pop() ?? document.createElement('span');
+  layer.appendChild(star);
+  return star;
+}
+function releaseParticle(star: HTMLSpanElement): void {
+  star.remove();
+  if (particlePool.length < 64) particlePool.push(star);
+}
+
 function spawnParticles(
   indices: number[],
   size: number,
@@ -286,12 +318,11 @@ function spawnParticles(
     const left = `${((col + 0.5) / size) * 100}%`;
     const top = `${((row + 0.5) / size) * 100}%`;
     for (let i = 0; i < perCell; i += 1) {
-      const star = document.createElement('span');
+      const star = acquireParticle(layer);
       star.className = `match3-particle ${kindClass}`;
       star.textContent = i % 3 === 0 ? '✦' : '•';
       star.style.left = left;
       star.style.top = top;
-      layer.appendChild(star);
       const angle = Math.random() * Math.PI * 2;
       const distance = 16 + Math.random() * 26;
       const anim = star.animate(
@@ -304,7 +335,8 @@ function spawnParticles(
         ],
         { duration: 380 + Math.random() * 140, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
       );
-      anim.onfinish = () => star.remove();
+      anim.onfinish = () => releaseParticle(star);
+      anim.oncancel = () => releaseParticle(star);
     }
   }
 }
@@ -616,23 +648,39 @@ function syncItems(cells: Match3Cell[], size: number, animateFall: boolean): num
   fallingTimer = window.setTimeout(() => {
     falling.value = false;
   }, maxMs + 160);
+  // 单帧摆位后下一帧起播（去掉双 rAF 空档）；squash 按每颗自己的落定时刻分组触发。
   window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      if (destroyed) return;
-      items.value = staged.map(({ fromRow: _fromRow, distance: _distance, ...item }) => item);
-      // 落地 squash：等最慢一颗落定后统一轻轻一墩。
-      const landed = staged.filter((item) => item.distance > 0).map((item) => item.cell.id);
-      if (landedTimer) window.clearTimeout(landedTimer);
-      landedTimer = window.setTimeout(() => {
-        if (destroyed) return;
-        landedIds.value = new Set(landed);
+    if (destroyed) return;
+    items.value = staged.map(({ fromRow: _fromRow, distance: _distance, ...item }) => item);
+    const groups = new Map<number, number[]>();
+    for (const item of staged) {
+      if (item.distance <= 0) continue;
+      const at = item.fallMs + item.fallDelayMs;
+      groups.set(at, [...(groups.get(at) ?? []), item.cell.id]);
+    }
+    for (const timer of landedTimers) window.clearTimeout(timer);
+    landedTimers = [];
+    for (const [at, ids] of groups) {
+      landedTimers.push(
         window.setTimeout(() => {
-          landedIds.value = new Set();
-  targetPulse.value = false;
-  spawningId.value = null;
-        }, 160);
-      }, maxMs);
-    });
+          if (destroyed) return;
+          landedIds.value = new Set([...landedIds.value, ...ids]);
+          landedTimers.push(
+            window.setTimeout(() => {
+              const next = new Set(landedIds.value);
+              for (const id of ids) next.delete(id);
+              landedIds.value = next;
+            }, 160),
+          );
+        }, at),
+      );
+    }
+    landedTimers.push(
+      window.setTimeout(() => {
+        targetPulse.value = false;
+        spawningId.value = null;
+      }, maxMs + 160),
+    );
   });
   return maxMs;
 }
@@ -643,6 +691,7 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
   difficulty.value = nextDifficulty;
   state.value = createMatch3Game(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
   displayScore.value = 0;
+  scoreShown = 0;
   resultEmitted.value = false;
   overlay.value = false;
   animating.value = false;
@@ -816,7 +865,9 @@ async function attemptSwap(
     flashCombo(wave.combo);
     soundEngine.playMatch3Clear(wave.combo);
     vibrate(wave.combo > 1 ? [10, 30, 10] : 10);
-    await wait(clearMs.value);
+    // 消除播到约 55% 上方就开始下落，重叠替代串行等待，段间无死时间。
+    const overlapMs = Math.round(clearMs.value * 0.55);
+    await wait(overlapMs);
     clearingIds.value = new Set();
     displayClouds.value = [...wave.cloudsAfter];
     const fallMs = syncItems(wave.boardAfter, size, true);
@@ -827,12 +878,19 @@ async function attemptSwap(
       }, 320);
     }
     currentCells = wave.boardAfter;
-    // 每波总节拍 520→460→400ms；下落更久时不截断动画。
-    await wait(Math.max(match3WaveMs(wave.combo) - clearMs.value, Math.min(fallMs + 40, 420)));
+    // 每波总节拍 520→460→400ms 不变（重叠省下的时间不拉长节拍）；下落更久时不截断。
+    await wait(
+      Math.max(
+        match3WaveMs(wave.combo) - clearMs.value,
+        Math.min(fallMs + 40, 420) - (clearMs.value - overlapMs),
+        100,
+      ),
+    );
   }
   cancelScoreAnim();
   state.value = result.state;
   displayScore.value = state.value.score;
+  scoreShown = state.value.score;
   displayClouds.value = [...state.value.clouds];
   syncItems(state.value.cells, size, false);
   if (result.shuffled) {
@@ -1213,6 +1271,7 @@ function itemStyle(item: DisplayItem): Record<string, string> {
   } else if (falling.value && item.fallMs) {
     style.transitionDuration = `${item.fallMs}ms`;
     style.transitionDelay = `${item.fallDelayMs ?? 0}ms`;
+    style.willChange = 'transform';
   }
   return style;
 }
@@ -1272,14 +1331,14 @@ onBeforeUnmount(() => {
   if (comboTimer) window.clearTimeout(comboTimer);
   if (praiseTimer) window.clearTimeout(praiseTimer);
   if (fallingTimer) window.clearTimeout(fallingTimer);
-  if (landedTimer) window.clearTimeout(landedTimer);
+  for (const timer of landedTimers) window.clearTimeout(timer);
   if (glossTimer) window.clearTimeout(glossTimer);
 });
 </script>
 
 <template>
   <div class="focus-arena-main game-arena">
-    <div class="game-board-card match3-card" :class="{ 'is-setup': !started }">
+    <div class="game-board-card match3-card" :class="{ 'is-setup': !started, 'is-busy': animating || drag }">
       <span class="match3-ambience" aria-hidden="true" data-match3-ambience></span>
       <div v-if="!started" class="sudoku-start">
         <div class="sudoku-start-brand">
@@ -1322,7 +1381,7 @@ onBeforeUnmount(() => {
           <div class="sudoku-head-chips">
             <span class="game-best-chip">
               <ControlIconSvg name="star" :size="12" />
-              {{ displayScore }} 分
+              <span ref="scoreChipEl">{{ displayScore }} 分</span>
             </span>
             <span class="game-best-chip" :class="{ 'match3-moves-low': state.movesLeft <= 5 }">
               <ControlIconSvg name="footprints" :size="12" />
@@ -1341,9 +1400,9 @@ onBeforeUnmount(() => {
             class="match3-target-track"
             :class="{ 'is-pulse': targetPulse, 'is-gloss': targetGloss, 'is-done': state.won }"
           >
-            <span class="match3-target-fill" :style="{ width: `${targetPercent}%` }"></span>
+            <span ref="targetFillEl" class="match3-target-fill" :style="{ transform: `scaleX(${targetPercent / 100})` }"></span>
           </span>
-          <strong class="match3-target-num">{{ targetGot }}/{{ state.target.need }}</strong>
+          <strong ref="targetNumEl" class="match3-target-num">{{ targetGot }}/{{ state.target.need }}</strong>
         </div>
 
         <div class="game-board-stage">
@@ -1606,6 +1665,11 @@ onBeforeUnmount(() => {
   opacity: 0.55;
   animation: match3AmbienceDrift 40s ease-in-out infinite alternate-reverse;
 }
+/* 消除/拖动期暂停星光漂移省帧，空闲恢复。 */
+.match3-card.is-busy .match3-ambience::before,
+.match3-card.is-busy .match3-ambience::after {
+  animation-play-state: paused;
+}
 @keyframes match3AmbienceDrift {
   from {
     transform: translate3d(-8px, -5px, 0);
@@ -1638,14 +1702,16 @@ onBeforeUnmount(() => {
 .match3-target-fill {
   position: relative;
   display: block;
+  width: 100%;
   height: 100%;
   overflow: hidden;
+  transform-origin: left center;
   border-radius: var(--ss-radius-pill);
   background: linear-gradient(
     color-mix(in srgb, var(--accent-gold-bright) 88%, transparent),
     var(--accent-gold)
   );
-  transition: width var(--ss-duration-slow) var(--ss-easing-out);
+  transition: transform var(--ss-duration-slow) var(--ss-easing-out);
 }
 .match3-target-track.is-pulse {
   animation: match3TargetPulse 480ms var(--ss-easing-out);
@@ -1935,7 +2001,8 @@ onBeforeUnmount(() => {
   }
 }
 .match3-board.is-falling .match3-cell {
-  transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
+  /* 重力加速：起步慢、落地快，砍掉 ease-out 长尾爬行。 */
+  transition-timing-function: cubic-bezier(0.5, 0.05, 0.75, 0.4);
 }
 .match3-cell.is-landed .match3-gem {
   animation: match3LandSquash 140ms var(--ss-easing-out);
@@ -2049,7 +2116,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 300ms var(--ss-easing-out);
-  will-change: transform;
 }
 /* 成交/弹回缓动由内联 transitionTimingFunction 按速度与结果切换。 */
 .match3-cell.is-dragging,
@@ -2104,16 +2170,14 @@ onBeforeUnmount(() => {
 @keyframes match3HintPulse {
   from {
     transform: scale(1);
-    filter: drop-shadow(0 0 0 color-mix(in srgb, var(--accent-gold) 0%, transparent));
   }
   to {
     transform: scale(1.1);
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-gold) 75%, transparent));
   }
 }
 .match3-cell.is-clearing .match3-gem,
 .match3-cell.is-bursting .match3-gem {
-  animation: match3ClearPop var(--match3-clear-ms, 220ms) var(--ss-easing-out) forwards;
+  animation: match3ClearPop var(--match3-clear-ms, 200ms) linear forwards;
 }
 .match3-cell.is-spawning .match3-gem {
   animation: match3SpawnConverge 280ms var(--ss-easing-out);
@@ -2121,31 +2185,36 @@ onBeforeUnmount(() => {
 @keyframes match3SpawnConverge {
   0% {
     transform: scale(0.35);
-    filter: brightness(1.9);
+    opacity: 0.4;
   }
   60% {
     transform: scale(1.18);
-    filter: brightness(1.35);
+    opacity: 1;
   }
   100% {
     transform: scale(1);
-    filter: brightness(1);
+    opacity: 1;
   }
 }
+/* 消除三段各带缓动：膨胀 ease-out、塌缩加速，opacity 只在最后一段掉；
+   不动 filter，避免整颗渐变+阴影逐帧重绘。 */
 @keyframes match3ClearPop {
   0% {
     transform: scale(1);
-    filter: brightness(1);
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
   }
-  30% {
-    transform: scale(1.28);
-    filter: brightness(1.8) saturate(1.4);
+  28% {
+    transform: scale(1.14);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.36);
+  }
+  62% {
+    transform: scale(0.55) rotate(8deg);
     opacity: 1;
   }
   100% {
-    transform: scale(0.2) rotate(20deg);
-    filter: brightness(1.6);
+    transform: scale(0.15) rotate(20deg);
     opacity: 0;
   }
 }
