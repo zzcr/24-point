@@ -359,6 +359,11 @@ test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作�
 });
 
 // 手机端按键：按住左移连发、按住加速持续软降，松开后停止。
+// 硬化（#95 CI / #96 本地连续抖动，本地复现 1/15）：旧版固定按住 450/500ms 后采样，
+// 慢机器上方块可能已在按住期间锁死、新块出生回顶部，minY 位移变负；且松开瞬间
+// 采样会撞上 70ms FLIP 动画中间位置，精确相等断言不稳。改法：按住期间轮询真实
+// 位置达到目标格数才松开（断言强度不变，放宽的只是采样窗口），松开后等动画落定
+// 再确认不再连发；加速段先落底换一块出生在顶部的新块，避免旧块临近锁死干扰。
 test('星块下落手机按键：按住左移连发、按住加速软降', async ({ page }) => {
   await page.goto('/#/games/falling');
   await page.getByRole('button', { name: /简单/ }).click();
@@ -380,35 +385,72 @@ test('星块下落手机按键：按住左移连发、按住加速软降', async
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
     return Math.min(...ys);
   };
-  const hold = async (name: string, ms: number) => {
+  const pressDown = async (name: string) => {
     const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(ms);
-    await page.mouse.up();
   };
+  // 活动块最小坐标达到目标才返回；坐标含 FLIP 变换，动画中途即可能达标，
+  // 最终断言在松开落定后做，这里只决定何时松开。
+  const waitActiveMin = (axis: 'x' | 'y', target: number, direction: 'atMost' | 'atLeast') =>
+    page.waitForFunction(
+      ({ axis, target, direction }) => {
+        const els = [...document.querySelectorAll('.falling-cell.is-active')];
+        if (els.length !== 4) return false;
+        const value = Math.min(
+          ...els.map((el) =>
+            axis === 'x' ? el.getBoundingClientRect().x : el.getBoundingClientRect().y,
+          ),
+        );
+        return direction === 'atMost' ? value <= target : value >= target;
+      },
+      { axis, target, direction },
+      { timeout: 4000 },
+    );
 
+  // 按住左移：首次按下移 1 格，DAS 150ms 后每 60ms 连发；轮询到左移满 2 格才松开，
+  // 证明连发至少发生一次，不依赖固定时长内定时器跑了几次。
   const x0 = await minX();
-  await hold('左移', 450);
-  const x1 = await minX();
-  expect(Math.round((x0 - x1) / cell)).toBeGreaterThanOrEqual(2);
+  await pressDown('左移');
+  await waitActiveMin('x', x0 - 2 * cell + 1, 'atMost');
+  await page.mouse.up();
+  // 等 70ms FLIP 落定后采样，并确认松开后不再继续左移（容差 1px 抗亚像素）。
   await page.waitForTimeout(150);
-  expect(await minX()).toBe(x1);
+  const xSettled = await minX();
+  expect(Math.round((x0 - xSettled) / cell)).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(200);
+  expect(Math.abs((await minX()) - xSettled)).toBeLessThanOrEqual(1);
 
+  // 落底换新块：先等旧块进入落底/锁死序列，再等新块出生在棋盘顶部，
+  // 保证加速段从顶部开始、2 格软降内不可能锁死换块。
+  await pressDown('落到底');
+  await page.mouse.up();
+  await page.waitForFunction(
+    (threshold) => {
+      const els = [...document.querySelectorAll('.falling-cell.is-active')];
+      if (els.length !== 4) return true;
+      return Math.min(...els.map((el) => el.getBoundingClientRect().y)) > threshold;
+    },
+    board.y + 10 * cell,
+    { timeout: 4000 },
+  );
+  await waitActiveMin('y', board.y + 2.5 * cell, 'atMost');
+
+  // 按住加速：轮询到软降满 2 格才松开，慢机器只是多按一会儿。
   const y0 = await minY();
-  await hold('加速下落', 500);
-  const y1 = await minY();
-  expect(Math.round((y1 - y0) / cell)).toBeGreaterThanOrEqual(2);
-  // 松开后回到自然速度：取一个 300ms 内没有锁死的活动块，下落不超过 1 格
-  let naturalCells = Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < 4 && !Number.isFinite(naturalCells); attempt += 1) {
-    await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
-    const y2 = await minY();
-    await page.waitForTimeout(300);
-    if ((await page.locator('.falling-cell.is-active').count()) !== 4) continue;
-    naturalCells = (await minY()) - y2;
-  }
-  expect(naturalCells / cell).toBeLessThanOrEqual(1.01);
+  await pressDown('加速下落');
+  await waitActiveMin('y', y0 + 2 * cell - 1, 'atLeast');
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  const ySettled = await minY();
+  expect(Math.round((ySettled - y0) / cell)).toBeGreaterThanOrEqual(2);
+
+  // 松开后回到自然速度：简单档 1000ms/行，300ms 内下落不超过 1 格；
+  // 此时方块只在顶部数行，不存在锁死换块干扰。
+  const y2 = await minY();
+  await page.waitForTimeout(300);
+  await expect(page.locator('.falling-cell.is-active')).toHaveCount(4);
+  expect(((await minY()) - y2) / cell).toBeLessThanOrEqual(1.01);
 });
 
 // 重开/换难度只在暂停菜单里；有进度时重开仍需确认。
