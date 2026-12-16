@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@/styles/games.css';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
