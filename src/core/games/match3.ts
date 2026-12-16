@@ -519,6 +519,30 @@ export function match3SwapDuration(remainingRatio: number): number {
   return Math.round(110 + ratio * 60);
 }
 
+/**
+ * 拖动视觉位移（死区补偿）：原始位移先扣 4px 死区，4–12px 区间平滑放大到 1:1，
+ * 起拖第一帧位移 ≤2px，不再跨阈值跳满 8px；12px 后恒差约 2px 跟手。
+ */
+export function match3DragVisualOffset(rawPx: number): number {
+  const abs = Math.abs(rawPx);
+  if (abs <= 4) return 0;
+  const over = abs - 4;
+  const ramp = over >= 8 ? 1 : 0.5 + (over / 8) * 0.5;
+  return Math.sign(rawPx) * over * ramp;
+}
+
+/** 成交吸附时长按松手速度连续计算：慢拖不被吸走，快甩不被拖慢，90–180ms。 */
+export function match3SnapDuration(remainingPx: number, velocityPxPerMs: number): number {
+  const speed = Math.max(Math.abs(velocityPxPerMs), 0.25);
+  return Math.round(Math.max(90, Math.min(180, Math.abs(remainingPx) / speed)));
+}
+
+/** 未成交弹回时长按位移 120–160ms。 */
+export function match3SnapBackDuration(offsetPx: number, cellPx: number): number {
+  const ratio = cellPx > 0 ? Math.min(1, Math.abs(offsetPx) / cellPx) : 0;
+  return Math.round(120 + ratio * 40);
+}
+
 /** 下落时长按距离：180ms + 每格 55ms，上限 420ms。 */
 export function match3FallDuration(distanceCells: number): number {
   if (distanceCells <= 0) return 0;

@@ -19,6 +19,9 @@ import {
   getMatch3Shape,
   match3ClearMs,
   match3DragCommits,
+  match3DragVisualOffset,
+  match3SnapBackDuration,
+  match3SnapDuration,
   match3FallDuration,
   match3ParticleBudget,
   match3PraiseCooldownOk,
@@ -92,7 +95,6 @@ const hintPair = ref<[number, number] | null>(null);
 const clearingIds = ref<Set<number>>(new Set());
 const burstingIds = ref<Set<number>>(new Set());
 const invalidIds = ref<Set<number>>(new Set());
-const snappingIndex = ref<number | null>(null);
 const shuffling = ref(false);
 const shuffleHint = ref(false);
 const floaters = ref<{ id: number; text: string; left: number; top: number; big: boolean; praise?: boolean }[]>([]);
@@ -116,8 +118,8 @@ const displayScore = ref(state.value.score);
 const comboFlash = ref(0);
 const falling = ref(false);
 const swapMs = ref(160);
+const swapEasing = ref('cubic-bezier(0.25, 0.8, 0.35, 1)');
 const landedIds = ref<Set<number>>(new Set());
-const snapBack = ref<{ index: number; dx: number; dy: number; neighbor: number | null } | null>(null);
 
 function toItems(cells: Match3Cell[], size: number): DisplayItem[] {
   return cells.map((cell, index) => ({ cell, col: index % size, row: Math.floor(index / size) }));
@@ -137,7 +139,6 @@ let lastPraiseAt = 0;
 let lastPraiseLevel: Match3PraiseLevel = 0;
 let fallingTimer = 0;
 let landedTimer = 0;
-let snapTimer = 0;
 let destroyed = false;
 // 动画期间的拖动缓冲：记元素 id 与方向，连锁结束后按当前位置补发。
 let pendingDragSwap: { id: number; dc: number; dr: number } | null = null;
@@ -650,7 +651,6 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
   clearingIds.value = new Set();
   burstingIds.value = new Set();
   invalidIds.value = new Set();
-  snappingIndex.value = null;
   comboFlash.value = 0;
   settlementStars.value = 0;
   targetGloss.value = false;
@@ -658,10 +658,10 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
   floaters.value = [];
   falling.value = false;
   landedIds.value = new Set();
-  snapBack.value = null;
   pendingDragSwap = null;
   bufferedDrag = null;
   pendingTaps.length = 0;
+  cancelDragRaf();
   drag.value = null;
   dragStart = null;
   started.value = true;
@@ -735,7 +735,13 @@ async function finishRound(): Promise<void> {
   emitStatus();
 }
 
-async function attemptSwap(a: number, b: number, dragOffsetPx = 0, cellPx = 44): Promise<void> {
+async function attemptSwap(
+  a: number,
+  b: number,
+  dragOffsetPx = 0,
+  cellPx = 44,
+  snapDurationMs?: number,
+): Promise<void> {
   if (animating.value || state.value.over) return;
   const size = state.value.size;
   const result = swapMatch3(state.value, a, b);
@@ -743,9 +749,11 @@ async function attemptSwap(a: number, b: number, dragOffsetPx = 0, cellPx = 44):
   swapping.value = true;
   selected.value = null;
   hintPair.value = null;
-  // 同一帧清掉拖拽位移并互换格子，让格子从手指位置直接滑向邻格。
+  // 拖动直写的 inline transform 保留作过渡起点，互换格子后由 CSS 过渡滑向邻格；
+  // 过渡结束（或下一波摆位）时统一清掉，交还 Vue 样式绑定。
   drag.value = null;
   dragStart = null;
+  cancelDragRaf();
   if (result) soundEngine.playSelect();
   else soundEngine.playUndo();
   const itemA = items.value.find((item) => item.row * size + item.col === a);
@@ -755,12 +763,18 @@ async function attemptSwap(a: number, b: number, dragOffsetPx = 0, cellPx = 44):
     [itemA.row, itemB.row] = [itemB.row, itemA.row];
     items.value = [...items.value];
   }
-  // 成交吸附按剩余距离定时；无效交换滑出 90 + 弹回 130，全程 ≤220ms。
-  swapMs.value = result ? match3SwapDuration(1 - Math.min(1, Math.abs(dragOffsetPx) / Math.max(1, cellPx))) : 90;
+  // 成交吸附时长由松手速度连续决定（点选交换按剩余距离）；无效滑出 90 + 弹回 130。
+  // 成交无过冲干脆落位，过冲只留给弹回段。
+  swapEasing.value = 'cubic-bezier(0.25, 0.8, 0.35, 1)';
+  swapMs.value = result
+    ? (snapDurationMs ?? match3SwapDuration(1 - Math.min(1, Math.abs(dragOffsetPx) / Math.max(1, cellPx))))
+    : 90;
   await wait(swapMs.value);
+  releaseDragElements();
   if (!result) {
     invalidIds.value = new Set([itemA?.cell.id, itemB?.cell.id].filter((id): id is number => id !== undefined));
     swapMs.value = 130;
+    swapEasing.value = 'cubic-bezier(0.2, 0.9, 0.25, 1.25)';
     if (itemA && itemB) {
       [itemA.col, itemB.col] = [itemB.col, itemA.col];
       [itemA.row, itemB.row] = [itemB.row, itemA.row];
@@ -902,10 +916,10 @@ function onCellTap(index: number): void {
 }
 
 // 滑动跟手：锁定主轴，拖动跟随、邻格让位，松手从手指位置接续交换。
+// 逐帧位移直写被拖/邻格两元素的 transform（rAF 合并 pointermove），不写响应式状态，
+// 其余格子拖动期零重渲染；drag ref 只在邻格/成交态变化时更新（驱动 class 与层级）。
 const drag = ref<{
   index: number;
-  dx: number;
-  dy: number;
   neighbor: number | null;
   moved: boolean;
 } | null>(null);
@@ -913,9 +927,129 @@ let dragStart: {
   x: number;
   y: number;
   index: number;
+  col: number;
+  row: number;
   axis: '' | 'x' | 'y';
+  cellPx: number;
+  boardEl: HTMLElement | null;
+  el: HTMLElement | null;
+  neighborEl: HTMLElement | null;
+  neighbor: number | null;
+  rawOffset: number;
+  visualOffset: number;
   samples: { x: number; y: number; t: number }[];
 } | null = null;
+let dragRaf = 0;
+let dragLatest: { x: number; y: number } | null = null;
+
+function cancelDragRaf(): void {
+  if (dragRaf) window.cancelAnimationFrame(dragRaf);
+  dragRaf = 0;
+  dragLatest = null;
+}
+
+function releaseDragElements(): void {
+  if (dragStart) {
+    dragStart.el = null;
+    dragStart.neighborEl = null;
+  }
+}
+
+function cellTransform(col: number, row: number, dx: number, dy: number): string {
+  return `translate(calc(${col * 100}% + ${dx}px), calc(${row * 100}% + ${dy}px))`;
+}
+
+function writeDragTransforms(): void {
+  if (!dragStart) return;
+  const { axis, visualOffset, col, row, neighbor } = dragStart;
+  const dx = axis === 'x' ? visualOffset : 0;
+  const dy = axis === 'y' ? visualOffset : 0;
+  if (dragStart.el) dragStart.el.style.transform = cellTransform(col, row, dx, dy);
+  if (dragStart.neighborEl && neighbor !== null) {
+    const size = state.value.size;
+    dragStart.neighborEl.style.transform = cellTransform(
+      neighbor % size,
+      Math.floor(neighbor / size),
+      -dx * 0.55,
+      -dy * 0.55,
+    );
+  }
+}
+
+function clearDragInline(): void {
+  if (!dragStart) return;
+  // 直写归位到基础 transform（不能 removeProperty：Vue 样式绑定不会自动补回，格子会飞到左上角）。
+  const size = state.value.size;
+  if (dragStart.el) dragStart.el.style.transform = cellTransform(dragStart.col, dragStart.row, 0, 0);
+  if (dragStart.neighborEl && dragStart.neighbor !== null) {
+    dragStart.neighborEl.style.transform = cellTransform(
+      dragStart.neighbor % size,
+      Math.floor(dragStart.neighbor / size),
+      0,
+      0,
+    );
+  }
+}
+
+function applyDragMove(): void {
+  dragRaf = 0;
+  if (!dragStart || !dragLatest) return;
+  const size = state.value.size;
+  const { cellPx, col, row, index } = dragStart;
+  let dx = dragLatest.x - dragStart.x;
+  let dy = dragLatest.y - dragStart.y;
+  if (!dragStart.axis) {
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 6) return;
+    dragStart.axis = ax > ay ? 'x' : 'y';
+  }
+  let neighbor: number | null = null;
+  let raw = 0;
+  if (dragStart.axis === 'x') {
+    raw = Math.max(-cellPx, Math.min(cellPx, dx));
+    if (raw > 0 && col < size - 1) neighbor = index + 1;
+    if (raw < 0 && col > 0) neighbor = index - 1;
+    if (neighbor === null) raw = Math.max(-cellPx / 3, Math.min(cellPx / 3, raw));
+  } else {
+    raw = Math.max(-cellPx, Math.min(cellPx, dy));
+    if (raw > 0 && row < size - 1) neighbor = index + size;
+    if (raw < 0 && row > 0) neighbor = index - size;
+    if (neighbor === null) raw = Math.max(-cellPx / 3, Math.min(cellPx / 3, raw));
+  }
+  dragStart.rawOffset = raw;
+  dragStart.visualOffset = match3DragVisualOffset(raw);
+  let stateChanged = false;
+  if (neighbor !== dragStart.neighbor) {
+    stateChanged = true;
+    // 邻格变化：旧邻格直写归位，新邻格缓存元素；drag ref 只此时更新一次。
+    if (dragStart.neighborEl && dragStart.neighbor !== null) {
+      dragStart.neighborEl.style.transform = cellTransform(
+        dragStart.neighbor % size,
+        Math.floor(dragStart.neighbor / size),
+        0,
+        0,
+      );
+    }
+    dragStart.neighbor = neighbor;
+    dragStart.neighborEl =
+      neighbor !== null && dragStart.boardEl
+        ? dragStart.boardEl.querySelector<HTMLElement>(`[data-index="${neighbor}"]`)
+        : null;
+    drag.value = { index, neighbor, moved: Math.abs(raw) > 6 };
+  } else if (drag.value && !drag.value.moved && Math.abs(raw) > 6) {
+    stateChanged = true;
+    drag.value = { index, neighbor, moved: true };
+  }
+  writeDragTransforms();
+  if (stateChanged) {
+    // drag ref 更新触发的重渲染会把 inline transform 写回基础位置，渲染后下一帧再直写一次。
+    const session = dragStart;
+    window.requestAnimationFrame(() => {
+      if (dragStart === session) writeDragTransforms();
+    });
+  }
+}
 
 function onPointerDown(event: PointerEvent, item: DisplayItem): void {
   if (!started.value || overlay.value || drag.value) return;
@@ -926,24 +1060,35 @@ function onPointerDown(event: PointerEvent, item: DisplayItem): void {
     return;
   }
   const index = indexOfItem(item);
-  if (snappingIndex.value === index) snappingIndex.value = null;
-  snapBack.value = null;
+  const el = event.currentTarget as HTMLElement;
+  const boardEl = el.parentElement;
+  const size = state.value.size;
   dragStart = {
     x: event.clientX,
     y: event.clientY,
     index,
+    col: item.col,
+    row: item.row,
     axis: '',
+    // 布局只在按下时读一次，move 期不再读 clientWidth 强制回流。
+    cellPx: boardEl ? boardEl.clientWidth / size : 44,
+    boardEl,
+    el,
+    neighborEl: null,
+    neighbor: null,
+    rawOffset: 0,
+    visualOffset: 0,
     samples: [{ x: event.clientX, y: event.clientY, t: performance.now() }],
   };
-  drag.value = { index, dx: 0, dy: 0, neighbor: null, moved: false };
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  drag.value = { index, neighbor: null, moved: false };
+  el.setPointerCapture(event.pointerId);
 }
 
 function onPointerMove(event: PointerEvent): void {
   if (bufferedDrag) {
     const dx = event.clientX - bufferedDrag.x;
     const dy = event.clientY - bufferedDrag.y;
-    if (!bufferedDrag.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+    if (!bufferedDrag.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 6) {
       bufferedDrag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
     }
     if (bufferedDrag.axis === 'x') {
@@ -955,39 +1100,23 @@ function onPointerMove(event: PointerEvent): void {
     }
     return;
   }
-  if (!dragStart || !drag.value) return;
+  if (!dragStart) return;
   dragStart.samples.push({ x: event.clientX, y: event.clientY, t: performance.now() });
-  if (dragStart.samples.length > 6) dragStart.samples.shift();
-  const size = state.value.size;
-  const boardEl = (event.currentTarget as HTMLElement).parentElement;
-  const cellPx = boardEl ? boardEl.clientWidth / size : 44;
-  let dx = event.clientX - dragStart.x;
-  let dy = event.clientY - dragStart.y;
-  const index = dragStart.index;
-  const col = index % size;
-  const row = Math.floor(index / size);
-  if (!dragStart.axis) {
-    const ax = Math.abs(dx);
-    const ay = Math.abs(dy);
-    if (Math.max(ax, ay) < 8) return;
-    dragStart.axis = ax > ay ? 'x' : 'y';
-  }
-  let neighbor: number | null = null;
-  if (dragStart.axis === 'x') {
-    dy = 0;
-    dx = Math.max(-cellPx, Math.min(cellPx, dx));
-    if (dx > 0 && col < size - 1) neighbor = index + 1;
-    if (dx < 0 && col > 0) neighbor = index - 1;
-    if (!neighbor) dx = Math.max(-cellPx / 3, Math.min(cellPx / 3, dx));
-  } else {
-    dx = 0;
-    dy = Math.max(-cellPx, Math.min(cellPx, dy));
-    if (dy > 0 && row < size - 1) neighbor = index + size;
-    if (dy < 0 && row > 0) neighbor = index - size;
-    if (!neighbor) dy = Math.max(-cellPx / 3, Math.min(cellPx / 3, dy));
-  }
-  const moved = Math.abs(dx) + Math.abs(dy) > 8;
-  drag.value = { index, dx, dy, neighbor, moved };
+  if (dragStart.samples.length > 8) dragStart.samples.shift();
+  dragLatest = { x: event.clientX, y: event.clientY };
+  if (!dragRaf) dragRaf = window.requestAnimationFrame(applyDragMove);
+}
+
+function dragVelocity(): number {
+  if (!dragStart || !dragStart.axis) return 0;
+  const samples = dragStart.samples;
+  const last = samples[samples.length - 1];
+  if (!last) return 0;
+  // 只看最近约 100ms 的速度，慢拖后快甩/快拖后停住都按松手瞬间算。
+  const first = samples.find((sample) => last.t - sample.t <= 100) ?? samples[0]!;
+  if (last.t <= first.t) return 0;
+  const delta = dragStart.axis === 'x' ? last.x - first.x : last.y - first.y;
+  return delta / (last.t - first.t);
 }
 
 function onPointerUp(event: PointerEvent): void {
@@ -1005,70 +1134,83 @@ function onPointerUp(event: PointerEvent): void {
     return;
   }
   if (!dragStart) return;
+  // 松手前把最后一帧位移落到视觉位置，吸附从手指位置接续。
+  dragLatest = { x: event.clientX, y: event.clientY };
+  if (dragRaf) window.cancelAnimationFrame(dragRaf);
+  dragRaf = 0;
+  applyDragMove();
+  dragLatest = null;
   const current = drag.value;
-  const index = dragStart.index;
-  const size = state.value.size;
-  const boardEl = cell?.parentElement;
-  const cellPx = boardEl ? boardEl.clientWidth / size : 44;
-  const offset = current ? (Math.abs(current.dx) > 0 ? current.dx : current.dy) : 0;
-  const samples = dragStart.samples;
-  const first = samples[0];
-  const last = samples[samples.length - 1];
-  let velocity = 0;
-  if (first && last && last.t > first.t) {
-    velocity = (Math.abs(offset) > 0 && current && Math.abs(current.dx) > 0 ? last.x - first.x : last.y - first.y) / (last.t - first.t);
-  }
-  dragStart = null;
-  if (current?.neighbor !== null && current?.neighbor !== undefined && match3DragCommits(offset, cellPx, velocity)) {
-    void attemptSwap(index, current.neighbor, offset, cellPx);
+  const { index, neighbor, rawOffset, visualOffset, cellPx, el, neighborEl, col, row } = dragStart;
+  const velocity = dragVelocity();
+  if (neighbor !== null && match3DragCommits(rawOffset, cellPx, velocity)) {
+    const remaining = cellPx - Math.abs(visualOffset);
+    const duration = reducedMotion() ? 150 : match3SnapDuration(remaining, velocity);
+    void attemptSwap(index, neighbor, visualOffset, cellPx, duration);
     return;
   }
   drag.value = null;
+  dragStart = null;
   if (current?.moved) {
-    // 未过成交门槛或拖到边缘：140ms 弹性回位，不当点选、不扣步。
-    snappingIndex.value = index;
-    snapBack.value = { index, dx: current.dx, dy: current.dy, neighbor: current.neighbor };
-    window.requestAnimationFrame(() => {
-      if (snapBack.value?.index === index) snapBack.value = { index, dx: 0, dy: 0, neighbor: current.neighbor };
+    // 未过成交门槛或拖到边缘：WAAPI 从视觉位置弹性回位，不当点选、不扣步。
+    const duration = reducedMotion() ? 150 : match3SnapBackDuration(visualOffset, cellPx);
+    const easing = 'cubic-bezier(0.2, 0.9, 0.25, 1.25)';
+    const size = state.value.size;
+    const animations: Animation[] = [];
+    if (el) {
+      animations.push(
+        el.animate(
+          [{ transform: el.style.transform || cellTransform(col, row, 0, 0) }, { transform: cellTransform(col, row, 0, 0) }],
+          { duration, easing },
+        ),
+      );
+    }
+    if (neighborEl && neighbor !== null) {
+      animations.push(
+        neighborEl.animate(
+          [
+            { transform: neighborEl.style.transform || cellTransform(neighbor % size, Math.floor(neighbor / size), 0, 0) },
+            { transform: cellTransform(neighbor % size, Math.floor(neighbor / size), 0, 0) },
+          ],
+          { duration, easing },
+        ),
+      );
+    }
+    void Promise.allSettled(animations.map((anim) => anim.finished)).then(() => {
+      if (el) el.style.transform = cellTransform(col, row, 0, 0);
+      if (neighborEl && neighbor !== null) {
+        neighborEl.style.transform = cellTransform(neighbor % size, Math.floor(neighbor / size), 0, 0);
+      }
     });
-    if (snapTimer) window.clearTimeout(snapTimer);
-    snapTimer = window.setTimeout(() => {
-      snapBack.value = null;
-      if (snappingIndex.value === index) snappingIndex.value = null;
-    }, 160);
   } else {
+    clearDragInline();
     onCellTap(index);
   }
 }
 
+function onPointerCancel(): void {
+  cancelDragRaf();
+  clearDragInline();
+  drag.value = null;
+  dragStart = null;
+  bufferedDrag = null;
+}
+
 function itemStyle(item: DisplayItem): Record<string, string> {
   const size = state.value.size;
-  let dx = 0;
-  let dy = 0;
-  let scale = 1;
   const index = indexOfItem(item);
-  const activeDrag = drag.value ?? snapBack.value;
-  if (activeDrag) {
-    if (activeDrag.index === index) {
-      dx = activeDrag.dx;
-      dy = activeDrag.dy;
-      scale = 1.08;
-    } else if (activeDrag.neighbor === index) {
-      // 邻格按 0.55 倍让位，两球保持贴合，松手才吸附成交。
-      dx = -activeDrag.dx * 0.55;
-      dy = -activeDrag.dy * 0.55;
-      scale = 0.96;
-    }
-  }
+  // 拖动位移由直写 DOM 承担，样式绑定只给基础位置，避免逐帧重渲染覆盖。
   const style: Record<string, string> = {
     width: `calc(100% / ${size})`,
     height: `calc(100% / ${size})`,
-    transform: `translate(calc(${item.col * 100}% + ${dx}px), calc(${item.row * 100}% + ${dy}px)) scale(${scale})`,
+    transform: cellTransform(item.col, item.row, 0, 0),
     zIndex:
       drag.value?.index === index ? '4' : drag.value?.neighbor === index ? '3' : selected.value === index ? '2' : '1',
   };
-  if (swapping.value) style.transitionDuration = `${swapMs.value}ms`;
-  else if (falling.value && item.fallMs) {
+  if (swapping.value) {
+    style.transitionDuration = `${swapMs.value}ms`;
+    style.transitionTimingFunction = swapEasing.value;
+  } else if (falling.value && item.fallMs) {
     style.transitionDuration = `${item.fallMs}ms`;
     style.transitionDelay = `${item.fallDelayMs ?? 0}ms`;
   }
@@ -1125,12 +1267,12 @@ onBeforeUnmount(() => {
   praiseVoice.cancel();
   if (praiseVoiceHintTimer) window.clearTimeout(praiseVoiceHintTimer);
   cancelScoreAnim();
+  cancelDragRaf();
   if (idleTimer) window.clearTimeout(idleTimer);
   if (comboTimer) window.clearTimeout(comboTimer);
   if (praiseTimer) window.clearTimeout(praiseTimer);
   if (fallingTimer) window.clearTimeout(fallingTimer);
   if (landedTimer) window.clearTimeout(landedTimer);
-  if (snapTimer) window.clearTimeout(snapTimer);
   if (glossTimer) window.clearTimeout(glossTimer);
 });
 </script>
@@ -1247,7 +1389,6 @@ onBeforeUnmount(() => {
                   'is-invalid': invalidIds.has(item.cell.id),
                   'is-dragging': drag?.index === indexOfItem(item),
                   'is-neighbor': drag?.neighbor === indexOfItem(item),
-                  'is-snapping': snappingIndex === indexOfItem(item) || snapBack?.neighbor === indexOfItem(item),
                   'is-landed': landedIds.has(item.cell.id),
                   'is-spawning': spawningId === item.cell.id,
                   [`is-special-${item.cell.special}`]: item.cell.special !== 'none',
@@ -1262,11 +1403,7 @@ onBeforeUnmount(() => {
               @pointerdown="onPointerDown($event, item)"
               @pointermove="onPointerMove"
               @pointerup="onPointerUp"
-              @pointercancel="
-                drag = null;
-                dragStart = null;
-                bufferedDrag = null;
-              "
+              @pointercancel="onPointerCancel"
             >
               <Match3Glyph :kind="item.cell.kind">
                 <i v-if="item.cell.special === 'row'" class="match3-stripe is-row" aria-hidden="true"></i>
@@ -1914,22 +2051,20 @@ onBeforeUnmount(() => {
   transition: transform 300ms var(--ss-easing-out);
   will-change: transform;
 }
-.match3-board.is-swapping .match3-cell {
-  transition-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.15);
-}
-.match3-cell.is-snapping {
-  transition-duration: 140ms;
-  transition-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.2);
-}
+/* 成交/弹回缓动由内联 transitionTimingFunction 按速度与结果切换。 */
 .match3-cell.is-dragging,
 .match3-cell.is-neighbor {
   transition: none;
+  will-change: transform;
 }
+/* 缩放只走 gem 一层（cell 不再叠 scale），起拖一次到位不胀两下。 */
 .match3-gem {
   transition:
-    transform 140ms var(--ss-easing-out),
-    opacity 140ms linear,
-    box-shadow 140ms var(--ss-easing-out);
+    transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    opacity 140ms linear;
+}
+.match3-cell.is-neighbor .match3-gem {
+  transform: scale(0.96);
 }
 .match3-board.is-swapping .match3-gem {
   transform: scale(1.06);
@@ -2528,8 +2663,7 @@ onBeforeUnmount(() => {
   .match3-flash {
     animation: none;
   }
-  .match3-board.is-swapping .match3-cell,
-  .match3-cell.is-snapping {
+  .match3-board.is-swapping .match3-cell {
     transition-duration: 150ms;
   }
   .match3-target-fill {

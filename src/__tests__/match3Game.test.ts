@@ -7,6 +7,9 @@ import {
   findMatch3Hint,
   getMatch3Shape,
   match3DragCommits,
+  match3DragVisualOffset,
+  match3SnapBackDuration,
+  match3SnapDuration,
   match3ClearMs,
   match3FallDuration,
   match3ParticleBudget,
@@ -218,6 +221,20 @@ describe('星芽消消乐引擎', () => {
     expect(match3FallDuration(1)).toBe(235);
     expect(match3FallDuration(3)).toBe(345);
     expect(match3FallDuration(9)).toBe(420);
+  });
+  it('拖动丝滑：死区补偿首帧不跳、吸附时长按松手速度连续', () => {
+    expect(match3DragVisualOffset(0)).toBe(0);
+    expect(match3DragVisualOffset(4)).toBe(0);
+    expect(match3DragVisualOffset(6)).toBeLessThanOrEqual(2);
+    expect(match3DragVisualOffset(-6)).toBeGreaterThanOrEqual(-2);
+    expect(match3DragVisualOffset(12)).toBe(8);
+    expect(match3DragVisualOffset(44)).toBe(40);
+    // 慢拖松手吸附不被吸走（长），快甩顺势滑入（短），上下限收住。
+    expect(match3SnapDuration(30, 0.1)).toBe(120);
+    expect(match3SnapDuration(45, 0.5)).toBe(90);
+    expect(match3SnapDuration(10, 2)).toBe(90);
+    expect(match3SnapBackDuration(0, 44)).toBe(120);
+    expect(match3SnapBackDuration(44, 44)).toBe(160);
   });
   it('连锁节拍逐波加速，粒子预算分层且不超 64 节点', () => {
     expect(match3WaveMs(1)).toBe(520);
