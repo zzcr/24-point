@@ -18,13 +18,16 @@ body {
   color: var(--text-primary);
   background: var(--bg-page-gradient);
   background-attachment: fixed;
-  /* 移动端只允许纵向滚动：clip 不创建横向滚动容器，pan-y 同时挡住
-     双指缩放与放大后的横向平移；游戏区/内部横滚区有自己的 touch-action，
-     按规范只与最近的滚动容器取交集，不受这里影响。 */
+  /* 移动端禁缩放锁横移：clip 不创建横向滚动容器、overscroll 挡横向回弹；
+     touch-action 用 manipulation 而非 pan-y——iOS Safari 对 pan-y 约束有限，
+     非按钮区域双击仍会放大（2026-12-16 真机反馈），manipulation 是 iOS
+     认的禁双击缩放值，且保留纵向滚动。manipulation 仍含 pinch-zoom，
+     捏合由 zoomShield 的 gesturestart/多指 touchmove 拦截补齐；
+     游戏区/内部横滚区有自己的 touch-action，按规范取交集不受影响。 */
   overflow-x: hidden;
   overflow-x: clip;
   overscroll-behavior-x: none;
-  touch-action: pan-y;
+  touch-action: manipulation;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -46,6 +49,8 @@ body {
 }
 
 #app {
+  /* 主要容器同样禁双击缩放（见 html/body 注释），游戏区自有 touch-action 覆盖。 */
+  touch-action: manipulation;
   position: relative;
   z-index: var(--ss-z-app);
   width: 100%;
@@ -71,6 +76,11 @@ button {
     background var(--transition-fast),
     opacity var(--transition-fast),
     border-color var(--transition-fast);
+}
+
+a,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 button:disabled {

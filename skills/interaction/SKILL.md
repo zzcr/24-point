@@ -10,9 +10,10 @@ description: 修改本仓库交互行为时使用：移动端手势与缩放、�
 ## 移动端禁缩放、锁横移（用户明确的产品决定）
 
 - 为什么：允许缩放时双指/双击误触放大后页面可横向平移，表现为整体左右漂、左右内容看不全，孩子找不到之前的内容。正常比例下页面本无横向溢出，问题出在缩放后的平移。
-- 怎么做（已落地，不要回退）：`index.html` viewport 为 `width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no`；`html/body` 设 `touch-action: pan-y`（只允许纵向滚动）、`overflow-x: hidden/clip`、`overscroll-behavior-x: none`；骨架屏阶段同样锁横移，加载前不漂。
+- 怎么做（已落地，不要回退）：`index.html` viewport 为 `width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no`；`html/body/#app` 设 `touch-action: manipulation`（iOS 认的禁双击缩放值，保留纵向滚动；曾用 `pan-y`，iOS 约束有限、非按钮区双击仍放大，2026-12-16 真机反馈后改）、`overflow-x: hidden/clip`、`overscroll-behavior-x: none`；骨架屏阶段同样锁横移，加载前不漂。
+- 全站屏蔽层（`src/utils/zoomShield.ts`，启动即装）：`gesturestart/gesturechange` preventDefault 挡捏合（图片查看器舞台豁免，其捏合是产品功能走 Pointer Events）、`dblclick` preventDefault、350ms 内同位置第二次 `touchend` preventDefault（只拦非交互元素，按钮/链接/输入/游戏格连点不吞 click）、多指 `touchmove` preventDefault。manipulation 仍含 pinch-zoom，捏合靠这层补齐。
 - 不要以无障碍为由擅自放开缩放。可读性靠字号分档（设置里三档）承担，这是已拍板的取舍。
-- 已知限制：iOS Safari 10+ 会忽略 `user-scalable=no/maximum-scale`（系统策略），`touch-action: pan-y` 对其约束也有限；iOS 上靠 overflow 锁尽量收敛，无法 100% 禁系统级缩放。Android/Chrome 完整生效。不要为了 iOS 引入手势拦截 hack 破坏正常滚动。
+- 已知限制：iOS Safari 10+ 会忽略 `user-scalable=no/maximum-scale`（系统策略），Web 层多层屏蔽是可做的全部，无法 100% 保证禁系统级缩放，真机验收为准。Android/Chrome 完整生效。屏蔽不得破坏正常纵向滚动与游戏手势，改动后跑全量集成。
 - 高频点按游戏（星块下落点按旋转、方向键、数字键）单靠 viewport 不够，iOS 仍可能双击放大：棋盘/操作坞 `touch-action: none`、卡片与按钮 `manipulation`（全站 `button` 已统一），再叠触摸 `pointerdown` preventDefault、350ms 内第二次 `touchend` preventDefault（操作已在 pointerup 完成，不吞）、`dblclick` prevent、挂载期 `gesturestart` 拦截。新增连点操作时照此多层屏蔽，并断言连点每次都生效。
 - 游戏区/内部横滚区有自己的 `touch-action`（24 点拖拽、华容道、2048 滑动等），按规范只与最近滚动容器取交集；改全局手势时必须跑全量集成确认游戏手势不受影响。
 - 验收：390/375 下 `scrollWidth == innerWidth`、`scrollX` 恒 0、`visualViewport.scale == 1`；回归测试 `tests/integration/mobile-viewport-lock.spec.ts` 保持绿。旧测试若断言「允许缩放」，按本决定更新断言并注明取舍。
