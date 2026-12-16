@@ -4,11 +4,12 @@
  * 其余图片仍用原 JPG 直出；调用方用 :src + :srcset 接入。
  */
 
-const WEBP_WIDTHS: Record<string, readonly number[]> = {
-  './images/world/pacific.jpg': [400, 800],
-  './images/world/qinghai_tibet.jpg': [400, 800],
-  './images/world/everest.jpg': [400, 800],
-};
+const WEBP_WIDTHS: Record<string, readonly number[]> = Object.fromEntries(
+  [
+    'pacific', 'qinghai_tibet', 'everest', 'amazon', 'nile', 'baikal', 'mariana',
+    'greenland', 'sahara', 'yangtze', 'angel_falls', 'dead_sea',
+  ].map((name) => [`./images/world/${name}.jpg`, [400, 800] as const]),
+);
 
 function webpPath(src: string, width: number): string {
   return src.replace(/\.jpg$/, `-${width}.webp`);

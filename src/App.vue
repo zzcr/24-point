@@ -33,6 +33,9 @@ const MODULE_SKELETONS: Record<string, string> = {
   games: '益智游戏馆',
   archive: '成长档案',
 };
+const swUpdated = ref(false);
+function onSwUpdated(): void { swUpdated.value = true; }
+function reloadForUpdate(): void { window.location.reload(); }
 const skeletonVisible = ref(false);
 let skeletonTimer: number | undefined;
 watch(isRouteLoading, (loading) => {
@@ -79,6 +82,7 @@ onMounted(async () => {
   starfield?.start();
 
   window.addEventListener('keydown', handleGlobalKeyDown);
+  window.addEventListener('starsprout:sw-updated', onSwUpdated);
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
   scheduleIdlePrefetch();
@@ -98,6 +102,7 @@ watchEffect(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleGlobalKeyDown);
+  window.removeEventListener('starsprout:sw-updated', onSwUpdated);
   math24.destroy();
   starfield?.destroy();
 });
@@ -187,6 +192,11 @@ onBeforeUnmount(() => {
       <span>网络有点慢，刚才没打开。</span>
       <button type="button" class="route-load-retry" @click="retryRouteLoad">点这里重试</button>
       <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="dismissRouteLoadError">×</button>
+    </div>
+    <div v-if="swUpdated && !routeLoadErrorPath" class="route-load-error" role="status">
+      <span>有新版本啦。</span>
+      <button type="button" class="route-load-retry" @click="reloadForUpdate">刷新看看</button>
+      <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="swUpdated = false">×</button>
     </div>
     <BackToTop v-if="!isFocusMode" />
     <AppModals />
