@@ -15,6 +15,10 @@ export interface SlideState {
 export interface SlideMoveResult {
   state: SlideState;
   moved: boolean;
+  /** 本次一起滑动的数字（整段滑动时多个），供整段同步动画。 */
+  movedTiles?: number[];
+  /** 数字的滑动方向（与空格移动方向相反）。 */
+  direction?: SlideDirection;
 }
 
 export const SLIDE_SIZE_BY_DIFFICULTY: Record<SlideDifficulty, number> = {
@@ -48,36 +52,73 @@ function blankIndex(tiles: readonly number[]): number {
   return tiles.indexOf(0);
 }
 
-export function canSlideTile(state: SlideState, tileIndex: number): boolean {
-  if (tileIndex < 0 || tileIndex >= state.tiles.length) return false;
-  if (state.tiles[tileIndex] === 0) return false;
+/**
+ * 与空格同行/同列的方块可整段滑动：返回空格与该方块之间
+ * （含该方块）的一段格子下标，按从空格邻格到该方块的顺序；
+ * 不在同一行/列或点的是空格时返回空数组。
+ */
+export function slideSegmentIndices(state: SlideState, tileIndex: number): number[] {
+  if (tileIndex < 0 || tileIndex >= state.tiles.length) return [];
+  if (state.tiles[tileIndex] === 0) return [];
   const blank = blankIndex(state.tiles);
   const size = state.size;
   const tileRow = Math.floor(tileIndex / size);
   const tileCol = tileIndex % size;
   const blankRow = Math.floor(blank / size);
   const blankCol = blank % size;
-  return (
-    (tileRow === blankRow && Math.abs(tileCol - blankCol) === 1) ||
-    (tileCol === blankCol && Math.abs(tileRow - blankRow) === 1)
-  );
+  if (tileRow !== blankRow && tileCol !== blankCol) return [];
+  const step = tileRow === blankRow ? Math.sign(tileCol - blankCol) : Math.sign(tileRow - blankRow) * size;
+  const indices: number[] = [];
+  for (let index = blank + step; ; index += step) {
+    indices.push(index);
+    if (index === tileIndex) break;
+  }
+  return indices;
+}
+
+export function canSlideTile(state: SlideState, tileIndex: number): boolean {
+  return slideSegmentIndices(state, tileIndex).length > 0;
 }
 
 export function slideTileAt(state: SlideState, tileIndex: number): SlideMoveResult {
-  if (state.won || !canSlideTile(state, tileIndex)) {
+  const segment = state.won ? [] : slideSegmentIndices(state, tileIndex);
+  if (segment.length === 0) {
     return { state, moved: false };
   }
   const blank = blankIndex(state.tiles);
+  const size = state.size;
   const tiles = [...state.tiles];
-  tiles[blank] = tiles[tileIndex]!;
+  // 整段朝空格平移一格，空格落到被点方块的原位置。
+  let cursor = blank;
+  for (const index of segment) {
+    tiles[cursor] = tiles[index]!;
+    cursor = index;
+  }
   tiles[tileIndex] = 0;
+  const tileRow = Math.floor(tileIndex / size);
+  const blankRow = Math.floor(blank / size);
+  const direction: SlideDirection =
+    tileRow === blankRow
+      ? tileIndex % size > blank % size
+        ? 'left'
+        : 'right'
+      : tileRow > blankRow
+        ? 'up'
+        : 'down';
   const next: SlideState = {
     ...state,
     tiles,
-    moves: state.moves + 1,
+    // 计步按移动格数计：整段滑一次等于逐个滑的步数总和，
+    // 与旧最佳成绩同一口径、可直接比较，只是少点几次。
+    moves: state.moves + segment.length,
     won: isSlideSolved(tiles, state.size),
   };
-  return { state: next, moved: true };
+  return {
+    state: next,
+    moved: true,
+    movedTiles: segment.map((index) => state.tiles[index]!),
+    direction,
+  };
 }
 
 /** 把空格往指定方向移动（等价于邻格滑入空格）。 */
