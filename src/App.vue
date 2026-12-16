@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BackToTop from '@/components/common/BackToTop.vue';
-import ImageViewerOverlay from '@/components/common/ImageViewerOverlay.vue';
+const ImageViewerOverlay = defineAsyncComponent(() => import('@/components/common/ImageViewerOverlay.vue'));
 import AppHeader from '@/components/layout/AppHeader.vue';
-import AppModals from '@/components/layout/AppModals.vue';
+const AppModals = defineAsyncComponent(() => import('@/components/layout/AppModals.vue'));
 import AppToast from '@/components/layout/AppToast.vue';
-import AchievementCelebration from '@/components/math24/AchievementCelebration.vue';
+const AchievementCelebration = defineAsyncComponent(() => import('@/components/math24/AchievementCelebration.vue'));
 import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
 import { isRouteLoading, pendingRouteName, routeLoadErrorPath } from '@/router';

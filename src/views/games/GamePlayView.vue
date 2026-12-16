@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
+import '@/styles/games.css';
+import { computed, onBeforeUnmount, provide, ref, watch, defineAsyncComponent } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
@@ -12,18 +13,18 @@ import ArcadeGuideOverlay from './ArcadeGuideOverlay.vue';
 import { ARCADE_ELAPSED_KEY } from '@/composables/useArcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 import { useMath24Store } from '@/stores/useMath24Store';
-import Game2048Board from './boards/Game2048Board.vue';
-import KlotskiBoard from './boards/KlotskiBoard.vue';
-import MemoryBoard from './boards/MemoryBoard.vue';
-import SlideBoard from './boards/SlideBoard.vue';
-import SudokuBoard from './boards/SudokuBoard.vue';
-import WaterSortBoard from './boards/WaterSortBoard.vue';
-import BlockBoard from './boards/BlockBoard.vue';
-import RainbowBoard from './boards/RainbowBoard.vue';
-import TripleBoard from './boards/TripleBoard.vue';
-import NonogramBoard from './boards/NonogramBoard.vue';
-import FallingBoard from './boards/FallingBoard.vue';
-import Match3Board from './boards/Match3Board.vue';
+const Game2048Board = defineAsyncComponent(() => import('./boards/Game2048Board.vue'));
+const KlotskiBoard = defineAsyncComponent(() => import('./boards/KlotskiBoard.vue'));
+const MemoryBoard = defineAsyncComponent(() => import('./boards/MemoryBoard.vue'));
+const SlideBoard = defineAsyncComponent(() => import('./boards/SlideBoard.vue'));
+const SudokuBoard = defineAsyncComponent(() => import('./boards/SudokuBoard.vue'));
+const WaterSortBoard = defineAsyncComponent(() => import('./boards/WaterSortBoard.vue'));
+const BlockBoard = defineAsyncComponent(() => import('./boards/BlockBoard.vue'));
+const RainbowBoard = defineAsyncComponent(() => import('./boards/RainbowBoard.vue'));
+const TripleBoard = defineAsyncComponent(() => import('./boards/TripleBoard.vue'));
+const NonogramBoard = defineAsyncComponent(() => import('./boards/NonogramBoard.vue'));
+const FallingBoard = defineAsyncComponent(() => import('./boards/FallingBoard.vue'));
+const Match3Board = defineAsyncComponent(() => import('./boards/Match3Board.vue'));
 
 interface BoardStatus {
   score?: number;
