@@ -543,10 +543,10 @@ export function match3SnapBackDuration(offsetPx: number, cellPx: number): number
   return Math.round(120 + ratio * 40);
 }
 
-/** 下落时长按距离：180ms + 每格 55ms，上限 420ms。 */
+/** 下落时长按距离：150ms + 每格 45ms，上限 380ms（重力加速曲线砍长尾）。 */
 export function match3FallDuration(distanceCells: number): number {
   if (distanceCells <= 0) return 0;
-  return Math.min(420, 180 + Math.round(distanceCells) * 55);
+  return Math.min(380, 150 + Math.round(distanceCells) * 45);
 }
 
 /** 连锁节拍：每波目标总时长随连锁递减（消除段 + 下落段）。 */
@@ -557,9 +557,9 @@ export function match3WaveMs(combo: number): number {
 }
 
 export function match3ClearMs(combo: number): number {
-  if (combo <= 1) return 220;
-  if (combo === 2) return 200;
-  return 180;
+  if (combo <= 1) return 200;
+  if (combo === 2) return 185;
+  return 170;
 }
 
 /** 称赞等级：0 无、1 小（消除处小字）、2 中、3 大、4 顶格（棋盘中央大字）。 */
