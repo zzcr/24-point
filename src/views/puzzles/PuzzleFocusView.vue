@@ -43,7 +43,8 @@ import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
 import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
 import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
-import { cameraScale } from '@/core/puzzles/choreography';
+import { cameraScale, scrubStepIndex, swipeDirection } from '@/core/puzzles/choreography';
+import type { PuzzleSpeed } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
 import MasteryCheckPanel from '@/views/puzzles/MasteryCheckPanel.vue';
 import { isMastered, loadMastery, markMastered, type MasteryScaffoldRequest } from '@/core/puzzles/masteryCheck';
@@ -433,6 +434,73 @@ function stepManually(delta: number): void {
   else player.prev();
 }
 
+// 手势（PR C）：进度 scrub、舞台左右滑切步、长按慢放、播放中点舞台暂停。
+const scrubIndex = ref<number | null>(null);
+let scrubbing = false;
+function scrubRatio(event: PointerEvent): number {
+  const el = event.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  return rect.width ? (event.clientX - rect.left) / rect.width : 0;
+}
+function onScrubDown(event: PointerEvent): void {
+  scrubbing = true;
+  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  scrubIndex.value = scrubStepIndex(scrubRatio(event), steps.value.length);
+}
+function onScrubMove(event: PointerEvent): void {
+  if (!scrubbing) return;
+  scrubIndex.value = scrubStepIndex(scrubRatio(event), steps.value.length);
+}
+function onScrubUp(): void {
+  if (!scrubbing) return;
+  scrubbing = false;
+  const target = scrubIndex.value;
+  scrubIndex.value = null;
+  if (target !== null && target !== player.stepIndex.value) jumpToStep(target);
+}
+let stagePointer: { x: number; y: number; at: number; longTimer: number; slowed: boolean; prevSpeed: PuzzleSpeed } | null = null;
+function onStagePointerDown(event: PointerEvent): void {
+  if (!guided.value) return;
+  const prevSpeed = player.speed.value;
+  const state = { x: event.clientX, y: event.clientY, at: Date.now(), longTimer: 0, slowed: false, prevSpeed };
+  state.longTimer = window.setTimeout(() => {
+    if (stagePointer === state && player.playing.value) {
+      state.slowed = true;
+      player.setSpeed('slowest');
+    }
+  }, 500);
+  stagePointer = state;
+}
+function onStagePointerUp(event: PointerEvent): void {
+  const state = stagePointer;
+  stagePointer = null;
+  if (!state || !guided.value) return;
+  window.clearTimeout(state.longTimer);
+  if (state.slowed) {
+    player.setSpeed(state.prevSpeed);
+    return;
+  }
+  const dx = event.clientX - state.x;
+  const dy = event.clientY - state.y;
+  const dir = swipeDirection(dx, dy);
+  if (dir !== 0) {
+    const target = player.stepIndex.value + dir;
+    if (target >= 0 && target < steps.value.length) stepManually(dir);
+    return;
+  }
+  // 轻点舞台（非按钮/输入）且播放中：暂停进入可摸状态。
+  const targetEl = event.target as HTMLElement;
+  if (player.playing.value && Math.hypot(dx, dy) < 10 && Date.now() - state.at < 350
+      && !targetEl.closest('button, input, a')) {
+    player.toggle();
+  }
+}
+function onStagePointerCancel(): void {
+  if (stagePointer) window.clearTimeout(stagePointer.longTimer);
+  if (stagePointer?.slowed) player.setSpeed(stagePointer.prevSpeed);
+  stagePointer = null;
+}
+
 function replayGuided(): void {
   resetCheckpoint();
   player.replay();
@@ -725,6 +793,9 @@ onBeforeUnmount(() => {
           :data-reduced-fade="reducedFadeClass ? 'true' : 'false'"
           :data-priming="player.priming.value ? 'true' : 'false'"
           :data-camera="cameraZoom > 1 ? 'key' : 'wide'"
+          @pointerdown="onStagePointerDown"
+          @pointerup="onStagePointerUp"
+          @pointercancel="onStagePointerCancel"
         >
           <AttentionFrame :signal="attentionSignal" :active="attentionActive">
             <ShapeStage
@@ -966,14 +1037,23 @@ onBeforeUnmount(() => {
       <!-- 已进入分步引导模式（极简单行视频播放器风格控制栏，把空间留给题目与动画） -->
       <div v-else class="focus-dock-inner puzzle-mini-dock">
         <!-- 可点击的细条步骤进度点 -->
-        <div class="mini-step-dots" role="tablist" aria-label="讲解步骤进度">
+        <div
+          class="mini-step-dots scrub-track"
+          role="tablist"
+          aria-label="讲解步骤进度，可拖动"
+          :data-scrub-index="scrubIndex ?? ''"
+          @pointerdown="onScrubDown"
+          @pointermove="onScrubMove"
+          @pointerup="onScrubUp"
+          @pointercancel="onScrubUp"
+        >
           <button
             v-for="(step, index) in steps"
             :key="step.id"
             class="mini-step-dot"
             :class="{
-              active: index === player.stepIndex.value,
-              passed: index < player.stepIndex.value,
+              active: index === (scrubIndex ?? player.stepIndex.value),
+              passed: index < (scrubIndex ?? player.stepIndex.value),
             }"
             :title="`${index + 1}. ${step.title}`"
             :aria-label="`跳到第 ${index + 1} 步：${step.title}`"
@@ -990,7 +1070,7 @@ onBeforeUnmount(() => {
 
         <PuzzleCaption
           :key="`${problem.id}-${player.stepIndex.value}`"
-          :tag="`${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
+          :tag="scrubIndex !== null ? `${scrubIndex + 1}/${steps.length} ${steps[scrubIndex]?.title ?? ''}` : `${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
           :text="current?.say ?? ''"
           :kind="problem.kind"
           :playing="player.playing.value"

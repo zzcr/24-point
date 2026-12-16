@@ -33,3 +33,14 @@ export function cameraScale(step: DemoStep | null, opts: { reduced: boolean; des
   if (stepAccent(step, opts.isLast) !== 'key') return 1;
   return opts.desktop ? 1.1 : 1.2;
 }
+
+/** 手势（PR C）：scrub 落步与滑动判定纯函数。 */
+export function scrubStepIndex(ratio: number, stepCount: number): number {
+  if (stepCount <= 0) return 0;
+  const clamped = Math.min(1, Math.max(0, ratio));
+  return Math.min(stepCount - 1, Math.floor(clamped * stepCount));
+}
+export function swipeDirection(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+  return dx < 0 ? 1 : -1;
+}
