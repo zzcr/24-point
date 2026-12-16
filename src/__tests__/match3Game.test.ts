@@ -13,7 +13,9 @@ import {
   match3PraiseCooldownOk,
   match3PraiseDurationMs,
   match3PraiseForWave,
+  match3SettlementStars,
   MATCH3_PRAISE_LINES,
+  MATCH3_SETTLEMENT_LINES,
   match3WaveMs,
   match3SwapDuration,
   MATCH3_RAINBOW_KIND,
@@ -263,5 +265,19 @@ describe('星芽消消乐引擎', () => {
     expect(match3PraiseCooldownOk(1000, 2, 3, 1100)).toBe(true);
     expect(match3PraiseCooldownOk(1000, 4, 4, 1100)).toBe(true);
     expect(match3PraiseCooldownOk(0, 0, 2, 100)).toBe(true);
+  });
+  it('结算星级按剩余步数分档，未达标 0 星温和', () => {
+    // 简单 26 步：剩 10+ 三星、剩 5–9 两星、剩 0–4 一星保底。
+    expect(match3SettlementStars(true, 19, 26)).toBe(3);
+    expect(match3SettlementStars(true, 10, 26)).toBe(3);
+    expect(match3SettlementStars(true, 9, 26)).toBe(2);
+    expect(match3SettlementStars(true, 5, 26)).toBe(2);
+    expect(match3SettlementStars(true, 4, 26)).toBe(1);
+    expect(match3SettlementStars(true, 0, 26)).toBe(1);
+    expect(match3SettlementStars(false, 12, 26)).toBe(0);
+    expect(match3SettlementStars(true, 3, 0)).toBe(1);
+    for (const line of Object.values(MATCH3_SETTLEMENT_LINES)) {
+      expect((line.match(/！/g) ?? []).length).toBeLessThanOrEqual(1);
+    }
   });
 });

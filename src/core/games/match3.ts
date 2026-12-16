@@ -604,6 +604,26 @@ export function match3PraiseCooldownOk(
   return nowMs - lastAtMs >= 1200;
 }
 
+/**
+ * 结算星星评级：达标保底 1 星，剩余步数越多星越多（≥18% 两星、≥38% 三星）。
+ * 未达标 0 星温和鼓励、不撒彩带。剩余步数须在 finalizeMatch3Win 清零前取。
+ */
+export function match3SettlementStars(won: boolean, movesLeft: number, movesTotal: number): 0 | 1 | 2 | 3 {
+  if (!won) return 0;
+  const ratio = movesTotal > 0 ? Math.max(0, movesLeft) / movesTotal : 0;
+  if (ratio >= 0.38) return 3;
+  if (ratio >= 0.18) return 2;
+  return 1;
+}
+
+/** 结算分档称赞语（原创星空主题，低档温和不催促）。 */
+export const MATCH3_SETTLEMENT_LINES: Record<0 | 1 | 2 | 3, string> = {
+  0: '就差一点点，再试一次',
+  1: '稳稳拿下啦',
+  2: '闪闪发光的一局',
+  3: '星光满满的一局',
+};
+
 /** 单波粒子节点预算：普通三消小而快，特殊/大连锁才放大，上限 64。 */
 export function match3ParticleBudget(clearedCount: number, combo: number, hasSpecial: boolean): { perCell: number; rings: number } {
   const rings = hasSpecial || combo >= 3 ? 1 : 0;
