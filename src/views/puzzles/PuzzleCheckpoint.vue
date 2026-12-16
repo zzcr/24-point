@@ -91,6 +91,9 @@ onBeforeUnmount(() => {
       >
         <ControlIconSvg v-if="praised && option.correct" name="check" :size="15" />
         {{ option.label }}
+        <span v-if="praised && option.correct && !reduced" class="checkpoint-sparkles" aria-hidden="true">
+          <i v-for="n in 8" :key="n" :style="{ '--spark-i': n }"></i>
+        </span>
       </button>
     </div>
     <p v-if="feedback" class="puzzle-checkpoint-feedback" :class="{ 'is-praise': praised }" aria-live="polite">

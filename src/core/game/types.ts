@@ -160,6 +160,8 @@ export interface UserSettings {
   fallingGhostEnabled: boolean;
   /** 星芽消消乐称赞语音开关，默认关；开启后连锁称赞用浏览器中文 TTS 播报。老存档缺失归一化为 false（IndexedDB v4 字段加法）。 */
   match3PraiseVoiceEnabled: boolean;
+  /** 思维动画馆星芽陪伴（默认开、安静陪伴，可关闭）。 */
+  puzzleCompanionEnabled: boolean;
 }
 
 export interface SolvedPuzzleRecord {
