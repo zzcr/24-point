@@ -26,3 +26,10 @@ export function rollValue(from: number, to: number, progress: number): number {
 export function formatRolled(value: number, decimals = 0): string {
   return value.toFixed(decimals);
 }
+
+/** 镜头聚焦（PR B）：关键步推近，桌面减半，减弱动效不推镜。 */
+export function cameraScale(step: DemoStep | null, opts: { reduced: boolean; desktop: boolean; isLast?: boolean }): number {
+  if (!step || opts.reduced) return 1;
+  if (stepAccent(step, opts.isLast) !== 'key') return 1;
+  return opts.desktop ? 1.1 : 1.2;
+}
