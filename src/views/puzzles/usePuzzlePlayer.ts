@@ -141,7 +141,8 @@ export function usePuzzlePlayer(
     sweepIndex.value = 0;
     return new Promise((resolve) => {
       const timer = createTimer({
-        duration: Math.max(32, durationOf(step)),
+        // 扫掠每项至少 180ms，逐个出现看得清（8 袋 900ms 时首袋只停留约 64ms）。
+        duration: Math.max(32, durationOf(step), total * 180),
         onUpdate(self) {
           if (generationAtStart !== visualGen) return;
           sweepIndex.value = Math.min(last, Math.round(self.progress * last));

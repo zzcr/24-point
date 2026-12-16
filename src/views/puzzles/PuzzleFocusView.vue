@@ -713,6 +713,7 @@ onBeforeUnmount(() => {
           :style="{ '--puzzle-pace': player.pace.value }"
           :data-speed="player.speed.value"
           :data-reduced-fade="reducedFadeClass ? 'true' : 'false'"
+          :data-priming="player.priming.value ? 'true' : 'false'"
         >
           <AttentionFrame :signal="attentionSignal" :active="attentionActive">
             <ShapeStage
