@@ -6,6 +6,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { prefetchRoute, scheduleIdlePrefetchFor } from '@/router/prefetch';
 import type { GradeId } from '@/core/puzzles/types';
 import { variantId } from '@/core/puzzles/variants';
 import { sharedActivityCache } from '@/stores';
@@ -126,6 +127,8 @@ function handleKeyDown(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  // 列表页 idle 预热舞台 chunk，点题不再现下载 70kB 舞台包。
+  scheduleIdlePrefetchFor(['puzzle-play']);
   window.addEventListener('keydown', handleKeyDown);
   void loadSeen();
 });
@@ -281,7 +284,7 @@ onBeforeUnmount(() => {
             <!-- 精简题目列表 -->
             <div class="grade-modal-list">
               <div v-for="(item, idx) in filteredProblems" :key="item.id" class="grade-modal-item">
-                <button class="grade-modal-item-main" :class="{ 'is-entering': enteringProblemId === item.id }" :aria-busy="enteringProblemId === item.id" @pointerdown="enteringProblemId = item.id" @click="openProblem(item.id)">
+                <button class="grade-modal-item-main" :class="{ 'is-entering': enteringProblemId === item.id }" :aria-busy="enteringProblemId === item.id" @pointerdown="enteringProblemId = item.id; prefetchRoute('puzzle-play')" @click="openProblem(item.id)">
                   <div style="min-width: 0">
                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                       <span class="item-topic">{{ item.topic }}</span>

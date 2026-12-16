@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
-import { routeLoaders } from '@/router/prefetch';
+import { prefetchRoute, routeLoaders, type PrefetchRouteKey } from '@/router/prefetch';
 import { ensureContentModule } from '@/application/contentCatalog';
 import type { ContentModuleKey } from '@/core/ports/contentRepository';
 import { useAppStore } from '@/stores/useAppStore';
@@ -139,9 +139,12 @@ router.beforeEach(async (to, from) => {
   // 先加载目标路由的内容模块，再放行：视图 setup 同步读题库，
   // 必须在组件挂载前补齐；顶部细线进度条会覆盖这段等待。
   const modules = routeContentModules[String(to.name ?? '')] ?? [];
-  if (modules.length > 0) {
-    await Promise.all(modules.map((key) => ensureContentModule(key)));
-  }
+  // 题库与视图 chunk 并行下载，不再串行等题库才开始下视图。
+  const loaderKey = String(to.name ?? '') as PrefetchRouteKey;
+  await Promise.all([
+    ...(loaderKey in routeLoaders ? [prefetchRoute(loaderKey)] : []),
+    ...modules.map((key) => ensureContentModule(key)),
+  ]);
   const app = useAppStore();
   const math24 = useMath24Store();
   const science = useScienceStore();

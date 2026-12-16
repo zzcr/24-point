@@ -5,6 +5,7 @@ import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import Match3Glyph from './boards/Match3Glyph.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { prefetchRoute, scheduleIdlePrefetchFor } from '@/router/prefetch';
 import { listArcadeProgressSlots, type ArcadeProgressSlot } from '@/core/games/arcadeProgress';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 import {
@@ -99,6 +100,7 @@ function startGame(id: ArcadeGameId): void {
 }
 
 onMounted(() => {
+  scheduleIdlePrefetchFor(['arcade-play']);
   progressSlots.value = listArcadeProgressSlots();
   if (!arcade.ready) void arcade.loadStats();
 });
@@ -326,7 +328,7 @@ onMounted(() => {
 
             <div class="game-card-foot">
               <span class="game-record">{{ recordOf(game.id) }}</span>
-              <button class="btn-cosmic btn-gold game-start-btn" :class="{ 'is-entering': enteringGameId === game.id }" :aria-busy="enteringGameId === game.id" @pointerdown="enteringGameId = game.id" @click="startGame(game.id)">
+              <button class="btn-cosmic btn-gold game-start-btn" :class="{ 'is-entering': enteringGameId === game.id }" :aria-busy="enteringGameId === game.id" @pointerdown="enteringGameId = game.id; prefetchRoute('arcade-play')" @click="startGame(game.id)">
                 {{ continueLabelOf(game.id) ? '继续游戏' : '开始游戏' }}
                 <ControlIconSvg name="arrow-right" :size="14" />
               </button>

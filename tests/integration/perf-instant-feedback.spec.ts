@@ -20,3 +20,28 @@ test('portal tile shows entering state on pointerdown and navigates', async ({ p
   expect(overflow.scrollWidth).toBe(overflow.innerWidth);
   expect(overflow.scrollX).toBe(0);
 });
+
+test('home idle prefetches portal modules', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('response', (r) => { if (r.url().endsWith('.js')) fetched.push(r.url()); });
+  await page.goto('/#/');
+  await expect(page.locator('.portal-tile').first()).toBeVisible();
+  await expect
+    .poll(() => fetched.some((u) => /PuzzleLabView|Math24LobbyView|GameLobbyView/.test(u)), { timeout: 15000 })
+    .toBe(true);
+});
+
+test('saveData disables idle prefetch', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { saveData: true, effectiveType: '4g' },
+      configurable: true,
+    });
+  });
+  const fetched: string[] = [];
+  page.on('response', (r) => { if (r.url().endsWith('.js')) fetched.push(r.url()); });
+  await page.goto('/#/');
+  await expect(page.locator('.portal-tile').first()).toBeVisible();
+  await page.waitForTimeout(3500);
+  expect(fetched.some((u) => /PuzzleLabView|GameLobbyView|ScienceView/.test(u))).toBe(false);
+});
