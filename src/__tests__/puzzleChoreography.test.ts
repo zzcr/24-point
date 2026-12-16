@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accentMotionMs, accentPauseMs, rollValue, staggerDelayMs, stepAccent } from '../core/puzzles/choreography';
+import { accentMotionMs, accentPauseMs, cameraScale, rollValue, staggerDelayMs, stepAccent } from '../core/puzzles/choreography';
 import type { DemoStep } from '../core/puzzles/types';
 const step = (id: string, title: string, accent?: 'key'|'normal'): DemoStep =>
   ({ id, title, say: 'x', motionMs: 1000, accent, cue: { type: 'queue', phase: 'intro' } } as DemoStep);
@@ -16,6 +16,13 @@ describe('choreography 编排连续性', () => {
     expect(accentPauseMs(step('answer', '答案'), false)).toBe(1800);
     expect(accentPauseMs(step('intro', '先看'), false)).toBe(800);
     expect(accentPauseMs(step('answer', '答案'), true)).toBe(600);
+  });
+  it('镜头推近分档', () => {
+    expect(cameraScale(step('answer', '答案'), { reduced: false, desktop: false })).toBe(1.2);
+    expect(cameraScale(step('answer', '答案'), { reduced: false, desktop: true })).toBe(1.1);
+    expect(cameraScale(step('answer', '答案'), { reduced: true, desktop: false })).toBe(1);
+    expect(cameraScale(step('intro', '先看'), { reduced: false, desktop: false })).toBe(1);
+    expect(cameraScale(null, { reduced: false, desktop: false })).toBe(1);
   });
   it('stagger 与数字滚动', () => {
     expect(staggerDelayMs(2)).toBe(150);

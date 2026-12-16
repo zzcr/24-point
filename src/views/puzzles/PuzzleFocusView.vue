@@ -43,6 +43,7 @@ import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
 import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
 import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
+import { cameraScale } from '@/core/puzzles/choreography';
 import { variantId } from '@/core/puzzles/variants';
 import MasteryCheckPanel from '@/views/puzzles/MasteryCheckPanel.vue';
 import { isMastered, loadMastery, markMastered, type MasteryScaffoldRequest } from '@/core/puzzles/masteryCheck';
@@ -228,6 +229,15 @@ const hintSignal = computed(() =>
 const attentionSignal = computed(() => (stageStep.value ? attentionForCue(stageStep.value.cue) : hintSignal.value));
 const attentionActive = computed(() => guided.value || hintSignal.value !== null);
 const speedOption = computed(() => puzzleSpeedOption(player.speed.value));
+const cameraZoom = computed(() =>
+  guided.value && !player.priming.value
+    ? cameraScale(stageStep.value, {
+        reduced: reduced.value,
+        desktop: typeof window !== 'undefined' && window.innerWidth >= 900,
+        isLast: player.stepIndex.value >= steps.value.length - 1,
+      })
+    : 1,
+);
 // 减弱动效：舞台状态变化用 150ms 淡入替代补间/瞬跳。舞台实际显示步
 // （含单步重播的初态→目标步）每次变化都翻转淡入动画名，重新触发淡入。
 const fadeTick = ref(0);
@@ -710,10 +720,11 @@ onBeforeUnmount(() => {
         <div
           class="puzzle-stage-shell choreo-stage"
           :class="reducedFadeClass"
-          :style="{ '--puzzle-pace': player.pace.value }"
+          :style="{ '--puzzle-pace': player.pace.value, '--camera-zoom': cameraZoom }"
           :data-speed="player.speed.value"
           :data-reduced-fade="reducedFadeClass ? 'true' : 'false'"
           :data-priming="player.priming.value ? 'true' : 'false'"
+          :data-camera="cameraZoom > 1 ? 'key' : 'wide'"
         >
           <AttentionFrame :signal="attentionSignal" :active="attentionActive">
             <ShapeStage
