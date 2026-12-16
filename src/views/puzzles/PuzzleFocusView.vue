@@ -43,7 +43,8 @@ import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
 import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
 import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
-import { cameraScale, scrubStepIndex, swipeDirection } from '@/core/puzzles/choreography';
+import { cameraScale, completionStars, CONFETTI_COUNT, scrubStepIndex, swipeDirection, stepAccent } from '@/core/puzzles/choreography';
+import StarMascot from '@/components/common/StarMascot.vue';
 import type { PuzzleSpeed } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
 import MasteryCheckPanel from '@/views/puzzles/MasteryCheckPanel.vue';
@@ -239,6 +240,18 @@ const cameraZoom = computed(() =>
       })
     : 1,
 );
+const companionMood = computed<'welcome' | 'thinking' | 'celebrate' | 'encourage'>(() => {
+  if (checkpointOpen.value) return 'encourage';
+  if (!guided.value) return 'welcome';
+  if (player.stepIndex.value >= steps.value.length - 1) return 'celebrate';
+  return current.value && stepAccent(current.value) === 'key' ? 'thinking' : 'welcome';
+});
+const stars = computed(() => completionStars({ mastered: mastered.value, seen: seen.value.includes(problem.value.id) }));
+const guessOpen = ref(false);
+const guessPicked = ref<string | null>(null);
+function pickGuess(id: string): void { guessPicked.value = id; }
+function closeCompanion(): void { void math24.updateSettings({ puzzleCompanionEnabled: false }); }
+
 // 减弱动效：舞台状态变化用 150ms 淡入替代补间/瞬跳。舞台实际显示步
 // （含单步重播的初态→目标步）每次变化都翻转淡入动画名，重新触发淡入。
 const fadeTick = ref(0);
@@ -951,6 +964,12 @@ onBeforeUnmount(() => {
             举一反三核心口诀
           </span>
           <strong>{{ problem.formula }}</strong>
+          <div class="completion-stars" :data-stars="stars" aria-label="完成星级">
+            <span v-for="n in 3" :key="n" class="completion-star" :class="{ lit: n <= stars }" :style="{ '--star-i': n }">★</span>
+          </div>
+          <div v-if="!reduced" class="completion-confetti" aria-hidden="true">
+            <i v-for="n in CONFETTI_COUNT" :key="n" :style="{ '--conf-i': n }"></i>
+          </div>
         </div>
 
         <div v-if="showGoalReview" class="puzzle-goal puzzle-goal-review">
@@ -1031,6 +1050,7 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="lightbulb" :size="15" />
             <span class="focus-label-full">卡住了？拆成小步</span><span class="focus-label-short">拆成小步</span>
           </button>
+          <button class="btn-soft focus-step-btn" @click="guessOpen = !guessOpen">先猜一猜</button>
           <button class="btn-soft focus-step-btn" @click="startGuided(false)">
             <ControlIconSvg name="footprints" :size="15" />
             一步步看
@@ -1043,8 +1063,24 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <div v-if="!guided && guessOpen" class="guess-panel" data-guess-panel>
+        <p>先猜一猜（不计分）：{{ checkpoint.prompt }}</p>
+        <div class="guess-options">
+          <button
+            v-for="option in checkpoint.options"
+            :key="option.id"
+            class="btn-soft guess-option"
+            :class="{ picked: guessPicked === option.id }"
+            @click="pickGuess(option.id)"
+          >{{ option.label }}</button>
+        </div>
+        <p v-if="guessPicked" aria-live="polite">
+          {{ checkpoint.options.find((o) => o.id === guessPicked)?.correct ? '猜对啦！带着这个想法看讲解。' : '好想法！看讲解验证一下。' }}
+        </p>
+      </div>
+
       <!-- 已进入分步引导模式（极简单行视频播放器风格控制栏，把空间留给题目与动画） -->
-      <div v-else class="focus-dock-inner puzzle-mini-dock">
+      <div v-if="guided" class="focus-dock-inner puzzle-mini-dock">
         <!-- 可点击的细条步骤进度点 -->
         <div
           class="mini-step-dots scrub-track"
@@ -1077,6 +1113,11 @@ onBeforeUnmount(() => {
           @resolved="resolveCheckpoint"
         />
 
+        <div class="caption-companion-row">
+          <span v-if="math24.settings.puzzleCompanionEnabled" class="companion-wrap" :key="`${problem.id}-${player.stepIndex.value}-${companionMood}`">
+            <StarMascot :mood="companionMood" :size="40" />
+            <button class="companion-close" aria-label="关闭星芽陪伴" title="关闭星芽陪伴" @click="closeCompanion">×</button>
+          </span>
         <PuzzleCaption
           :key="`${problem.id}-${player.stepIndex.value}`"
           :tag="scrubIndex !== null ? `${scrubIndex + 1}/${steps.length} ${steps[scrubIndex]?.title ?? ''}` : `${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
@@ -1086,6 +1127,7 @@ onBeforeUnmount(() => {
           :motion-ms="current?.motionMs ?? 600"
           :reduced="reduced"
         />
+        </div>
         <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
 
         <!-- 单行精简控制条 -->

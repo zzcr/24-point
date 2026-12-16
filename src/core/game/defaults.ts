@@ -111,6 +111,7 @@ export function createDefaultSettings(): UserSettings {
     hasSeenMath24Guide: false,
     fallingGhostEnabled: false,
     match3PraiseVoiceEnabled: false,
+    puzzleCompanionEnabled: true,
   };
 }
 
@@ -138,6 +139,10 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     typeof source.match3PraiseVoiceEnabled === 'boolean'
       ? source.match3PraiseVoiceEnabled
       : defaults.match3PraiseVoiceEnabled;
+  const puzzleCompanionEnabled =
+    typeof source.puzzleCompanionEnabled === 'boolean'
+      ? source.puzzleCompanionEnabled
+      : defaults.puzzleCompanionEnabled;
 
   return {
     ...defaults,
@@ -151,5 +156,6 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     narrationEnabled,
     fallingGhostEnabled,
     match3PraiseVoiceEnabled,
+    puzzleCompanionEnabled,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accentMotionMs, accentPauseMs, cameraScale, rollValue, scrubStepIndex, swipeDirection, staggerDelayMs, stepAccent } from '../core/puzzles/choreography';
+import { accentMotionMs, accentPauseMs, cameraScale, completionStars, rollValue, scrubStepIndex, swipeDirection, staggerDelayMs, stepAccent } from '../core/puzzles/choreography';
 import type { DemoStep } from '../core/puzzles/types';
 const step = (id: string, title: string, accent?: 'key'|'normal'): DemoStep =>
   ({ id, title, say: 'x', motionMs: 1000, accent, cue: { type: 'queue', phase: 'intro' } } as DemoStep);
@@ -33,6 +33,11 @@ describe('choreography 编排连续性', () => {
     expect(swipeDirection(60, 10)).toBe(-1);
     expect(swipeDirection(-30, 0)).toBe(0);
     expect(swipeDirection(-60, 80)).toBe(0);
+  });
+  it('完成星级分层', () => {
+    expect(completionStars({ mastered: true, seen: true })).toBe(3);
+    expect(completionStars({ mastered: false, seen: true })).toBe(2);
+    expect(completionStars({ mastered: false, seen: false })).toBe(1);
   });
   it('stagger 与数字滚动', () => {
     expect(staggerDelayMs(2)).toBe(150);

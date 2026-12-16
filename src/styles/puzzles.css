@@ -3526,3 +3526,30 @@ body.reduced-motion .mastery-option-btn:hover {
 /* 手势（PR C）：scrub 轨触控高 44px，舞台纵滚保留。 */
 .mini-step-dots.scrub-track { min-height: 44px; align-items: center; touch-action: pan-y; cursor: pointer; }
 .puzzle-stage-shell { touch-action: pan-y; }
+
+/* 反馈陪伴（PR D） */
+.caption-companion-row { position: relative; display: flex; align-items: center; }
+.caption-companion-row .puzzle-caption { flex: 1; min-width: 0; }
+.companion-wrap { position: absolute; left: 2px; bottom: calc(100% + 2px); display: inline-flex; z-index: 3; animation: choreo-pop 320ms cubic-bezier(0.34,1.56,0.64,1) backwards; }
+.companion-close { position: absolute; top: -14px; right: -14px; width: 44px; height: 44px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.completion-stars { position: absolute; top: 8px; right: 12px; display: flex; gap: 4px; }
+.completion-star { --star-i: 1; font-size: var(--ss-font-size-3xl); opacity: 0.25; transform: scale(0.7); }
+.completion-star.lit { opacity: 1; color: var(--accent-gold); animation: choreo-pop 420ms cubic-bezier(0.34,1.56,0.64,1) backwards; animation-delay: calc(var(--star-i) * 220ms); }
+.puzzle-takeaway-card { position: relative; overflow: clip; }
+.completion-confetti { position: absolute; inset: 0; pointer-events: none; }
+.completion-confetti i { --conf-i: 1; position: absolute; top: -8px; left: calc(var(--conf-i) * 4%); width: 6px; height: 10px; border-radius: var(--ss-radius-sm); background: var(--accent-gold); opacity: 0; animation: confetti-fall 1800ms ease-in forwards; animation-delay: calc(var(--conf-i) * 45ms); }
+.completion-confetti i:nth-child(3n) { background: var(--accent-emerald); }
+.completion-confetti i:nth-child(3n+1) { background: var(--accent-gold); }
+@keyframes confetti-fall { 0% { opacity: 0; transform: translateY(0) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(120px) rotate(300deg); } }
+.puzzle-checkpoint-option.is-correct { animation: choreo-pop 380ms cubic-bezier(0.34,1.56,0.64,1) backwards; position: relative; }
+.checkpoint-sparkles { position: absolute; inset: 0; pointer-events: none; }
+.checkpoint-sparkles i { --spark-i: 1; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-gold); opacity: 0; animation: spark-burst 700ms ease-out forwards; transform: rotate(calc(var(--spark-i) * 45deg)) translateY(0); }
+@keyframes spark-burst { 0% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--spark-i) * 45deg)) translateY(-26px) scale(0.4); } }
+.guess-panel { padding: 10px 14px; }
+.guess-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.guess-option { min-height: 44px; }
+.guess-option.picked { outline: 2px solid var(--accent-gold); }
+@media (prefers-reduced-motion: reduce) {
+  .completion-confetti, .checkpoint-sparkles { display: none; }
+  .completion-star.lit, .companion-wrap { animation: puzzle-recommend-fade 150ms linear both; }
+}

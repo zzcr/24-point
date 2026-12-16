@@ -44,3 +44,11 @@ export function swipeDirection(dx: number, dy: number): -1 | 0 | 1 {
   if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+/** 完成庆祝分层（PR D）：掌握 3 星、听完 2 星、到达末步 1 星。 */
+export function completionStars(opts: { mastered: boolean; seen: boolean }): number {
+  if (opts.mastered) return 3;
+  if (opts.seen) return 2;
+  return 1;
+}
+export const CONFETTI_COUNT = 24;
