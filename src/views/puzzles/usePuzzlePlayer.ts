@@ -6,10 +6,10 @@ import {
   nextPuzzleSpeed,
   puzzleSpeedOption,
   silentStepMs,
-  stepPauseMs,
   type PuzzleSpeed,
 } from '@/core/puzzles/puzzleRhythm';
 import { narrator } from '@/infrastructure/audio/narrator';
+import { accentMotionMs, accentPauseMs } from '@/core/puzzles/choreography';
 
 /**
  * 讲中检查点门控：连续播放将要推进到 nextIndex 这一步时调用。
@@ -101,7 +101,8 @@ export function usePuzzlePlayer(
 
   function durationOf(step: DemoStep): number {
     // 减弱动效固定 150ms 淡入（motionDurationMs 内处理），不再 20ms 瞬跳。
-    return motionDurationMs(step.motionMs, speed.value, reduced.value);
+    const isLast = steps.value[steps.value.length - 1]?.id === step.id;
+    return motionDurationMs(accentMotionMs(step, isLast), speed.value, reduced.value);
   }
 
   function applyRateScale(): void {
@@ -198,7 +199,7 @@ export function usePuzzlePlayer(
       // 步间消化停顿（减弱动效 0.6s，其余 1.2s）。暂停/停止/跳转/重播/切题
       // 都会经 stop() 解除这次等待并让 runId 失效，醒来后直接返回、不误进下一步。
       playbackPhase = 'pause';
-      await hold(stepPauseMs(reduced.value));
+      await hold(accentPauseMs(step, reduced.value));
       if (my !== runId || !playing.value) return;
       // 讲中检查点：进入关键揭晓步之前先停下提问，画面与字幕仍停在
       // 当前步，不泄露揭晓步的答案；答对或跳过后才推进。
