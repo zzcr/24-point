@@ -23,7 +23,9 @@ describe('responsiveImage', () => {
 });
 
 describe('idle prefetch', () => {
-  it('prefetches only the 1–2 most likely chunks (game + archive)', () => {
-    expect([...IDLE_PREFETCH_KEYS]).toEqual(['game', 'archive']);
+  it('idle-prefetches the six portal modules then game + archive (2026-12-16 点击卡反馈后扩围)', () => {
+    expect([...IDLE_PREFETCH_KEYS]).toEqual([
+      'math24', 'games', 'puzzles', 'science', 'world', 'cosmos', 'game', 'archive',
+    ]);
   });
 });

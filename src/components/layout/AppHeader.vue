@@ -145,7 +145,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'home' }"
-          @pointerenter="prefetchRoute('home')"
+          @pointerenter="prefetchRoute('home')" @pointerdown="prefetchRoute('home')"
           @click="go('home', false)"
         >
           <ModuleIconSvg name="home" :size="16" /><span class="nav-label-full">首页</span
@@ -154,7 +154,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: isMathActive }"
-          @pointerenter="prefetchRoute('math24')"
+          @pointerenter="prefetchRoute('math24')" @pointerdown="prefetchRoute('math24')"
           @click="go('math24')"
         >
           <ModuleIconSvg name="math24" :size="16" /><span class="nav-label-full">速算24点</span
@@ -163,7 +163,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'puzzles' }"
-          @pointerenter="prefetchRoute('puzzles')"
+          @pointerenter="prefetchRoute('puzzles')" @pointerdown="prefetchRoute('puzzles')"
           @click="go('puzzles')"
         >
           <ModuleIconSvg name="puzzles" :size="16" /><span class="nav-label-full">思维动画</span
@@ -172,7 +172,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'science' }"
-          @pointerenter="prefetchRoute('science')"
+          @pointerenter="prefetchRoute('science')" @pointerdown="prefetchRoute('science')"
           @click="go('science')"
         >
           <ModuleIconSvg name="science" :size="16" /><span class="nav-label-full">地球课堂</span
@@ -181,7 +181,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'world' }"
-          @pointerenter="prefetchRoute('world')"
+          @pointerenter="prefetchRoute('world')" @pointerdown="prefetchRoute('world')"
           @click="go('world')"
         >
           <ModuleIconSvg name="world" :size="16" /><span class="nav-label-full">世界之最</span
@@ -190,7 +190,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'cosmos' }"
-          @pointerenter="prefetchRoute('cosmos')"
+          @pointerenter="prefetchRoute('cosmos')" @pointerdown="prefetchRoute('cosmos')"
           @click="go('cosmos')"
         >
           <ModuleIconSvg name="cosmos" :size="16" /><span class="nav-label-full">宇宙科普</span
@@ -199,7 +199,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'games' || route.name === 'arcade-play' }"
-          @pointerenter="prefetchRoute('games')"
+          @pointerenter="prefetchRoute('games')" @pointerdown="prefetchRoute('games')"
           @click="go('games')"
         >
           <ModuleIconSvg name="games" :size="16" /><span class="nav-label-full">益智游戏</span
@@ -208,7 +208,7 @@ function toggleDesktopMenu(): void {
         <button
           class="nav-pill"
           :class="{ active: route.name === 'archive' }"
-          @pointerenter="prefetchRoute('archive')"
+          @pointerenter="prefetchRoute('archive')" @pointerdown="prefetchRoute('archive')"
           @click="go('archive', false)"
         >
           <ModuleIconSvg name="archive" :size="16" /><span class="nav-label-full"

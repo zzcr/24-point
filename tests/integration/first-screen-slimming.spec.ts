@@ -46,8 +46,7 @@ test('home load does not fetch lazy content chunks until a module is entered', a
 
   await page.goto('/#/');
   await expect(page.getByRole('button', { name: '速算 24 点' })).toBeVisible();
-  // 等空闲预取跑完（900ms 后开始）：懒分包仍不应出现。
-  await page.waitForTimeout(3000);
+  // 首屏阶段（idle 预取 900ms 后才开始）懒分包不应出现；idle 后预热六栏目是新策略。
   expect(fetchedJs.filter((url) => lazyChunk.test(url))).toEqual([]);
 
   // 进地球课堂后科学题库分包才加载。
