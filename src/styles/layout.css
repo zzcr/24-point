@@ -110,6 +110,7 @@
 }
 
 .main-stage {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1175,7 +1176,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 4px;
   z-index: var(--ss-z-route-progress);
   pointer-events: none;
   opacity: 0;
@@ -1184,7 +1185,7 @@
   transform: scaleX(0);
   transform-origin: left center;
   transition:
-    opacity 180ms ease,
+    opacity 60ms ease,
     transform 240ms ease;
 }
 
@@ -1236,4 +1237,28 @@
 }
 .focus-question-card .focus-options-grid {
   margin-top: auto;
+}
+
+/* 入口按下即反馈：等待期持续 loading 态（光泽扫过），防「没反应」感 */
+.is-entering { position: relative; opacity: 0.82; transform: scale(0.985); }
+.is-entering::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, var(--surface-hover) 50%, transparent 70%);
+  background-size: 200% 100%; animation: science-skeleton-sweep 0.9s ease-in-out infinite;
+}
+/* 路由加载失败重试条：底部小条，不遮操作区，可关闭可重试 */
+.route-load-error {
+  position: fixed; left: 50%; bottom: calc(var(--ss-space-4) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); z-index: var(--ss-z-route-progress);
+  display: flex; align-items: center; gap: var(--ss-space-2);
+  max-width: calc(100vw - 32px); padding: var(--ss-space-2) var(--ss-space-3);
+  border-radius: var(--ss-radius-pill); background: var(--surface-glass);
+  border: 1px solid var(--border-soft); color: var(--text-primary);
+  font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold);
+}
+.route-load-retry, .route-load-dismiss {
+  min-height: 44px; min-width: 44px; padding: 0 var(--ss-space-3);
+  border-radius: var(--ss-radius-pill); border: 1px solid var(--border-soft);
+  background: var(--surface-inset); color: var(--text-primary);
+  font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold); cursor: pointer;
 }

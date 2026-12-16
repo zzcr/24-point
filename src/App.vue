@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BackToTop from '@/components/common/BackToTop.vue';
 import ImageViewerOverlay from '@/components/common/ImageViewerOverlay.vue';
@@ -9,7 +9,7 @@ import AppToast from '@/components/layout/AppToast.vue';
 import AchievementCelebration from '@/components/math24/AchievementCelebration.vue';
 import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
-import { isRouteLoading, pendingRouteName } from '@/router';
+import { isRouteLoading, pendingRouteName, routeLoadErrorPath } from '@/router';
 import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -21,18 +21,41 @@ const math24 = useMath24Store();
 
 const isFocusMode = computed(() => Boolean(route.meta.focusMode));
 
-/** 科普三模块加载骨架：舞台形占位与目标模块对应，不再是通用骨架。 */
-const SCIENCE_SKELETONS: Record<string, string> = {
+/** 全模块加载骨架：按下后等待期立刻有模块形占位，不再旧页静止像没反应。 */
+const MODULE_SKELETONS: Record<string, string> = {
+  home: '星芽探知馆',
+  math24: '速算 24 点',
+  summary: '速算 24 点',
   science: '地球课堂',
-  'science-quiz': '地球课堂',
   world: '世界之最',
-  'world-quiz': '世界之最',
   cosmos: '宇宙科普',
-  'cosmos-quiz': '宇宙科普',
+  puzzles: '思维动画馆',
+  games: '益智游戏馆',
+  archive: '成长档案',
 };
+const skeletonVisible = ref(false);
+let skeletonTimer: number | undefined;
+watch(isRouteLoading, (loading) => {
+  window.clearTimeout(skeletonTimer);
+  if (loading) {
+    skeletonTimer = window.setTimeout(() => { skeletonVisible.value = true; }, 150);
+  } else {
+    skeletonVisible.value = false;
+  }
+});
 const scienceSkeletonLabel = computed(() =>
-  isRouteLoading.value ? (SCIENCE_SKELETONS[pendingRouteName.value] ?? '') : '',
+  skeletonVisible.value && isRouteLoading.value ? (MODULE_SKELETONS[pendingRouteName.value] ?? '') : '',
 );
+
+function retryRouteLoad(): void {
+  const target = routeLoadErrorPath.value;
+  if (!target) return;
+  routeLoadErrorPath.value = '';
+  void router.push(target).catch(() => undefined);
+}
+function dismissRouteLoadError(): void {
+  routeLoadErrorPath.value = '';
+}
 
 let starfield: StarfieldCanvas | null = null;
 let fx: CosmicFxCanvas | null = null;
@@ -150,6 +173,7 @@ onBeforeUnmount(() => {
         <p class="science-skeleton-text">正在进入{{ scienceSkeletonLabel }}…</p>
       </div>
       <RouterView v-slot="{ Component, route: viewRoute }">
+        <!-- 出场缩短到 80ms：冷加载串行等待减少，且不留双页 DOM -->
         <Transition name="page-fade" mode="out-in">
           <!-- 单根过渡载体：不少视图是多根节点（fragment），过渡 class 挂不到它们身上；
                包一层 .page-view 后所有路由都能正常淡入淡出，内部沿用主舞台的排列与间距。 -->
@@ -159,6 +183,11 @@ onBeforeUnmount(() => {
         </Transition>
       </RouterView>
     </main>
+    <div v-if="routeLoadErrorPath" class="route-load-error" role="alert">
+      <span>网络有点慢，刚才没打开。</span>
+      <button type="button" class="route-load-retry" @click="retryRouteLoad">点这里重试</button>
+      <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="dismissRouteLoadError">×</button>
+    </div>
     <BackToTop v-if="!isFocusMode" />
     <AppModals />
     <ImageViewerOverlay />

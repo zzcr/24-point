@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
@@ -18,6 +18,20 @@ import { useWorldStore } from '@/stores/useWorldStore';
 import { useArcadeStore } from '@/stores/useArcadeStore';
 
 const router = useRouter();
+/** 入口按下即进入 loading 态并防重复点：等待期卡片持续反馈，不再按下即弹起像没反应。 */
+const enteringId = ref('');
+function markEntering(id: string): void {
+  enteringId.value = id;
+  const mod = modules.value.find((m) => m.id === id);
+  if (mod) prefetchRoute(mod.prefetchKey);
+}
+function openModule(mod: (typeof modules.value)[number]): void {
+  if (enteringId.value === mod.id && isNavigating.value) return;
+  enteringId.value = mod.id;
+  isNavigating.value = true;
+  mod.onOpen();
+}
+const isNavigating = ref(false);
 const math24 = useMath24Store();
 const science = useScienceStore();
 const world = useWorldStore();
@@ -479,9 +493,12 @@ function openArchiveTab(tab: ArchiveTab): void {
           v-for="(mod, index) in modules"
           :key="mod.id"
           class="portal-tile portal-entrance-item"
+          :class="{ 'is-entering': enteringId === mod.id }"
+          :aria-busy="enteringId === mod.id"
           :style="{ ...moduleTileVars(mod.id), '--enter-delay': `${110 + index * 40}ms` }"
           @pointerenter="prefetchRoute(mod.prefetchKey)"
-          @click="mod.onOpen()"
+          @pointerdown="markEntering(mod.id)"
+          @click="openModule(mod)"
         >
           <div class="portal-tile-icon">
             <ModuleIconSvg :name="mod.id" :size="28" />
