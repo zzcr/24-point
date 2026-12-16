@@ -16,6 +16,7 @@ import {
   createMatch3Game,
   finalizeMatch3Win,
   findMatch3Hint,
+  getMatch3Shape,
   match3ClearMs,
   match3DragCommits,
   match3FallDuration,
@@ -23,6 +24,8 @@ import {
   match3PraiseCooldownOk,
   match3PraiseDurationMs,
   match3PraiseForWave,
+  match3SettlementStars,
+  MATCH3_SETTLEMENT_LINES,
   type Match3PraiseLevel,
   match3SwapDuration,
   match3WaveMs,
@@ -105,6 +108,9 @@ const praise = ref<{
 const clearMs = ref(220);
 const spawningId = ref<number | null>(null);
 const targetPulse = ref(false);
+const targetGloss = ref(false);
+// 结算星级在剩余步数转奖励分清零前捕获，弹窗关闭重开不重算。
+const settlementStars = ref<0 | 1 | 2 | 3>(0);
 const particleLayer = ref<HTMLElement | null>(null);
 const displayScore = ref(state.value.score);
 const comboFlash = ref(0);
@@ -533,6 +539,31 @@ const praiseRibbons = computed(() => {
   }));
 });
 
+// 目标进度增长时光泽扫过一次（非常驻）；减弱动效不扫。
+let glossTimer = 0;
+watch(targetGot, (next, prev) => {
+  if (!started.value || next <= prev || reducedMotion()) return;
+  targetGloss.value = false;
+  window.requestAnimationFrame(() => {
+    targetGloss.value = true;
+    if (glossTimer) window.clearTimeout(glossTimer);
+    glossTimer = window.setTimeout(() => {
+      targetGloss.value = false;
+    }, 760);
+  });
+});
+
+// 结算彩带：三星 24 片、两星 14 片，一星/未达标不撒（≤30 节点，2s 消退）。
+const settlementRibbons = computed(() => {
+  const count = settlementStars.value >= 3 ? 24 : settlementStars.value === 2 ? 14 : 0;
+  return Array.from({ length: count }, (_, i) => ({
+    left: 4 + (i * 92) / Math.max(1, count - 1),
+    delay: (i % 8) * 90,
+    drift: ((i * 41) % 31) - 15,
+    kind: i % 7,
+  }));
+});
+
 function resetIdleHint(): void {
   hintPair.value = null;
   if (idleTimer) window.clearTimeout(idleTimer);
@@ -621,6 +652,8 @@ function startGame(nextDifficulty: Match3Difficulty, notify: boolean): void {
   invalidIds.value = new Set();
   snappingIndex.value = null;
   comboFlash.value = 0;
+  settlementStars.value = 0;
+  targetGloss.value = false;
   clearPraise();
   floaters.value = [];
   falling.value = false;
@@ -659,6 +692,12 @@ function restart(): void {
 }
 
 async function finishRound(): Promise<void> {
+  // 星级先按剩余步数捕获，再走剩余步数转奖励分（会清零 movesLeft）。
+  settlementStars.value = match3SettlementStars(
+    state.value.won,
+    state.value.movesLeft,
+    getMatch3Shape(difficulty.value).moves,
+  );
   if (state.value.won) targetPulse.value = true;
   if (state.value.won && state.value.movesLeft > 0) {
     // 剩余步数逐个点爆收尾，再转奖励分。
@@ -1092,12 +1131,14 @@ onBeforeUnmount(() => {
   if (fallingTimer) window.clearTimeout(fallingTimer);
   if (landedTimer) window.clearTimeout(landedTimer);
   if (snapTimer) window.clearTimeout(snapTimer);
+  if (glossTimer) window.clearTimeout(glossTimer);
 });
 </script>
 
 <template>
   <div class="focus-arena-main game-arena">
-    <div class="game-board-card" :class="{ 'is-setup': !started }">
+    <div class="game-board-card match3-card" :class="{ 'is-setup': !started }">
+      <span class="match3-ambience" aria-hidden="true" data-match3-ambience></span>
       <div v-if="!started" class="sudoku-start">
         <div class="sudoku-start-brand">
           <div class="sudoku-start-copy">
@@ -1154,7 +1195,10 @@ onBeforeUnmount(() => {
           :aria-label="`${targetText}，已完成 ${targetGot} / ${state.target.need}`"
         >
           <span class="match3-target-label">{{ targetText }}</span>
-          <span class="match3-target-track" :class="{ 'is-pulse': targetPulse, 'is-done': state.won }">
+          <span
+            class="match3-target-track"
+            :class="{ 'is-pulse': targetPulse, 'is-gloss': targetGloss, 'is-done': state.won }"
+          >
             <span class="match3-target-fill" :style="{ width: `${targetPercent}%` }"></span>
           </span>
           <strong class="match3-target-num">{{ targetGot }}/{{ state.target.need }}</strong>
@@ -1298,10 +1342,43 @@ onBeforeUnmount(() => {
       </template>
 
       <GameCompletionOverlay v-if="overlay">
+        <span v-if="settlementRibbons.length" class="match3-settle-ribbons" aria-hidden="true">
+          <span
+            v-for="(ribbon, index) in settlementRibbons"
+            :key="`settle-ribbon-${index}`"
+            class="match3-settle-ribbon"
+            :class="`match3-kind-${ribbon.kind}`"
+            :style="{
+              left: `${ribbon.left}%`,
+              animationDelay: `${ribbon.delay}ms`,
+              '--ribbon-drift': `${ribbon.drift}px`,
+            }"
+          ></span>
+        </span>
         <span class="game-overlay-icon">
           <ControlIconSvg :name="state.won ? 'trophy' : 'sparkle'" :size="26" />
         </span>
         <h3 class="game-overlay-title">{{ state.won ? '目标完成啦！' : '就差一点点！' }}</h3>
+        <div
+          v-if="state.won"
+          class="match3-settle-stars"
+          role="img"
+          :aria-label="`星星评级 ${settlementStars} 星`"
+          data-match3-stars
+          :data-stars="settlementStars"
+        >
+          <span
+            v-for="star in 3"
+            :key="star"
+            class="match3-settle-star"
+            :class="{ 'is-lit': star <= settlementStars }"
+            :style="{ animationDelay: `${(star - 1) * 220}ms` }"
+            aria-hidden="true"
+          >
+            <ControlIconSvg name="star" :size="34" />
+          </span>
+        </div>
+        <p class="match3-settle-line">{{ MATCH3_SETTLEMENT_LINES[settlementStars] }}</p>
         <p class="game-overlay-text">
           {{ difficultyLabel }} · {{ targetText }}，得了 {{ state.score }} 分，用了
           {{ state.moves }} 步，成绩已记入游戏馆。
@@ -1340,6 +1417,66 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 界面氛围：卡片内低对比星光 + 星云光晕，唯一新增常驻循环为星点层慢速漂移。
+   颜色全走语义 token，护眼主题随 token 自动降饱和；点击穿透不遮操作。 */
+.match3-card {
+  isolation: isolate;
+  overflow: hidden;
+}
+.match3-card > :not(.match3-ambience, .game-overlay, .completion-reopen) {
+  position: relative;
+  z-index: 1;
+}
+.match3-ambience {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 16% 8%, color-mix(in srgb, var(--accent-purple) 27%, transparent), transparent 46%),
+    radial-gradient(circle at 86% 92%, color-mix(in srgb, var(--accent-cyan) 22%, transparent), transparent 44%),
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--accent-gold) 12%, transparent), transparent 58%);
+}
+.match3-ambience::before,
+.match3-ambience::after {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  will-change: transform;
+}
+.match3-ambience::before {
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--text-on-brand) 72%, transparent) 1.2px, transparent 1.8px),
+    radial-gradient(circle, color-mix(in srgb, var(--accent-gold-bright) 66%, transparent) 1px, transparent 1.6px),
+    radial-gradient(circle, color-mix(in srgb, var(--accent-cyan-bright) 60%, transparent) 0.9px, transparent 1.5px);
+  background-position:
+    12px 22px,
+    96px 64px,
+    148px 132px;
+  opacity: 0.8;
+  animation: match3AmbienceDrift 28s ease-in-out infinite alternate;
+}
+.match3-ambience::after {
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--text-on-brand) 52%, transparent) 0.8px, transparent 1.4px),
+    radial-gradient(circle, color-mix(in srgb, var(--accent-purple-bright) 58%, transparent) 1px, transparent 1.6px);
+  background-position:
+    58px 118px,
+    164px 34px;
+  opacity: 0.55;
+  animation: match3AmbienceDrift 40s ease-in-out infinite alternate-reverse;
+}
+@keyframes match3AmbienceDrift {
+  from {
+    transform: translate3d(-8px, -5px, 0);
+  }
+  to {
+    transform: translate3d(8px, 6px, 0);
+  }
+}
 .match3-target {
   display: flex;
   align-items: center;
@@ -1362,8 +1499,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .match3-target-fill {
+  position: relative;
   display: block;
   height: 100%;
+  overflow: hidden;
   border-radius: var(--ss-radius-pill);
   background: linear-gradient(
     color-mix(in srgb, var(--accent-gold-bright) 88%, transparent),
@@ -1373,6 +1512,37 @@ onBeforeUnmount(() => {
 }
 .match3-target-track.is-pulse {
   animation: match3TargetPulse 480ms var(--ss-easing-out);
+}
+/* 进度增长时光泽扫过一次填充条，非常驻。 */
+.match3-target-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 32%,
+    color-mix(in srgb, var(--text-on-brand) 62%, transparent) 50%,
+    transparent 68%
+  );
+  transform: translateX(-110%);
+  opacity: 0;
+  pointer-events: none;
+}
+.match3-target-track.is-gloss .match3-target-fill::after {
+  animation: match3TargetSheen 720ms var(--ss-easing-out);
+}
+@keyframes match3TargetSheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(110%);
+  }
 }
 @keyframes match3TargetPulse {
   0%,
@@ -1409,6 +1579,92 @@ onBeforeUnmount(() => {
 .match3-moves-low {
   color: var(--accent-gold);
   border-color: color-mix(in srgb, var(--accent-gold) 60%, transparent);
+  /* 步数 ≤5 温和金色呼吸（状态循环，非红色催促）。 */
+  animation: match3MovesBreath 1.6s ease-in-out infinite alternate;
+}
+@keyframes match3MovesBreath {
+  from {
+    background: var(--accent-gold-soft);
+    transform: scale(1);
+  }
+  to {
+    background: color-mix(in srgb, var(--accent-gold) 26%, transparent);
+    transform: scale(1.05);
+  }
+}
+/* 结算星星评级：逐颗弹跳点亮，未点亮星温和留白。 */
+.match3-settle-stars {
+  display: flex;
+  gap: var(--ss-space-2);
+  align-items: center;
+  justify-content: center;
+}
+.match3-settle-star {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  opacity: 0.38;
+  transform: scale(0.82);
+}
+.match3-settle-star.is-lit {
+  color: var(--accent-gold);
+  opacity: 1;
+  filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--accent-gold) 55%, transparent));
+  animation: match3SettleStarPop 560ms var(--ss-easing-out) backwards;
+}
+.match3-settle-star:nth-child(2) {
+  margin-bottom: var(--ss-space-2);
+}
+@keyframes match3SettleStarPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-24deg);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.28) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+.match3-settle-line {
+  margin: 0;
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-md);
+  font-weight: var(--ss-weight-extrabold);
+}
+/* 结算彩带：弹窗内飘落 2s 消退，点击穿透不挡按钮。 */
+.match3-settle-ribbons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.match3-settle-ribbon {
+  position: absolute;
+  top: -18px;
+  width: 7px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(var(--gem-bright), var(--gem-deep));
+  opacity: 0;
+  animation: match3SettleRibbon 2s var(--ss-easing-out) forwards;
+}
+@keyframes match3SettleRibbon {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--ribbon-drift, 0), 300px) rotate(340deg);
+  }
 }
 .match3-board {
   position: relative;
@@ -2278,6 +2534,19 @@ onBeforeUnmount(() => {
   }
   .match3-target-fill {
     transition-duration: 150ms;
+  }
+  /* 氛围漂移与步数呼吸停，星级只淡入，彩带不飘。 */
+  .match3-ambience::before,
+  .match3-ambience::after,
+  .match3-moves-low,
+  .match3-target-track.is-gloss .match3-target-fill::after {
+    animation: none;
+  }
+  .match3-settle-ribbon {
+    display: none;
+  }
+  .match3-settle-star.is-lit {
+    animation-duration: 150ms;
   }
 }
 </style>

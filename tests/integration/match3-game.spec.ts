@@ -88,6 +88,18 @@ test('星芽消消乐开局、交换消除扣步、刷新恢复', async ({ page 
   });
   expect(glass.ratio).toBeGreaterThanOrEqual(0.88);
   expect(glass.shadow).not.toBe('none');
+  // 界面氛围层：星光背景点击穿透，不遮棋盘操作。
+  const ambience = await page.evaluate(() => {
+    const layer = document.querySelector('[data-match3-ambience]')!;
+    const board = document.querySelector('[data-match3-board]')!.getBoundingClientRect();
+    const center = document.elementFromPoint(board.left + board.width / 2, board.top + board.height / 2);
+    return {
+      pointerEvents: getComputedStyle(layer).pointerEvents,
+      centerIsAmbience: center === layer,
+    };
+  });
+  expect(ambience.pointerEvents).toBe('none');
+  expect(ambience.centerIsAmbience).toBe(false);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('match3-playing.png') });
 
@@ -116,6 +128,19 @@ test('星芽消消乐达标结算可关闭看棋盘，结算清槽', async ({ pa
   await page.locator('.match3-cell[data-index="2"]').click();
   await page.locator('.match3-cell[data-index="9"]').click();
   await expect(page.getByText('目标完成啦！')).toBeVisible({ timeout: 12000 });
+  // 结算星级：剩余 19/26 步为三星，彩带节点 ≤30 且不挡按钮。
+  const stars = page.locator('[data-match3-stars]');
+  await expect(stars).toHaveAttribute('data-stars', '3');
+  await expect(page.locator('.match3-settle-star.is-lit')).toHaveCount(3);
+  await expect(page.getByText('星光满满的一局')).toBeVisible();
+  const ribbons = await page.evaluate(() => {
+    const nodes = document.querySelectorAll('.match3-settle-ribbon');
+    const layer = document.querySelector('.match3-settle-ribbons');
+    return { count: nodes.length, pointerEvents: layer ? getComputedStyle(layer).pointerEvents : 'missing' };
+  });
+  expect(ribbons.count).toBeGreaterThan(0);
+  expect(ribbons.count).toBeLessThanOrEqual(30);
+  expect(ribbons.pointerEvents).toBe('none');
   await page.screenshot({ path: testInfo.outputPath('match3-settlement.png') });
 
   const closeBtn = page.getByRole('button', { name: '关闭结算弹窗，查看棋盘' });
