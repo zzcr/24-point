@@ -313,8 +313,8 @@ p {
 
 .page-fade-leave-active {
   transition:
-    opacity 150ms var(--ss-easing-out),
-    transform 150ms var(--ss-easing-out);
+    opacity 80ms var(--ss-easing-out),
+    transform 80ms var(--ss-easing-out);
 }
 
 .page-fade-enter-from {

@@ -16,6 +16,9 @@ export const isRouteLoading = ref(false);
 /** 正在进入的路由名（驱动模块形加载骨架，科普三模块各有舞台形骨架） */
 export const pendingRouteName = ref('');
 
+/** 路由 chunk/题库加载失败的目标路径（驱动可重试提示，不再停在原页像卡死） */
+export const routeLoadErrorPath = ref('');
+
 export const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior() {
@@ -131,6 +134,7 @@ router.beforeEach(async (to, from) => {
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
     pendingRouteName.value = String(to.name ?? '');
+    routeLoadErrorPath.value = '';
   }
   // 先加载目标路由的内容模块，再放行：视图 setup 同步读题库，
   // 必须在组件挂载前补齐；顶部细线进度条会覆盖这段等待。
@@ -206,7 +210,10 @@ router.afterEach((to) => {
   cosmos.syncQuizTimer(to.name === 'cosmos-quiz');
 });
 
-router.onError(() => {
+router.onError((_err, to) => {
   isRouteLoading.value = false;
+  const target = to?.fullPath ?? '';
   pendingRouteName.value = '';
+  // 失败目标记下来供重试条重新导航；同路径失败也给重试入口。
+  routeLoadErrorPath.value = target || '/';
 });

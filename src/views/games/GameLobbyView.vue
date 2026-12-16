@@ -90,7 +90,10 @@ function recordOf(id: ArcadeGameId): string {
   return `已玩 ${stats.plays} 局 · 通关 ${stats.wins} 次`;
 }
 
+const enteringGameId = ref('');
 function startGame(id: ArcadeGameId): void {
+  if (enteringGameId.value === id) return;
+  enteringGameId.value = id;
   soundEngine.playSelect();
   void router.push({ name: 'arcade-play', params: { gameId: id } });
 }
@@ -323,7 +326,7 @@ onMounted(() => {
 
             <div class="game-card-foot">
               <span class="game-record">{{ recordOf(game.id) }}</span>
-              <button class="btn-cosmic btn-gold game-start-btn" @click="startGame(game.id)">
+              <button class="btn-cosmic btn-gold game-start-btn" :class="{ 'is-entering': enteringGameId === game.id }" :aria-busy="enteringGameId === game.id" @pointerdown="enteringGameId = game.id" @click="startGame(game.id)">
                 {{ continueLabelOf(game.id) ? '继续游戏' : '开始游戏' }}
                 <ControlIconSvg name="arrow-right" :size="14" />
               </button>

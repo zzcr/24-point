@@ -101,7 +101,10 @@ function selectTopic(topic: string): void {
   soundEngine.playSelect();
 }
 
+const enteringProblemId = ref('');
 function openProblem(id: string): void {
+  if (enteringProblemId.value === id) return;
+  enteringProblemId.value = id;
   modalOpen.value = false;
   soundEngine.playMerge('+');
   void router.push({ name: 'puzzle-play', params: { id } });
@@ -278,7 +281,7 @@ onBeforeUnmount(() => {
             <!-- 精简题目列表 -->
             <div class="grade-modal-list">
               <div v-for="(item, idx) in filteredProblems" :key="item.id" class="grade-modal-item">
-                <button class="grade-modal-item-main" @click="openProblem(item.id)">
+                <button class="grade-modal-item-main" :class="{ 'is-entering': enteringProblemId === item.id }" :aria-busy="enteringProblemId === item.id" @pointerdown="enteringProblemId = item.id" @click="openProblem(item.id)">
                   <div style="min-width: 0">
                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                       <span class="item-topic">{{ item.topic }}</span>
