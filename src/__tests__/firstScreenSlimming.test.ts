@@ -15,8 +15,8 @@ describe('responsiveImage', () => {
   });
 
   it('leaves other images untouched', () => {
-    expect(preferredImageSrc('./images/world/amazon.jpg')).toBe('./images/world/amazon.jpg');
-    expect(imageSrcSet('./images/world/amazon.jpg')).toBeUndefined();
+    expect(preferredImageSrc('./images/world/amazon.jpg')).toBe('./images/world/amazon-800.webp');
+    expect(imageSrcSet('./images/world/amazon.jpg')).toContain('amazon-400.webp 400w');
     expect(preferredImageSrc('./images/earth/earth_day.jpg')).toBe('./images/earth/earth_day.jpg');
     expect(imageSrcSet('./images/earth/earth_day.jpg')).toBeUndefined();
   });
