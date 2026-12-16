@@ -279,11 +279,74 @@ test('slide board starts from difficulty and moves with keyboard', async ({ page
 
   await expect(page.locator('.slide-tile')).toHaveCount(9);
   const before = await page.locator('.slide-board').innerText();
+  // 逐键等待滑动动画落定再按下一键；四键连按可能净零回到原盘，
+  // 且动画期间输入锁定，棋盘一变化就停。
   for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
     await page.keyboard.press(key);
+    await page.waitForTimeout(300);
+    if ((await page.locator('.slide-board').innerText()) !== before) break;
   }
   await expect.poll(() => page.locator('.slide-board').innerText()).not.toBe(before);
   await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).not.toContainText('0 步');
+});
+
+test('数字华容道点整段末尾一次滑三块，拖动整段同样生效', async ({ page }) => {
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          slide: {
+            elapsedSeconds: 5,
+            moves: 0,
+            data: {
+              state: {
+                difficulty: 'medium',
+                size: 4,
+                tiles: [1, 2, 3, 4, 0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                moves: 0,
+                won: false,
+              },
+              history: [],
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/slide');
+  await expect(page.locator('.slide-tile')).toHaveCount(16);
+
+  const readTiles = () =>
+    page.locator('.slide-tile').evaluateAll((tiles) =>
+      tiles.map((tile) => tile.textContent?.trim() ?? ''),
+    );
+  const solvedRow = ['1', '2', '3', '4', '5', '6', '7', '', '8', '9', '10', '11', '12', '13', '14', '15'];
+
+  // 空格 5 6 7 一行：点 7，整段一起左移，计步按格数 +3。
+  // 方块 pointer-events 为 none，按坐标点棋盘。
+  const tile7Box = await page.locator('.slide-tile[aria-label="数字 7"]').boundingBox();
+  expect(tile7Box).not.toBeNull();
+  await page.mouse.click(tile7Box!.x + tile7Box!.width / 2, tile7Box!.y + tile7Box!.height / 2);
+  await expect.poll(readTiles).toEqual(solvedRow);
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('3 步');
+
+  // 撤销整段回到原样，再从 7 向左拖动整段。
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: /撤销/ }).click();
+  await expect.poll(readTiles).toEqual(['1', '2', '3', '4', '', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']);
+  const tile7 = await page.locator('.slide-tile[aria-label="数字 7"]').boundingBox();
+  expect(tile7).not.toBeNull();
+  const startX = tile7!.x + tile7!.width / 2;
+  const startY = tile7!.y + tile7!.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX - 60, startY, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(readTiles).toEqual(solvedRow);
+  await expect(page.locator('.game-hud-chip').filter({ hasText: '步' })).toContainText('3 步');
 });
 
 test('颜色排序选难度后可以选瓶并撤销', async ({ page }) => {

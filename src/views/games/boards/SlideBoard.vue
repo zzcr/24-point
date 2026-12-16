@@ -9,11 +9,13 @@ import ArcadeConfirmDialog from '../ArcadeConfirmDialog.vue';
 import GameCompletionOverlay from '../GameCompletionOverlay.vue';
 import { ARCADE_PROGRESS_MAX_HISTORY, validateSlideProgress, type SlideProgress } from '@/core/games/arcadeProgress';
 import {
+  canSlideTile,
   createSlideGame,
   moveSlideBlank,
   slideTileAt,
   type SlideDifficulty,
   type SlideDirection,
+  type SlideMoveResult,
   type SlideState,
 } from '@/core/games/slide';
 
@@ -85,11 +87,17 @@ const dpadExpanded = ref(false);
 const denied = ref(false);
 const boardEl = ref<HTMLElement | null>(null);
 const boardDrag = ref<{ x: number; y: number } | null>(null);
+// 整段滑动动画：移动中的数字先偏移回旧位置，再同步平移到新位置；
+// 动画期间锁定输入，防重复触发把段滑乱。
+const animValues = ref<ReadonlySet<number>>(new Set());
+const animOffsets = ref<ReadonlyMap<number, string>>(new Map());
+const moveLocked = ref(false);
 
 let swipeStart: { x: number; y: number; tileIndex: number | null } | null = null;
 let swipePointerId: number | null = null;
 let swipeConsumed = false;
 let deniedTimer = 0;
+let animTimer = 0;
 
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.id === difficulty.value)?.label ?? '简单',
@@ -141,6 +149,9 @@ function startGame(nextDifficulty: SlideDifficulty, notify: boolean): void {
   if (deniedTimer) window.clearTimeout(deniedTimer);
   deniedTimer = 0;
   denied.value = false;
+  animValues.value = new Set();
+  animOffsets.value = new Map();
+  moveLocked.value = false;
   clearSwipe();
   difficulty.value = nextDifficulty;
   state.value = createSlideGame(Date.now() ^ (Math.random() * 0x100000000), nextDifficulty);
@@ -185,9 +196,53 @@ function nudgeBoard(): void {
   }, 280);
 }
 
-function applyBlankMove(direction: SlideDirection): boolean {
-  if (!started.value || overlay.value || state.value.won) return false;
-  const result = moveSlideBlank(state.value, direction);
+function reducedMotion(): boolean {
+  return (
+    document.body.classList.contains('reduced-motion') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+const SLIDE_ANIM_MS = 170;
+
+/** 整段同步平移：先把移动的数字偏移回滑动前的位置，下一帧过渡到新位置。 */
+function animateSegment(result: SlideMoveResult): void {
+  const values = result.movedTiles ?? [];
+  if (values.length === 0 || !result.direction || reducedMotion()) return;
+  const cell = 'calc(100% + var(--ss-space-2))';
+  const negCell = 'calc(-100% - var(--ss-space-2))';
+  const offset =
+    result.direction === 'left'
+      ? `translate3d(${cell}, 0, 0)`
+      : result.direction === 'right'
+        ? `translate3d(${negCell}, 0, 0)`
+        : result.direction === 'up'
+          ? `translate3d(0, ${cell}, 0)`
+          : `translate3d(0, ${negCell}, 0)`;
+  animValues.value = new Set(values);
+  animOffsets.value = new Map(values.map((value) => [value, offset]));
+  moveLocked.value = true;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      animOffsets.value = new Map();
+    });
+  });
+  if (animTimer) window.clearTimeout(animTimer);
+  animTimer = window.setTimeout(() => {
+    animTimer = 0;
+    animValues.value = new Set();
+    moveLocked.value = false;
+  }, SLIDE_ANIM_MS + 40);
+}
+
+function tileAnimStyle(value: number): Record<string, string> | undefined {
+  if (!animValues.value.has(value)) return undefined;
+  const offset = animOffsets.value.get(value);
+  if (offset) return { transform: offset, transition: 'none' };
+  return { transition: `transform ${SLIDE_ANIM_MS}ms var(--ss-easing-out)` };
+}
+
+function applyMove(result: SlideMoveResult): boolean {
   if (!result.moved) {
     soundEngine.playWrong();
     nudgeBoard();
@@ -195,6 +250,7 @@ function applyBlankMove(direction: SlideDirection): boolean {
   }
   history.value = [...history.value, cloneState(state.value)].slice(-ARCADE_PROGRESS_MAX_HISTORY);
   state.value = result.state;
+  animateSegment(result);
   soundEngine.playSelect();
   emitStatus(true);
   finishIfWon(result.state);
@@ -202,25 +258,19 @@ function applyBlankMove(direction: SlideDirection): boolean {
   return true;
 }
 
+function applyBlankMove(direction: SlideDirection): boolean {
+  if (!started.value || overlay.value || state.value.won || moveLocked.value) return false;
+  return applyMove(moveSlideBlank(state.value, direction));
+}
+
 function applyTileTap(index: number): void {
-  if (!started.value || overlay.value || state.value.won) return;
-  const result = slideTileAt(state.value, index);
-  if (!result.moved) {
-    soundEngine.playWrong();
-    nudgeBoard();
-    return;
-  }
-  history.value = [...history.value, cloneState(state.value)].slice(-ARCADE_PROGRESS_MAX_HISTORY);
-  state.value = result.state;
-  soundEngine.playSelect();
-  emitStatus(true);
-  finishIfWon(result.state);
-  persistProgress();
+  if (!started.value || overlay.value || state.value.won || moveLocked.value) return;
+  applyMove(slideTileAt(state.value, index));
 }
 
 function undo(): void {
   const previous = history.value[history.value.length - 1];
-  if (!previous || overlay.value) return;
+  if (!previous || overlay.value || moveLocked.value) return;
   history.value = history.value.slice(0, -1);
   state.value = previous;
   soundEngine.playUndo();
@@ -263,6 +313,31 @@ function tileIndexFromPoint(clientX: number, clientY: number): number | null {
   return row * size + col;
 }
 
+/**
+ * 拖动整段：从与空格同行/同列的数字起拖、朝空格方向滑，
+ * 空格到该数字之间的整段一起移动；其余情况保持原有整板滑动。
+ */
+function applySwipe(deltaX: number, deltaY: number, startIndex: number | null): void {
+  if (startIndex !== null && canSlideTile(state.value, startIndex)) {
+    const size = state.value.size;
+    const blank = state.value.tiles.indexOf(0);
+    const tileRow = Math.floor(startIndex / size);
+    const tileCol = startIndex % size;
+    const blankRow = Math.floor(blank / size);
+    const blankCol = blank % size;
+    const towardBlank: SlideDirection =
+      tileRow === blankRow ? (blankCol < tileCol ? 'left' : 'right') : blankRow < tileRow ? 'up' : 'down';
+    const blankDirection = resolveBlankDirection(deltaX, deltaY);
+    const tileDirection: SlideDirection =
+      blankDirection === 'left' ? 'right' : blankDirection === 'right' ? 'left' : blankDirection === 'up' ? 'down' : 'up';
+    if (tileDirection === towardBlank) {
+      applyTileTap(startIndex);
+      return;
+    }
+  }
+  applyBlankMove(resolveBlankDirection(deltaX, deltaY));
+}
+
 function onPointerDown(event: PointerEvent): void {
   if (!started.value || overlay.value || state.value.won) return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -287,7 +362,7 @@ function onPointerMove(event: PointerEvent): void {
   if (maxDelta >= SWIPE_MOVE_THRESHOLD) {
     swipeConsumed = true;
     boardDrag.value = null;
-    applyBlankMove(resolveBlankDirection(deltaX, deltaY));
+    applySwipe(deltaX, deltaY, swipeStart.tileIndex);
     return;
   }
 
@@ -308,7 +383,7 @@ function onPointerUp(event: PointerEvent): void {
 
   if (consumed) return;
   if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= SWIPE_FLICK_THRESHOLD) {
-    applyBlankMove(resolveBlankDirection(deltaX, deltaY));
+    applySwipe(deltaX, deltaY, tapIndex);
     return;
   }
   if (tapIndex !== null && state.value.tiles[tapIndex] !== 0) {
@@ -358,6 +433,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   if (deniedTimer) window.clearTimeout(deniedTimer);
+  if (animTimer) window.clearTimeout(animTimer);
 });
 </script>
 
@@ -430,13 +506,14 @@ onBeforeUnmount(() => {
               class="slide-tile"
               :class="{ 'is-blank': value === 0, 'is-home': value > 0 && value === index + 1 }"
               role="gridcell"
+              :style="tileAnimStyle(value)"
               :aria-label="value === 0 ? '空格' : `数字 ${value}`"
             >
               <span v-if="value">{{ value }}</span>
             </div>
           </div>
         </div>
-        <p class="game-hint-line">点邻格或在棋盘上滑动；空格留在右下角即通关</p>
+        <p class="game-hint-line">点同一行/列的数字，整段一起滑向空格；也可滑动棋盘</p>
       </template>
 
       <GameCompletionOverlay v-if="overlay">

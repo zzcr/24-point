@@ -485,6 +485,53 @@ describe('slide engine', () => {
     expect(byBlank.moved).toBe(true);
     expect(byBlank.state.tiles).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 0]);
   });
+
+  it('slides a whole row segment toward the blank in one tap', () => {
+    // 空格 5 6 7 在一行：点 7，5/6/7 一起左移，空格到 7 原位置。
+    const state = {
+      difficulty: 'medium' as const,
+      size: 4,
+      tiles: [1, 2, 3, 4, 0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      moves: 0,
+      won: false,
+    };
+    expect(canSlideTile(state, 7)).toBe(true);
+    const moved = slideTileAt(state, 7);
+    expect(moved.moved).toBe(true);
+    expect(moved.state.tiles).toEqual([1, 2, 3, 4, 5, 6, 7, 0, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(moved.movedTiles).toEqual([5, 6, 7]);
+    expect(moved.direction).toBe('left');
+    // 计步按移动格数：整段滑一次 = 逐个滑三次，与旧最佳同口径。
+    expect(moved.state.moves).toBe(3);
+  });
+
+  it('slides a column segment and only the part up to the tapped tile', () => {
+    const state = {
+      difficulty: 'medium' as const,
+      size: 4,
+      tiles: [1, 2, 3, 4, 5, 0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      moves: 0,
+      won: false,
+    };
+    // 点空格正下方第二格（9）：只移 9 上面那段，13 不动。
+    const partial = slideTileAt(state, 9);
+    expect(partial.moved).toBe(true);
+    expect(partial.state.tiles).toEqual([1, 2, 3, 4, 5, 9, 6, 7, 8, 0, 10, 11, 12, 13, 14, 15]);
+    expect(partial.movedTiles).toEqual([9]);
+    expect(partial.direction).toBe('up');
+    expect(partial.state.moves).toBe(1);
+
+    // 点同列最下方（13）：9/13 一起上移。
+    const whole = slideTileAt(state, 13);
+    expect(whole.state.tiles).toEqual([1, 2, 3, 4, 5, 9, 6, 7, 8, 13, 10, 11, 12, 0, 14, 15]);
+    expect(whole.movedTiles).toEqual([9, 13]);
+    expect(whole.state.moves).toBe(2);
+
+    // 不在空格同行/同列的方块不可滑。
+    expect(canSlideTile(state, 15)).toBe(false);
+    expect(slideTileAt(state, 15).moved).toBe(false);
+    expect(canSlideTile(state, 5)).toBe(false);
+  });
 });
 
 describe('watersort engine', () => {
