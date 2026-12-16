@@ -5,7 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
  * 页面整体能左右拖、刷新进来左右内容看不全、缩放易误触。
  * 实测 scale=1 时档案/报告无横向溢出，根因是 viewport 允许缩放 +
  * touch-action:auto，误触放大后可横向平移。修复为 viewport 禁缩放 +
- * html/body touch-action:pan-y + overflow-x:clip。
+ * html/body touch-action + overflow-x:clip。2026-12-16 真机反馈全站双击仍放大：
+ * iOS 对 pan-y 约束有限，改 manipulation + 全站 zoomShield 多层屏蔽。
  * 本用例锁住：meta、计算样式、5 个 tab 无溢出且 scrollX 恒为 0。
  */
 
@@ -38,8 +39,8 @@ async function expectLocked(page: Page): Promise<void> {
   expect(state.offenders).toEqual([]);
   expect(state.scrollX).toBe(0);
   expect(state.scale).toBe(1);
-  expect(state.htmlTouchAction).toBe('pan-y');
-  expect(state.bodyTouchAction).toBe('pan-y');
+  expect(state.htmlTouchAction).toBe('manipulation');
+  expect(state.bodyTouchAction).toBe('manipulation');
   expect(['hidden', 'clip']).toContain(state.htmlOverflowX);
   expect(['hidden', 'clip']).toContain(state.bodyOverflowX);
 }
@@ -67,3 +68,75 @@ for (const viewport of [
     await page.screenshot({ path: testInfo.outputPath(`archive-locked-${viewport.width}.png`) });
   });
 }
+
+test('double-tap zoom is shielded site-wide without swallowing taps or scroll', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/#/', '/#/puzzles', '/#/games']) {
+    await page.goto(route);
+    await page.waitForTimeout(400);
+    const result = await page.evaluate(() => {
+      const target = document.querySelector('h1, h2, p') ?? document.body;
+      const mkTouch = () =>
+        new Touch({ identifier: 1, target, clientX: 120, clientY: 300 });
+      const fireTouchEnd = () => {
+        const event = new TouchEvent('touchend', {
+          bubbles: true,
+          cancelable: true,
+          touches: [],
+          changedTouches: [mkTouch()],
+        });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const first = fireTouchEnd();
+      const second = fireTouchEnd();
+      const dbl = new MouseEvent('dblclick', { bubbles: true, cancelable: true });
+      target.dispatchEvent(dbl);
+      const gesture = new Event('gesturestart', { bubbles: true, cancelable: true });
+      target.dispatchEvent(gesture);
+      return {
+        first,
+        second,
+        dblPrevented: dbl.defaultPrevented,
+        gesturePrevented: gesture.defaultPrevented,
+        scale: window.visualViewport?.scale ?? 1,
+        scrollX: window.scrollX,
+        appTouchAction: getComputedStyle(document.querySelector('#app')!).touchAction,
+      };
+    });
+    expect(result.first, `${route} 首次点按不应被拦`).toBe(false);
+    expect(result.second, `${route} 双击第二次 touchend 应被拦`).toBe(true);
+    expect(result.dblPrevented, `${route} dblclick 应被拦`).toBe(true);
+    expect(result.gesturePrevented, `${route} gesturestart 应被拦`).toBe(true);
+    expect(result.scale).toBe(1);
+    expect(result.scrollX).toBe(0);
+    expect(result.appTouchAction).toBe('manipulation');
+  }
+
+  // 纵向滚动仍可用、按钮连点不吞：首页滚动后 scrollY 变化，连点按钮两次都收到 click。
+  await page.goto('/#/');
+  await page.waitForTimeout(400);
+  const scrollY = await page.evaluate(async () => {
+    window.scrollTo(0, 600);
+    await new Promise((r) => setTimeout(r, 120));
+    return window.scrollY;
+  });
+  expect(scrollY).toBeGreaterThan(0);
+  const clicks = await page.evaluate(() => {
+    const button = document.querySelector('button');
+    if (!button) return -1;
+    let count = 0;
+    button.addEventListener('click', () => { count += 1; });
+    const mk = () => new TouchEvent('touchend', {
+      bubbles: true, cancelable: true, touches: [],
+      changedTouches: [new Touch({ identifier: 2, target: button, clientX: 60, clientY: 60 })],
+    });
+    const a = mk(); button.dispatchEvent(a);
+    const b = mk(); button.dispatchEvent(b);
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return a.defaultPrevented || b.defaultPrevented ? -2 : count;
+  });
+  expect(clicks).toBe(2);
+  await page.screenshot({ path: testInfo.outputPath('double-tap-shield-390.png') });
+});

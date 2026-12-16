@@ -15,8 +15,11 @@ import { registerServiceWorker } from '@/infrastructure/pwa/registerServiceWorke
 import { router } from '@/router';
 import { dataServices, pinia } from '@/stores';
 import { loadContentCatalog } from '@/application/contentCatalog';
+import { installZoomShield } from '@/utils/zoomShield';
 
 async function bootstrap(): Promise<void> {
+  // 全站双击/捏合放大屏蔽，骨架屏阶段即生效（见 utils/zoomShield）。
+  installZoomShield();
   try {
     await loadContentCatalog(dataServices.content);
   } catch (error) {

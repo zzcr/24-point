@@ -28,7 +28,8 @@
         overflow-x: hidden;
         overflow-x: clip;
         overscroll-behavior-x: none;
-        touch-action: pan-y;
+        /* manipulation：iOS 认的禁双击缩放值，pan-y 在 iOS 约束有限 */
+        touch-action: manipulation;
       }
       body {
         background: radial-gradient(circle at 20% 15%, #241b5e 0%, #12183f 45%, #090d24 100%);
