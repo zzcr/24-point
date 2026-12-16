@@ -326,17 +326,18 @@ test('星块下落手机布局：状态条 + 大棋盘 + 左方向组右动作�
   expect(hard.x - (rotate.x + rotate.width)).toBeGreaterThanOrEqual(8);
 
   const board = (await page.locator('[data-falling-board]').boundingBox())!;
-  expect(board.width).toBeGreaterThanOrEqual(260);
-  expect(board.height).toBeLessThanOrEqual(844 - 73 - 100);
+  // 2026-12-16 真机反馈太窄：顶栏压单行后 390 棋盘约 316px（改前 263），标准 10 列不变
+  expect(board.width).toBeGreaterThanOrEqual(308);
+  expect(board.height).toBeLessThanOrEqual(844 - 52 - 89);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('falling-mobile-layout.png') });
 
   await page.setViewportSize({ width: 375, height: 667 });
   await page.waitForTimeout(200);
   const narrowBoard = (await page.locator('[data-falling-board]').boundingBox())!;
-  // 矮屏受高度限制：棋盘 1:2，上方站点头部 + 状态条约 195px，下方按键区 89px
-  expect(narrowBoard.width).toBeGreaterThanOrEqual(180);
-  expect(narrowBoard.height).toBeLessThanOrEqual(667 - 195 - 89);
+  // 矮屏受高度限制：棋盘 1:2，顶栏单行 + 状态条约 112px，下方按键区 89px；375 约 228px（改前 181）
+  expect(narrowBoard.width).toBeGreaterThanOrEqual(220);
+  expect(narrowBoard.height).toBeLessThanOrEqual(667 - 112 - 89);
   // 375 窄屏同样左右移动最宽（约 71px）、加速收窄但不低于 44px
   const narrowLeft = (await page.getByRole('button', { name: '左移', exact: true }).boundingBox())!;
   const narrowDown = (await page.getByRole('button', { name: '加速下落', exact: true }).boundingBox())!;

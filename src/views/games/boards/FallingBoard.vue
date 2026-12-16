@@ -1713,8 +1713,53 @@ onBeforeUnmount(() => {
     width: min(300px, calc((100dvh - 218px) / 2));
   }
 }
-/* 手机：侧栏收进顶部状态条，棋盘吃满剩余高度 */
+/* 手机：侧栏收进顶部状态条，棋盘吃满剩余高度。
+   2026-12-16 真机反馈棋盘太窄：列数保持标准 10 列×20 行不变，
+   把顶栏/状态条/卡片边距的纵向空间让给棋盘，显示尺寸撑宽。 */
 @media (max-width: 640px) {
+  /* 顶栏三行（按钮/标题/chips）压成一行：标题与 chips 并排，
+     隐藏最佳徽标与目标文案（卡内状态条已有等级/消行），按钮 44px 不变。 */
+  :global(.game-play-shell:has(.falling-card) .game-play-topbar) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'left center right';
+    padding: var(--ss-space-1) var(--ss-space-2);
+    gap: var(--ss-space-2);
+  }
+  :global(.game-play-shell:has(.falling-card) .focus-label-full),
+  :global(.game-play-shell:has(.falling-card) .game-best-badge),
+  :global(.game-play-shell:has(.falling-card) .focus-score-text),
+  :global(.game-play-shell:has(.falling-card) .focus-progress-meta) {
+    display: none;
+  }
+  :global(.game-play-shell:has(.falling-card) .focus-topbar-center) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ss-space-2);
+    min-width: 0;
+  }
+  :global(.game-play-shell:has(.falling-card) .game-stat-row) {
+    flex-wrap: nowrap;
+    margin-top: 0;
+  }
+  :global(.game-play-shell:has(.falling-card) .game-hud-chip) {
+    height: 24px;
+    padding: 0 6px;
+  }
+  /* 卡片与竞技场边距收紧，高度让给棋盘 */
+  :global(.focus-arena-main:has(.falling-card)) {
+    padding: var(--ss-space-1);
+  }
+  .falling-card {
+    gap: var(--ss-space-1);
+    padding: var(--ss-space-1) var(--ss-space-2);
+  }
+  /* 状态条（暂存/下一个）压矮，预览格同步缩小，暂停钮 44px 不变 */
+  .falling-bar-box {
+    width: 52px;
+    height: 48px;
+    --falling-preview-cell: 8px;
+  }
   .falling-head-title {
     display: none;
   }
@@ -1749,9 +1794,9 @@ onBeforeUnmount(() => {
   }
   /* 按钮加大后收紧坞内边距，棋盘高度不被挤小；左右内边距收紧给移动键让宽 */
   .falling-dock {
-    padding-top: var(--ss-space-1);
+    padding-top: 2px;
     padding-right: 6px;
-    padding-bottom: calc(var(--ss-space-1) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
     padding-left: 6px;
   }
   .falling-pad {
