@@ -243,6 +243,9 @@ export function usePuzzlePlayer(
     sweepIndex.value = 0;
     priming.value = true;
     await nextFrames();
+    // 初态至少停留 400ms 再切目标步：快机器上两帧窗口太短，
+    // CSS 过渡来不及注册起点，离散舞台会直接跳终态（平均数柱高采样实测）。
+    await hold(400);
     if (my !== runId) return;
     priming.value = false;
     replaying.value = true;
