@@ -60,9 +60,23 @@ test('remainder puzzle adds bags one by one during guidance', async ({ page }) =
 
   await expect(page.getByRole('heading', { name: '糖果装袋' })).toBeVisible();
   await page.getByRole('button', { name: /开始分步引导/ }).click();
+  // 首袋只停留约 180ms，expect 轮询间隔可能整段错过；点击前装采样器记录袋数序列。
+  await page.evaluate(() => {
+    const w = window as unknown as { __bagCounts: number[]; __bagTimer: number };
+    w.__bagCounts = [];
+    w.__bagTimer = window.setInterval(() => {
+      w.__bagCounts.push(document.querySelectorAll('.remainder-bag').length);
+    }, 30);
+  });
   await page.getByRole('button', { name: '下一步' }).click();
 
-  await expect(page.locator('.remainder-bag')).toHaveCount(1);
+  await expect(page.locator('.remainder-bag')).toHaveCount(8, { timeout: 8000 });
+  const bagCounts = await page.evaluate(() => {
+    const w = window as unknown as { __bagCounts: number[]; __bagTimer: number };
+    window.clearInterval(w.__bagTimer);
+    return w.__bagCounts;
+  });
+  expect(bagCounts).toContain(1);
   await expect(page.locator('.remainder-bag.latest')).toHaveCount(1);
 
   await page.getByRole('button', { name: '下一步' }).click();
@@ -127,6 +141,8 @@ test.describe('mobile puzzle stage', () => {
           const paperEl = document.querySelector('.focus-puzzle-paper');
           const dockEl = document.querySelector('.focus-bottom-dock');
           if (!paperEl || !dockEl) return false;
+          // 单步重播 priming 初态停留期布局是瞬态（上一歩内容），不算稳定终态。
+          if (document.querySelector('.puzzle-stage-shell')?.getAttribute('data-priming') === 'true') return false;
           const running = document
             .getAnimations()
             .some(

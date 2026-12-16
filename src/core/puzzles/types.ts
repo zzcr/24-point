@@ -253,5 +253,7 @@ export interface DemoStep {
   title: string;
   say: string;
   motionMs: number;
+  /** 节奏重音（呈现元数据）：key=关键揭晓步，慢演长停；缺省由 choreography 推导。 */
+  accent?: 'key' | 'normal';
   cue: DemoCue;
 }

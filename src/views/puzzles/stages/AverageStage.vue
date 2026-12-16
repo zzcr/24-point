@@ -4,6 +4,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveAverage } from '@/core/puzzles/wordProblems';
 import type { AverageProblem, DemoStep } from '@/core/puzzles/types';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import AnimatedNumber from '@/views/puzzles/AnimatedNumber.vue';
 
 const props = defineProps<{
   problem: AverageProblem;
@@ -40,7 +41,7 @@ function updateGuess(event: Event): void {
   <div class="iq-stage">
     <div class="iq-legend-row" data-attention="legend">
       <span class="iq-pill blue">{{ problem.rowLabel }}</span>
-      <span v-if="showFormula && solved" class="iq-pill emerald">总数 {{ solved.total }} {{ problem.unitLabel }}</span>
+      <span v-if="showFormula && solved" class="iq-pill emerald">总数 <AnimatedNumber :value="solved.total" /> {{ problem.unitLabel }}</span>
       <span v-if="isCpa" class="iq-pill amber">{{ phase === 'morph' ? '变形：方块连成条形' : '具体量：方块堆' }}</span>
       <span v-else-if="!levelled" class="iq-pill amber">现在猜 {{ guess }} {{ problem.unitLabel }}</span>
       <span v-if="balanced" class="iq-pill gold"> <ControlIconSvg name="check" :size="12" /> 这条线正好平了 </span>
@@ -53,7 +54,7 @@ function updateGuess(event: Event): void {
         class="average-column"
         data-attention="board column cpa-pile cpa-bar"
       >
-        <span class="average-value">{{ levelled ? solved?.average : value }}</span>
+        <span class="average-value"><AnimatedNumber :value="levelled ? (solved?.average ?? value) : value" /></span>
         <div class="average-bar">
           <div
             class="average-bar-fill"

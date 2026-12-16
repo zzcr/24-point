@@ -36,7 +36,7 @@ function step(partial: DemoStep): DemoStep {
  */
 function insightStep(problem: { insight?: string }, cue: DemoCue): DemoStep[] {
   if (!problem.insight) return [];
-  return [step({ id: 'insight', title: '小提醒', say: problem.insight, motionMs: 400, cue })];
+  return [step({ id: 'insight', title: '小提醒', say: problem.insight, motionMs: 400, accent: 'key', cue })];
 }
 
 function shapeGroupTitle(rows: number, cols: number, square: boolean): string {

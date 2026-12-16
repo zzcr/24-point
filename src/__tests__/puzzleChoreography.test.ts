@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { accentMotionMs, accentPauseMs, rollValue, staggerDelayMs, stepAccent } from '../core/puzzles/choreography';
+import type { DemoStep } from '../core/puzzles/types';
+const step = (id: string, title: string, accent?: 'key'|'normal'): DemoStep =>
+  ({ id, title, say: 'x', motionMs: 1000, accent, cue: { type: 'queue', phase: 'intro' } } as DemoStep);
+describe('choreography 编排连续性', () => {
+  it('关键步推导与显式 accent', () => {
+    expect(stepAccent(step('answer', '得出答案'))).toBe('key');
+    expect(stepAccent(step('intro', '先看图'))).toBe('normal');
+    expect(stepAccent(step('intro', '先看图'), true)).toBe('key');
+    expect(stepAccent(step('answer', '答案', 'normal'))).toBe('normal');
+  });
+  it('重音时长与停顿', () => {
+    expect(accentMotionMs(step('answer', '答案'))).toBe(1300);
+    expect(accentMotionMs(step('intro', '先看'))).toBe(1000);
+    expect(accentPauseMs(step('answer', '答案'), false)).toBe(1800);
+    expect(accentPauseMs(step('intro', '先看'), false)).toBe(800);
+    expect(accentPauseMs(step('answer', '答案'), true)).toBe(600);
+  });
+  it('stagger 与数字滚动', () => {
+    expect(staggerDelayMs(2)).toBe(150);
+    expect(staggerDelayMs(99)).toBe(600);
+    expect(rollValue(0, 10, 0)).toBe(0);
+    expect(rollValue(0, 10, 1)).toBe(10);
+    expect(rollValue(0, 10, 0.5)).toBeGreaterThan(5);
+  });
+});

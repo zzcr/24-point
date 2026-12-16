@@ -4,6 +4,7 @@ import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveCombination } from '@/core/puzzles/wordProblems';
 import type { CombinationProblem, DemoStep } from '@/core/puzzles/types';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import AnimatedNumber from '@/views/puzzles/AnimatedNumber.vue';
 
 const props = defineProps<{
   problem: CombinationProblem;
@@ -92,7 +93,7 @@ function pick(groupIndex: number, itemIndex: number): void {
     >
       <span class="iq-formula-tag"><ControlIconSvg name="ruler" :size="13" /> 搭配算式</span>
       <strong v-if="solved">
-        {{ problem.groups.map((group) => group.items.length).join(' × ') }} = {{ solved.total }} 种
+        {{ problem.groups.map((group) => group.items.length).join(' × ') }} = <AnimatedNumber :value="solved.total" /> 种
       </strong>
     </div>
 

@@ -4,6 +4,7 @@ import type { DemoStep, QueueProblem } from '@/core/puzzles/types';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { solveQueue } from '@/core/puzzles/wordProblems';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import AnimatedNumber from '@/views/puzzles/AnimatedNumber.vue';
 
 const props = defineProps<{
   problem: QueueProblem;
@@ -76,9 +77,9 @@ const liveFormula = computed(() => {
     <!-- 顶部可视化括号标注 -->
     <div v-if="showMarks" class="iq-legend-row" data-attention="legend">
       <template v-if="problem.mode === 'front-back'">
-        <span class="iq-pill blue">前面 {{ leftCount }} 人</span>
+        <span class="iq-pill blue">前面 <AnimatedNumber :value="leftCount" /> 人</span>
         <span class="iq-pill gold"><ControlIconSvg name="user" :size="12" /> {{ problem.heroName }} (+1)</span>
-        <span class="iq-pill emerald">后面 {{ rightCount }} 人</span>
+        <span class="iq-pill emerald">后面 <AnimatedNumber :value="rightCount" /> 人</span>
       </template>
       <template v-else-if="problem.mode === 'rank-both'">
         <span class="iq-pill blue">← 从左数到{{ problem.heroName }}：{{ leftRank }} 人</span>

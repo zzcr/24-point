@@ -708,11 +708,12 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          class="puzzle-stage-shell"
+          class="puzzle-stage-shell choreo-stage"
           :class="reducedFadeClass"
           :style="{ '--puzzle-pace': player.pace.value }"
           :data-speed="player.speed.value"
           :data-reduced-fade="reducedFadeClass ? 'true' : 'false'"
+          :data-priming="player.priming.value ? 'true' : 'false'"
         >
           <AttentionFrame :signal="attentionSignal" :active="attentionActive">
             <ShapeStage
@@ -977,9 +978,13 @@ onBeforeUnmount(() => {
         />
 
         <PuzzleCaption
+          :key="`${problem.id}-${player.stepIndex.value}`"
           :tag="`${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
           :text="current?.say ?? ''"
           :kind="problem.kind"
+          :playing="player.playing.value"
+          :motion-ms="current?.motionMs ?? 600"
+          :reduced="reduced"
         />
         <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
 

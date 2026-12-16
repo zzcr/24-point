@@ -3471,3 +3471,43 @@ body.reduced-motion .mastery-option-btn:hover {
     opacity: 1;
   }
 }
+
+/* 编排连续性（第二轮 PR A）：新挂载元素弹性 stagger 入场，只动 transform/opacity。 */
+@keyframes choreo-pop {
+  0% { opacity: 0; transform: scale(0.6) translateY(8px); }
+  60% { opacity: 1; transform: scale(1.05) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.choreo-stage .iq-formula-box,
+.choreo-stage .iq-legend-row > *,
+.choreo-stage .puzzle-takeaway-card {
+  animation: choreo-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.choreo-stage .iq-legend-row > *:nth-child(2) { animation-delay: 75ms; }
+.choreo-stage .iq-legend-row > *:nth-child(3) { animation-delay: 150ms; }
+.choreo-stage .iq-legend-row > *:nth-child(4) { animation-delay: 225ms; }
+.choreo-stage .combination-item,
+.choreo-stage .substitution-link,
+.choreo-stage .queue-person,
+.choreo-stage .average-column {
+  animation: choreo-pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.choreo-stage .combination-item:nth-child(3), .choreo-stage .queue-person:nth-child(3),
+.choreo-stage .average-column:nth-child(2), .choreo-stage .substitution-link:nth-child(2) { animation-delay: 75ms; }
+.choreo-stage .combination-item:nth-child(4), .choreo-stage .queue-person:nth-child(5),
+.choreo-stage .average-column:nth-child(3), .choreo-stage .substitution-link:nth-child(3) { animation-delay: 150ms; }
+.choreo-stage .average-column:nth-child(4), .choreo-stage .substitution-link:nth-child(4) { animation-delay: 225ms; }
+.animated-number { font-variant-numeric: tabular-nums; }
+@keyframes caption-kw-lit {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+.puzzle-caption-key { --kw-delay: 0ms; }
+.puzzle-caption-key.lit { animation: caption-kw-lit 260ms ease-out both; animation-delay: var(--kw-delay, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .choreo-stage .iq-formula-box, .choreo-stage .iq-legend-row > *,
+  .choreo-stage .combination-item, .choreo-stage .substitution-link,
+  .choreo-stage .queue-person, .choreo-stage .average-column,
+  .puzzle-caption-key { --kw-delay: 0ms; }
+.puzzle-caption-key.lit { animation: puzzle-recommend-fade 150ms linear both; animation-delay: 0ms; }
+}
