@@ -437,6 +437,8 @@ function stepManually(delta: number): void {
 // 手势（PR C）：进度 scrub、舞台左右滑切步、长按慢放、播放中点舞台暂停。
 const scrubIndex = ref<number | null>(null);
 let scrubbing = false;
+let scrubStartX = 0;
+let scrubMoved = false;
 function scrubRatio(event: PointerEvent): number {
   const el = event.currentTarget as HTMLElement;
   const rect = el.getBoundingClientRect();
@@ -444,18 +446,25 @@ function scrubRatio(event: PointerEvent): number {
 }
 function onScrubDown(event: PointerEvent): void {
   scrubbing = true;
-  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-  scrubIndex.value = scrubStepIndex(scrubRatio(event), steps.value.length);
+  scrubMoved = false;
+  scrubStartX = event.clientX;
 }
 function onScrubMove(event: PointerEvent): void {
   if (!scrubbing) return;
+  // 超过 6px 才算拖动 scrub；单纯点击不捕获指针，圆点 click 照常重播该步。
+  if (!scrubMoved && Math.abs(event.clientX - scrubStartX) < 6) return;
+  if (!scrubMoved) {
+    scrubMoved = true;
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  }
   scrubIndex.value = scrubStepIndex(scrubRatio(event), steps.value.length);
 }
 function onScrubUp(): void {
   if (!scrubbing) return;
   scrubbing = false;
-  const target = scrubIndex.value;
+  const target = scrubMoved ? scrubIndex.value : null;
   scrubIndex.value = null;
+  scrubMoved = false;
   if (target !== null && target !== player.stepIndex.value) jumpToStep(target);
 }
 let stagePointer: { x: number; y: number; at: number; longTimer: number; slowed: boolean; prevSpeed: PuzzleSpeed } | null = null;
