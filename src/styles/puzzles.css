@@ -3553,3 +3553,4 @@ body.reduced-motion .mastery-option-btn:hover {
   .completion-confetti, .checkpoint-sparkles { display: none; }
   .completion-star.lit, .companion-wrap { animation: puzzle-recommend-fade 150ms linear both; }
 }
+.guess-toggle { min-height: 44px; margin-top: 6px; }

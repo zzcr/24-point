@@ -1029,6 +1029,7 @@ onBeforeUnmount(() => {
           <p class="focus-feedback-explain focus-mobile-hide">
             想好了答案，或者遇到困难时，点击右侧按钮开始一步步动画引导~
           </p>
+          <button class="btn-soft guess-toggle" @click="guessOpen = !guessOpen">先猜一猜</button>
         </div>
         <div class="focus-feedback-actions">
           <button
@@ -1050,7 +1051,6 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="lightbulb" :size="15" />
             <span class="focus-label-full">卡住了？拆成小步</span><span class="focus-label-short">拆成小步</span>
           </button>
-          <button class="btn-soft focus-step-btn" @click="guessOpen = !guessOpen">先猜一猜</button>
           <button class="btn-soft focus-step-btn" @click="startGuided(false)">
             <ControlIconSvg name="footprints" :size="15" />
             一步步看
