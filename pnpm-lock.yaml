@@ -26,6 +26,9 @@ importers:
       '@starsprout/content':
         specifier: workspace:*
         version: link:packages/content
+      '@starsprout/mock':
+        specifier: workspace:*
+        version: link:packages/mock
       '@starsprout/shared':
         specifier: workspace:*
         version: link:packages/shared
@@ -115,6 +118,25 @@ importers:
       '@starsprout/shared':
         specifier: workspace:*
         version: link:../shared
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/mock:
+    dependencies:
+      '@starsprout/content':
+        specifier: workspace:*
+        version: link:../content
+      '@starsprout/shared':
+        specifier: workspace:*
+        version: link:../shared
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.27
     devDependencies:
       typescript:
         specifier: 'catalog:'

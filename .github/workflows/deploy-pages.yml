@@ -40,6 +40,9 @@ jobs:
         run: pnpm test
 
       - name: Build production site
+        env:
+          # Pages 永远走 mock 打包题库，不依赖后端可用性
+          VITE_DATA_MODE: mock
         run: pnpm run build
 
       - name: Setup Pages

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   HttpActivityCacheRepository,
-  HttpContentRepository,
   HttpGameRepository,
   IndexedDbGameRepository,
   LocalActivityCacheRepository,
@@ -18,14 +17,14 @@ describe('createDataServices', () => {
     expect(services.activity).toBeInstanceOf(LocalActivityCacheRepository);
   });
 
-  it('switches every port to http adapters when requested', () => {
+  it('api data mode keeps packaged-content repository with remote quiz banks', () => {
     const services = createDataServices({
       contentSource: 'http',
       userDataSource: 'http',
       apiBaseUrl: 'https://example.com/api/',
     });
 
-    expect(services.content).toBeInstanceOf(HttpContentRepository);
+    expect(services.content).toBeInstanceOf(MockContentRepository);
     expect(services.game).toBeInstanceOf(HttpGameRepository);
     expect(services.activity).toBeInstanceOf(HttpActivityCacheRepository);
   });
@@ -36,7 +35,7 @@ describe('createDataServices', () => {
       userDataSource: 'local',
     });
 
-    expect(services.content).toBeInstanceOf(HttpContentRepository);
+    expect(services.content).toBeInstanceOf(MockContentRepository);
     expect(services.game).toBeInstanceOf(IndexedDbGameRepository);
     expect(services.activity).toBeInstanceOf(LocalActivityCacheRepository);
   });
