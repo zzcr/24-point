@@ -6,6 +6,16 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: process.env.VITE_ADMIN_BASE ?? '/admin/',
   plugins: [vue()],
+  build: {
+    // Naive UI 单独成 vendor chunk：后台升级时浏览器只重下业务代码
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'naive-vendor', test: /node_modules[\\/]naive-ui/ }],
+        },
+      },
+    },
+  },
   server: {
     port: 5174,
     proxy: { '/api': 'http://localhost:3000' },

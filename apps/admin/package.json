@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@starsprout/shared": "workspace:*",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "naive-ui": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",

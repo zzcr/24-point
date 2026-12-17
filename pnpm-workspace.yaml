@@ -10,6 +10,7 @@ catalog:
   vue: 3.5.47
   zod: ^4.2.1
   hono: ^4.13.0
+  naive-ui: 2.45.3
 
 onlyBuiltDependencies:
   - better-sqlite3
