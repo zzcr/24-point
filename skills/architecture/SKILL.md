@@ -24,6 +24,14 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 | 益智游戏馆 | `/games` → `/games/:gameId` | 12 款：2048、华容道、数独、记忆翻牌、数字华容道、颜色排序、星芽方块、彩虹连线、星芽三图消、数织涂画、星块下落、星芽消消乐 |
 | 成长档案/家长报告 | `/archive`（含 `?tab=report`） | 统计、收藏、错题、战绩、勋章、本地家长报告（纯本地，无上报） |
 
+## 服务后台与双模式（第一期）
+
+- pnpm monorepo：`apps/server`（Hono + Drizzle + SQLite，题库只读 API + 管理员鉴权 CRUD + 审计）、`apps/admin`（管理后台独立 app）、`packages/shared`（Zod API 契约单一源头）、`packages/content`（三套科普赛题单一数据源，题干答案只搬运不改字）、`packages/mock`（浏览器内 mock 适配器，与 server 同路由同契约，契约测试双跑防漂移）。
+- 双模式：`VITE_DATA_MODE=mock` 为 GitHub Pages 构建（工作流写死，永不联网、打包题库、体验不变）；`api` 为自部署（拉同源 `/api/banks/:bank` 契约校验，失败回退打包题库）。进度双模式都留本地，IndexedDB v4 不动；无儿童账号、无上报红线不变，管理员仅运营者本人。
+- 依赖方向：`apps/* → packages/*`，`packages/*` 不得依赖 `apps/*`，`shared` 不依赖业务包；内部依赖 `workspace:*`，公共版本走 pnpm catalog（钉住与根锁文件一致，防连带升级前端依赖）。
+- 自部署：根目录 `docker-compose.yml`（Caddy 同源托管 `/`、`/admin`、`/api/*` + server + SQLite 卷），运维见 `docs/backend-operations.md`。密钥只走环境变量（`.env.example` 占位）。
+- 每 PR 合并后核实 Pages 部署成功且线上可用；Pages 构建永远走 mock，不依赖后端可用性。
+
 ## 存储
 
 ### IndexedDB（跨局数据）

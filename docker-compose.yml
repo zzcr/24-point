@@ -1,0 +1,38 @@
+# 星芽探知馆自部署：Caddy（HTTPS+静态）+ Hono server + SQLite 卷
+# 用法：cp .env.example .env 填好密钥与域名后 docker compose up -d --build
+services:
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_PATH: /data/starsprout.db
+      CONTENT_SEED_ON_BOOT: ${CONTENT_SEED_ON_BOOT:-true}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?请在 .env 设置 ADMIN_PASSWORD_HASH}
+      SESSION_SECRET: ${SESSION_SECRET:?请在 .env 设置 SESSION_SECRET}
+    volumes:
+      - starsprout-data:/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  starsprout-data:
+  caddy-data:
+  caddy-config:

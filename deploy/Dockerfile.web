@@ -1,0 +1,19 @@
+# 前端 + 管理后台静态产物（api 模式构建），由 Caddy 托管
+FROM node:24-alpine AS build
+RUN corepack enable && corepack prepare pnpm@10.25.0 --activate
+WORKDIR /repo
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/content/package.json packages/content/
+COPY packages/mock/package.json packages/mock/
+COPY apps/server/package.json apps/server/
+COPY apps/admin/package.json apps/admin/
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY . .
+ENV VITE_DATA_MODE=api
+RUN pnpm run build && pnpm --filter @starsprout/admin run build
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/dist /srv/web
+COPY --from=build /repo/apps/admin/dist /srv/admin

@@ -1,0 +1,26 @@
+# 自部署反向代理：同源托管前端、管理后台与 API，自动 HTTPS。
+# 把 example.com 换成你的域名；本地验证可改 :80。
+{$SITE_ADDRESS:example.com} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy server:3000
+	}
+
+	handle_path /admin/* {
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle {
+		root * /srv/web
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
