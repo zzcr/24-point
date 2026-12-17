@@ -8,12 +8,23 @@ test('scrub drag on step dots previews and lands on step', async ({ page }) => {
   const box = await track.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.height).toBeGreaterThanOrEqual(44);
-  // 起拖点避开轨道左端：星芽陪伴绝对定位压在左端约 42px（入场弹跳
-  // 过冲时更宽），从左边缘起拖时 pointerdown 落在吉祥物上，scrub
-  // 根本不启动（#108 CI 与合并后 main CI 两次红、本地连跑 14/15
-  // 失败的根因）。80px 处仍在第 1 步区间内，拖到 85% 应预览落到
-  // 最后一步（index 4）；起拖前等起拖点真实命中轨道再按下。
-  const startX = box!.x + 80;
+  // 星芽陪伴曾绝对定位压住轨道左端约 42px，从左边缘起拖时
+  // pointerdown 落在吉祥物上 scrub 不启动（#112 硬化曾绕开 80px
+  // 起拖）。陪伴改文档流内占位后轨道零遮挡：断言陪伴与轨道矩形
+  // 不相交、左端 4px 处真实命中轨道，并从左边缘起拖回归。
+  const occlusion = await page.evaluate(() => {
+    const track = document.querySelector('.scrub-track')!.getBoundingClientRect();
+    const comp = document.querySelector('.companion-wrap')?.getBoundingClientRect();
+    const overlapX = comp
+      ? Math.max(0, Math.min(comp.right, track.right) - Math.max(comp.left, track.left))
+      : 0;
+    const overlapY = comp
+      ? Math.max(0, Math.min(comp.bottom, track.bottom) - Math.max(comp.top, track.top))
+      : 0;
+    return overlapX * overlapY;
+  });
+  expect(occlusion).toBe(0);
+  const startX = box!.x + 4;
   const endX = box!.x + box!.width * 0.85;
   const cy = box!.y + box!.height / 2;
   await page.waitForFunction(
