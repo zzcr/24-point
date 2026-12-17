@@ -2353,10 +2353,18 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .iq-stage {
-    gap: var(--ss-space-2);
+    gap: calc(var(--ss-space-2) - 2px);
+  }
+  /* 舞台数字升档后回收纵向余量，保纸面-坞间距（CI 字体渲染差异）。 */
+  .iq-pill {
+    padding-top: calc(var(--ss-space-1) - 2px);
+    padding-bottom: calc(var(--ss-space-1) - 2px);
+  }
+  .iq-legend-row {
+    gap: 5px;
   }
   .iq-formula-box {
-    padding: 6px var(--ss-space-2);
+    padding: var(--ss-space-1) var(--ss-space-2);
     font-size: var(--ss-font-size-xs);
   }
   .iq-interactive-tip {
