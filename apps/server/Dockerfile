@@ -28,4 +28,5 @@ USER app
 VOLUME /data
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://localhost:3000/api/health || exit 1
-CMD ["node_modules/.bin/tsx", "apps/server/src/main.ts"]
+# tsx 是 apps/server 的依赖，bin 不在根 node_modules/.bin，直接走其 cli 入口
+CMD ["node", "apps/server/node_modules/tsx/dist/cli.mjs", "apps/server/src/main.ts"]
