@@ -116,7 +116,6 @@ const settlementStars = ref<0 | 1 | 2 | 3>(0);
 const particleLayer = ref<HTMLElement | null>(null);
 const displayScore = ref(state.value.score);
 // 分数/目标条逐帧量直写 DOM，不写响应式状态，消除期棋盘零逐帧重渲染。
-const scoreChipEl = ref<HTMLElement | null>(null);
 const targetFillEl = ref<HTMLElement | null>(null);
 const targetNumEl = ref<HTMLElement | null>(null);
 let scoreShown = state.value.score;
@@ -177,10 +176,9 @@ function vibrate(pattern: number | number[]): void {
   }
 }
 
-// 分数滚动到目标值：逐帧直写分数 chip 与目标条，状态通知只在滚动结束发一次。
+// 分数滚动到目标值：逐帧直写目标条，状态通知只在滚动结束发一次（顶栏得分随之更新）。
 function writeScoreDom(value: number): void {
   scoreShown = value;
-  if (scoreChipEl.value) scoreChipEl.value.textContent = `${value} 分`;
   if (state.value.target.type === 'score') {
     const need = Math.max(1, state.value.target.need);
     if (targetFillEl.value) {
@@ -1379,10 +1377,6 @@ onBeforeUnmount(() => {
             <p>{{ difficultyLabel }} · {{ targetText }}</p>
           </div>
           <div class="sudoku-head-chips">
-            <span class="game-best-chip">
-              <ControlIconSvg name="star" :size="12" />
-              <span ref="scoreChipEl">{{ displayScore }} 分</span>
-            </span>
             <span class="game-best-chip" :class="{ 'match3-moves-low': state.movesLeft <= 5 }">
               <ControlIconSvg name="footprints" :size="12" />
               还剩 {{ state.movesLeft }} 步

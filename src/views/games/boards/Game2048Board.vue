@@ -10,7 +10,6 @@ import { validateGame2048Progress, type Game2048Progress } from '@/core/games/ar
 import type { ArcadeResult } from '@/core/games/arcadeStats';
 import {
   create2048Game,
-  highest2048Tile,
   move2048,
   type Direction2048,
   type Game2048State,
@@ -100,7 +99,6 @@ let swipeStart: { x: number; y: number } | null = null;
 let swipePointerId: number | null = null;
 let swipeConsumed = false;
 
-const highest = computed(() => highest2048Tile(state.value.board));
 const tilesLayerStyle = computed<Record<string, string>>(() => ({
   '--board-drag-x': `${boardDrag.value ? boardDrag.value.x : 0}px`,
   '--board-drag-y': `${boardDrag.value ? boardDrag.value.y : 0}px`,
@@ -491,10 +489,6 @@ onBeforeUnmount(() => {
           <h2>2048</h2>
           <p>相同数字碰撞合并，看看能走多远</p>
         </div>
-        <span class="game-best-chip">
-          <ControlIconSvg name="star" :size="12" />
-          最高 {{ highest }}
-        </span>
       </div>
 
       <div class="game-board-stage">

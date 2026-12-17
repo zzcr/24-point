@@ -118,6 +118,12 @@ provide(ARCADE_ELAPSED_KEY, elapsed);
 
 const best = computed(() => (game.value ? arcade.stats.games[game.value.id] : null));
 const timeText = computed(() => formatTime(elapsed.value));
+// 星块下落移动端顶栏压成一行、最佳徽标隐藏，把最高分并入得分 chip 副字恢复显示。
+const fallingBestText = computed(() => {
+  if (gameId.value !== 'falling' || !best.value || !game.value) return '';
+  const scoped = bestStatsForDifficulty(best.value, currentDifficulty.value);
+  return scoped.bestScore > 0 ? `最高 ${scoped.bestScore}` : '';
+});
 const goalText = computed(() => statusLabel.value || game.value?.goalText || '');
 const bestText = computed(() => {
   const record = best.value;
@@ -264,12 +270,18 @@ onBeforeUnmount(() => {
             {{ game?.name }}
             <em class="game-best-badge">{{ bestText }}</em>
           </span>
-          <span class="focus-score-text">{{ goalText }}</span>
+          <span class="focus-goal-text">{{ goalText }}</span>
         </div>
         <div class="game-stat-row">
-          <span class="game-hud-chip" :class="{ 'is-bumping': scoreBumping }" @animationend="scoreBumping = false">
-            <ControlIconSvg name="star" :size="12" />
-            {{ score }}
+          <span
+            class="game-hud-chip is-score"
+            :class="{ 'is-bumping': scoreBumping }"
+            @animationend="scoreBumping = false"
+          >
+            <ControlIconSvg name="star" :size="14" />
+            <span class="game-hud-score-label">得分</span>
+            <span class="game-hud-score-num">{{ score }}</span>
+            <span v-if="fallingBestText" class="game-hud-best">{{ fallingBestText }}</span>
           </span>
           <span class="game-hud-chip">
             <ControlIconSvg name="footprints" :size="12" />

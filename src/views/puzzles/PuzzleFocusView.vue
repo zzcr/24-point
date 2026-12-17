@@ -754,7 +754,7 @@ onBeforeUnmount(() => {
               <ControlIconSvg name="check" :size="12" />
             </em>
           </span>
-          <span class="focus-score-text">
+          <span class="focus-goal-text">
             <ControlIconSvg v-if="!guided" name="help" :size="13" />
             {{ guided ? `步骤 ${player.stepIndex.value + 1}/${steps.length}` : '思考中' }}
           </span>

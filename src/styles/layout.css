@@ -603,9 +603,22 @@
   font-weight: var(--ss-weight-extrabold);
 }
 
+/* 得分是 L1 关键数：18px/900 金色，一眼可见（强调规范见 skills/ui-theme）。 */
 .focus-score-text {
   color: var(--accent-gold);
   font-family: var(--ss-font-family-number);
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-weight-black);
+  line-height: 1.1;
+}
+
+/* 目标文案与得分拆名拆位：青色=目标/进度，13px 次于得分。 */
+.focus-goal-text {
+  color: var(--accent-cyan);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .focus-progress-track {
