@@ -164,6 +164,20 @@
   color: var(--paper-text);
 }
 
+/* L2 重要数：题干特殊数字金色 900 + 弱底，目标数字青色（见 ui-theme 三档强调）。 */
+.key-num {
+  padding: 0 3px;
+  border-radius: var(--ss-radius-sm);
+  background: var(--paper-gold-soft);
+  color: var(--paper-gold-deep);
+  font-weight: var(--ss-weight-black);
+}
+
+.key-num.is-goal {
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+}
+
 /* 目标先行：开头目标与结尾对照共用同一句，独立于字幕与口诀卡片 */
 .puzzle-goal {
   display: flex;

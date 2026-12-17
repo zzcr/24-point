@@ -269,6 +269,15 @@ const reducedFadeClass = computed(() => {
 // 目标先行：开头与结尾共用同一句。思考态和引导第一步显示开头目标，
 // 中间步骤收起给舞台让位，最后一步在口诀卡片旁复现同一句对照。
 const goal = computed(() => learningGoal(problem.value));
+// 题干/目标关键数字 L2 强调：只加呈现标记，不改题干文字。
+function numberSegments(text: string): { text: string; isNumber: boolean }[] {
+  return text
+    .split(/(\d+(?:\.\d+)?(?:\/\d+)?)/g)
+    .filter(Boolean)
+    .map((part) => ({ text: part, isNumber: /^\d/.test(part) }));
+}
+const questionSegments = computed(() => numberSegments(problem.value.question));
+const goalSegments = computed(() => numberSegments(goal.value));
 const showOpeningGoal = computed(() => !guided.value || player.stepIndex.value === 0);
 const showGoalReview = computed(
   () => guided.value && steps.value.length > 0 && player.stepIndex.value >= steps.value.length - 1,
@@ -798,13 +807,23 @@ onBeforeUnmount(() => {
         <div class="puzzle-q">
           <span>{{ problem.grade }} 年级 · {{ problem.topic }}{{ variantLabel }}</span>
           <h2>{{ problem.title }}</h2>
-          <p>{{ problem.question }}</p>
+          <p>
+            <template v-for="(seg, i) in questionSegments" :key="i">
+              <span v-if="seg.isNumber" class="key-num">{{ seg.text }}</span>
+              <template v-else>{{ seg.text }}</template>
+            </template>
+          </p>
           <div v-if="showOpeningGoal" class="puzzle-goal puzzle-goal-opening">
             <span class="puzzle-goal-label">
               <ControlIconSvg name="target" :size="14" />
               本题目标
             </span>
-            <p class="puzzle-goal-text">{{ goal }}</p>
+            <p class="puzzle-goal-text">
+              <template v-for="(seg, i) in goalSegments" :key="i">
+                <span v-if="seg.isNumber" class="key-num is-goal">{{ seg.text }}</span>
+                <template v-else>{{ seg.text }}</template>
+              </template>
+            </p>
           </div>
         </div>
 
