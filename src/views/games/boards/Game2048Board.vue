@@ -530,9 +530,11 @@ onBeforeUnmount(() => {
         <h3 class="game-overlay-title">
           {{ overlay === 'win' ? '合成 2048！' : '没有可移动的数字了' }}
         </h3>
+        <p class="game-overlay-score">
+          <span class="game-overlay-score-label">得分</span>{{ state.score }}
+        </p>
         <p class="game-overlay-text">
-          本局得分 {{ state.score }} · 共走 {{ state.moves }} 步
-          <template v-if="overlay === 'win'">，成绩已记录到游戏馆。</template>
+          共走 {{ state.moves }} 步<template v-if="overlay === 'win'">，成绩已记录到游戏馆。</template>
         </p>
         <div class="game-overlay-actions">
           <button v-if="overlay === 'win'" class="btn-cosmic btn-gold" @click="continueGame">继续挑战</button>

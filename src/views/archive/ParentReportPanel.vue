@@ -533,6 +533,13 @@ body.reduced-motion .parent-report-panel {
   font-size: var(--ss-font-size-sm);
 }
 
+.report-goal-text strong {
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-black);
+  line-height: 1.1;
+}
+
 .report-note {
   margin: 0;
   color: var(--text-secondary);
@@ -729,7 +736,7 @@ body.reduced-motion .parent-report-panel {
   }
 
   .stat-box-val {
-    font-size: var(--ss-font-size-2xl);
+    font-size: var(--ss-font-size-3xl);
   }
 
   .report-diff-row {

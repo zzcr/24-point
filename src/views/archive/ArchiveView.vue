@@ -882,7 +882,7 @@ async function startDueReview(): Promise<void> {
   }
 
   .stat-box-val {
-    font-size: var(--ss-font-size-2xl);
+    font-size: var(--ss-font-size-3xl);
   }
 
   .overview-panel {
