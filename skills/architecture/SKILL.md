@@ -26,7 +26,7 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 
 ## 服务后台与双模式（第一期）
 
-- pnpm monorepo：`apps/server`（Hono + Drizzle + SQLite，题库只读 API + 管理员鉴权 CRUD + 审计）、`apps/admin`（管理后台独立 app）、`packages/shared`（Zod API 契约单一源头）、`packages/content`（三套科普赛题单一数据源，题干答案只搬运不改字）、`packages/mock`（浏览器内 mock 适配器，与 server 同路由同契约，契约测试双跑防漂移）。
+- pnpm monorepo：`apps/server`（Hono + Drizzle + SQLite，题库只读 API + 管理员鉴权 CRUD + 审计）、`apps/admin`（管理后台独立 app，Naive UI 组件库；内部分层 api/stores/views/components/theme，主题单一源头 `theme/tokens.ts` 与主站色板对齐，NConfigProvider 深浅色+品牌色可定制、偏好本地持久化）、`packages/shared`（Zod API 契约单一源头）、`packages/content`（三套科普赛题单一数据源，题干答案只搬运不改字）、`packages/mock`（浏览器内 mock 适配器，与 server 同路由同契约，契约测试双跑防漂移）。
 - 双模式：`VITE_DATA_MODE=mock` 为 GitHub Pages 构建（工作流写死，永不联网、打包题库、体验不变）；`api` 为自部署（拉同源 `/api/banks/:bank` 契约校验，失败回退打包题库）。进度双模式都留本地，IndexedDB v4 不动；无儿童账号、无上报红线不变，管理员仅运营者本人。
 - 依赖方向：`apps/* → packages/*`，`packages/*` 不得依赖 `apps/*`，`shared` 不依赖业务包；内部依赖 `workspace:*`，公共版本走 pnpm catalog（钉住与根锁文件一致，防连带升级前端依赖）。
 - 自部署：根目录 `docker-compose.yml`（Caddy 同源托管 `/`、`/admin`、`/api/*` + server + SQLite 卷），运维见 `docs/backend-operations.md`。密钥只走环境变量（`.env.example` 占位）。
@@ -51,6 +51,7 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 | `starsprout.puzzle.mastery.v1` | 思维动画馆掌握标记（与听过分开统计） |
 | `starsprout.puzzle.stats.v1` | 思维动画馆学习统计（次数/时长/分布） |
 | `starsprout.landscape-hint.dismissed.v1` | 横屏提示已读标记，重置全部数据时一并清空 |
+| `starsprout.admin.theme.v1` | 管理后台主题偏好（深浅色 + 品牌色），仅 admin app 读写，不进儿童端 |
 
 约定：key 用 `starsprout.<域>.<名>.v<N>`；读档一律校验 + normalize，存储不可用静默降级不白屏；「重置全部数据」必须清掉所有 key 与 IndexedDB 数据。
 
