@@ -1,0 +1,12 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# catalog 版本钉住与根包锁文件一致，避免 workspace 化时连带升级前端依赖（Pages 稳定优先）
+catalog:
+  typescript: 6.0.3
+  vite: 8.4.1
+  vitest: 5.1.2
+  vue: 3.5.47
+  zod: ^4.2.1
+  hono: ^4.13.0

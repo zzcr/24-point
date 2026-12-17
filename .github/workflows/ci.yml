@@ -41,6 +41,12 @@ jobs:
       - name: Run unit and harness tests
         run: pnpm test
 
+      - name: Run workspace package tests
+        run: pnpm -r --if-present run test
+
+      - name: Typecheck workspace packages
+        run: pnpm -r --if-present run typecheck
+
       - name: Check visual tokens (no new hardcoded colors/font sizes)
         run: pnpm run check:visual-tokens
 
