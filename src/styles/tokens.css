@@ -413,7 +413,7 @@
 
 /* ========== 字号档位：由 html[data-font-size] 驱动（见 useFontSize） ==========
  * 中档 = 默认值（根字号 16px，与浏览器默认一致），只显式写根字号；
- * 小档根字号 14px，token 按 0.875 缩放，小字下限仍守 12px；
+ * 小档根字号 14px，token 按 0.875 缩放，小字下限仍守 12px，题干/字幕档（md）不低于 14px 儿童下限；
  * 大档根字号 18px，token 按 1.125 缩放。
  * rem 字号跟根字号走，--ss-font-size-* token 在此整套缩放，两路叠加覆盖全站。 */
 :root[data-font-size='medium'] {
@@ -425,9 +425,9 @@
   --ss-font-size-3xs: 12px;
   --ss-font-size-2xs: 12px;
   --ss-font-size-xs: 12px;
-  --ss-font-size-sm: 12px;
-  --ss-font-size-base: 12px;
-  --ss-font-size-md: 13px;
+  --ss-font-size-sm: 13px;
+  --ss-font-size-base: 13px;
+  --ss-font-size-md: 14px;
   --ss-font-size-lg: 14px;
   --ss-font-size-xl: 16px;
   --ss-font-size-2xl: 18px;
