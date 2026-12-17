@@ -95,3 +95,79 @@ test('puzzle stem key numbers are L2 emphasized without changing text', async ({
   expect(m.count).toBeGreaterThan(0);
   expect(m.stemText).toMatch(/\d/);
 });
+
+test('archive core metrics and report today goal are emphasized', async ({ page }) => {
+  await page.goto('/#/archive');
+  await expect(page.locator('.stat-box-val').first()).toBeVisible();
+  const archive = await page.evaluate(() => {
+    const el = document.querySelector('.stat-box-val');
+    return {
+      fontSize: el ? parseFloat(getComputedStyle(el).fontSize) : 0,
+      weight: el ? Number(getComputedStyle(el).fontWeight) : 0,
+      scrollW: document.documentElement.scrollWidth,
+      innerW: window.innerWidth,
+    };
+  });
+  expect(archive.fontSize).toBeGreaterThanOrEqual(24);
+  expect(archive.weight).toBe(900);
+  expect(archive.scrollW).toBeLessThanOrEqual(archive.innerW);
+
+  await page.goto('/#/archive?tab=report');
+  await expect(page.locator('.report-goal-text strong')).toBeVisible();
+  const goal = await page.evaluate(() => {
+    const el = document.querySelector('.report-goal-text strong');
+    return {
+      fontSize: el ? parseFloat(getComputedStyle(el).fontSize) : 0,
+      weight: el ? Number(getComputedStyle(el).fontWeight) : 0,
+      text: el?.textContent?.trim() ?? '',
+    };
+  });
+  expect(goal.fontSize).toBeGreaterThanOrEqual(16);
+  expect(goal.weight).toBe(900);
+  expect(goal.text).toMatch(/\d+\/\d+/);
+});
+
+test('completion overlay score is the visual first element', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('starsprout.arcade.guideSeen.v1', JSON.stringify(['2048']));
+  });
+  await page.goto('/#/games');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'starsprout.arcade.progress.v1',
+      JSON.stringify({
+        version: 1,
+        games: {
+          '2048': {
+            elapsedSeconds: 120,
+            moves: 88,
+            data: {
+              state: {
+                board: [1024, 1024, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                score: 12000,
+                moves: 88,
+                won: false,
+                over: false,
+                rngSeed: 42,
+              },
+              history: [],
+              continued: false,
+              resultEmitted: false,
+            },
+          },
+        },
+      }),
+    );
+  });
+  await page.goto('/#/games/2048');
+  await expect(page.locator('.tile-1024').first()).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  const score = page.locator('.game-overlay-score');
+  await expect(score).toBeVisible();
+  await expect(score).toContainText('得分');
+  const fontSize = await score.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(32);
+  // 可关闭截图保留
+  await page.getByRole('button', { name: '关闭结算弹窗，查看棋盘' }).click();
+  await expect(page.locator('.game-overlay-card')).toHaveCount(0);
+});

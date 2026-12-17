@@ -1569,9 +1569,11 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <p class="match3-settle-line">{{ MATCH3_SETTLEMENT_LINES[settlementStars] }}</p>
+        <p class="game-overlay-score">
+          <span class="game-overlay-score-label">得分</span>{{ state.score }}
+        </p>
         <p class="game-overlay-text">
-          {{ difficultyLabel }} · {{ targetText }}，得了 {{ state.score }} 分，用了
-          {{ state.moves }} 步，成绩已记入游戏馆。
+          {{ difficultyLabel }} · {{ targetText }}，用了 {{ state.moves }} 步，成绩已记入游戏馆。
         </p>
         <div class="game-overlay-actions">
           <button class="btn-cosmic btn-gold" @click="startGame(difficulty, true)">再来一局</button>
