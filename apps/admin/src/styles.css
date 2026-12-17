@@ -1,0 +1,52 @@
+/* 管理后台 token：与儿童端星空主题同源色板，桌面优先 */
+:root {
+  --admin-bg: #0b1026; /* visual-tokens-allow: admin token 定义处 */
+  --admin-surface: #161d3d; /* visual-tokens-allow: admin token 定义处 */
+  --admin-surface-2: #1e2750; /* visual-tokens-allow: admin token 定义处 */
+  --admin-text: #eef1ff; /* visual-tokens-allow: admin token 定义处 */
+  --admin-muted: #a7b0d8; /* visual-tokens-allow: admin token 定义处 */
+  --admin-accent: #ffd166; /* visual-tokens-allow: admin token 定义处（金=重点） */
+  --admin-cyan: #4cc9f0; /* visual-tokens-allow: admin token 定义处（青=目标） */
+  --admin-danger: #ff8fa3; /* visual-tokens-allow: admin token 定义处 */
+  --admin-border: #2c3768; /* visual-tokens-allow: admin token 定义处 */
+  --admin-font-sm: 13px; /* visual-tokens-allow: admin token 定义处 */
+  --admin-font-md: 15px; /* visual-tokens-allow: admin token 定义处 */
+  --admin-font-lg: 20px; /* visual-tokens-allow: admin token 定义处 */
+  --admin-radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: var(--admin-font-md);
+  font-variant-numeric: tabular-nums;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--admin-radius);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  cursor: pointer;
+}
+button.primary { background: var(--admin-accent); color: var(--admin-bg); font-weight: 800; border-color: transparent; }
+button.danger { color: var(--admin-danger); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+input, select, textarea {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--admin-radius);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  width: 100%;
+}
+textarea { min-height: 72px; resize: vertical; }
+label { display: block; font-size: var(--admin-font-sm); color: var(--admin-muted); margin-bottom: 6px; }
