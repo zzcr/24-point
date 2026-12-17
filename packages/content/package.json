@@ -1,0 +1,37 @@
+{
+  "name": "@starsprout/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./earth": {
+      "types": "./src/earth/index.ts",
+      "default": "./src/earth/index.ts"
+    },
+    "./world": {
+      "types": "./src/world/index.ts",
+      "default": "./src/world/index.ts"
+    },
+    "./cosmos": {
+      "types": "./src/cosmos/index.ts",
+      "default": "./src/cosmos/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@starsprout/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,4 +1,4 @@
-import type { CosmosQuestion } from '../quizTiers';
+import type { CosmosQuestion } from '../types';
 
 /** 银河探险（medium · 16题） */
 export const COSMOS_MEDIUM_QUESTIONS: readonly CosmosQuestion[] = [

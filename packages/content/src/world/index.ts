@@ -1,4 +1,4 @@
-import type { WorldQuestion } from '../quizTiers';
+import type { WorldQuestion } from '../types';
 import { WORLD_MASTER_QUESTIONS } from './master';
 import { WORLD_MEDIUM_QUESTIONS } from './medium';
 import { WORLD_STARTER_QUESTIONS } from './starter';

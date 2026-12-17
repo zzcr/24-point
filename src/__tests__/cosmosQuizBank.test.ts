@@ -4,7 +4,7 @@ import {
   COSMOS_MEDIUM_QUESTIONS,
   COSMOS_QUESTION_BANK,
   COSMOS_STARTER_QUESTIONS,
-} from '../data/cosmos/questions';
+} from '@starsprout/content';
 import { COSMOS_QUIZ_TIER_MAP } from '../data/cosmos/quizTiers';
 import { generateQuizSession } from '../core/quiz/quizEngine';
 

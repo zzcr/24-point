@@ -1,4 +1,4 @@
-import type { WorldQuestion } from '../quizTiers';
+import type { WorldQuestion } from '../types';
 
 /** 地理大师（master · 16题） */
 export const WORLD_MASTER_QUESTIONS: readonly WorldQuestion[] = [

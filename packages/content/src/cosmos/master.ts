@@ -1,4 +1,4 @@
-import type { CosmosQuestion } from '../quizTiers';
+import type { CosmosQuestion } from '../types';
 
 /** 黑洞大师（master · 16题） */
 export const COSMOS_MASTER_QUESTIONS: readonly CosmosQuestion[] = [

@@ -85,7 +85,7 @@ export class MockContentRepository implements ContentRepository {
         const [{ CHINA_CITIES }, { EARTH_QUESTION_BANK }, { EARTH_QUIZ_TIERS, EARTH_QUIZ_TIER_MAP }] =
           await Promise.all([
             import('@/data/science/cities'),
-            import('@/data/science/questions'),
+            import('@starsprout/content/earth'),
             import('@/data/science/quizTiers'),
           ]);
         const content: ScienceContent = {
@@ -100,7 +100,7 @@ export class MockContentRepository implements ContentRepository {
         const [{ WORLD_EXTREMES, VERTICAL_MILESTONES, COMPARISON_GROUPS }, { WORLD_QUESTION_BANK }, { WORLD_QUIZ_TIERS, WORLD_QUIZ_TIER_MAP }] =
           await Promise.all([
             import('@/data/world/extremes'),
-            import('@/data/world/questions'),
+            import('@starsprout/content/world'),
             import('@/data/world/quizTiers'),
           ]);
         const content: WorldContent = {
@@ -116,7 +116,7 @@ export class MockContentRepository implements ContentRepository {
       case 'cosmos': {
         const [{ COSMOS_QUESTION_BANK }, { COSMOS_QUIZ_TIERS, COSMOS_QUIZ_TIER_MAP }, { DEEP_SPACE_TOPICS, SOLAR_BODIES }] =
           await Promise.all([
-            import('@/data/cosmos/questions'),
+            import('@starsprout/content/cosmos'),
             import('@/data/cosmos/quizTiers'),
             import('@/data/cosmos/solarBodies'),
           ]);
