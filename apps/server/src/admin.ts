@@ -1,0 +1,142 @@
+import { Hono, type Context, type Next } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { randomUUID } from 'node:crypto';
+import {
+  AdminLoginInputSchema,
+  AuditEntrySchema,
+  BankIdSchema,
+  QuizQuestionInputSchema,
+  QuizQuestionSchema,
+} from '@starsprout/shared';
+import {
+  LoginRateLimiter,
+  createSessionToken,
+  verifyPassword,
+  verifySessionToken,
+} from './auth';
+import {
+  bumpContentVersion,
+  deleteQuestion,
+  getQuestion,
+  listAudit,
+  upsertQuestion,
+  writeAudit,
+  type Db,
+} from './db';
+
+export interface AdminDeps {
+  db: Db;
+  adminPasswordHash: string;
+  sessionSecret: string;
+  secureCookies: boolean;
+}
+
+const COOKIE_NAME = 'starsprout_admin_session';
+
+function clientIp(c: Context): string {
+  return c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+}
+
+export function createAdminApp(deps: AdminDeps) {
+  const app = new Hono();
+  const limiter = new LoginRateLimiter();
+  const configured = deps.adminPasswordHash.length > 0 && deps.sessionSecret.length >= 16;
+
+  async function requireAdmin(c: Context, next: Next) {
+    if (!configured) {
+      return c.json({ error: { code: 'admin_not_configured', message: '管理后台未配置' } }, 503);
+    }
+    if (!verifySessionToken(getCookie(c, COOKIE_NAME), deps.sessionSecret)) {
+      return c.json({ error: { code: 'unauthorized', message: '请先登录' } }, 401);
+    }
+    await next();
+  }
+
+  app.post('/api/admin/login', async (c) => {
+    if (!configured) {
+      return c.json({ error: { code: 'admin_not_configured', message: '管理后台未配置' } }, 503);
+    }
+    const ip = clientIp(c);
+    if (limiter.isLocked(ip)) {
+      return c.json({ error: { code: 'rate_limited', message: '尝试过多，请稍后再试' } }, 429);
+    }
+    const parsed = AdminLoginInputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success || !verifyPassword(parsed.data.password, deps.adminPasswordHash)) {
+      limiter.recordFailure(ip);
+      return c.json({ error: { code: 'invalid_password', message: '口令不正确' } }, 401);
+    }
+    limiter.recordSuccess(ip);
+    setCookie(c, COOKIE_NAME, createSessionToken(deps.sessionSecret), {
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: deps.secureCookies,
+      path: '/api',
+      maxAge: 12 * 60 * 60,
+    });
+    writeAudit(deps.db, 'login', null, null, '管理员登录');
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/admin/logout', (c) => {
+    deleteCookie(c, COOKIE_NAME, { path: '/api' });
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/admin/me', requireAdmin, (c) => c.json({ ok: true, role: 'admin' }));
+
+  app.post('/api/admin/banks/:bank/questions', requireAdmin, async (c) => {
+    const bank = BankIdSchema.safeParse(c.req.param('bank'));
+    if (!bank.success) return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
+    const input = QuizQuestionInputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) {
+      return c.json({ error: { code: 'invalid_question', message: '题目字段不合法' } }, 400);
+    }
+    const question = QuizQuestionSchema.parse({
+      ...input.data,
+      id: `${bank.data}_${randomUUID().slice(0, 8)}`,
+      bank: bank.data,
+    });
+    upsertQuestion(deps.db, question);
+    const version = bumpContentVersion(deps.db);
+    writeAudit(deps.db, 'create', bank.data, question.id, `新建题目「${question.prompt.slice(0, 40)}」`);
+    return c.json({ question, version }, 201);
+  });
+
+  app.put('/api/admin/banks/:bank/questions/:id', requireAdmin, async (c) => {
+    const bank = BankIdSchema.safeParse(c.req.param('bank'));
+    if (!bank.success) return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
+    const id = c.req.param('id') ?? '';
+    const existing = getQuestion(deps.db, id);
+    if (!existing || existing.bank !== bank.data) {
+      return c.json({ error: { code: 'question_not_found', message: '题目不存在' } }, 404);
+    }
+    const input = QuizQuestionInputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) {
+      return c.json({ error: { code: 'invalid_question', message: '题目字段不合法' } }, 400);
+    }
+    const question = QuizQuestionSchema.parse({ ...input.data, id, bank: bank.data });
+    upsertQuestion(deps.db, question);
+    const version = bumpContentVersion(deps.db);
+    writeAudit(deps.db, 'update', bank.data, id, `修改题目「${question.prompt.slice(0, 40)}」`);
+    return c.json({ question, version });
+  });
+
+  app.delete('/api/admin/banks/:bank/questions/:id', requireAdmin, (c) => {
+    const bank = BankIdSchema.safeParse(c.req.param('bank'));
+    if (!bank.success) return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
+    const id = c.req.param('id') ?? '';
+    const existing = getQuestion(deps.db, id);
+    if (!existing || existing.bank !== bank.data || !deleteQuestion(deps.db, id)) {
+      return c.json({ error: { code: 'question_not_found', message: '题目不存在' } }, 404);
+    }
+    const version = bumpContentVersion(deps.db);
+    writeAudit(deps.db, 'delete', bank.data, id, `删除题目「${existing.prompt.slice(0, 40)}」`);
+    return c.json({ ok: true, version });
+  });
+
+  app.get('/api/admin/audit', requireAdmin, (c) =>
+    c.json(listAudit(deps.db).map((row) => AuditEntrySchema.parse(row))),
+  );
+
+  return app;
+}
