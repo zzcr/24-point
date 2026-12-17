@@ -53,3 +53,45 @@ test('best badge stays visible at 375 width', async ({ page }) => {
   await expect(page.locator('.game-best-badge')).toBeVisible();
   await expect(page.locator('.game-hud-score-num')).toBeVisible();
 });
+
+test('home key numbers are at least 12px and today goal is a gold badge', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.locator('.portal-mini-stat strong').first()).toBeVisible();
+  const m = await page.evaluate(() => {
+    const sizes = (sel: string) =>
+      [...document.querySelectorAll(sel)].map((el) => parseFloat(getComputedStyle(el).fontSize));
+    return {
+      miniStrong: sizes('.portal-mini-stat strong'),
+      miniSmall: sizes('.portal-mini-stat small'),
+      tileStat: sizes('.portal-tile-stat'),
+      tileSub: sizes('.portal-tile-sub'),
+      ring: sizes('.portal-ring-text'),
+      goalHint: sizes('.portal-goal-hint'),
+      scrollW: document.documentElement.scrollWidth,
+      innerW: window.innerWidth,
+    };
+  });
+  for (const list of [m.miniStrong, m.miniSmall, m.tileStat, m.tileSub, m.ring, m.goalHint]) {
+    for (const size of list) expect(size).toBeGreaterThanOrEqual(12);
+  }
+  expect(Math.min(...m.miniStrong)).toBeGreaterThanOrEqual(14);
+  expect(m.scrollW).toBeLessThanOrEqual(m.innerW);
+});
+
+test('puzzle stem key numbers are L2 emphasized without changing text', async ({ page }) => {
+  await page.goto('/#/puzzles/g3-chicken');
+  const keyNums = page.locator('.puzzle-q .key-num');
+  await expect(keyNums.first()).toBeVisible();
+  const m = await page.evaluate(() => {
+    const el = document.querySelector('.puzzle-q .key-num');
+    const stem = document.querySelector('.puzzle-q p');
+    return {
+      weight: el ? Number(getComputedStyle(el).fontWeight) : 0,
+      stemText: stem?.textContent?.trim() ?? '',
+      count: document.querySelectorAll('.puzzle-q .key-num').length,
+    };
+  });
+  expect(m.weight).toBe(900);
+  expect(m.count).toBeGreaterThan(0);
+  expect(m.stemText).toMatch(/\d/);
+});

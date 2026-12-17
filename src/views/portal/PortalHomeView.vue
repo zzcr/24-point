@@ -648,13 +648,14 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-mini-stat strong {
   display: block;
   font-family: var(--font-number);
-  font-weight: 900;
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-black);
   line-height: 1;
 }
 
 .portal-mini-stat small {
   display: block;
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-xs);
   color: var(--text-muted);
   font-weight: 700;
   line-height: 1;
@@ -781,31 +782,36 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
-  font-weight: 900;
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-black);
   color: var(--text-primary);
 }
 
 .portal-makeup-btn {
   min-height: 44px;
   padding: 8px 12px;
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
 }
 
 .portal-goal-done {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
   color: var(--accent-gold-bright);
   white-space: nowrap;
 }
 
 .portal-goal-hint {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-gold-soft);
+  border: 1px solid var(--accent-gold);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  color: var(--accent-gold);
   white-space: nowrap;
 }
 
@@ -958,15 +964,15 @@ function openArchiveTab(tab: ArchiveTab): void {
 }
 
 .portal-tile-stat {
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-extrabold);
   color: var(--tile-accent, var(--accent-cyan));
   white-space: nowrap;
 }
 
 .portal-tile-sub {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-xs);
   color: var(--text-secondary);
   line-height: 1.38;
 }
@@ -1104,7 +1110,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   }
 
   .portal-tile-sub {
-    font-size: 0.74rem;
+    font-size: var(--ss-font-size-xs);
   }
 
   .portal-tile-arrow {
