@@ -156,7 +156,7 @@ const formulaText = computed(() => {
               :x="(pitX(s) + pitX(s + 1)) / 2"
               y="174"
               text-anchor="middle"
-              font-size="10.5"
+              font-size="13.5"
               font-weight="800"
               fill="#0369a1"
             >
@@ -196,7 +196,7 @@ const formulaText = computed(() => {
             :x="pitX(idx)"
             y="24"
             text-anchor="middle"
-            font-size="10.5"
+            font-size="13.5"
             font-weight="900"
             fill="#c2410c"
           >
@@ -207,7 +207,7 @@ const formulaText = computed(() => {
             :x="pitX(idx)"
             y="24"
             text-anchor="middle"
-            font-size="10.5"
+            font-size="13.5"
             font-weight="900"
             fill="#c2410c"
           >
@@ -233,7 +233,7 @@ const formulaText = computed(() => {
         <text x="180" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#166534">
           周长 {{ problem.lengthMeters }}m
         </text>
-        <text x="180" y="120" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">
+        <text x="180" y="120" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0369a1">
           首尾相连：{{ segments }} 段 = {{ targetTrees }} 棵
         </text>
         <g v-if="showTrees">

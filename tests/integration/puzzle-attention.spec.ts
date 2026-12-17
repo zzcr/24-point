@@ -16,7 +16,7 @@ async function expectDimmed(page: Page, selector: string): Promise<void> {
   await expect(el).toHaveClass(/attention-dim/);
   await expect
     .poll(async () => Number(await el.evaluate((node) => getComputedStyle(node).opacity)))
-    .toBeCloseTo(0.4, 1);
+    .toBeCloseTo(0.6, 1);
 }
 
 test('balance diff step spotlights the excess with a bracket badge', async ({ page }, testInfo) => {

@@ -148,7 +148,7 @@
   box-shadow: var(--shadow-glass);
   backdrop-filter: blur(16px);
 }
-.puzzle-q span {
+.puzzle-q > span {
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-text-muted);
@@ -170,6 +170,7 @@
   border-radius: var(--ss-radius-sm);
   background: var(--paper-gold-soft);
   color: var(--paper-gold-deep);
+  font-size: 1.08em;
   font-weight: var(--ss-weight-black);
 }
 
@@ -1150,8 +1151,23 @@ body.reduced-motion .thinking-hint-item {
   gap: 7px;
 }
 
+/* 舞台数字层级（儿童可读性）：舞台内小字档整体抬升，次要标签 ≥13、pill 14。 */
+.puzzle-stage-shell {
+  --ss-font-size-3xs: 13px;
+  --ss-font-size-2xs: 13px;
+  --ss-font-size-xs: 14px;
+  --ss-font-size-sm: 14px;
+}
+@media (min-width: 900px) {
+  .puzzle-stage-shell {
+    --ss-font-size-xs: 15px;
+    --ss-font-size-sm: 15px;
+    --ss-font-size-base: 16px;
+  }
+}
 .iq-pill {
   display: inline-flex;
+  border: 1.5px solid currentColor;
   align-items: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1) 10px;
@@ -1161,7 +1177,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .iq-pill.blue {
   background: var(--paper-cyan-soft);
-  color: var(--accent-cyan);
+  color: var(--paper-cyan-deep);
 }
 .iq-pill.emerald {
   background: var(--paper-green-soft);
@@ -1190,7 +1206,7 @@ body.reduced-motion .thinking-hint-item {
   background: var(--paper-cyan-pale);
   border: 1px solid var(--paper-border);
   color: var(--paper-text);
-  font-size: var(--ss-font-size-base);
+  font-size: var(--ss-font-size-md);
   transition:
     border-color calc(180ms * var(--puzzle-pace, 1)) ease,
     background calc(180ms * var(--puzzle-pace, 1)) ease;
@@ -3026,7 +3042,7 @@ body.reduced-motion .cycle-cell.target-hit {
 }
 /* 提高特异性，压过舞台自身的状态透明度（如线段图 is-cut 的 0.35）。 */
 .attention-frame [data-attention].attention-dim {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 .attention-frame [data-attention].attention-focus {
   opacity: 1;
@@ -3522,7 +3538,7 @@ body.reduced-motion .mastery-option-btn:hover {
 .choreo-stage .combination-item:nth-child(4), .choreo-stage .queue-person:nth-child(5),
 .choreo-stage .average-column:nth-child(3), .choreo-stage .substitution-link:nth-child(3) { animation-delay: 150ms; }
 .choreo-stage .average-column:nth-child(4), .choreo-stage .substitution-link:nth-child(4) { animation-delay: 225ms; }
-.animated-number { font-variant-numeric: tabular-nums; }
+.animated-number { font-variant-numeric: tabular-nums; font-size: 1.15em; }
 @keyframes caption-kw-lit {
   0% { opacity: 0.45; }
   100% { opacity: 1; }

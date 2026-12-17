@@ -219,7 +219,7 @@ function onScrub(val: number): void {
             :x="(metrics.xA + metrics.xB) / 2"
             y="39"
             text-anchor="middle"
-            font-size="11"
+            font-size="13.5"
             font-weight="900"
             fill="#b45309"
           >
@@ -237,7 +237,7 @@ function onScrub(val: number): void {
         <g :transform="`translate(${metrics.xA}, 88)`" data-attention="board person-a">
           <circle cx="0" cy="-12" r="15" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
           <text x="0" y="-7" text-anchor="middle" font-size="15">🧒</text>
-          <text x="0" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0369a1">
+          <text x="0" y="16" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0369a1">
             {{ problem.nameA }}
           </text>
         </g>
@@ -246,7 +246,7 @@ function onScrub(val: number): void {
         <g :transform="`translate(${metrics.xB}, 88)`" data-attention="board person-b">
           <circle cx="0" cy="-12" r="15" fill="#db2777" stroke="#ffffff" stroke-width="2.5" />
           <text x="0" y="-7" text-anchor="middle" font-size="15">👧</text>
-          <text x="0" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#be185d">
+          <text x="0" y="16" text-anchor="middle" font-size="13.5" font-weight="900" fill="#be185d">
             {{ problem.nameB }}
           </text>
         </g>
@@ -254,7 +254,7 @@ function onScrub(val: number): void {
         <!-- 底部时间刻度尺（仅引导后显示总小时刻度，不提前剧透答案） -->
         <g v-if="showAnswer" transform="translate(0, 148)" data-attention="board scenery">
           <line x1="30" y1="0" x2="330" y2="0" stroke="#94a3b8" stroke-width="2" />
-          <text x="30" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">0h</text>
+          <text x="30" y="16" text-anchor="middle" font-size="13.5" font-weight="800" fill="#475569">0h</text>
           <g v-for="h in hourTicks" :key="h">
             <line
               :x1="30 + (h / totalHours) * 300"
@@ -268,7 +268,7 @@ function onScrub(val: number): void {
               :x="30 + (h / totalHours) * 300"
               y="16"
               text-anchor="middle"
-              font-size="10"
+              font-size="13.5"
               font-weight="800"
               fill="#475569"
             >
