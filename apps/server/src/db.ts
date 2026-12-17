@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import { eq } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { CONTENT_VERSION, QUIZ_BANKS } from '@starsprout/content';
 import { QuizQuestionSchema, type BankId, type QuizQuestion } from '@starsprout/shared';
@@ -106,4 +107,42 @@ export function seedIfEmpty(db: Db): boolean {
     }).run();
   });
   return true;
+}
+
+export function getQuestion(db: Db, id: string): QuizQuestion | null {
+  const row = db.select().from(questions).all().find((r) => r.id === id);
+  return row ? QuizQuestionSchema.parse(JSON.parse(row.payload)) : null;
+}
+
+export function upsertQuestion(db: Db, q: QuizQuestion): void {
+  db.insert(questions).values({
+    id: q.id, bank: q.bank, tier: q.tier,
+    payload: JSON.stringify(q), updatedAt: new Date().toISOString(),
+  }).onConflictDoUpdate({
+    target: questions.id,
+    set: { bank: q.bank, tier: q.tier, payload: JSON.stringify(q), updatedAt: new Date().toISOString() },
+  }).run();
+}
+
+export function deleteQuestion(db: Db, id: string): boolean {
+  const result = db.delete(questions).where(eq(questions.id, id)).run();
+  return result.changes > 0;
+}
+
+export function writeAudit(
+  db: Db,
+  action: 'create' | 'update' | 'delete' | 'login' | 'seed',
+  bank: BankId | null,
+  questionId: string | null,
+  detail: string,
+): void {
+  db.insert(auditLog).values({
+    action, bank, questionId, detail, createdAt: new Date().toISOString(),
+  }).run();
+}
+
+export function listAudit(db: Db, limit = 100) {
+  return db.select().from(auditLog).all()
+    .sort((a, b) => b.id - a.id)
+    .slice(0, limit);
 }

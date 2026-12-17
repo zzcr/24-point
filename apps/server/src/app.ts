@@ -7,9 +7,13 @@ import {
   HealthSchema,
 } from '@starsprout/shared';
 import { allBanks, contentVersion, listQuestions, type Db } from './db';
+import { createAdminApp } from './admin';
 
 export interface ServerDeps {
   db: Db;
+  adminPasswordHash?: string;
+  sessionSecret?: string;
+  secureCookies?: boolean;
 }
 
 export function createApp(deps: ServerDeps) {
@@ -39,6 +43,13 @@ export function createApp(deps: ServerDeps) {
       questions: listQuestions(db, parsed.data),
     }));
   });
+
+  app.route('/', createAdminApp({
+    db,
+    adminPasswordHash: deps.adminPasswordHash ?? '',
+    sessionSecret: deps.sessionSecret ?? '',
+    secureCookies: deps.secureCookies ?? false,
+  }));
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: '接口不存在' } }, 404));
 

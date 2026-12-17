@@ -12,7 +12,12 @@ if (process.env.CONTENT_SEED_ON_BOOT !== 'false') {
   const seeded = seedIfEmpty(db);
   console.log(seeded ? 'seeded question banks from packages/content' : 'database already has content');
 }
-const app = createApp({ db });
+const app = createApp({
+  db,
+  adminPasswordHash: process.env.ADMIN_PASSWORD_HASH ?? '',
+  sessionSecret: process.env.SESSION_SECRET ?? '',
+  secureCookies: process.env.NODE_ENV === 'production',
+});
 
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`starsprout-server listening on http://localhost:${info.port}`);

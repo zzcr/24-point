@@ -10,3 +10,7 @@ dist-ssr
 coverage/
 playwright-report/
 test-results/
+
+# 自部署密钥与本地数据
+.env
+apps/server/data/
