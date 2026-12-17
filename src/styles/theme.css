@@ -571,7 +571,7 @@
   --paper-cyan-soft: color-mix(in srgb, var(--ss-color-teal-600) 16%, var(--ss-color-paper-50));
   --paper-cyan-pale: color-mix(in srgb, var(--ss-color-teal-600) 9%, var(--ss-color-paper-50));
   --paper-cyan: var(--ss-color-teal-700);
-  --paper-cyan-deep: var(--ss-color-teal-700);
+  --paper-cyan-deep: var(--ss-color-sea-600);
   --paper-green-soft: color-mix(in srgb, var(--ss-color-pine-500) 16%, var(--ss-color-paper-50));
   --paper-green-pale: color-mix(in srgb, var(--ss-color-pine-500) 9%, var(--ss-color-paper-50));
   --paper-green: var(--ss-color-pine-600);
@@ -579,7 +579,7 @@
   --paper-gold-soft: color-mix(in srgb, var(--ss-color-clay-500) 18%, var(--ss-color-paper-50));
   --paper-gold-pale: color-mix(in srgb, var(--ss-color-clay-500) 10%, var(--ss-color-paper-50));
   --paper-gold: var(--ss-color-clay-600);
-  --paper-gold-deep: var(--ss-color-clay-700);
+  --paper-gold-deep: var(--ss-color-clay-800);
   --paper-orange-soft: color-mix(in srgb, var(--ss-color-apricot-500) 16%, var(--ss-color-paper-50));
   --paper-orange: var(--ss-color-apricot-600);
   --paper-orange-deep: var(--ss-color-rust-600);

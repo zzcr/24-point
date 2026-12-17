@@ -299,3 +299,89 @@ describe('theme tokens', () => {
     expect(portalSource).not.toMatch(/\.portal-tile:nth-child\(5\)/);
   });
 });
+
+describe('儿童可读性对比度（思维动画馆 paper 语义色）', () => {
+  type Rgb = { r: number; g: number; b: number };
+  const palette = new Map<string, string>(
+    [...tokens.matchAll(/(--ss-color-[\w-]+)\s*:\s*(#[\da-fA-F]{6})\s*;/g)].map((m) => [m[1] ?? '', m[2] ?? '']),
+  );
+  function varsOf(block: string): Map<string, string> {
+    return new Map([...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1] ?? '', (m[2] ?? '').trim()]));
+  }
+  function hexRgb(hex: string): Rgb {
+    return {
+      r: parseInt(hex.slice(1, 3), 16),
+      g: parseInt(hex.slice(3, 5), 16),
+      b: parseInt(hex.slice(5, 7), 16),
+    };
+  }
+  // 解析 var(--ss-color-*) 与 color-mix(in srgb, var(--ss-color-*) N%, transparent|var(--ss-color-*))
+  // 弱底按叠在纸面底色上合成，与审计口径一致。
+  function resolve(value: string, vars: Map<string, string>, paper: Rgb, depth = 0): Rgb {
+    const v = value.trim();
+    const varMatch = v.match(/^var\((--[\w-]+)\)$/);
+    if (varMatch) {
+      const name = varMatch[1] ?? '';
+      const hex = palette.get(name);
+      if (hex) return hexRgb(hex);
+      const inner = vars.get(name);
+      if (!inner || depth > 4) throw new Error(`无法解析 ${name}`);
+      return resolve(inner, vars, paper, depth + 1);
+    }
+    const mix = v.match(/^color-mix\(in srgb, (.+?) ([\d.]+)%, (.+)\)$/);
+    if (mix) {
+      const fg = resolve(mix[1] ?? '', vars, paper, depth + 1);
+      const pct = Number(mix[2]) / 100;
+      const bg = (mix[3] ?? '').trim() === 'transparent' ? paper : resolve(mix[3] ?? '', vars, paper, depth + 1);
+      return {
+        r: fg.r * pct + bg.r * (1 - pct),
+        g: fg.g * pct + bg.g * (1 - pct),
+        b: fg.b * pct + bg.b * (1 - pct),
+      };
+    }
+    if (/^#[\da-fA-F]{6}$/.test(v)) return hexRgb(v);
+    throw new Error(`无法解析颜色值：${value}`);
+  }
+  function luminance({ r, g, b }: Rgb): number {
+    const f = (c: number) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function contrast(a: Rgb, b: Rgb): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+  }
+
+  // pill 文字（deep 档）× 同色弱底、题干关键数（金）与目标数（青）。
+  // 阈值：深色星空 ≥6.5（关键数向 AAA 靠）、护眼浅纸面 ≥5.5，防弱底稀释再犯。
+  const pairs: Array<[string, string, string]> = [
+    ['blue pill', '--paper-cyan-deep', '--paper-cyan-soft'],
+    ['green pill', '--paper-green-deep', '--paper-green-soft'],
+    ['gold pill', '--paper-orange-deep', '--paper-gold-soft'],
+    ['amber pill', '--paper-orange-deep', '--paper-orange-soft'],
+    ['coral pill', '--paper-rose-deep', '--paper-rose-soft'],
+    ['题干关键数', '--paper-gold-deep', '--paper-gold-soft'],
+    ['目标数', '--paper-cyan-deep', '--paper-cyan-soft'],
+  ];
+  for (const [themeName, block, paperHex, floor] of [
+    ['深色星空', cosmicBlock, '#0b1233', 6.5],
+    ['护眼', eyeCareBlock, '#fbfcf5', 5.5],
+  ] as const) {
+    it(`${themeName}主题舞台 pill 与关键数对比度 ≥ ${floor}`, () => {
+      const vars = varsOf(block);
+      const paper = hexRgb(paperHex);
+      for (const [label, fgVar, bgVar] of pairs) {
+        const fg = resolve(vars.get(fgVar) ?? '', vars, paper);
+        const bg = resolve(vars.get(bgVar) ?? '', vars, paper);
+        expect(contrast(fg, bg), `${themeName} ${label} ${fgVar} on ${bgVar}`).toBeGreaterThanOrEqual(floor);
+      }
+      // 纸面正文与次要文字 ≥ AA 4.5
+      for (const fgVar of ['--paper-text', '--paper-text-muted']) {
+        const fg = resolve(vars.get(fgVar) ?? '', vars, paper);
+        expect(contrast(fg, paper), `${themeName} ${fgVar} on paper`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});

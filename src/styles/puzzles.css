@@ -181,8 +181,8 @@
 }
 
 .key-num.is-goal {
-  background: var(--accent-cyan-soft);
-  color: var(--accent-cyan);
+  background: var(--paper-cyan-soft);
+  color: var(--paper-cyan-deep);
 }
 
 /* 目标先行：开头目标与结尾对照共用同一句，独立于字幕与口诀卡片 */
