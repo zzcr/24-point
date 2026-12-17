@@ -44,6 +44,7 @@
   },
   "dependencies": {
     "@starsprout/content": "workspace:*",
+    "@starsprout/mock": "workspace:*",
     "@starsprout/shared": "workspace:*",
     "animejs": "^4.2.2",
     "ofetch": "^1.5.1",

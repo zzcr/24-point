@@ -13,6 +13,21 @@ import { FRACTION_PUZZLES } from '@/data/math24/fractionPuzzles';
 import { ACHIEVEMENT_DEFS } from '@/data/math24/achievements';
 import { AVATAR_OPTIONS } from '@/data/site/avatars';
 import { ARCADE_GAMES } from '@/data/games/arcadeGames';
+import {
+  loadQuizBank,
+  packagedToQuiz,
+  quizToPackaged,
+  type DataMode,
+} from '../quizBankSource';
+import type { EarthQuestion } from '@/data/science/types';
+import type { WorldQuestion } from '@/data/world/quizTiers';
+import type { CosmosQuestion } from '@/data/cosmos/quizTiers';
+
+export interface MockContentRepositoryOptions {
+  /** mock=打包题库（Pages 默认，永不联网）；api=自部署拉 /api，失败回退打包 */
+  dataMode?: DataMode;
+  apiBaseUrl?: string;
+}
 
 /**
  * 当前阶段的本地内容仓库：把静态题库包装成统一内容契约。
@@ -22,6 +37,14 @@ import { ARCADE_GAMES } from '@/data/games/arcadeGames';
  * 进模块时再加载，不再打进主包。
  */
 export class MockContentRepository implements ContentRepository {
+  private readonly dataMode: DataMode;
+  private readonly apiBaseUrl: string;
+
+  constructor(options: MockContentRepositoryOptions = {}) {
+    this.dataMode = options.dataMode ?? 'mock';
+    this.apiBaseUrl = options.apiBaseUrl ?? '/api';
+  }
+
   private readonly moduleCache = new Map<ContentModuleKey, Promise<ContentModuleContent[ContentModuleKey]>>();
 
   async load(): Promise<AppContent> {
@@ -90,7 +113,12 @@ export class MockContentRepository implements ContentRepository {
           ]);
         const content: ScienceContent = {
           cities: CHINA_CITIES,
-          questionBank: EARTH_QUESTION_BANK,
+          questionBank: (
+            await loadQuizBank('earth', EARTH_QUESTION_BANK.map((q) => packagedToQuiz('earth', q)), {
+              mode: this.dataMode,
+              apiBaseUrl: this.apiBaseUrl,
+            })
+          ).map((q) => quizToPackaged<EarthQuestion>(q)),
           quizTiers: EARTH_QUIZ_TIERS,
           quizTierMap: EARTH_QUIZ_TIER_MAP,
         };
@@ -107,7 +135,12 @@ export class MockContentRepository implements ContentRepository {
           extremes: WORLD_EXTREMES,
           verticalMilestones: VERTICAL_MILESTONES,
           comparisonGroups: COMPARISON_GROUPS,
-          questionBank: WORLD_QUESTION_BANK,
+          questionBank: (
+            await loadQuizBank('world', WORLD_QUESTION_BANK.map((q) => packagedToQuiz('world', q)), {
+              mode: this.dataMode,
+              apiBaseUrl: this.apiBaseUrl,
+            })
+          ).map((q) => quizToPackaged<WorldQuestion>(q)),
           quizTiers: WORLD_QUIZ_TIERS,
           quizTierMap: WORLD_QUIZ_TIER_MAP,
         };
@@ -123,7 +156,12 @@ export class MockContentRepository implements ContentRepository {
         const content: CosmosContent = {
           solarBodies: SOLAR_BODIES,
           deepSpaceTopics: DEEP_SPACE_TOPICS,
-          questionBank: COSMOS_QUESTION_BANK,
+          questionBank: (
+            await loadQuizBank('cosmos', COSMOS_QUESTION_BANK.map((q) => packagedToQuiz('cosmos', q)), {
+              mode: this.dataMode,
+              apiBaseUrl: this.apiBaseUrl,
+            })
+          ).map((q) => quizToPackaged<CosmosQuestion>(q)),
           quizTiers: COSMOS_QUIZ_TIERS,
           quizTierMap: COSMOS_QUIZ_TIER_MAP,
         };
