@@ -1727,7 +1727,7 @@ onBeforeUnmount(() => {
   }
   :global(.game-play-shell:has(.falling-card) .focus-label-full),
   :global(.game-play-shell:has(.falling-card) .game-best-badge),
-  :global(.game-play-shell:has(.falling-card) .focus-score-text),
+  :global(.game-play-shell:has(.falling-card) .focus-goal-text),
   :global(.game-play-shell:has(.falling-card) .focus-progress-meta) {
     display: none;
   }
@@ -1743,8 +1743,11 @@ onBeforeUnmount(() => {
     margin-top: 0;
   }
   :global(.game-play-shell:has(.falling-card) .game-hud-chip) {
-    height: 24px;
-    padding: 0 6px;
+    height: 32px;
+    padding: 0 8px;
+  }
+  :global(.game-play-shell:has(.falling-card) .game-hud-chip.is-score) {
+    height: 36px;
   }
   /* 卡片与竞技场边距收紧，高度让给棋盘 */
   :global(.focus-arena-main:has(.falling-card)) {
