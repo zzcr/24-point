@@ -160,8 +160,14 @@
 }
 .puzzle-q p {
   margin: 0 0 10px;
-  line-height: 1.55;
+  font-size: var(--ss-font-size-lg);
+  line-height: 1.65;
   color: var(--paper-text);
+}
+@media (min-width: 900px) {
+  .puzzle-q p {
+    font-size: calc(var(--ss-font-size-lg) + 1px);
+  }
 }
 
 /* L2 重要数：题干特殊数字金色 900 + 弱底，目标数字青色（见 ui-theme 三档强调）。 */
@@ -206,16 +212,16 @@
 .puzzle-q .puzzle-goal-text,
 .puzzle-goal-text {
   margin: 0;
-  font-size: var(--ss-font-size-sm);
+  font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.45;
+  line-height: 1.55;
   color: var(--paper-text-strong);
 }
 .puzzle-goal-check {
   margin: 2px 0 0;
-  font-size: var(--ss-font-size-sm);
+  font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.45;
+  line-height: 1.55;
   color: var(--paper-green-deep);
 }
 
@@ -1207,6 +1213,7 @@ body.reduced-motion .thinking-hint-item {
   border: 1px solid var(--paper-border);
   color: var(--paper-text);
   font-size: var(--ss-font-size-md);
+  line-height: 1.4;
   transition:
     border-color calc(180ms * var(--puzzle-pace, 1)) ease,
     background calc(180ms * var(--puzzle-pace, 1)) ease;
@@ -2327,7 +2334,7 @@ body.reduced-motion .thinking-hint-item {
 
 @media (max-width: 640px) {
   .focus-puzzle-paper {
-    padding: 10px;
+    padding: 8px 10px;
     border-radius: var(--ss-radius-lg);
   }
 
@@ -2336,6 +2343,9 @@ body.reduced-motion .thinking-hint-item {
   .focus-dock-inner.puzzle-mini-dock {
     gap: 2px;
   }
+  .focus-puzzle-dock-inner {
+    gap: var(--ss-space-1);
+  }
 
   .focus-bottom-dock.focus-puzzle-dock {
     padding-top: 4px;
@@ -2343,17 +2353,17 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .puzzle-q h2 {
-    margin: 2px 0 5px;
+    margin: 0 0 2px;
     font-size: var(--ss-font-size-xl);
   }
   .puzzle-q p {
-    margin-bottom: var(--ss-space-2);
-    font-size: var(--ss-font-size-sm);
-    line-height: 1.42;
+    margin-bottom: var(--ss-space-1);
+    font-size: var(--ss-font-size-md);
+    line-height: 1.6;
   }
 
   .iq-stage {
-    gap: calc(var(--ss-space-2) - 2px);
+    gap: var(--ss-space-1);
   }
   /* 舞台数字升档后回收纵向余量，保纸面-坞间距（CI 字体渲染差异）。 */
   .iq-pill {
@@ -2371,8 +2381,8 @@ body.reduced-motion .thinking-hint-item {
     font-size: var(--ss-font-size-xs);
   }
   .puzzle-takeaway-card {
-    margin-top: 6px;
-    padding: 5px var(--ss-space-2);
+    margin-top: 4px;
+    padding: 4px var(--ss-space-2);
     border-radius: var(--ss-radius-sm);
     gap: 1px;
   }
@@ -2384,24 +2394,24 @@ body.reduced-motion .thinking-hint-item {
     line-height: 1.25;
   }
   .puzzle-goal {
-    padding: 5px var(--ss-space-2);
+    padding: 3px var(--ss-space-2);
     border-radius: var(--ss-radius-sm);
     gap: 1px;
   }
   .puzzle-goal-opening {
-    margin-bottom: var(--ss-space-2);
+    margin-bottom: var(--ss-space-1);
   }
   .puzzle-goal-review {
-    margin-top: 6px;
+    margin-top: 4px;
   }
   .puzzle-goal-label {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
   .puzzle-q .puzzle-goal-text,
   .puzzle-goal-text,
   .puzzle-goal-check {
-    font-size: var(--ss-font-size-xs);
-    line-height: 1.3;
+    font-size: var(--ss-font-size-base);
+    line-height: 1.55;
   }
   /* 终态对照在小屏并成两行：标签与“你学会了吗”一行，目标句一行起；
      同时收起题面段落（回上一步即可再看），保证舞台与口诀不被顶出视口。 */
@@ -2435,9 +2445,13 @@ body.reduced-motion .thinking-hint-item {
     font-size: var(--ss-font-size-lg);
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-takeaway-card {
-    margin-top: 4px;
-    padding-top: 4px;
-    padding-bottom: 4px;
+    margin-top: 3px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    gap: 0;
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) .mastery-panel {
+    margin-top: 2px;
   }
   .puzzle-goal-review {
     margin-top: 4px;
@@ -2534,7 +2548,7 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .area-board {
-    height: clamp(140px, 24dvh, 190px);
+    height: clamp(124px, 20dvh, 160px);
     padding: var(--ss-space-2);
   }
   .area-part {
@@ -2756,8 +2770,8 @@ body.reduced-motion .cycle-cell.target-hit {
 
 .mini-dock-caption {
   margin: 0;
-  font-size: var(--ss-font-size-base);
-  line-height: 1.48;
+  font-size: var(--ss-font-size-md);
+  line-height: 1.6;
   font-weight: var(--ss-weight-bold);
 }
 
