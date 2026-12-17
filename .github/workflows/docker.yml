@@ -1,0 +1,111 @@
+name: Docker image check
+
+# 只验证自部署镜像能构建、容器能起、冒烟三处 200。
+# 不推送镜像、不用任何密钥（占位 env），不改 Pages 工作流（mock 模式零影响）。
+# 普通前端 PR 不触发，避免拖慢现有 CI。
+
+on:
+  pull_request:
+    paths:
+      - 'docker-compose.yml'
+      - 'deploy/**'
+      - 'apps/server/**'
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'docker-compose.yml'
+      - 'deploy/**'
+      - 'apps/server/**'
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # 占位值，仅满足 compose 插值与 server 启动；不是真实密钥，不进仓库文件之外的地方
+      ADMIN_PASSWORD_HASH: ci-placeholder-hash
+      SESSION_SECRET: ci-placeholder-secret-0123456789
+      # :80 让 Caddy 只走 HTTP，不申请证书
+      SITE_ADDRESS: ':80'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Docker versions
+        run: docker --version && docker compose version
+
+      - name: Build images (no push)
+        run: docker compose build
+
+      - name: Start stack
+        run: docker compose up -d
+
+      - name: Wait for API health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost/api/health; then
+              echo
+              echo "healthy after ${i} tries"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not become healthy in time"
+          docker compose ps
+          docker compose logs --tail=200
+          exit 1
+
+      - name: Smoke check web, admin and API
+        run: |
+          set -euo pipefail
+          check() {
+            url="$1"
+            code=$(curl -sS -o /tmp/smoke-body -w '%{http_code}' "$url")
+            echo "$url -> $code"
+            if [ "$code" != "200" ]; then
+              cat /tmp/smoke-body || true
+              exit 1
+            fi
+          }
+          check http://localhost/
+          check http://localhost/admin/
+          check http://localhost/api/health
+          check http://localhost/api/banks
+          check http://localhost/api/banks/earth
+          curl -fsS http://localhost/api/health | grep -q '"ok":true'
+          curl -fsS http://localhost/ | grep -qi '<html'
+          curl -fsS http://localhost/admin/ | grep -qi '<html'
+          echo "smoke ok"
+
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          docker compose ps || true
+          docker compose logs --tail=300 || true
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v --remove-orphans
