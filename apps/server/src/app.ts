@@ -1,20 +1,43 @@
 import { Hono } from 'hono';
-import { HealthSchema } from '@starsprout/shared';
+import { bankMetas } from '@starsprout/content';
+import {
+  BankIdSchema,
+  BankPayloadSchema,
+  ContentVersionSchema,
+  HealthSchema,
+} from '@starsprout/shared';
+import { allBanks, contentVersion, listQuestions, type Db } from './db';
 
 export interface ServerDeps {
-  contentVersion: () => number;
+  db: Db;
 }
 
 export function createApp(deps: ServerDeps) {
   const app = new Hono();
+  const { db } = deps;
 
-  app.get('/api/health', (c) => {
-    const body = HealthSchema.parse({
-      ok: true,
-      service: 'starsprout-server',
-      contentVersion: deps.contentVersion(),
-    });
-    return c.json(body);
+  app.get('/api/health', (c) =>
+    c.json(HealthSchema.parse({
+      ok: true, service: 'starsprout-server', contentVersion: contentVersion(db),
+    })),
+  );
+
+  app.get('/api/content/version', (c) =>
+    c.json(ContentVersionSchema.parse({ version: contentVersion(db), banks: bankMetas(allBanks(db)) })),
+  );
+
+  app.get('/api/banks', (c) => c.json(bankMetas(allBanks(db))));
+
+  app.get('/api/banks/:bank', (c) => {
+    const parsed = BankIdSchema.safeParse(c.req.param('bank'));
+    if (!parsed.success) {
+      return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
+    }
+    return c.json(BankPayloadSchema.parse({
+      bank: parsed.data,
+      version: contentVersion(db),
+      questions: listQuestions(db, parsed.data),
+    }));
   });
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: '接口不存在' } }, 404));
