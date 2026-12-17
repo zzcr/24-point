@@ -155,7 +155,7 @@ function onScrub(h: number): void {
           opacity="0.7"
           data-attention="board pipe-a"
         />
-        <text x="20" y="34" font-size="11.5" font-weight="900" fill="#0369a1" data-attention="board pipe-a">
+        <text x="20" y="34" font-size="13.5" font-weight="900" fill="#0369a1" data-attention="board pipe-a">
           甲管 (+1/{{ problem.hoursA }})
         </text>
 
@@ -182,7 +182,7 @@ function onScrub(h: number): void {
         <text
           x="260"
           :y="problem.mode === 'two-fill' ? 34 : 164"
-          font-size="11.5"
+          font-size="13.5"
           font-weight="900"
           :fill="problem.mode === 'two-fill' ? '#047857' : '#be123c'"
           data-attention="board pipe-b"
@@ -233,7 +233,7 @@ function onScrub(h: number): void {
           x="180"
           y="212"
           text-anchor="middle"
-          font-size="11.5"
+          font-size="13.5"
           font-weight="900"
           fill="#0f172a"
           data-attention="board tank"
