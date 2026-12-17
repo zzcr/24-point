@@ -92,7 +92,7 @@ test('lazy modules load on entry: science / world / cosmos / puzzles', async ({ 
 });
 
 test('home load does not fetch lazy content chunks until a module is entered', async ({ page }) => {
-  const lazyChunk = /(?:bank|questions|extremes|solarBodies|figures)-[^/]*\.js$/;
+  const lazyChunk = /(?:bank|questions|extremes|solarBodies|figures|earth|world|cosmos)-[^/]*\.js$/;
   const fetchedJs: string[] = [];
   page.on('response', (response) => {
     const url = response.url();
