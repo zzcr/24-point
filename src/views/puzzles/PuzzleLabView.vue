@@ -104,12 +104,18 @@ function selectTopic(topic: string): void {
 }
 
 const enteringProblemId = ref('');
+// 同游戏大厅：pointerdown 反馈标记与防重复点守卫必须分开，否则 click 被吞。
+const isOpeningProblem = ref(false);
 function openProblem(id: string): void {
-  if (enteringProblemId.value === id) return;
+  if (isOpeningProblem.value) return;
+  isOpeningProblem.value = true;
   enteringProblemId.value = id;
   modalOpen.value = false;
   soundEngine.playMerge('+');
-  void router.push({ name: 'puzzle-play', params: { id } });
+  void router.push({ name: 'puzzle-play', params: { id } }).catch(() => {
+    isOpeningProblem.value = false;
+    enteringProblemId.value = '';
+  });
 }
 
 function randomPractice(): void {

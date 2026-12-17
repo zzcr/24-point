@@ -93,11 +93,18 @@ function recordOf(id: ArcadeGameId): string {
 }
 
 const enteringGameId = ref('');
+// pointerdown 只做即时反馈标记；防重复点用独立标志，不能拿反馈标记当守卫，
+// 否则 pointerdown 先标记、click 随即被自己的守卫吞掉，继续/开始都进不去。
+const isEnteringGame = ref(false);
 function startGame(id: ArcadeGameId): void {
-  if (enteringGameId.value === id) return;
+  if (isEnteringGame.value) return;
+  isEnteringGame.value = true;
   enteringGameId.value = id;
   soundEngine.playSelect();
-  void router.push({ name: 'arcade-play', params: { gameId: id } });
+  void router.push({ name: 'arcade-play', params: { gameId: id } }).catch(() => {
+    isEnteringGame.value = false;
+    enteringGameId.value = '';
+  });
 }
 
 onMounted(() => {
