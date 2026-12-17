@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { COSMOS_QUESTION_BANK } from '../data/cosmos/questions';
+import { COSMOS_QUESTION_BANK } from '@starsprout/content';
 import { COSMOS_QUIZ_TIER_MAP } from '../data/cosmos/quizTiers';
-import { EARTH_QUESTION_BANK } from '../data/science/questions';
+import { EARTH_QUESTION_BANK } from '@starsprout/content';
 import { EARTH_QUIZ_TIER_MAP } from '../data/science/quizTiers';
-import { WORLD_QUESTION_BANK } from '../data/world/questions';
+import { WORLD_QUESTION_BANK } from '@starsprout/content';
 import { WORLD_QUIZ_TIER_MAP } from '../data/world/quizTiers';
 import {
   generateQuizSession,

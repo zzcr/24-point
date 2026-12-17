@@ -1,4 +1,4 @@
-import type { WorldQuestion } from '../quizTiers';
+import type { WorldQuestion } from '../types';
 
 /** 入门启蒙（starter · 18题） */
 export const WORLD_STARTER_QUESTIONS: readonly WorldQuestion[] = [

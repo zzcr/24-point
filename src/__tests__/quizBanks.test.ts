@@ -5,7 +5,7 @@ import {
   EARTH_MEDIUM_QUESTIONS,
   EARTH_QUESTION_BANK,
   EARTH_STARTER_QUESTIONS,
-} from '../data/science/questions';
+} from '@starsprout/content';
 import { EARTH_QUIZ_TIERS, EARTH_QUIZ_TIER_MAP } from '../data/science/quizTiers';
 import { WORLD_EXTREMES } from '../data/world/extremes';
 import {
@@ -13,7 +13,7 @@ import {
   WORLD_MEDIUM_QUESTIONS,
   WORLD_QUESTION_BANK,
   WORLD_STARTER_QUESTIONS,
-} from '../data/world/questions';
+} from '@starsprout/content';
 import { WORLD_QUIZ_TIERS, WORLD_QUIZ_TIER_MAP } from '../data/world/quizTiers';
 import { generateEarthQuizSession } from '../core/science/earthQuizBank';
 import { generateWorldQuizSession } from '../core/world/worldQuizBank';

@@ -43,6 +43,8 @@
     "tar": "^8.0.2"
   },
   "dependencies": {
+    "@starsprout/content": "workspace:*",
+    "@starsprout/shared": "workspace:*",
     "animejs": "^4.2.2",
     "ofetch": "^1.5.1",
     "pinia": "^4.1.0",

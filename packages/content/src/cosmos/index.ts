@@ -1,4 +1,4 @@
-import type { CosmosQuestion } from '../quizTiers';
+import type { CosmosQuestion } from '../types';
 import { COSMOS_MASTER_QUESTIONS } from './master';
 import { COSMOS_MEDIUM_QUESTIONS } from './medium';
 import { COSMOS_STARTER_QUESTIONS } from './starter';
