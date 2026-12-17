@@ -166,7 +166,7 @@
 }
 @media (min-width: 900px) {
   .puzzle-q p {
-    font-size: calc(var(--ss-font-size-lg) + 1px);
+    font-size: calc(var(--ss-font-size-lg) + 1px); /* visual-tokens-allow: 桌面题干 17px 无对应 token 档 */
   }
 }
 
