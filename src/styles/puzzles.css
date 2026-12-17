@@ -2307,6 +2307,11 @@ body.reduced-motion .thinking-hint-item {
     gap: 2px;
   }
 
+  .focus-bottom-dock.focus-puzzle-dock {
+    padding-top: 4px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
   .puzzle-q h2 {
     margin: 2px 0 5px;
     font-size: var(--ss-font-size-xl);
@@ -3536,10 +3541,10 @@ body.reduced-motion .mastery-option-btn:hover {
 /* 反馈陪伴（PR D） */
 .caption-companion-row { position: relative; }
 .caption-companion-row::after { content: ""; display: block; clear: both; }
-/* 陪伴浮动在字幕行左侧文档流内（26px + 上边距 13px 落在轨道热区
+/* 陪伴浮动在字幕行左侧文档流内（24px + 上边距 13px 落在轨道热区
    下方），不再绝对定位压住 scrub 轨道左端与首圆点；字幕文字绕排，
    坞高与改前一致。关闭钮 44px 命中区收在吉祥物范围内，× 贴右上角。 */
-.companion-wrap svg { width: 26px; height: 26px; }
+.companion-wrap svg { width: 24px; height: 24px; }
 .companion-wrap { position: relative; float: left; margin: 13px 6px 0 0; display: inline-flex; z-index: 3; animation: choreo-pop 320ms cubic-bezier(0.34,1.56,0.64,1) backwards; }
 .companion-close { position: absolute; top: 0; right: -2px; width: 44px; height: 44px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 0 2px; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .completion-stars { position: absolute; top: 8px; right: 12px; display: flex; gap: 4px; }
