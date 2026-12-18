@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
   AccountSessionSchema, ParentLoginInputSchema, ParentRegisterInputSchema,
-  StudentProfileInputSchema, StudentProfileSchema,
+  SemesterPlanSchema, StudentProfileInputSchema, StudentProfileSchema, SyncPayloadSchema,
 } from '@starsprout/shared';
 import { LoginRateLimiter, hashPassword, verifyPassword } from './auth';
 import { rawSqlite, type Db } from './db';
@@ -142,6 +142,50 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
     })();
     deleteCookie(c, COOKIE, { path: '/' });
     return c.json({ ok: true });
+  });
+
+
+  // ---- 档案/计划/聚合同步：只同步聚合，单局进度永不上云；乐观锁冲突 409 ----
+  app.get('/api/sync/:profileId', requireUser, (c) => {
+    const pid = c.req.param('profileId');
+    const own = sql.prepare('SELECT * FROM student_profiles WHERE id=? AND account_id=?').get(pid, accountOf(c)) as any;
+    if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
+    const planRow = sql.prepare('SELECT payload FROM semester_plans WHERE student_id=?').get(pid) as any;
+    const aggregates = (sql.prepare('SELECT * FROM plan_aggregates WHERE student_id=? ORDER BY date').all(pid) as any[])
+      .map((r) => ({ date: r.date, module: r.module, completedCount: r.completed, masteredCount: r.mastered, minutes: r.minutes }));
+    return c.json(SyncPayloadSchema.parse({
+      profile: StudentProfileSchema.parse({ id: own.id, accountId: own.account_id, nickname: own.nickname, avatarId: own.avatar_id, grade: own.grade, createdAt: own.created_at, updatedAt: own.updated_at, version: own.version }),
+      plan: planRow ? SemesterPlanSchema.parse(JSON.parse(planRow.payload)) : null,
+      aggregates,
+    }));
+  });
+
+  app.put('/api/sync/:profileId', requireUser, async (c) => {
+    const pid = c.req.param('profileId');
+    const own = sql.prepare('SELECT * FROM student_profiles WHERE id=? AND account_id=?').get(pid, accountOf(c)) as any;
+    if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
+    const parsed = SyncPayloadSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: { code: 'invalid_input', message: '同步数据格式不正确' } }, 400);
+    const { profile, plan, aggregates } = parsed.data;
+    if (profile.version < own.version) {
+      return c.json({ error: { code: 'version_conflict', message: '云端有更新的档案，请先拉取再同步' } }, 409);
+    }
+    const now = new Date().toISOString();
+    sql.transaction(() => {
+      sql.prepare('UPDATE student_profiles SET nickname=?,grade=?,avatar_id=?,version=?,updated_at=? WHERE id=?')
+        .run(profile.nickname, profile.grade, profile.avatarId, profile.version, now, pid);
+      if (plan) {
+        sql.prepare('INSERT INTO semester_plans VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,version=excluded.version,updated_at=excluded.updated_at')
+          .run(plan.id, pid, JSON.stringify({ ...plan, studentId: pid }), plan.version, now);
+      }
+      for (const a of aggregates) {
+        sql.prepare(`INSERT INTO plan_aggregates VALUES (?,?,?,?,?,?)
+          ON CONFLICT(student_id,date,module) DO UPDATE SET
+          completed=MAX(completed,excluded.completed), mastered=MAX(mastered,excluded.mastered), minutes=MAX(minutes,excluded.minutes)`)
+          .run(pid, a.date, a.module, a.completedCount, a.masteredCount, a.minutes);
+      }
+    })();
+    return c.json({ ok: true, version: profile.version });
   });
 
   return app;

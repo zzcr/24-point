@@ -32,3 +32,24 @@ describe('parent accounts', () => {
     expect((await post(app, '/api/auth/login', { email:'a@b.co', password:'12345678' })).status).toBe(401);
   });
 });
+describe('sync', () => {
+  it('guest convert upload, aggregate merge max, version conflict 409', async () => {
+    const app = setup();
+    const reg = await post(app, '/api/auth/register', { email:'s@b.co', password:'12345678', guardianConsent:true, consentVersion:'v1', nickname:'小星芽', grade:3 });
+    const cookie = reg.headers.get('set-cookie')!.split(';')[0]!;
+    const me = await (await app.request('/api/auth/me', { headers:{cookie} })).json();
+    const pid = me.profiles[0].id;
+    const payload = { profile: me.profiles[0], plan: { id:'plan-local', studentId: pid, termLabel:'2026 秋季学期', startDate:'2026-09-01', endDate:'2027-01-31', goals:[], weekly:{sessionsPerWeek:3,minutesPerSession:20,focusModules:[]}, createdAt:'', updatedAt:'', version:1 }, aggregates:[{date:'2026-12-18',module:'math24',completedCount:5,masteredCount:3,minutes:20}] };
+    const put = (body: unknown) => app.request(`/api/sync/${pid}`, { method:'PUT', headers:{'content-type':'application/json',cookie}, body: JSON.stringify(body) });
+    expect((await put(payload)).status).toBe(200);
+    const got = await (await app.request(`/api/sync/${pid}`, { headers:{cookie} })).json();
+    expect(got.plan.termLabel).toContain('秋季'); expect(got.aggregates[0].completedCount).toBe(5);
+    // older aggregate does not regress (merge max)
+    await put({ ...payload, aggregates:[{date:'2026-12-18',module:'math24',completedCount:2,masteredCount:1,minutes:5}] });
+    const got2 = await (await app.request(`/api/sync/${pid}`, { headers:{cookie} })).json();
+    expect(got2.aggregates[0].completedCount).toBe(5);
+    // stale profile version conflict after bump
+    await put({ ...payload, profile: { ...me.profiles[0], version: 5 } });
+    expect((await put(payload)).status).toBe(409);
+  });
+});
