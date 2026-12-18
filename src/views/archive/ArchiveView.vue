@@ -12,9 +12,10 @@ import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import ParentReportPanel from './ParentReportPanel.vue';
+import SemesterPlanPanel from './SemesterPlanPanel.vue';
 import { formatClock } from '@/utils/format';
 
-type ArchiveTab = 'overview' | 'review' | 'history' | 'badges' | 'report';
+type ArchiveTab = 'overview' | 'plan' | 'review' | 'history' | 'badges' | 'report';
 type ReviewFilter = 'all' | 'favorites' | 'pending';
 
 const route = useRoute();
@@ -36,7 +37,7 @@ function selectTab(tab: ArchiveTab): void {
 }
 const activeReviewFilter = ref<ReviewFilter>('all');
 
-const archiveTabs: readonly ArchiveTab[] = ['overview', 'review', 'history', 'badges', 'report'];
+const archiveTabs: readonly ArchiveTab[] = ['overview', 'plan', 'review', 'history', 'badges', 'report'];
 const reviewFilters: readonly ReviewFilter[] = ['all', 'favorites', 'pending'];
 
 function queryText(value: unknown): string | undefined {
@@ -156,6 +157,10 @@ async function startDueReview(): Promise<void> {
       <button class="nav-pill" :class="{ active: activeTab === 'overview' }" @click="selectTab('overview')">
         <ControlIconSvg name="globe" :size="14" />
         星系进度
+      </button>
+      <button class="nav-pill" :class="{ active: activeTab === 'plan' }" @click="selectTab('plan')">
+        <ControlIconSvg name="clipboard" :size="14" />
+        学期计划
       </button>
       <button class="nav-pill" :class="{ active: activeTab === 'review' }" @click="selectTab('review')">
         <ControlIconSvg name="book" :size="14" />
@@ -454,6 +459,7 @@ async function startDueReview(): Promise<void> {
   </div>
 
   <!-- 5. 家长报告（本地聚合，见 ParentReportPanel.vue） -->
+  <SemesterPlanPanel v-else-if="activeTab === 'plan'" />
   <ParentReportPanel v-else-if="activeTab === 'report'" />
 
   <!-- 4. 宇宙勋章墙 -->
