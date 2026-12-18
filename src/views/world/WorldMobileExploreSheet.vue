@@ -492,8 +492,8 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(42px, 1fr));
-  gap: 4px;
-  padding: 3px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1);
   border-radius: 999px;
   background: rgba(15, 23, 62, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--ss-space-1);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
@@ -556,9 +556,9 @@ onBeforeUnmount(() => {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 7px 9px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: 14px;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 41, 80, 0.42);
@@ -594,7 +594,7 @@ onBeforeUnmount(() => {
 }
 
 .spot-head h3 {
-  margin: 4px 0 2px;
+  margin: var(--ss-space-1) 0 var(--ss-space-hairline);
   overflow: hidden;
   color: var(--ss-color-white);
   font-size: 0.97rem;
@@ -606,7 +606,7 @@ onBeforeUnmount(() => {
 .spot-head p {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   margin: 0;
   overflow: hidden;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
@@ -621,10 +621,10 @@ onBeforeUnmount(() => {
 .depth-compare {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   max-width: 100%;
   border-radius: 999px;
-  padding: 3px 8px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   color: var(--sheet-text);
   background: color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 38%, transparent);
@@ -637,8 +637,8 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(4, 34px);
   justify-content: center;
-  gap: 6px;
-  margin-top: 5px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-1);
 }
 
 .sheet-steps button {
@@ -662,13 +662,13 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 78px;
   display: flex;
-  margin-top: 5px;
+  margin-top: var(--ss-space-1);
   overflow: hidden;
 }
 
 .sheet-body.is-fullscreen {
   flex-direction: column;
-  gap: 7px;
+  gap: var(--ss-space-2);
   overflow: visible;
 }
 
@@ -691,7 +691,7 @@ onBeforeUnmount(() => {
 .sheet-caption {
   position: absolute;
   inset: auto 0 0;
-  padding: 18px 9px 7px;
+  padding: var(--ss-space-4) var(--ss-space-2) var(--ss-space-2);
   color: var(--ss-color-worksheet-200);
   background: linear-gradient(180deg, transparent, rgba(6, 10, 28, 0.88));
   font-size: var(--ss-font-size-3xs);
@@ -702,8 +702,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: 16px;
   color: var(--sheet-text);
   background: rgba(30, 41, 80, 0.48);
@@ -724,7 +724,7 @@ onBeforeUnmount(() => {
 .sheet-fact h4 {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   margin: 0;
   color: var(--accent-gold-bright);
   font-size: 0.8rem;
@@ -748,8 +748,8 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
 }
 
 .primary-btn,
@@ -759,14 +759,14 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   border-radius: 14px;
   font-weight: 900;
 }
 
 .primary-btn {
   height: 40px;
-  padding: 0 10px;
+  padding: 0 var(--ss-space-2);
   overflow: hidden;
   color: var(--ss-color-sheet-ink-950);
   background: var(--ss-color-gold-500);
@@ -788,7 +788,7 @@ onBeforeUnmount(() => {
 
 .category-row {
   display: flex;
-  gap: 5px;
+  gap: var(--ss-space-1);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -802,8 +802,8 @@ onBeforeUnmount(() => {
   height: 29px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 10px;
+  gap: var(--ss-space-1);
+  padding: 0 var(--ss-space-2);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.24);
@@ -821,8 +821,8 @@ onBeforeUnmount(() => {
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 7px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
 }
 
 .gallery-tile {
@@ -833,8 +833,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
-  padding: 7px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
   border-radius: 13px;
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -877,8 +877,8 @@ onBeforeUnmount(() => {
   flex: 1;
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 7px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
   min-height: 0;
 }
 
@@ -927,8 +927,8 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   border: 1.5px solid rgba(125, 211, 252, 0.38);
   background: rgba(15, 23, 62, 0.58);
@@ -938,14 +938,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 
 .depth-title strong {
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   overflow: hidden;
   color: var(--ss-color-white);
   font-size: 0.79rem;
@@ -972,7 +972,7 @@ onBeforeUnmount(() => {
 .depth-location {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   font-weight: 800;
 }
 
@@ -986,15 +986,15 @@ onBeforeUnmount(() => {
 .compare-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
 }
 
 .compare-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 7px;
+  gap: var(--ss-space-2);
   font-size: var(--ss-font-size-3xs);
 }
 
@@ -1013,7 +1013,7 @@ onBeforeUnmount(() => {
 
 .compare-track {
   height: 9px;
-  margin-top: 3px;
+  margin-top: var(--ss-space-1);
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.18);
   overflow: hidden;
@@ -1028,7 +1028,7 @@ onBeforeUnmount(() => {
 .arena-summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--ss-space-2);
   color: var(--accent-gold-bright);
   font-size: 0.78rem;
 }
@@ -1043,15 +1043,15 @@ onBeforeUnmount(() => {
 .arena-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 9px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
 }
 
 .arena-actions button {
   min-height: 78px;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(30, 41, 80, 0.42);
@@ -1070,7 +1070,7 @@ onBeforeUnmount(() => {
 
 .arena-link {
   height: 36px;
-  margin-top: 8px;
+  margin-top: var(--ss-space-2);
   color: var(--ss-color-sheet-ink-950);
   background: rgba(253, 224, 71, 0.92);
   font-size: 0.76rem;
@@ -1141,7 +1141,7 @@ body.reduced-motion .compare-fill {
   }
 
   .chapter-tabs button {
-    gap: 2px;
+    gap: var(--ss-space-hairline);
     font-size: var(--ss-font-size-3xs);
   }
 
@@ -1154,7 +1154,7 @@ body.reduced-motion .compare-fill {
   }
 
   .sheet-actions {
-    gap: 4px;
+    gap: var(--ss-space-1);
   }
 
   .sheet-icon-btn,
@@ -1185,7 +1185,7 @@ body.reduced-motion .compare-fill {
   width: 44px;
   height: 44px;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--ss-space-hairline);
 }
 .sheet-steps {
   grid-template-columns: repeat(4, 44px);
@@ -1203,7 +1203,7 @@ body.reduced-motion .compare-fill {
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   position: sticky;
   bottom: 0;
-  padding: 6px 0 2px;
+  padding: var(--ss-space-2) 0 var(--ss-space-hairline);
   background: var(--sheet-bg);
 }
 

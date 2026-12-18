@@ -76,7 +76,7 @@ const dismissed = ref(false);
   min-height: 44px;
   align-items: center;
   gap: var(--ss-space-2);
-  padding: var(--ss-space-2) var(--ss-space-5);
+  padding: var(--ss-space-2) var(--ss-space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--ss-radius-pill);
   background: var(--surface-glass-strong);

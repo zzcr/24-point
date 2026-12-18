@@ -370,7 +370,8 @@
   --ss-weight-extrabold: 800;
   --ss-weight-black: 900;
 
-  /* ========== L2 刻度：间距（4px 基准） ========== */
+  /* ========== L2 刻度：间距（8 为主、4 为辅、12 紧凑档，2026-12-19 苹果间距统一） ========== */
+  --ss-space-hairline: 2px;
   --ss-space-1: 4px;
   --ss-space-2: 8px;
   --ss-space-3: 12px;
@@ -383,6 +384,13 @@
   --ss-space-10: 40px;
   --ss-space-11: 44px;
   --ss-space-12: 48px;
+  /* 语义间距别名：业务样式优先用语义名，改密度只改这里（六套主题共用布局层） */
+  --ss-inset-page: var(--ss-space-4);
+  --ss-inset-card: var(--ss-space-4);
+  --ss-inset-card-compact: var(--ss-space-3);
+  --ss-gap-section: var(--ss-space-4);
+  --ss-gap-row: var(--ss-space-2);
+  --ss-gap-inline: var(--ss-space-2);
 
   /* ========== L2 刻度：圆角 ========== */
   --ss-radius-2xs: 4px;
@@ -492,7 +500,7 @@
   --sheet-text: #e2e8f0;
   --sheet-border: color-mix(in srgb, var(--sheet-accent) 72%, transparent);
   --sheet-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
-  --sheet-padding-compact: 7px;
+  --sheet-padding-compact: var(--ss-space-2);
 }
 
 .cosmos-mobile-sheet {
@@ -501,7 +509,7 @@
   --sheet-text: #e2e8f0;
   --sheet-border: color-mix(in srgb, var(--sheet-accent) 72%, transparent);
   --sheet-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
-  --sheet-padding-compact: 7px;
+  --sheet-padding-compact: var(--ss-space-2);
 }
 
 .earth-mobile-guide {
@@ -510,7 +518,7 @@
   --sheet-text: #dbeafe;
   --sheet-border: rgba(125, 211, 252, 0.44);
   --sheet-shadow: 0 -12px 38px rgba(4, 7, 22, 0.5);
-  --sheet-padding-compact: 9px;
+  --sheet-padding-compact: var(--ss-space-2);
 }
 
 body.eye-care-mode .world-mobile-sheet,

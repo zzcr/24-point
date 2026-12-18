@@ -366,7 +366,7 @@ function formatUnlockDate(ts: number): string {
 .parent-report-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ss-space-3);
   animation: parent-report-fade var(--ss-duration-fast) var(--ss-easing-standard);
 }
 
@@ -385,7 +385,7 @@ body.reduced-motion .parent-report-panel {
 }
 
 .report-empty {
-  padding: 20px 16px;
+  padding: var(--ss-space-4) var(--ss-space-4);
   border-radius: var(--radius-md);
   border: 1px dashed var(--border-soft);
   background: var(--surface-inverse);
@@ -397,8 +397,8 @@ body.reduced-motion .parent-report-panel {
 .report-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-soft);
   background: var(--surface-inverse);
@@ -407,7 +407,7 @@ body.reduced-motion .parent-report-panel {
 .report-checkin-grid {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--ss-space-4);
   flex-wrap: wrap;
 }
 
@@ -433,7 +433,7 @@ body.reduced-motion .parent-report-panel {
 .report-week-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(36px, 1fr));
-  gap: 4px;
+  gap: var(--ss-space-1);
   flex: 1 1 280px;
 }
 
@@ -441,9 +441,9 @@ body.reduced-motion .parent-report-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   min-height: 44px;
-  padding: 6px 2px;
+  padding: var(--ss-space-2) var(--ss-space-hairline);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
@@ -550,8 +550,8 @@ body.reduced-motion .parent-report-panel {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 0;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2) 0;
   border-bottom: 1px solid var(--border-soft);
   font-size: var(--ss-font-size-sm);
 }
@@ -566,14 +566,14 @@ body.reduced-motion .parent-report-panel {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .report-module-row {
   display: grid;
   grid-template-columns: 88px 1fr auto auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
   font-size: var(--ss-font-size-sm);
 }
 
@@ -613,9 +613,9 @@ body.reduced-motion .parent-report-panel {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding: 12px 14px;
+  padding: var(--ss-space-3) var(--ss-space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
@@ -644,17 +644,17 @@ body.reduced-motion .parent-report-panel {
 @media (max-width: 640px) {
   /* 去双层嵌套感：面板/section padding 收紧，内容宽 298px → 330px */
   .parent-report-panel {
-    gap: 10px;
-    padding: 12px 8px;
+    gap: var(--ss-space-2);
+    padding: var(--ss-space-3) var(--ss-space-2);
   }
 
   .report-section {
-    gap: 8px;
-    padding: 10px;
+    gap: var(--ss-space-2);
+    padding: var(--ss-space-2);
   }
 
   .report-empty {
-    padding: 14px 12px;
+    padding: var(--ss-space-3) var(--ss-space-3);
   }
 
   /* 空状态收敛：只显示空态横幅 + 打卡块 + 隐私区，其余块移动端折叠（DOM 保留） */
@@ -670,14 +670,14 @@ body.reduced-motion .parent-report-panel {
       'streak goal'
       'week week';
     align-items: center;
-    gap: 10px 16px;
+    gap: var(--ss-space-2) var(--ss-space-4);
   }
 
   .report-streak {
     grid-area: streak;
     align-items: flex-start;
     min-width: 0;
-    padding-left: 6px;
+    padding-left: var(--ss-space-2);
   }
 
   .report-goal {
@@ -694,8 +694,8 @@ body.reduced-motion .parent-report-panel {
   .report-day-cell {
     position: relative;
     min-height: 48px;
-    padding: 5px 2px;
-    gap: 1px;
+    padding: var(--ss-space-1) var(--ss-space-hairline);
+    gap: var(--ss-space-hairline);
     line-height: 1.25;
   }
 
@@ -709,11 +709,11 @@ body.reduced-motion .parent-report-panel {
 
   /* 数字卡收紧（与档案总览同档） */
   .stats-cards-grid {
-    gap: 8px;
+    gap: var(--ss-space-2);
   }
 
   .stat-box {
-    padding: 10px 8px;
+    padding: var(--ss-space-2) var(--ss-space-2);
   }
 
   .stat-box-val {
@@ -721,13 +721,13 @@ body.reduced-motion .parent-report-panel {
   }
 
   .report-diff-row {
-    padding: 5px 0;
+    padding: var(--ss-space-1) 0;
   }
 
   /* 模块分布恢复占比：窄标签列腾位置，不再隐藏 share */
   .report-module-row {
     grid-template-columns: 68px minmax(0, 1fr) auto auto;
-    gap: 8px;
+    gap: var(--ss-space-2);
   }
 
   .report-module-share {
@@ -735,7 +735,7 @@ body.reduced-motion .parent-report-panel {
   }
 
   .report-privacy {
-    padding: 10px 12px;
+    padding: var(--ss-space-2) var(--ss-space-3);
   }
 }
 </style>

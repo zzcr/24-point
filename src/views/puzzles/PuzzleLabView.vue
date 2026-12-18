@@ -388,7 +388,7 @@ function clearSearch(): void {
 }
 .puzzle-continue-main {
   display: grid;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   flex: 1;
   min-width: 0;
 }
@@ -451,7 +451,7 @@ function clearSearch(): void {
   display: flex;
   gap: var(--ss-space-2);
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: var(--ss-space-hairline);
 }
 .puzzle-status-filter button {
   min-height: 44px;
@@ -506,7 +506,7 @@ function clearSearch(): void {
 }
 .puzzle-family-main {
   display: grid;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   flex: 1;
   min-width: 0;
 }
@@ -540,7 +540,7 @@ function clearSearch(): void {
   position: relative;
   display: grid;
   gap: var(--ss-space-1);
-  margin-left: var(--ss-space-5);
+  margin-left: var(--ss-space-4);
   padding-left: var(--ss-space-4);
 }
 .puzzle-family-body::before {
@@ -557,7 +557,7 @@ function clearSearch(): void {
 }
 .puzzle-level-tag {
   margin-right: var(--ss-space-2);
-  padding: 1px var(--ss-space-2);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--accent-cyan-soft);
   color: var(--text-link);
@@ -643,7 +643,7 @@ function clearSearch(): void {
   position: relative;
   display: grid;
   gap: var(--ss-space-1);
-  margin-left: var(--ss-space-5);
+  margin-left: var(--ss-space-4);
   padding-left: var(--ss-space-4);
 }
 .puzzle-topic-body::before {
@@ -693,7 +693,7 @@ function clearSearch(): void {
 }
 .puzzle-row-main {
   display: grid;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   flex: 1;
   min-width: 0;
 }
@@ -732,7 +732,7 @@ function clearSearch(): void {
   .puzzle-list-title h1 { font-size: var(--ss-font-size-xl); white-space: nowrap; }
   .puzzle-list-title p { margin: 0; font-size: var(--ss-font-size-sm); white-space: nowrap; }
   .puzzle-continue { min-height: 60px; padding: var(--ss-space-1) var(--ss-space-3); }
-  .puzzle-toolbar { display: flex; overflow-x: auto; padding-bottom: 2px; }
+  .puzzle-toolbar { display: flex; overflow-x: auto; padding-bottom: var(--ss-space-hairline); }
   .puzzle-search { min-height: 44px; flex: 1 0 190px; }
   .puzzle-status-filter { overflow: visible; padding-bottom: 0; }
   .puzzle-list-head { padding-top: var(--ss-space-1); padding-bottom: var(--ss-space-1); }

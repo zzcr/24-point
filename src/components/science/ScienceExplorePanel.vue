@@ -194,14 +194,14 @@ function rollDice(): void {
 .explore-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ss-space-3);
 }
 
 .explore-guide {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-3);
   border-radius: var(--radius-md);
   background: var(--accent-cyan-soft);
   border: 1px solid var(--border-glow);
@@ -219,14 +219,14 @@ function rollDice(): void {
 .explore-route {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 
 .explore-route-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
@@ -245,7 +245,7 @@ function rollDice(): void {
 
 .explore-dots {
   display: flex;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .explore-dot {
@@ -266,7 +266,7 @@ function rollDice(): void {
 .explore-station {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
 }
 
 .explore-station strong {
@@ -283,13 +283,13 @@ function rollDice(): void {
 
 .explore-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
 .explore-btn {
   min-height: 44px;
-  padding: 8px 16px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-glow);
   background: var(--bg-mid);
@@ -313,7 +313,7 @@ function rollDice(): void {
 .explore-atlas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .explore-tile {
@@ -321,8 +321,8 @@ function rollDice(): void {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 10px;
+  gap: var(--ss-space-hairline);
+  padding: var(--ss-space-2);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-faint);
   background: var(--bg-mid);
@@ -362,12 +362,12 @@ function rollDice(): void {
 .explore-done-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 
 .explore-trait {
   align-self: flex-start;
-  padding: 2px 10px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--radius-pill);
   border: 1px solid var(--target-color);
   color: var(--text-primary);
@@ -379,14 +379,14 @@ function rollDice(): void {
 .explore-stamps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .explore-stamps-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
@@ -405,7 +405,7 @@ function rollDice(): void {
 .explore-stamp-row,
 .explore-badges {
   display: flex;
-  gap: 6px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
@@ -413,7 +413,7 @@ function rollDice(): void {
   min-height: 32px;
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--radius-pill);
   border: 1px dashed var(--accent-gold);
   color: var(--accent-gold-bright);
@@ -426,8 +426,8 @@ function rollDice(): void {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-3);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-faint);
   color: var(--text-muted);
@@ -444,7 +444,7 @@ function rollDice(): void {
 /* 移动端底部探索 sheet 固定占屏，面板末尾留出可滚动净空不被遮挡。 */
 @media (max-width: 640px) {
   .explore-panel {
-    margin-bottom: calc(min(48dvh, 350px) + 24px);
+    margin-bottom: calc(min(48dvh, 350px) + var(--ss-space-6)); /* visual-tokens-allow: 移动端探索面板高度避让 */
   }
 }
 

@@ -1244,7 +1244,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-1);
   min-height: 64px;
-  padding: var(--ss-space-2) 2px;
+  padding: var(--ss-space-2) var(--ss-space-hairline);
   border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-md);
   background: var(--surface-sunken);
@@ -1275,7 +1275,7 @@ onBeforeUnmount(() => {
 .falling-preview {
   display: grid;
   --falling-preview-cell: 11px;
-  gap: 1px;
+  gap: var(--ss-space-hairline);
 }
 .falling-preview i {
   width: var(--falling-preview-cell);
@@ -1301,7 +1301,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   flex: none;
   width: 56px;
   height: 64px;
@@ -1321,7 +1321,7 @@ onBeforeUnmount(() => {
 }
 .falling-bar-preview {
   display: grid;
-  gap: 1px;
+  gap: var(--ss-space-hairline);
 }
 .falling-bar-preview i {
   width: var(--falling-preview-cell);
@@ -1355,7 +1355,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   grid-template-rows: repeat(20, 1fr);
-  gap: 1px;
+  gap: var(--ss-space-hairline);
   flex: none;
   /* 移动端：侧栏收窄后棋盘吃满剩余宽，同时受视口高约束保证一屏 */
   width: min(240px, calc(100vw - 168px), calc((100dvh - 264px) / 2));
@@ -1635,7 +1635,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   min-width: 44px;
   height: 64px;
   border: 1px solid var(--border-soft);
@@ -1746,7 +1746,7 @@ onBeforeUnmount(() => {
   }
   :global(.game-play-shell:has(.falling-card) .game-hud-chip) {
     height: 32px;
-    padding: 0 8px;
+    padding: 0 var(--ss-space-2);
   }
   :global(.game-play-shell:has(.falling-card) .game-hud-chip.is-score) {
     height: 36px;
@@ -1799,16 +1799,16 @@ onBeforeUnmount(() => {
   }
   /* 按钮加大后收紧坞内边距，棋盘高度不被挤小；左右内边距收紧给移动键让宽 */
   .falling-dock {
-    padding-top: 2px;
-    padding-right: 6px;
-    padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
-    padding-left: 6px;
+    padding-top: var(--ss-space-hairline);
+    padding-right: var(--ss-space-2);
+    padding-bottom: calc(var(--ss-space-hairline) + env(safe-area-inset-bottom, 0));
+    padding-left: var(--ss-space-2);
   }
   .falling-pad {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 6px;
+    gap: var(--ss-space-2);
     width: 100%;
   }
   /* 左右移动使用最多、接触面积最大；加速相对收窄（仍 ≥44px），同排等高不变。

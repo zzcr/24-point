@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="glass-panel cosmos-stage-shell" style="display: flex; flex-direction: column; gap: 14px">
+  <section class="glass-panel cosmos-stage-shell" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
     <div class="city-picker-bar" style="border-color: color-mix(in srgb, var(--accent-purple) 38%, transparent)">
       <div class="city-picker-label">
         <span class="section-title"> <ControlIconSvg name="planet" :size="15" /> 选择太阳系天体（由近到远）： </span>
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
             <StageLandscapeHint :visible="!isLandscape" />
             <div class="fs-top-hud">
               <div class="fs-top-left">
-                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 6px"
+                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 var(--ss-space-2)"
                   ><ControlIconSvg name="planet" :size="14" /> 太阳系全屏影院</span
                 >
                 <div class="fs-city-strip">
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
                 <button
                   class="btn-cosmic"
                   :class="{ 'btn-emerald': !cosmos.playing }"
-                  style="padding: 6px 14px; font-size: 0.84rem"
+                  style="padding: var(--ss-space-2) var(--ss-space-3); font-size: 0.84rem"
                   @click="cosmos.togglePlay()"
                 >
                   <ControlIconSvg :name="cosmos.playing ? 'pause' : 'play'" :size="14" />
@@ -293,23 +293,23 @@ onBeforeUnmount(() => {
             </svg>
           </div>
           <div style="flex: 1; min-width: 0">
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+            <div style="display: flex; align-items: center; gap: var(--ss-space-2); flex-wrap: wrap">
               <span class="world-badge" :style="{ background: activeBody.color }">
                 {{ activeBody.order === 0 ? '中心恒星' : `第 ${activeBody.order} 颗行星` }}
               </span>
-              <span class="step-chip" style="padding: 2px 8px; font-size: var(--ss-font-size-3xs)">
+              <span class="step-chip" style="padding: var(--ss-space-hairline) var(--ss-space-2); font-size: var(--ss-font-size-3xs)">
                 <ControlIconSvg :name="activeBody.icon" :size="11" />
                 {{ typeLabel }}
               </span>
             </div>
-            <h3 style="font-size: 1.35rem; font-weight: 900; margin-top: 4px">
+            <h3 style="font-size: 1.35rem; font-weight: 900; margin-top: var(--ss-space-1)">
               <ControlIconSvg :name="activeBody.icon" :size="16" />
               {{ activeBody.name }}
               <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 700">
                 {{ activeBody.enName }}
               </span>
             </h3>
-            <div style="font-size: 0.84rem; color: var(--accent-gold-bright); font-weight: 900; margin-top: 3px">
+            <div style="font-size: 0.84rem; color: var(--accent-gold-bright); font-weight: 900; margin-top: var(--ss-space-1)">
               <ControlIconSvg name="trophy" :size="13" /> {{ activeBody.superlative }}
             </div>
           </div>
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             class="btn-cosmic"
-            style="padding: 8px 16px; font-size: 0.86rem"
+            style="padding: var(--ss-space-2) var(--ss-space-4); font-size: 0.86rem"
             @click="cosmos.selectBody(prevNextBodies.next.id)"
           >
             <ControlIconSvg name="arrow-right" :size="13" /> 下一颗：{{ prevNextBodies.next.name }}
@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="science-toolbar">
-      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <div style="display: flex; gap: var(--ss-space-2); flex-wrap: wrap">
         <button class="btn-soft" :class="{ 'active-chip': cosmos.speed === 0.5 }" @click="cosmos.setSpeed(0.5)">
           <ControlIconSvg name="slow" :size="14" /> 慢速观察
         </button>
@@ -406,7 +406,7 @@ onBeforeUnmount(() => {
 @media (max-width: 640px) {
   .cosmos-stage-shell {
     gap: 0;
-    padding: 10px;
+    padding: var(--ss-space-2);
   }
 
   .city-picker-bar,

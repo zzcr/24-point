@@ -121,15 +121,15 @@ watch(
 
 <template>
   <template v-if="record && cfg">
-    <section class="glass-panel" style="text-align: center; display: flex; flex-direction: column; gap: 16px">
-      <div style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap">
+    <section class="glass-panel" style="text-align: center; display: flex; flex-direction: column; gap: var(--ss-space-4)">
+      <div style="display: flex; align-items: center; justify-content: center; gap: var(--ss-space-2); flex-wrap: wrap">
         <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">
           {{ record.mode === 'competition' ? '银河速算赛' : '星际训练营' }} · {{ cfg.label }}
         </span>
         <span style="font-weight: 800; color: var(--text-secondary)">{{ cfg.planetName }}</span>
       </div>
 
-      <div style="display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap">
+      <div style="display: flex; align-items: center; justify-content: center; gap: var(--ss-space-6); flex-wrap: wrap">
         <div><PlanetSvg :difficulty="cfg.id" /></div>
         <div class="rank-medallion" :class="`rank-${record.rank}`">{{ record.rank }}</div>
         <div>
@@ -142,7 +142,7 @@ watch(
               :class="{ 'star-inactive': n > record.starsEarned }"
             />
           </div>
-          <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">任务完成评级</div>
+          <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">任务完成评级</div>
         </div>
       </div>
 
@@ -150,10 +150,10 @@ watch(
       <div
         v-if="isTrial"
         style="
-          border: 1.5px solid var(--accent-gold);
+          border: var(--ss-space-hairline) solid var(--accent-gold);
           background: var(--accent-gold-soft);
           border-radius: 16px;
-          padding: 14px;
+          padding: var(--ss-space-3);
           text-align: center;
         "
         data-testid="trial-verdict"
@@ -162,7 +162,7 @@ watch(
         <div style="font-size: 1.15rem; font-weight: 900; color: var(--accent-gold-bright)">
           {{ trialVerdict }}
         </div>
-        <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 6px">
+        <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-2)">
           试一题不计入正式战绩 · 星星、题数与勋章都没有变化
         </div>
       </div>
@@ -190,7 +190,7 @@ watch(
         </div>
       </div>
 
-      <div v-if="isTrial" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px">
+      <div v-if="isTrial" style="display: flex; gap: var(--ss-space-3); justify-content: center; flex-wrap: wrap; margin-top: var(--ss-space-2)">
         <button class="btn-cosmic btn-gold" data-testid="trial-enter-formal" @click="startFormalSession">
           <ControlIconSvg name="rocket" :size="16" />
           直接进入正式局
@@ -222,7 +222,7 @@ watch(
           返回 24 点大厅
         </button>
       </div>
-      <div v-else style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px">
+      <div v-else style="display: flex; gap: var(--ss-space-3); justify-content: center; flex-wrap: wrap; margin-top: var(--ss-space-2)">
         <button class="btn-cosmic" @click="replaySame">
           <ControlIconSvg name="refresh" :size="16" />
           再来一局
@@ -247,11 +247,11 @@ watch(
       class="glass-panel"
       style="border-color: var(--accent-gold); background: var(--accent-gold-soft)"
     >
-      <h3 style="font-size: 1rem; font-weight: 900; color: var(--accent-gold-bright); margin-bottom: 10px">
+      <h3 style="font-size: 1rem; font-weight: 900; color: var(--accent-gold-bright); margin-bottom: var(--ss-space-2)">
         <ControlIconSvg name="medal" :size="16" />
         本局新解锁宇宙勋章！
       </h3>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
+      <div style="display: flex; gap: var(--ss-space-2); flex-wrap: wrap; justify-content: center">
         <div
           v-for="(badge, idx) in unlockedBadges"
           :key="badge.id"
@@ -268,14 +268,14 @@ watch(
       </div>
     </div>
 
-    <section class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
+    <section class="glass-panel" style="display: flex; flex-direction: column; gap: var(--ss-space-2)">
       <h3 class="section-title">
         <ControlIconSvg name="clipboard" :size="18" />
         本局题目复盘
       </h3>
       <p v-if="record.results.length === 0" style="color: var(--text-muted)">暂无作答记录</p>
       <div v-for="(r, idx) in record.results" :key="idx" class="list-row">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-2); flex-wrap: wrap">
           <span style="font-weight: 800; color: var(--text-muted); width: 26px">#{{ idx + 1 }}</span>
           <div class="mini-cards-row">
             <span v-for="(n, nIdx) in r.numbers" :key="nIdx" class="mini-num-pill">{{ n }}</span>
@@ -287,11 +287,11 @@ watch(
             </span>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px; font-size: 0.84rem">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-3); font-size: 0.84rem">
           <span style="color: var(--text-muted)">{{ formatShortSec(r.elapsedMs) }}</span>
           <span
             v-if="r.outcome === 'solved'"
-            style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent-emerald); font-weight: 900"
+            style="display: inline-flex; align-items: center; gap: var(--ss-space-1); color: var(--accent-emerald); font-weight: 900"
           >
             <ControlIconSvg name="check" :size="14" />
             +{{ r.pointsEarned }}分
@@ -302,7 +302,7 @@ watch(
           </span>
           <span
             v-else
-            style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent-orange); font-weight: 900"
+            style="display: inline-flex; align-items: center; gap: var(--ss-space-1); color: var(--accent-orange); font-weight: 900"
           >
             <ControlIconSvg name="chevron-right" :size="14" />
             跳过
@@ -319,7 +319,7 @@ watch(
        这里给一句提示和回大厅的路，绝不再出现永久空白。正常流程下
        守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
   <template v-else>
-    <section class="glass-panel" data-testid="no-record-empty-state" style="text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center">
+    <section class="glass-panel" data-testid="no-record-empty-state" style="text-align: center; display: flex; flex-direction: column; gap: var(--ss-space-3); align-items: center">
       <h2 style="font-weight: 900; font-size: 1.1rem">还没有完成的对局</h2>
       <p style="color: var(--text-secondary)">直接打开的结算链接没有已完成的对局，先回大厅开始一局吧。</p>
       <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="backToLobby">返回大厅</button>

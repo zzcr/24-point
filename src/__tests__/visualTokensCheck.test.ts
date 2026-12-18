@@ -59,6 +59,18 @@ describe('check-visual-tokens', () => {
     ).toHaveLength(1);
   });
 
+  it('标记刻度外间距字面量，放行 token 与发丝档', () => {
+    const ranges = styleRanges(vueSource);
+    expect(checkAddedLine('src/a.css', 1, '  padding: 10px 14px;', ranges)).toHaveLength(1);
+    expect(checkAddedLine('src/a.css', 1, '  gap: 6px;', ranges)).toHaveLength(1);
+    expect(checkAddedLine('src/a.css', 1, '  padding: var(--ss-space-2) var(--ss-inset-card);', ranges)).toEqual([]);
+    expect(checkAddedLine('src/a.css', 1, '  margin-top: 2px;', ranges)).toEqual([]);
+    expect(
+      checkAddedLine('src/a.css', 1, '  padding-bottom: calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0px));', ranges),
+    ).toEqual([]);
+    expect(checkAddedLine('src/a.vue', 2, '  <div style="padding: 6px 10px">x</div>', ranges)).toHaveLength(1);
+  });
+
   it('含 visual-tokens-allow 注释的行豁免', () => {
     const ranges = styleRanges(vueSource);
     expect(

@@ -465,13 +465,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .guide-modes {
   display: inline-flex;
-  gap: 5px;
-  padding: 3px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1);
   border-radius: 999px;
   background: rgba(15, 23, 62, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.24);
@@ -483,7 +483,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
@@ -497,7 +497,7 @@ onBeforeUnmount(() => {
 
 .guide-head-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .icon-action {
@@ -522,7 +522,7 @@ onBeforeUnmount(() => {
 .guide-main {
   min-height: 0;
   flex: 1;
-  margin-top: 5px;
+  margin-top: var(--ss-space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -535,15 +535,15 @@ onBeforeUnmount(() => {
 .guide-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .guide-step-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 9px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   color: var(--sheet-text);
   background: rgba(30, 41, 80, 0.48);
@@ -557,7 +557,7 @@ onBeforeUnmount(() => {
 
 .guide-step-card > span {
   align-self: flex-start;
-  padding: 2px 7px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: var(--accent-cyan-soft);
@@ -584,8 +584,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0 9px;
+  gap: var(--ss-space-1);
+  padding: 0 var(--ss-space-2);
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: var(--surface-option-active);
@@ -596,12 +596,12 @@ onBeforeUnmount(() => {
 .step-title {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 
 .step-title span {
   flex-shrink: 0;
-  padding: 2px 7px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: rgba(56, 189, 248, 0.14);
@@ -620,7 +620,7 @@ onBeforeUnmount(() => {
 }
 
 .guide-main > p {
-  margin: 4px 0 0;
+  margin: var(--ss-space-1) 0 0;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: 0.76rem;
   line-height: 1.35;
@@ -629,15 +629,15 @@ onBeforeUnmount(() => {
 .guide-tools {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 7px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
 }
 
 .city-row {
   display: flex;
-  gap: 5px;
+  gap: var(--ss-space-1);
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: var(--ss-space-hairline);
   scrollbar-width: none;
 }
 
@@ -648,7 +648,7 @@ onBeforeUnmount(() => {
 .city-row button {
   flex-shrink: 0;
   height: 31px;
-  padding: 0 10px;
+  padding: 0 var(--ss-space-2);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.28);
@@ -666,9 +666,9 @@ onBeforeUnmount(() => {
 .guide-readout {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   min-width: 0;
-  padding: 6px 8px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   overflow: hidden;
   border-radius: 12px;
   color: var(--ss-color-sheet-blue-50);
@@ -683,8 +683,8 @@ onBeforeUnmount(() => {
 .control-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   background: rgba(30, 41, 80, 0.44);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -694,7 +694,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ss-space-2);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
@@ -708,7 +708,7 @@ onBeforeUnmount(() => {
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  gap: var(--ss-space-1);
 }
 
 .quick-grid.two {
@@ -732,11 +732,11 @@ onBeforeUnmount(() => {
 }
 
 .tilt-row {
-  margin-top: 2px;
+  margin-top: var(--ss-space-hairline);
 }
 
 .guide-footer {
-  margin-top: 6px;
+  margin-top: var(--ss-space-2);
 }
 
 .earth-mobile-guide.fullscreen .guide-footer {
@@ -750,8 +750,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 9px;
+  gap: var(--ss-space-2);
+  padding: 0 var(--ss-space-2);
   overflow: hidden;
   border-radius: 14px;
   color: var(--action-primary-text);
@@ -842,7 +842,7 @@ body.eye-care-mode .guide-readout {
   }
 
   .guide-head-actions {
-    gap: 4px;
+    gap: var(--ss-space-1);
   }
 
   .icon-action {
@@ -874,7 +874,7 @@ body.eye-care-mode .guide-readout {
   width: 44px;
   height: 44px;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--ss-space-hairline);
 }
 .cosmic-range {
   min-height: 44px;

@@ -1,7 +1,7 @@
 .puzzle-lab {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ss-space-3);
 }
 
 .puzzle-intro {
@@ -9,7 +9,7 @@
   justify-content: space-between;
   gap: var(--ss-space-4);
   align-items: stretch;
-  padding: 18px 18px var(--ss-space-4);
+  padding: var(--ss-space-4) var(--ss-space-4) var(--ss-space-4);
   border-radius: var(--ss-radius-3xl);
   background:
     radial-gradient(circle at 12% 20%, color-mix(in srgb, var(--accent-gold) 28%, transparent), transparent 32%),
@@ -28,7 +28,7 @@
   color: var(--accent-gold);
 }
 .puzzle-intro h1 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--ss-space-2);
   font-size: var(--ss-font-size-3xl);
 }
 .puzzle-intro p {
@@ -64,12 +64,12 @@
   display: flex;
   gap: var(--ss-space-2);
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: var(--ss-space-hairline);
 }
 .grade-tab {
   flex: 1 0 120px;
   text-align: left;
-  padding: var(--ss-space-2) 10px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-lg);
   background: var(--surface-glass);
   border: 1px solid var(--border-soft);
@@ -94,7 +94,7 @@
 .puzzle-layout {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--ss-space-3);
   align-items: start;
 }
 .puzzle-list {
@@ -103,7 +103,7 @@
   gap: var(--ss-space-2);
   max-height: 760px;
   overflow: auto;
-  padding-right: 2px;
+  padding-right: var(--ss-space-hairline);
 }
 .list-meta {
   margin: 0;
@@ -113,7 +113,7 @@
 }
 .puzzle-item {
   text-align: left;
-  padding: 10px var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
   background: var(--surface-glass);
   border: 1px solid var(--border-soft);
@@ -126,7 +126,7 @@
 }
 .puzzle-item strong {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--ss-space-hairline);
 }
 .puzzle-item em {
   font-style: normal;
@@ -140,7 +140,7 @@
 }
 
 .puzzle-paper {
-  padding: 14px;
+  padding: var(--ss-space-3);
   border-radius: var(--ss-radius-2xl);
   background: var(--paper-bg);
   color: var(--paper-text);
@@ -154,12 +154,12 @@
   color: var(--paper-text-muted);
 }
 .puzzle-q h2 {
-  margin: 2px 0 6px;
+  margin: var(--ss-space-hairline) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-2xl);
   color: var(--paper-text-strong);
 }
 .puzzle-q p {
-  margin: 0 0 10px;
+  margin: 0 0 var(--ss-space-2);
   font-size: var(--ss-font-size-lg);
   line-height: 1.65;
   color: var(--paper-text);
@@ -172,7 +172,7 @@
 
 /* L2 重要数：题干特殊数字金色 900 + 弱底，目标数字青色（见 ui-theme 三档强调）。 */
 .key-num {
-  padding: 0 3px;
+  padding: 0 var(--ss-space-1);
   border-radius: var(--ss-radius-sm);
   background: var(--paper-gold-soft);
   color: var(--paper-gold-deep);
@@ -189,22 +189,22 @@
 .puzzle-goal {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
+  gap: var(--ss-space-hairline);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   border: 1.5px solid color-mix(in srgb, var(--accent-gold) 65%, transparent);
   background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
 }
 .puzzle-goal-opening {
-  margin: 0 0 10px;
+  margin: 0 0 var(--ss-space-2);
 }
 .puzzle-goal-review {
-  margin-top: 10px;
+  margin-top: var(--ss-space-2);
 }
 .puzzle-goal-label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--accent-gold-bright);
@@ -218,7 +218,7 @@
   color: var(--paper-text-strong);
 }
 .puzzle-goal-check {
-  margin: 2px 0 0;
+  margin: var(--ss-space-hairline) 0 0;
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
   line-height: 1.55;
@@ -227,8 +227,8 @@
 
 /* 讲中检查点「你来做一步」：停在揭晓步前提问，答错温和退回不判错 */
 .puzzle-checkpoint {
-  margin: 0 0 10px;
-  padding: 10px 12px;
+  margin: 0 0 var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   border: 1.5px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent);
   background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
@@ -251,22 +251,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 .puzzle-checkpoint-label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--accent-cyan-bright);
 }
 .puzzle-checkpoint-skip {
-  padding: 4px 12px;
+  padding: var(--ss-space-1) var(--ss-space-3);
   font-size: var(--ss-font-size-xs);
 }
 .puzzle-checkpoint-prompt {
-  margin: 4px 0 8px;
+  margin: var(--ss-space-1) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
   line-height: 1.45;
@@ -275,7 +275,7 @@
 .puzzle-checkpoint-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 .puzzle-checkpoint-option {
   flex: 1 1 96px;
@@ -352,7 +352,7 @@ body.reduced-motion .puzzle-checkpoint {
   animation: puzzle-checkpoint-fade-a 150ms linear both;
 }
 .puzzle-checkpoint-feedback {
-  margin: 8px 0 0;
+  margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   color: var(--text-primary);
@@ -363,8 +363,8 @@ body.reduced-motion .puzzle-checkpoint {
 .puzzle-checkpoint-hint {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin: 6px 0 0;
+  gap: var(--ss-space-1);
+  margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
   line-height: 1.45;
@@ -373,8 +373,8 @@ body.reduced-motion .puzzle-checkpoint {
 
 /* 错题拆解支架：答错/卡住时拆小步，不给答案、无红叉，动效只用 transform/opacity */
 .error-scaffold {
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   border: 1.5px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent);
   background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
@@ -399,7 +399,7 @@ body.reduced-motion .puzzle-checkpoint {
 .error-scaffold-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
@@ -408,7 +408,7 @@ body.reduced-motion .puzzle-checkpoint {
   flex-shrink: 0;
 }
 .error-scaffold-hint {
-  margin: 4px 0 8px;
+  margin: var(--ss-space-1) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
   line-height: 1.45;
@@ -417,16 +417,16 @@ body.reduced-motion .puzzle-checkpoint {
 .error-scaffold-steps {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--ss-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .error-scaffold-step {
   display: flex;
-  gap: 8px;
+  gap: var(--ss-space-2);
   align-items: flex-start;
-  padding: 7px 10px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-sm);
   background: var(--paper-surface);
   animation: error-scaffold-in 220ms ease-out both;
@@ -452,7 +452,7 @@ body.reduced-motion .puzzle-checkpoint {
   color: var(--paper-text-strong);
 }
 .error-scaffold-step-copy p {
-  margin: 1px 0 0;
+  margin: var(--ss-space-hairline) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
   line-height: 1.45;
@@ -460,10 +460,10 @@ body.reduced-motion .puzzle-checkpoint {
 }
 .error-scaffold-strategy {
   display: flex;
-  gap: 6px;
+  gap: var(--ss-space-2);
   align-items: flex-start;
-  margin: 8px 0 0;
-  padding: 7px 10px;
+  margin: var(--ss-space-2) 0 0;
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-sm);
   border: 1.5px dashed color-mix(in srgb, var(--accent-gold) 70%, transparent);
   background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
@@ -476,9 +476,9 @@ body.reduced-motion .puzzle-checkpoint {
 .error-scaffold-similar {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-top: 8px;
-  padding: 8px 10px;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-sm);
   background: var(--paper-surface);
   animation: error-scaffold-in 220ms ease-out both;
@@ -486,7 +486,7 @@ body.reduced-motion .puzzle-checkpoint {
 .error-scaffold-similar-label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
@@ -507,7 +507,7 @@ body.reduced-motion .puzzle-checkpoint {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ss-space-2);
-  margin-top: 8px;
+  margin-top: var(--ss-space-2);
 }
 /* 减弱动效：不用位移，只保留 150ms 短淡入 */
 .error-scaffold-reduced,
@@ -534,7 +534,7 @@ body.reduced-motion .error-scaffold-similar {
 /* 思考态脚手架（第二批第 10 项）：统一提示面板，渐进展开、无惩罚 */
 .thinking-hint {
   margin-top: var(--ss-space-2);
-  padding: 8px 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   border: 1.5px solid color-mix(in srgb, var(--accent-cyan) 55%, transparent);
   background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
@@ -549,7 +549,7 @@ body.reduced-motion .error-scaffold-similar {
 .thinking-hint-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
@@ -562,27 +562,27 @@ body.reduced-motion .error-scaffold-similar {
 .thinking-hint-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   white-space: nowrap;
 }
 .thinking-hint-list {
-  margin: 8px 0 0;
+  margin: var(--ss-space-2) 0 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 .thinking-hint-item {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--ss-space-2);
   align-items: baseline;
   animation: thinking-hint-in 240ms ease both;
 }
 .thinking-hint-chip {
   flex-shrink: 0;
-  padding: 1px 8px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--paper-cyan-soft);
   color: var(--paper-cyan-deep);
@@ -597,7 +597,7 @@ body.reduced-motion .error-scaffold-similar {
   color: var(--paper-text-strong);
 }
 .thinking-hint-done {
-  margin: 8px 0 0;
+  margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   line-height: 1.45;
@@ -626,7 +626,7 @@ body.reduced-motion .thinking-hint-item {
 .tri-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(180px, 0.85fr);
-  gap: 10px;
+  gap: var(--ss-space-2);
   align-items: center;
 }
 .shape-svg,
@@ -693,7 +693,7 @@ body.reduced-motion .thinking-hint-item {
 .shape-live,
 .shape-card {
   margin: 0;
-  padding: 10px var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
   background: var(--paper-surface);
   color: var(--paper-cyan-deep);
@@ -707,7 +707,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .shape-stat {
   min-width: 72px;
-  padding: 6px var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: var(--paper-cyan-soft);
 }
@@ -775,14 +775,14 @@ body.reduced-motion .thinking-hint-item {
 }
 .try-panel {
   margin-top: var(--ss-space-2);
-  padding: 10px;
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-lg);
   background: var(--paper-surface);
 }
 .try-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-weight: var(--ss-weight-black);
   margin-bottom: var(--ss-space-1);
 }
@@ -790,7 +790,7 @@ body.reduced-motion .thinking-hint-item {
   width: 100%;
 }
 .try-legs {
-  margin: 6px 0 0;
+  margin: var(--ss-space-2) 0 0;
   font-weight: var(--ss-weight-extrabold);
 }
 .try-legs.matched {
@@ -891,7 +891,7 @@ body.reduced-motion .thinking-hint-item {
 .tri-progress {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   width: 100%;
   margin: 0;
   font-weight: var(--ss-weight-black);
@@ -922,7 +922,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .puzzle-flash {
   margin: var(--ss-space-2) 0 0;
-  padding: var(--ss-space-2) 10px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: var(--paper-gold-soft);
   color: var(--paper-orange-deep);
@@ -951,7 +951,7 @@ body.reduced-motion .thinking-hint-item {
   margin-top: var(--ss-space-2);
 }
 .step-chip {
-  padding: 5px 9px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--surface-inverse-solid) 8%, transparent);
   border: 1px solid var(--border-soft);
@@ -993,7 +993,7 @@ body.reduced-motion .thinking-hint-item {
 .puzzle-lobby-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ss-space-3);
 }
 
 .puzzle-lobby-head {
@@ -1005,7 +1005,7 @@ body.reduced-motion .thinking-hint-item {
 }
 
 .puzzle-lobby-head h2 {
-  margin: 0 0 3px;
+  margin: 0 0 var(--ss-space-1);
   font-size: var(--ss-font-size-xl);
   font-weight: var(--ss-weight-black);
 }
@@ -1021,7 +1021,7 @@ body.reduced-motion .thinking-hint-item {
   flex-direction: column;
   text-align: left;
   gap: var(--ss-space-2);
-  padding: 15px var(--ss-space-4);
+  padding: var(--ss-space-4) var(--ss-space-4);
   border-radius: var(--ss-radius-lg);
   background: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
   border: 1.5px solid var(--border-soft);
@@ -1049,7 +1049,7 @@ body.reduced-motion .thinking-hint-item {
 }
 
 .puzzle-seen-pill {
-  padding: 2px var(--ss-space-2);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--accent-emerald) 22%, var(--bg-deep));
   color: var(--accent-emerald);
@@ -1083,7 +1083,7 @@ body.reduced-motion .thinking-hint-item {
 
 .puzzle-lobby-card-foot {
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: var(--ss-space-2);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   color: var(--accent-cyan);
@@ -1091,7 +1091,7 @@ body.reduced-motion .thinking-hint-item {
 
 .focus-puzzle-dock {
   position: relative;
-  padding: 10px var(--ss-space-5) var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-4) var(--ss-space-3);
 }
 
 .focus-puzzle-dock-inner {
@@ -1107,7 +1107,7 @@ body.reduced-motion .thinking-hint-item {
 }
 
 .focus-play-btn {
-  padding: 9px 18px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   font-size: var(--ss-font-size-md);
 }
 
@@ -1117,12 +1117,12 @@ body.reduced-motion .thinking-hint-item {
 .puzzle-topic-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 
 .puzzle-takeaway-card {
-  margin-top: 10px;
-  padding: 10px 14px;
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   background: linear-gradient(
     135deg,
@@ -1132,7 +1132,7 @@ body.reduced-motion .thinking-hint-item {
   border: 1.5px solid var(--accent-emerald);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--ss-space-1);
 }
 .puzzle-takeaway-card span {
   font-size: var(--ss-font-size-xs);
@@ -1147,14 +1147,14 @@ body.reduced-motion .thinking-hint-item {
 .iq-stage {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 
 .iq-legend-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 
 /* 舞台数字层级（儿童可读性）：舞台内小字档整体抬升，次要标签 ≥13、pill 14。 */
@@ -1176,7 +1176,7 @@ body.reduced-motion .thinking-hint-item {
   border: 1.5px solid currentColor;
   align-items: center;
   gap: var(--ss-space-1);
-  padding: var(--ss-space-1) 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
@@ -1207,7 +1207,7 @@ body.reduced-motion .thinking-hint-item {
   align-items: center;
   gap: var(--ss-space-2);
   flex-wrap: wrap;
-  padding: 9px var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   background: var(--paper-cyan-pale);
   border: 1px solid var(--paper-border);
@@ -1227,7 +1227,7 @@ body.reduced-motion .thinking-hint-item {
   display: inline-flex;
   align-items: center;
   gap: var(--ss-space-1);
-  padding: 2px var(--ss-space-2);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--accent-cyan);
   color: var(--text-on-brand);
@@ -1249,11 +1249,11 @@ body.reduced-motion .thinking-hint-item {
 .iq-btn-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 .iq-mini-btn {
-  padding: 5px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   font-size: var(--ss-font-size-xs);
   border-radius: var(--ss-radius-sm);
   background: var(--paper-cyan-soft);
@@ -1295,14 +1295,14 @@ body.reduced-motion .thinking-hint-item {
 .queue-person {
   position: relative;
   width: 48px;
-  padding: 6px var(--ss-space-1) 5px;
+  padding: var(--ss-space-2) var(--ss-space-1) var(--ss-space-1);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 2px solid var(--accent-cyan-bright);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   transition:
     transform calc(160ms * var(--puzzle-pace, 1)) ease,
     border-color calc(160ms * var(--puzzle-pace, 1)) ease,
@@ -1347,7 +1347,7 @@ body.reduced-motion .thinking-hint-item {
 .queue-crown {
   position: absolute;
   top: -16px;
-  padding: 1px 6px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--accent-orange);
   color: var(--text-on-brand);
@@ -1375,7 +1375,7 @@ body.reduced-motion .thinking-hint-item {
 .balance-board {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ss-space-2);
   padding: var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
   background: linear-gradient(180deg, var(--paper-cyan-soft) 0%, var(--paper-green-soft) 100%);
@@ -1395,7 +1395,7 @@ body.reduced-motion .thinking-hint-item {
 .balance-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--ss-space-1);
 }
 .balance-token {
   width: 34px;
@@ -1451,7 +1451,7 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   flex-direction: column;
   gap: var(--ss-space-3);
-  padding: 14px var(--ss-space-3);
+  padding: var(--ss-space-3) var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
   background: linear-gradient(180deg, var(--paper-cyan-pale) 0%, var(--paper-cyan-soft) 100%);
   border: 1px solid var(--paper-border);
@@ -1460,7 +1460,7 @@ body.reduced-motion .thinking-hint-item {
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 .seg-name {
   font-size: var(--ss-font-size-sm);
@@ -1514,7 +1514,7 @@ body.reduced-motion .thinking-hint-item {
 .seg-parts-track {
   display: grid;
   grid-template-columns: repeat(var(--parts, 3), minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 .seg-unit-block {
   height: 36px;
@@ -1554,7 +1554,7 @@ body.reduced-motion .thinking-hint-item {
   justify-content: center;
 }
 .cpa-caption-chip {
-  padding: 2px var(--ss-space-3);
+  padding: var(--ss-space-hairline) var(--ss-space-3);
   border-radius: var(--ss-radius-pill);
   background: var(--paper-gold-soft);
   border: 1.5px dashed var(--accent-orange);
@@ -1644,7 +1644,7 @@ body.reduced-motion .thinking-hint-item {
   border: 1.5px solid var(--accent-cyan-bright);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--ss-space-2);
   transition:
     border-color calc(180ms * var(--puzzle-pace, 1)) ease,
     box-shadow calc(180ms * var(--puzzle-pace, 1)) ease,
@@ -1668,7 +1668,7 @@ body.reduced-motion .thinking-hint-item {
 .combination-item {
   min-width: 0;
   min-height: 48px;
-  padding: 6px var(--ss-space-1);
+  padding: var(--ss-space-2) var(--ss-space-1);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1.5px solid var(--accent-cyan-bright);
@@ -1709,7 +1709,7 @@ body.reduced-motion .thinking-hint-item {
 .substitution-link {
   min-width: 0;
   min-height: 112px;
-  padding: 9px 7px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1.5px solid var(--accent-cyan-bright);
@@ -1737,7 +1737,7 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: var(--ss-space-1);
   color: var(--paper-cyan-deep);
 }
 .substitution-side b {
@@ -1769,7 +1769,7 @@ body.reduced-motion .thinking-hint-item {
 .average-chart {
   position: relative;
   min-height: 218px;
-  padding: 18px 14px 34px;
+  padding: var(--ss-space-4) var(--ss-space-3) var(--ss-space-8);
   border-radius: var(--ss-radius-lg);
   background: linear-gradient(180deg, var(--paper-surface) 0%, var(--paper-cyan-soft) 100%);
   border: 1.5px solid var(--accent-cyan-bright);
@@ -1876,12 +1876,12 @@ body.reduced-motion .thinking-hint-item {
   overflow: hidden;
 }
 .area-board.split {
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 .area-part {
   min-width: 0;
   min-height: 0;
-  padding: 7px;
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: linear-gradient(
     135deg,
@@ -1894,7 +1894,7 @@ body.reduced-motion .thinking-hint-item {
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   overflow: hidden;
   transition:
     transform calc(150ms * var(--puzzle-pace, 1)) ease,
@@ -1939,9 +1939,9 @@ body.reduced-motion .thinking-hint-item {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
   grid-auto-rows: minmax(72px, auto);
-  gap: 6px;
+  gap: var(--ss-space-2);
   align-content: start;
-  padding: 10px;
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-lg);
   background: linear-gradient(180deg, var(--paper-surface) 0%, var(--paper-gold-soft) 100%);
   border: 1.5px solid var(--accent-cyan-bright);
@@ -1949,13 +1949,13 @@ body.reduced-motion .thinking-hint-item {
 .remainder-bag,
 .remainder-rest {
   min-width: 0;
-  padding: 6px;
+  padding: var(--ss-space-1);
   border-radius: var(--ss-radius-md);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--ss-space-hairline);
 }
 .remainder-bag {
   background: var(--paper-surface);
@@ -1989,7 +1989,7 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   line-height: 1;
 }
 .remainder-items i {
@@ -2021,22 +2021,22 @@ body.reduced-motion .thinking-hint-item {
 .surplus-board {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
-  padding: 10px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-lg);
   background: linear-gradient(180deg, var(--paper-surface) 0%, var(--paper-cyan-pale) 100%);
   border: 1.5px solid var(--accent-cyan-bright);
 }
 .surplus-plan {
   min-width: 0;
-  padding: 8px;
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1.5px solid var(--accent-cyan-bright);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
 }
 .surplus-plan-title {
   font-size: var(--ss-font-size-xs);
@@ -2048,7 +2048,7 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   line-height: 1.15;
 }
 .surplus-items i {
@@ -2056,7 +2056,7 @@ body.reduced-motion .thinking-hint-item {
   font-style: normal;
 }
 .surplus-badge {
-  padding: 2px 10px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
@@ -2074,7 +2074,7 @@ body.reduced-motion .thinking-hint-item {
   color: var(--paper-orange-deep);
 }
 .surplus-diff {
-  padding: 7px var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   border: 1.5px dashed var(--accent-orange);
   background: var(--paper-orange-soft);
@@ -2092,7 +2092,7 @@ body.reduced-motion .thinking-hint-item {
   align-items: center;
   gap: var(--ss-space-2);
   flex-wrap: wrap;
-  padding: 7px var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1px solid var(--paper-border);
@@ -2106,7 +2106,7 @@ body.reduced-motion .thinking-hint-item {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
 }
 .surplus-person-icons i {
   font-size: var(--ss-font-size-md);
@@ -2125,8 +2125,8 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px var(--ss-space-3);
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   background: var(--paper-gold-soft);
   border: 1.5px solid var(--accent-gold);
@@ -2140,8 +2140,8 @@ body.reduced-motion .thinking-hint-item {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: 4px 8px;
+  gap: var(--ss-space-hairline);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1px solid var(--paper-border);
@@ -2166,16 +2166,16 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 10px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-lg);
   background: linear-gradient(180deg, var(--paper-surface) 0%, var(--paper-gold-soft) 100%);
   border: 1.5px solid var(--accent-cyan-bright);
 }
 .cycle-group {
   display: inline-flex;
-  gap: 2px;
-  padding: 4px 6px;
+  gap: var(--ss-space-hairline);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1.5px solid var(--accent-cyan-bright);
@@ -2190,7 +2190,7 @@ body.reduced-motion .thinking-hint-item {
   font-style: normal;
   line-height: 1.15;
   border-radius: var(--ss-radius-sm);
-  padding: 1px;
+  padding: var(--ss-space-hairline);
 }
 .cycle-cell.counted {
   background: var(--paper-green-soft);
@@ -2207,7 +2207,7 @@ body.reduced-motion .thinking-hint-item {
   color: var(--text-secondary);
 }
 .cycle-target {
-  padding: 4px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--paper-cyan-pale);
   border: 1.5px dashed var(--accent-cyan);
@@ -2218,7 +2218,7 @@ body.reduced-motion .thinking-hint-item {
 
 /* Chicken Meter & Interactive Cards */
 .chicken-meter-card {
-  padding: 10px var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   background: var(--paper-surface);
   border: 1.5px solid var(--accent-cyan-bright);
@@ -2235,7 +2235,7 @@ body.reduced-motion .thinking-hint-item {
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   color: var(--paper-cyan-deep);
-  margin-bottom: 6px;
+  margin-bottom: var(--ss-space-2);
 }
 .chicken-meter-val {
   color: var(--paper-cyan-deep);
@@ -2263,15 +2263,15 @@ body.reduced-motion .thinking-hint-item {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 7px;
-  padding: 10px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: var(--ss-radius-lg);
   background: var(--paper-surface);
   border: 1px solid var(--accent-cyan-bright);
 }
 .zoo-card {
   width: 52px;
-  padding: 6px var(--ss-space-1);
+  padding: var(--ss-space-2) var(--ss-space-1);
   border-radius: var(--ss-radius-md);
   background: var(--paper-gold-soft);
   border: 2px solid var(--accent-gold);
@@ -2297,7 +2297,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .zoo-card-legs {
   display: flex;
-  gap: 3px;
+  gap: var(--ss-space-1);
 }
 .leg-dot {
   display: block;
@@ -2311,7 +2311,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .zoo-grid.compact .zoo-card {
   width: 34px;
-  padding: var(--ss-space-1) 2px;
+  padding: var(--ss-space-1) var(--ss-space-hairline);
 }
 .zoo-grid.compact .zoo-card-emoji {
   font-size: var(--ss-font-size-lg);
@@ -2334,26 +2334,27 @@ body.reduced-motion .thinking-hint-item {
 
 @media (max-width: 640px) {
   .focus-puzzle-paper {
-    padding: 8px 10px;
+    /* 间距网格收敛后回收纵向余量，保纸面-坞间距 ≥8px。 */
+    padding: var(--ss-space-1) var(--ss-space-2);
     border-radius: var(--ss-radius-lg);
   }
 
   /* 陪伴进字幕行后移动端坞间距收紧，给纸面-坞留出余量，
      避免不同字体渲染下字幕多一行时坞压住纸面。 */
   .focus-dock-inner.puzzle-mini-dock {
-    gap: 2px;
+    gap: var(--ss-space-hairline);
   }
   .focus-puzzle-dock-inner {
     gap: var(--ss-space-1);
   }
 
   .focus-bottom-dock.focus-puzzle-dock {
-    padding-top: 4px;
-    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    padding-top: var(--ss-space-hairline);
+    padding-bottom: calc(var(--ss-space-1) + env(safe-area-inset-bottom, 0px));
   }
 
   .puzzle-q h2 {
-    margin: 0 0 2px;
+    margin: 0 0 var(--ss-space-hairline);
     font-size: var(--ss-font-size-xl);
   }
   .puzzle-q p {
@@ -2363,7 +2364,7 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .iq-stage {
-    gap: var(--ss-space-1);
+    gap: var(--ss-space-hairline);
   }
   /* 舞台数字升档后回收纵向余量，保纸面-坞间距（CI 字体渲染差异）。 */
   .iq-pill {
@@ -2371,7 +2372,7 @@ body.reduced-motion .thinking-hint-item {
     padding-bottom: calc(var(--ss-space-1) - 2px);
   }
   .iq-legend-row {
-    gap: 5px;
+    gap: var(--ss-space-1);
   }
   .iq-formula-box {
     padding: var(--ss-space-1) var(--ss-space-2);
@@ -2381,10 +2382,10 @@ body.reduced-motion .thinking-hint-item {
     font-size: var(--ss-font-size-xs);
   }
   .puzzle-takeaway-card {
-    margin-top: 4px;
-    padding: 4px var(--ss-space-2);
+    margin-top: var(--ss-space-1);
+    padding: var(--ss-space-1) var(--ss-space-2);
     border-radius: var(--ss-radius-sm);
-    gap: 1px;
+    gap: var(--ss-space-hairline);
   }
   .puzzle-takeaway-card span {
     font-size: var(--ss-font-size-2xs);
@@ -2394,15 +2395,15 @@ body.reduced-motion .thinking-hint-item {
     line-height: 1.25;
   }
   .puzzle-goal {
-    padding: 3px var(--ss-space-2);
+    padding: var(--ss-space-1) var(--ss-space-2);
     border-radius: var(--ss-radius-sm);
-    gap: 1px;
+    gap: var(--ss-space-hairline);
   }
   .puzzle-goal-opening {
     margin-bottom: var(--ss-space-1);
   }
   .puzzle-goal-review {
-    margin-top: 4px;
+    margin-top: var(--ss-space-1);
   }
   .puzzle-goal-label {
     font-size: var(--ss-font-size-xs);
@@ -2419,7 +2420,7 @@ body.reduced-motion .thinking-hint-item {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 8px;
+    column-gap: var(--ss-space-2);
   }
   .puzzle-goal-review .puzzle-goal-label {
     order: 1;
@@ -2433,28 +2434,28 @@ body.reduced-motion .thinking-hint-item {
     flex-basis: 100%;
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) {
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: var(--ss-space-2);
+    padding-bottom: var(--ss-space-2);
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q > p,
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q > span {
     display: none;
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q h2 {
-    margin-bottom: 2px;
+    margin-bottom: var(--ss-space-hairline);
     font-size: var(--ss-font-size-lg);
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-takeaway-card {
-    margin-top: 3px;
-    padding-top: 3px;
-    padding-bottom: 3px;
+    margin-top: var(--ss-space-hairline);
+    padding-top: var(--ss-space-1);
+    padding-bottom: var(--ss-space-1);
     gap: 0;
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .mastery-panel {
-    margin-top: 2px;
+    margin-top: var(--ss-space-hairline);
   }
   .puzzle-goal-review {
-    margin-top: 4px;
+    margin-top: var(--ss-space-1);
   }
 
   .balance-row,
@@ -2473,24 +2474,24 @@ body.reduced-motion .thinking-hint-item {
 
   .iq-mini-btn {
     min-height: 38px;
-    padding: 7px 11px;
+    padding: var(--ss-space-2) var(--ss-space-3);
     font-size: var(--ss-font-size-xs);
   }
 
   .combination-board,
   .average-chart {
     min-height: 168px;
-    padding: 6px;
+    padding: var(--ss-space-2);
   }
   .combination-board {
     grid-template-columns: 1fr;
     min-height: 0;
-    gap: 3px;
-    padding: 5px;
+    gap: var(--ss-space-1);
+    padding: var(--ss-space-1);
   }
   .combination-group {
-    padding: 3px;
-    gap: 3px;
+    padding: var(--ss-space-1);
+    gap: var(--ss-space-1);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2508,13 +2509,13 @@ body.reduced-motion .thinking-hint-item {
 
   .substitution-chain {
     grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-    gap: 6px;
+    gap: var(--ss-space-2);
     padding: var(--ss-space-2);
   }
   .substitution-link {
     min-height: 98px;
     grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
-    padding: 7px var(--ss-space-1);
+    padding: var(--ss-space-2) var(--ss-space-1);
   }
   .substitution-side b {
     font-size: var(--ss-font-size-base);
@@ -2530,7 +2531,7 @@ body.reduced-motion .thinking-hint-item {
     min-height: 136px;
     grid-auto-columns: minmax(42px, 1fr);
     gap: var(--ss-space-1);
-    padding: var(--ss-space-3) 7px var(--ss-space-7);
+    padding: var(--ss-space-3) var(--ss-space-2) var(--ss-space-6);
   }
   .average-bar {
     width: min(46px, 100%);
@@ -2552,7 +2553,7 @@ body.reduced-motion .thinking-hint-item {
     padding: var(--ss-space-2);
   }
   .area-part {
-    padding: 5px;
+    padding: var(--ss-space-1);
   }
   .area-part b {
     font-size: var(--ss-font-size-2xs);
@@ -2566,8 +2567,8 @@ body.reduced-motion .thinking-hint-item {
     max-height: 198px;
     grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
     grid-auto-rows: minmax(66px, auto);
-    gap: 5px;
-    padding: 7px;
+    gap: var(--ss-space-1);
+    padding: var(--ss-space-2);
   }
   .remainder-items i {
     font-size: var(--ss-font-size-2xs);
@@ -2585,7 +2586,7 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .mini-player-bar {
-    gap: 6px;
+    gap: var(--ss-space-2);
   }
 
   .mini-player-bar .mini-ctrl-btn {
@@ -2595,18 +2596,18 @@ body.reduced-motion .thinking-hint-item {
 
   .mini-play-btn {
     min-width: 0;
-    padding: 0 10px;
+    padding: 0 var(--ss-space-2);
     font-size: var(--ss-font-size-sm);
   }
 }
 
 @media (max-width: 360px) {
   .focus-puzzle-paper {
-    padding: 7px;
+    padding: var(--ss-space-2);
   }
 
   .mini-player-bar {
-    gap: 5px;
+    gap: var(--ss-space-1);
   }
 
   .mini-player-bar .mini-ctrl-btn {
@@ -2631,16 +2632,16 @@ body.reduced-motion .thinking-hint-item {
     display: none;
   }
   .iq-stage {
-    gap: 6px;
+    gap: var(--ss-space-2);
   }
 
   .combination-board {
-    gap: 2px;
-    padding: 3px;
+    gap: var(--ss-space-hairline);
+    padding: var(--ss-space-1);
   }
   .combination-group {
-    padding: 2px;
-    gap: 2px;
+    padding: var(--ss-space-hairline);
+    gap: var(--ss-space-hairline);
   }
   .combination-group h3 {
     flex-basis: 46px;
@@ -2649,18 +2650,18 @@ body.reduced-motion .thinking-hint-item {
   .combination-item {
     flex-basis: 42px;
     min-height: 30px;
-    padding: 2px;
+    padding: var(--ss-space-hairline);
     font-size: var(--ss-font-size-2xs);
   }
 
   .substitution-chain {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ss-space-1);
-    padding: 5px;
+    padding: var(--ss-space-1);
   }
   .substitution-link {
     min-height: 86px;
-    padding: 5px 3px;
+    padding: var(--ss-space-1) var(--ss-space-1);
   }
   .substitution-side b {
     font-size: var(--ss-font-size-xs);
@@ -2680,7 +2681,7 @@ body.reduced-motion .thinking-hint-item {
     max-height: 108px;
     grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
     grid-auto-rows: minmax(48px, auto);
-    gap: 3px;
+    gap: var(--ss-space-1);
     padding: var(--ss-space-1);
   }
   .remainder-bag-title,
@@ -2726,16 +2727,16 @@ body.reduced-motion .cycle-cell.target-hit {
 .puzzle-mini-dock {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--ss-space-1);
 }
 
 .mini-step-dots {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 5px;
+  gap: var(--ss-space-1);
   /* 热区 44px 高，负边距收回布局高度，视觉段仍 5px。 */
-  margin: -13px 0;
+  margin: calc(var(--ss-space-3) * -1) 0;
 }
 
 .mini-step-dot {
@@ -2777,8 +2778,8 @@ body.reduced-motion .cycle-cell.target-hit {
 
 .mini-step-tag {
   display: inline-block;
-  margin-right: 6px;
-  padding: 1px 7px;
+  margin-right: var(--ss-space-2);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--accent-gold) 22%, transparent);
   color: var(--accent-gold);
@@ -2851,7 +2852,7 @@ body.reduced-motion .cycle-cell.target-hit {
   box-shadow: 0 16px 36px color-mix(in srgb, var(--scrim-solid) 48%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ss-space-2);
   z-index: 30;
   animation: slideUpFade 160ms ease-out;
 }
@@ -2860,11 +2861,11 @@ body.reduced-motion .cycle-cell.target-hit {
 .mini-popover-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .mini-pop-chip {
-  padding: 5px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   font-size: var(--ss-font-size-xs);
 }
 
@@ -2899,7 +2900,7 @@ body.reduced-motion .cycle-cell.target-hit {
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  gap: 7px;
+  gap: var(--ss-space-2);
   padding: var(--ss-space-4);
   border-radius: var(--ss-radius-xl);
   background: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
@@ -2934,7 +2935,7 @@ body.reduced-motion .cycle-cell.target-hit {
 }
 
 .grade-planet-badge {
-  padding: 3px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: linear-gradient(135deg, var(--accent-cyan), var(--accent-cyan));
   color: var(--text-on-accent);
@@ -2960,14 +2961,14 @@ body.reduced-motion .cycle-cell.target-hit {
   gap: var(--ss-space-2);
   max-height: 44vh;
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: var(--ss-space-hairline);
 }
 
 .grade-modal-item {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 7px 10px var(--ss-space-2) 13px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2) var(--ss-space-2) var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   background: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-cyan-bright) 18%, transparent);
@@ -2985,7 +2986,7 @@ body.reduced-motion .cycle-cell.target-hit {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--ss-space-2);
   width: 100%;
   padding: var(--ss-space-1) 0;
   text-align: left;
@@ -2998,12 +2999,12 @@ body.reduced-motion .cycle-cell.target-hit {
 .grade-modal-item-variants {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-left: 2px;
+  gap: var(--ss-space-2);
+  padding-left: var(--ss-space-hairline);
 }
 
 .grade-variant-chip {
-  padding: 3px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
@@ -3026,7 +3027,7 @@ body.reduced-motion .cycle-cell.target-hit {
 .grade-modal-item-title {
   font-size: var(--ss-font-size-md);
   font-weight: var(--ss-weight-black);
-  margin-top: 2px;
+  margin-top: var(--ss-space-hairline);
 }
 
 .grade-modal-item-go {
@@ -3039,7 +3040,7 @@ body.reduced-motion .cycle-cell.target-hit {
 @media (max-width: 780px) {
   .grade-cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: var(--ss-space-2);
   }
 
   .grade-planet-card {
@@ -3081,7 +3082,7 @@ body.reduced-motion .cycle-cell.target-hit {
   position: absolute;
   z-index: 5;
   pointer-events: none;
-  padding: 2px 9px;
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--accent-gold);
   color: var(--text-on-brand);
@@ -3180,8 +3181,8 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 .puzzle-mastered-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px var(--ss-space-2);
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--accent-gold) 26%, var(--bg-deep));
   color: var(--accent-gold-bright);
@@ -3193,8 +3194,8 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 .mastery-panel {
   /* 开始检验时滚到面板处，底部留出 dock 的高度，选项不被 dock 挡住。 */
   scroll-margin-bottom: 150px;
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   border: 1.5px solid color-mix(in srgb, var(--accent-gold) 55%, transparent);
   background: color-mix(in srgb, var(--accent-gold) 9%, transparent);
@@ -3215,14 +3216,14 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 .mastery-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
 .mastery-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-black);
   color: var(--accent-gold-bright);
@@ -3236,8 +3237,8 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 
 .mastery-progress {
   display: flex;
-  gap: 6px;
-  margin: 8px 0 4px;
+  gap: var(--ss-space-2);
+  margin: var(--ss-space-2) 0 var(--ss-space-1);
 }
 
 .mastery-dot {
@@ -3260,7 +3261,7 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 }
 
 .mastery-question {
-  margin: 4px 0 8px;
+  margin: var(--ss-space-1) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-md);
   font-weight: var(--ss-weight-extrabold);
   line-height: 1.5;
@@ -3275,13 +3276,13 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 
 .mastery-options {
   display: flex;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
 .mastery-option-btn {
   min-width: 76px;
-  padding: 8px 14px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-pill);
   border: 1.5px solid color-mix(in srgb, var(--accent-gold) 65%, transparent);
   background: color-mix(in srgb, var(--accent-gold) 16%, transparent);
@@ -3303,7 +3304,7 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 }
 
 .mastery-feedback {
-  margin: 8px 0 0;
+  margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   line-height: 1.5;
@@ -3313,8 +3314,8 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 .mastery-result {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 8px 0;
+  gap: var(--ss-space-2);
+  margin: var(--ss-space-2) 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   color: var(--paper-text-strong);
@@ -3326,7 +3327,7 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
 
 .mastery-scaffold-btn,
 .mastery-retry-btn {
-  margin-top: 8px;
+  margin-top: var(--ss-space-2);
 }
 
 body.reduced-motion .mastery-panel {
@@ -3357,8 +3358,8 @@ body.reduced-motion .mastery-option-btn:hover {
 .mastery-panel-idle {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-3);
 }
 
 .mastery-panel-idle .mastery-start-btn {
@@ -3368,30 +3369,30 @@ body.reduced-motion .mastery-option-btn:hover {
 
 @media (max-width: 720px) {
   .mastery-panel {
-    margin-top: 4px;
-    padding: 8px;
+    margin-top: var(--ss-space-1);
+    padding: var(--ss-space-2);
   }
   .mastery-panel-idle {
-    padding: 3px 8px;
+    padding: var(--ss-space-1) var(--ss-space-2);
   }
   .mastery-panel-idle .mastery-start-btn {
-    padding: 4px 10px;
+    padding: var(--ss-space-1) var(--ss-space-2);
     font-size: var(--ss-font-size-xs);
   }
   /* 检验入口出现时再压一档终态间距，保证纸面与底部 dock 之间仍留空隙
      （移动端终态高度护栏：paperDockGap ≥ 8）。 */
   .focus-puzzle-paper:has(.mastery-panel) {
-    padding-bottom: 4px;
+    padding-bottom: var(--ss-space-1);
   }
   .focus-puzzle-paper:has(.mastery-panel) .puzzle-goal-review {
-    margin-top: 3px;
-    padding-top: 3px;
-    padding-bottom: 3px;
+    margin-top: var(--ss-space-1);
+    padding-top: var(--ss-space-1);
+    padding-bottom: var(--ss-space-1);
   }
   .focus-puzzle-paper:has(.mastery-panel) .puzzle-takeaway-card {
-    margin-top: 3px;
-    padding-top: 3px;
-    padding-bottom: 3px;
+    margin-top: var(--ss-space-1);
+    padding-top: var(--ss-space-1);
+    padding-bottom: var(--ss-space-1);
   }
   .mastery-panel-idle .mastery-subtitle {
     display: none;
@@ -3403,7 +3404,7 @@ body.reduced-motion .mastery-option-btn:hover {
   }
   .mastery-option-btn {
     min-width: 64px;
-    padding: 6px 10px;
+    padding: var(--ss-space-2) var(--ss-space-2);
   }
 }
 
@@ -3412,7 +3413,7 @@ body.reduced-motion .mastery-option-btn:hover {
 .puzzle-difficulty-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--ss-space-2);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
@@ -3430,7 +3431,7 @@ body.reduced-motion .mastery-option-btn:hover {
 }
 
 .puzzle-knowledge-points {
-  margin-top: 2px;
+  margin-top: var(--ss-space-hairline);
   font-size: var(--ss-font-size-xs);
   color: var(--text-muted);
   line-height: 1.4;
@@ -3439,7 +3440,7 @@ body.reduced-motion .mastery-option-btn:hover {
 .puzzle-recommend-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ss-space-3);
   margin-top: var(--ss-space-4);
   animation: puzzle-recommend-in 240ms ease both;
 }
@@ -3465,7 +3466,7 @@ body.reduced-motion .mastery-option-btn:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--ss-space-2);
   padding: var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
   background: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
@@ -3484,7 +3485,7 @@ body.reduced-motion .mastery-option-btn:hover {
 .puzzle-recommend-top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
@@ -3597,9 +3598,9 @@ body.reduced-motion .mastery-option-btn:hover {
    下方），不再绝对定位压住 scrub 轨道左端与首圆点；字幕文字绕排，
    坞高与改前一致。关闭钮 44px 命中区收在吉祥物范围内，× 贴右上角。 */
 .companion-wrap svg { width: 24px; height: 24px; }
-.companion-wrap { position: relative; float: left; margin: 13px 6px 0 0; display: inline-flex; z-index: 3; animation: choreo-pop 320ms cubic-bezier(0.34,1.56,0.64,1) backwards; }
-.companion-close { position: absolute; top: 0; right: -2px; width: 44px; height: 44px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 0 2px; border: 0; background: transparent; color: inherit; cursor: pointer; }
-.completion-stars { position: absolute; top: 8px; right: 12px; display: flex; gap: 4px; }
+.companion-wrap { position: relative; float: left; margin: var(--ss-space-3) var(--ss-space-2) 0 0; display: inline-flex; z-index: 3; animation: choreo-pop 320ms cubic-bezier(0.34,1.56,0.64,1) backwards; }
+.companion-close { position: absolute; top: 0; right: -2px; width: 44px; height: 44px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 0 var(--ss-space-hairline); border: 0; background: transparent; color: inherit; cursor: pointer; }
+.completion-stars { position: absolute; top: 8px; right: 12px; display: flex; gap: var(--ss-space-1); }
 .completion-star { --star-i: 1; font-size: var(--ss-font-size-3xl); opacity: 0.25; transform: scale(0.7); }
 .completion-star.lit { opacity: 1; color: var(--accent-gold); animation: choreo-pop 420ms cubic-bezier(0.34,1.56,0.64,1) backwards; animation-delay: calc(var(--star-i) * 220ms); }
 .puzzle-takeaway-card { position: relative; overflow: clip; }
@@ -3612,15 +3613,15 @@ body.reduced-motion .mastery-option-btn:hover {
 .checkpoint-sparkles { position: absolute; inset: 0; pointer-events: none; }
 .checkpoint-sparkles i { --spark-i: 1; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-gold); opacity: 0; animation: spark-burst 700ms ease-out forwards; transform: rotate(calc(var(--spark-i) * 45deg)) translateY(0); }
 @keyframes spark-burst { 0% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--spark-i) * 45deg)) translateY(-26px) scale(0.4); } }
-.guess-panel { padding: 10px 14px; }
-.guess-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.guess-panel { padding: var(--ss-space-2) var(--ss-space-3); }
+.guess-options { display: flex; gap: var(--ss-space-2); flex-wrap: wrap; }
 .guess-option { min-height: 44px; }
 .guess-option.picked { outline: 2px solid var(--accent-gold); }
 @media (prefers-reduced-motion: reduce) {
   .completion-confetti, .checkpoint-sparkles { display: none; }
   .completion-star.lit, .companion-wrap { animation: puzzle-recommend-fade 150ms linear both; }
 }
-.guess-toggle { min-height: 44px; margin-top: 6px; }
+.guess-toggle { min-height: 44px; margin-top: var(--ss-space-2); }
 
 /* 动画馆馆内年级切换：默认账号年级，可看全部/其他年级，不必注销重登 */
 .puzzle-grade-switch { padding: var(--ss-space-4); margin-bottom: var(--ss-space-4); }

@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: var(--ss-space-4);
   background: rgba(4, 7, 20, 0.88);
   backdrop-filter: blur(10px);
 }
@@ -382,8 +382,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-3) var(--ss-space-4);
   border-bottom: 1px solid rgba(148, 163, 184, 0.18);
 }
 
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
 }
 
 .image-viewer-copy p {
-  margin: 4px 0 0;
+  margin: var(--ss-space-1) 0 0;
   font-size: 0.8rem;
   line-height: 1.45;
   color: var(--text-secondary);
@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: var(--ss-space-4);
   background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08), transparent 68%), #060a20;
 }
 
@@ -494,8 +494,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-2) var(--ss-space-4) calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0));
   font-size: 0.8rem;
   font-weight: 900;
   color: var(--text-muted);
@@ -562,7 +562,7 @@ body.reduced-motion .image-viewer-image {
   }
 
   .image-viewer-head {
-    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-top: calc(var(--ss-space-3) + env(safe-area-inset-top, 0));
   }
 
   .image-viewer-copy h2 {
@@ -574,7 +574,7 @@ body.reduced-motion .image-viewer-image {
   }
 
   .image-viewer-stage {
-    padding: 10px 58px;
+    padding: var(--ss-space-2) 58px; /* visual-tokens-allow: 图片查看器左右导航钮避让物理宽度 */
   }
 
   .image-viewer-nav.prev {

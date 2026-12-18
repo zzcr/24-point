@@ -41,7 +41,7 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 2. **字号**：只用 `--ss-font-size-*` 刻度（9/11/12/13/14/15/16/18/20/24/32/40/48/56px），正文默认 14px（`--ss-font-size-base`）。禁止写 `13.5px`、`1.05rem` 等刻度外字号；流式标题可用 `clamp()`，端点仍取 token。
 3. **字重**：只用 `--ss-weight-{regular,medium,semibold,bold,extrabold,black}`；行高用 `--ss-leading-*`。
 4. **圆角**：只用 `--ss-radius-{2xs,xs,sm,md,lg,xl,2xl,3xl,pill}`（4/6/8/12/18/22/26/32/9999px）。
-5. **间距**：`--ss-space-1` ~ `--ss-space-12`（4px 基准）；命中刻度的 padding / margin / gap 必须用 token，禁止新造一次性数值。
+5. **间距**：8 为主、4 为辅、12 为紧凑档、2 为发丝档（`--ss-space-hairline`）；padding / margin / gap 只用 `--ss-space-*` 或语义别名 `--ss-inset-{page,card,card-compact}` / `--ss-gap-{section,row,inline}`（页面边距/卡片内距 16、紧凑卡 12），禁止间距字面量（>2px 新增行被 visual-tokens 检查拦截，物理例外加 allow 注释写明）。六套主题共用布局层、只换色，间距改一处全主题生效。
 6. **阴影 / 动效 / 层级**：`--ss-shadow-*`、`--shadow-*`、`--ss-duration-*`、`--ss-easing-*`、`--ss-z-*`。弹窗 `z-index` 仍由 `useOverlayLayer` 动态管理。
 7. **主题**：不在组件里写 `body.eye-care-mode` 或 `[data-theme]` 分支；主题差异只体现在 `theme.css` 的语义变量。`body.eye-care-mode` 仅作兼容保留。尤其禁止在 `<style scoped>` 中用 `:global(body.xxx)` 作祖先选择器：Vue 会把它编译成裸 `body.xxx`，污染全局 `body`。
 8. **旧变量**：`--radius-*`、`--font-display/number`、`--shadow-flat*`、`--transition-*` 仅为兼容保留，新代码禁止使用。
@@ -147,7 +147,7 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 - **嵌套圆角**：内层圆角 = 外层圆角 − 内外间距，视觉上同心；用 `--ss-radius-*` 刻度就近取值（如外层 `lg` 18px、间距 6px 时内层取 `md` 12px），不要内外同值硬套。
 - **重点信息三档强调**（2026-12-17 用户反馈得分太小看不到后确立）：L1 关键数（得分/目标达成数/剩余步数等玩法核心）18–20px/900 强调色 + 中文标签 + 弱底色块，一屏至多 2 处；L2 重要数（题干特殊数字、步数、最佳）同字号 900 + 金/青色或弱底，不放大；L3 普通数字随正文。**金色=得分/奖励，青色=目标/进度**，一色一义；**红色只用于警示语义，特殊数字禁用红色强调**（儿童产品红色=错误/惩罚，与错误不惩罚红线冲突，要突出用金/青+字重）。全粗全小等于没强调：次要指标必须主动降档（字号/字重/颜色至少降一档），同一信息同屏只出现一处主呈现。
 - **一个强调色克制**：每屏一个主强调色承担选中/主操作，其余 `--accent-*` 只作模块性格色小面积点缀（图标、徽标、进度），不同时满屏多色发光；中性层级靠 `--text-primary/secondary/muted` 与 `--surface-*` 色阶拉开。
-- 间距继续走 4px 基准 token（`--ss-space-*`），同类元素同尺寸（见「同排等高」）。
+- 间距走 8 主 4 辅 12 紧凑网格 token（见规则 5），同类元素同尺寸（见「同排等高」）。
 
 ### 动效与文案
 

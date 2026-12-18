@@ -81,7 +81,7 @@
 
 ## 4. 间距与圆角
 
-间距以 4px 为基准：`--ss-space-1` ~ `--ss-space-12` 对应 4px ~ 48px。padding、margin、gap 命中刻度时必须使用 token；确有排版需要的非刻度值（如 10px、18px）可保留，但不要新造一次性数值。
+间距网格 8 为主、4 为辅、12 为紧凑档、2 为发丝档（`--ss-space-hairline`）：`--ss-space-1` ~ `--ss-space-12` 对应 4px ~ 48px，语义别名 `--ss-inset-page/card` 16、`--ss-inset-card-compact` 12、`--ss-gap-section` 16、`--ss-gap-row/inline` 8。padding、margin、gap 只用 token，新增行出现 >2px 间距字面量会被 visual-tokens 检查拦截（物理例外加 `visual-tokens-allow` 注释写明原因）。
 
 | Token              | 值     | 典型用途         |
 | ------------------ | ------ | ---------------- |

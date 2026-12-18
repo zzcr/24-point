@@ -83,7 +83,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
       <h2 class="section-title" style="font-size: 1.18rem">
         <ControlIconSvg name="galaxy" :size="18" /> 宇宙科普馆 · 八大行星、银河系与黑洞
       </h2>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
         观察实时运行的 3D 太阳系八大行星，探索银河系与黑洞奥秘，再去「宇宙之最赛题集」赢取 S 级！
       </p>
     </div>
@@ -113,7 +113,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     <ScienceExplorePanel module="cosmos" @select="handleExploreSelect" />
 
     <!-- Section 2: 深空百科 -->
-    <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
+    <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
       <div>
         <h2 style="font-size: 1.18rem; font-weight: 900">
           <span class="section-title">
@@ -121,7 +121,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
             从太阳系飞向深空：银河系与神秘黑洞
           </span>
         </h2>
-        <p style="font-size: 0.83rem; color: var(--text-muted); margin-top: 2px">
+        <p style="font-size: 0.83rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
           跳出太阳系，认识千亿恒星组成的银河系和连光都逃不出去的宇宙黑洞！
         </p>
       </div>
@@ -133,13 +133,13 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
           class="deep-space-card"
           :style="{ '--ds-accent': topic.accent }"
         >
-          <div style="display: flex; align-items: center; gap: 10px">
+          <div style="display: flex; align-items: center; gap: var(--ss-space-2)">
             <span class="deep-space-icon" :style="{ color: topic.accent }">
               <ControlIconSvg :name="topic.icon" :size="26" />
             </span>
             <div>
               <span class="world-badge" :style="{ background: topic.accent }">{{ topic.badge }}</span>
-              <h3 style="font-size: 1.08rem; font-weight: 900; margin-top: 4px">
+              <h3 style="font-size: 1.08rem; font-weight: 900; margin-top: var(--ss-space-1)">
                 {{ topic.title }}
               </h3>
               <div style="font-size: 0.76rem; color: var(--accent-gold-bright); font-weight: 800">
@@ -183,12 +183,12 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     </section>
 
     <!-- Section 3: 八大行星个头大 PK -->
-    <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: 14px">
+    <section class="glass-panel cosmos-desktop-section" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
       <div>
         <h2 class="section-title" style="font-size: 1.15rem">
           <ControlIconSvg name="chart" :size="16" /> 八大行星个头大 PK（真实直径比例）
         </h2>
-        <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
           看一看气态巨行星（木星、土星）比岩石行星（地球、火星、水星）大多少倍！
         </p>
       </div>
@@ -228,7 +228,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
         <div style="font-size: 1.12rem; font-weight: 900">
           准备好当小小天文学家了吗？来挑战「宇宙之最」训练与速答赛！
         </div>
-        <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">
+        <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
           八大行星之最、银河系光年尺度、黑洞事件视界全覆盖，分星际启蒙 / 银河探险 / 黑洞大师三档！
         </div>
       </div>
@@ -272,8 +272,8 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
 
   .cosmos-subtab-bar {
     align-items: flex-start;
-    gap: 8px;
-    padding: 10px;
+    gap: var(--ss-space-2);
+    padding: var(--ss-space-2);
   }
 
   .cosmos-subtab-tabs {
@@ -285,7 +285,7 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
   .cosmos-subtab-tabs :deep(.nav-pill) {
     min-width: 0;
     justify-content: center;
-    padding: 8px 6px;
+    padding: var(--ss-space-2) var(--ss-space-2);
     font-size: var(--ss-font-size-3xs);
   }
 }

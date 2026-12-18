@@ -114,7 +114,7 @@ async function handleResetAll(): Promise<void> {
           style="
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: var(--ss-space-3);
             font-size: 0.92rem;
             color: var(--text-secondary);
             line-height: 1.6;
@@ -184,7 +184,7 @@ async function handleResetAll(): Promise<void> {
           </button>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: var(--ss-space-2)">
           <div class="toggle-row theme-setting-row">
             <div>
               <div class="modal-setting-title">
@@ -405,12 +405,12 @@ async function handleResetAll(): Promise<void> {
         <div
           style="
             border-top: 1px solid var(--border-soft);
-            padding-top: 12px;
+            padding-top: var(--ss-space-3);
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: var(--ss-space-2);
           "
         >
           <span style="font-size: 0.8rem; color: var(--text-muted)">本地存档会保存在这台设备上</span>

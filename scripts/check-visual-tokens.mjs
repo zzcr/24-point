@@ -35,6 +35,25 @@ const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
 const RGB_FUNCTION = /\brgba?\(/;
 const FONT_SIZE_LITERAL = /font-size\s*:\s*[^;{}]*?\d+(?:\.\d+)?\s*(?:px|r?em)\b/;
 const INLINE_STYLE_ATTR = /(?:^|\s):?style\s*=\s*"([^"]*)"/;
+// 间距网格（2026-12-19 苹果间距统一）：padding/margin/gap 只走 --ss-space-* token
+// （8 为主、4 为辅、12 紧凑、2 发丝）；0 与 env() 的 0px 兜底放行，物理例外用 allow 注释。
+const SPACING_DECL = /(?:^|[;{\s"'])((?:padding|margin)(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|row-gap|column-gap|gap)\s*:\s*([^;{}"']+)/g;
+const PX_VALUE = /(-?\d+(?:\.\d+)?)px/g;
+
+export function spacingViolations(text) {
+  const reasons = [];
+  for (const decl of text.matchAll(SPACING_DECL)) {
+    for (const px of decl[2].matchAll(PX_VALUE)) {
+      if (Math.abs(parseFloat(px[1])) > 2) {
+        reasons.push(
+          `间距字面量 ${px[0]}（${decl[1]}），请改用 --ss-space-* / --ss-inset-* / --ss-gap-* token（8 主 4 辅 12 紧凑）`,
+        );
+        break;
+      }
+    }
+  }
+  return reasons;
+}
 
 export function isCheckedFile(file) {
   return STYLE_FILE.test(file) && !ALLOWLIST_FILES.has(file);
@@ -71,13 +90,15 @@ export function checkAddedLine(file, lineNo, text, ranges) {
     if (HEX_COLOR.test(text)) reasons.push('硬编码十六进制色值，请改用语义变量（--accent-* / --surface-* / --text-*）或 color-mix + --ss-color-*');
     if (RGB_FUNCTION.test(text)) reasons.push('硬编码 rgb()/rgba()，请改用 color-mix + token 或语义变量');
     if (FONT_SIZE_LITERAL.test(text)) reasons.push('硬编码字号（px/rem/em），请改用 --ss-font-size-* token');
+    reasons.push(...spacingViolations(text));
     return reasons;
   }
-  // .vue 模板：只查内联 style 属性里的色值字面量。
+  // .vue 模板：只查内联 style 属性里的色值/间距字面量。
   const styleAttr = text.match(INLINE_STYLE_ATTR);
   if (styleAttr && (HEX_COLOR.test(styleAttr[1]) || RGB_FUNCTION.test(styleAttr[1]))) {
     reasons.push('模板内联 style 含硬编码色值，请改用语义变量');
   }
+  if (styleAttr) reasons.push(...spacingViolations(styleAttr[1]));
   return reasons;
 }
 
