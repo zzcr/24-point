@@ -2,17 +2,14 @@ import { expect, test } from '@playwright/test';
 
 /** 题目扩充（第三批第 12 项）：96 → 122 道，数三角形图集 4 → 8 张；第 14 项新题型后共 136 道。 */
 
-test('lobby shows 136 problems and per-grade counts', async ({ page }, testInfo) => {
+test('lobby shows only account grade problems (grade isolation)', async ({ page }, testInfo) => {
   await page.goto('/#/puzzles');
-  await expect(page.locator('.puzzle-kicker')).toContainText('136 道互动动画题');
-  await expect(page.locator('.puzzle-progress')).toContainText('共 136 题');
+  await expect(page.locator('.puzzle-kicker')).toContainText('3 年级 · 22 道互动动画题');
+  await expect(page.locator('.puzzle-progress')).toContainText('共 22 题');
   // 年级分布：第 12 项 {21,21,20,20,20,20} + 第 14 项新题型 {1,2,2,4,3,2}。
   const counts = page.locator('.grade-planet-count');
-  await expect(counts).toHaveCount(6);
-  const expected = [22, 23, 22, 24, 23, 22];
-  for (let index = 0; index < 6; index += 1) {
-    await expect(counts.nth(index)).toContainText(`/${expected[index]}`);
-  }
+  await expect(counts).toHaveCount(1);
+  await expect(counts.first()).toContainText('/22');
   await page.screenshot({ path: testInfo.outputPath('expansion-lobby-136.png'), fullPage: true });
 });
 
