@@ -59,7 +59,7 @@ for (const viewport of [
     expect(viewportMeta).toContain('user-scalable=no');
 
     const tabs = page.locator('.tab-bar button');
-    await expect(tabs).toHaveCount(5);
+    await expect(tabs).toHaveCount(6);
     for (let i = 0; i < 5; i += 1) {
       await tabs.nth(i).click();
       await page.waitForTimeout(200);
