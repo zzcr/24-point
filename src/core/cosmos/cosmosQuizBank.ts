@@ -1,6 +1,7 @@
 import type { CosmosQuestion, CosmosQuizMode, CosmosQuizTier, CosmosQuizTierConfig } from '../../data/cosmos/quizTiers';
 import type { DeepSpaceTopic, SolarBody } from '../../data/cosmos/solarBodies';
 import type { RankGrade } from '../game/types';
+import { activeGrade } from '../account/guest';
 import {
   createDefaultQuizStats,
   generateQuizSession,
@@ -34,6 +35,7 @@ export function generateCosmosQuizSession(params: {
     mode: params.mode,
     tier: params.tier,
     reviewIds: params.reviewIds,
+    grade: activeGrade(),
   });
 }
 

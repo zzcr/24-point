@@ -18,13 +18,18 @@ export { COSMOS_QUESTION_BANK, COSMOS_STARTER_QUESTIONS, COSMOS_MEDIUM_QUESTIONS
 /** 打包内容版本：mock 模式与 server 种子基线；admin 改题后数据库版本在此之上递增 */
 export const CONTENT_VERSION = 1;
 
+/** 年级学段派生（首版规则）：starter→低+中，medium→中+高，master→高。题干答案不变。 */
+export function gradeBandsForTier(tier: string): ('low'|'mid'|'high')[] {
+  return tier === 'starter' ? ['low','mid'] : tier === 'medium' ? ['mid','high'] : ['high'];
+}
+
 const TIERS = ['starter', 'medium', 'master'] as const;
 
 export function earthToQuiz(q: EarthQuestion): QuizQuestion {
   return QuizQuestionSchema.parse({
     id: q.id, bank: 'earth', tier: q.tier, kind: q.kind, prompt: q.prompt,
     options: [...q.options], correctIndex: q.correctIndex, hint: q.hint,
-    explanation: q.explanation, extra: { demoPreset: q.demoPreset },
+    explanation: q.explanation, gradeBands: gradeBandsForTier(q.tier), extra: { demoPreset: q.demoPreset },
   });
 }
 
@@ -32,7 +37,7 @@ export function worldToQuiz(q: WorldQuestion): QuizQuestion {
   return QuizQuestionSchema.parse({
     id: q.id, bank: 'world', tier: q.tier, kind: q.kind, prompt: q.prompt,
     options: [...q.options], correctIndex: q.correctIndex, hint: q.hint,
-    explanation: q.explanation,
+    explanation: q.explanation, gradeBands: gradeBandsForTier(q.tier),
     extra: { landmarkId: q.landmarkId, ...(q.image ? { image: q.image } : {}) },
   });
 }
@@ -41,7 +46,7 @@ export function cosmosToQuiz(q: CosmosQuestion): QuizQuestion {
   return QuizQuestionSchema.parse({
     id: q.id, bank: 'cosmos', tier: q.tier, kind: q.kind, prompt: q.prompt,
     options: [...q.options], correctIndex: q.correctIndex, hint: q.hint,
-    explanation: q.explanation,
+    explanation: q.explanation, gradeBands: gradeBandsForTier(q.tier),
     extra: { ...(q.focusBodyId ? { focusBodyId: q.focusBodyId } : {}) },
   });
 }

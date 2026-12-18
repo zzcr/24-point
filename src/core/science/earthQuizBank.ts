@@ -6,6 +6,7 @@ import type {
   EarthQuizTierConfig,
 } from '../../data/science/types';
 import type { RankGrade } from '../game/types';
+import { activeGrade } from '../account/guest';
 import {
   createDefaultQuizStats,
   generateQuizSession,
@@ -39,6 +40,7 @@ export function generateEarthQuizSession(params: {
     mode: params.mode,
     tier: params.tier,
     reviewIds: params.reviewIds,
+    grade: activeGrade(),
   });
 }
 
