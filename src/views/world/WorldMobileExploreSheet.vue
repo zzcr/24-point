@@ -507,7 +507,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 3px;
   border-radius: 999px;
-  color: rgba(148, 163, 184, 0.9);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
@@ -560,7 +560,7 @@ onBeforeUnmount(() => {
   margin-top: 6px;
   padding: 7px 9px;
   border-radius: 14px;
-  color: rgba(203, 213, 245, 0.86);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 41, 80, 0.42);
 }
 
@@ -609,7 +609,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   margin: 0;
   overflow: hidden;
-  color: rgba(203, 213, 245, 0.82);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 700;
   text-overflow: ellipsis;
@@ -625,7 +625,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   border-radius: 999px;
   padding: 3px 8px;
-  color: var(--text-primary);
+  color: var(--sheet-text);
   background: color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 38%, transparent);
   font-size: var(--ss-font-size-3xs);
@@ -647,7 +647,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   height: 28px;
   border-radius: 12px;
-  color: rgba(148, 163, 184, 0.86);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 62, 0.58);
 }
@@ -705,7 +705,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 10px;
   border-radius: 16px;
-  color: var(--ss-color-sheet-lav-100);
+  color: var(--sheet-text);
   background: rgba(30, 41, 80, 0.48);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -726,7 +726,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   margin: 0;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: 0.8rem;
   font-weight: 900;
 }
@@ -739,7 +739,7 @@ onBeforeUnmount(() => {
 
 .sheet-metric {
   align-self: flex-start;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   background: rgba(253, 224, 71, 0.14);
   border: 1px solid rgba(253, 224, 71, 0.35);
 }
@@ -805,7 +805,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 0 10px;
   border-radius: 999px;
-  color: rgba(148, 163, 184, 0.92);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 62, 0.55);
   font-size: var(--ss-font-size-3xs);
@@ -859,7 +859,7 @@ onBeforeUnmount(() => {
 .gallery-tile span {
   max-width: 100%;
   overflow: hidden;
-  color: rgba(148, 163, 184, 0.92);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   text-overflow: ellipsis;
@@ -955,7 +955,7 @@ onBeforeUnmount(() => {
 
 .depth-title span {
   flex-shrink: 0;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-family: var(--font-number);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
@@ -964,7 +964,7 @@ onBeforeUnmount(() => {
 .depth-location,
 .depth-desc {
   margin: 0;
-  color: rgba(203, 213, 245, 0.86);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
   line-height: 1.38;
 }
@@ -978,7 +978,7 @@ onBeforeUnmount(() => {
 
 .depth-compare {
   align-self: flex-start;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   background: rgba(253, 224, 71, 0.14);
   border: 1px solid rgba(253, 224, 71, 0.32);
 }
@@ -1029,13 +1029,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: 0.78rem;
 }
 
 .arena-summary span {
   margin-left: auto;
-  color: rgba(148, 163, 184, 0.9);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
@@ -1063,7 +1063,7 @@ onBeforeUnmount(() => {
 }
 
 .arena-actions span {
-  color: rgba(148, 163, 184, 0.9);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }

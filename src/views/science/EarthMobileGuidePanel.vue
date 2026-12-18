@@ -485,7 +485,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 4px;
   border-radius: 999px;
-  color: rgba(148, 163, 184, 0.9);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
   gap: 5px;
   padding: 9px;
   border-radius: 15px;
-  color: var(--ss-color-sheet-lav-100);
+  color: var(--sheet-text);
   background: rgba(30, 41, 80, 0.48);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
 
 .guide-step-card p {
   margin: 0;
-  color: rgba(203, 213, 245, 0.86);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
   line-height: 1.42;
 }
@@ -603,7 +603,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 2px 7px;
   border-radius: 999px;
-  color: var(--ss-color-sky-300);
+  color: var(--accent-cyan-bright);
   background: rgba(56, 189, 248, 0.14);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
@@ -621,7 +621,7 @@ onBeforeUnmount(() => {
 
 .guide-main > p {
   margin: 4px 0 0;
-  color: rgba(203, 213, 245, 0.86);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: 0.76rem;
   line-height: 1.35;
 }
@@ -650,7 +650,7 @@ onBeforeUnmount(() => {
   height: 31px;
   padding: 0 10px;
   border-radius: 999px;
-  color: rgba(203, 213, 245, 0.88);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(15, 23, 62, 0.58);
   font-size: var(--ss-font-size-3xs);
@@ -695,13 +695,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: rgba(203, 213, 245, 0.86);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
 
 .control-block label strong {
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-family: var(--font-number);
 }
 

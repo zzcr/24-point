@@ -21,6 +21,8 @@
   --text-disabled: var(--ss-color-slate-500);
   --text-inverse: var(--ss-color-space-900);
   --text-on-brand: var(--ss-color-white);
+  --text-on-accent: var(--ss-color-navy-950);
+  --text-on-bright: var(--ss-color-navy-950);
   --text-on-card-label: var(--ss-color-slate-50);
   --text-shadow-on-brand: 0 1px 2px var(--ss-color-black-30);
   --text-link: var(--ss-color-sky-400);
@@ -461,13 +463,15 @@
   /* ========== 文本 ========== */
   --text-primary: var(--ss-color-ink-900);
   --text-secondary: var(--ss-color-ink-600);
-  --text-muted: var(--ss-color-ink-400);
+  --text-muted: var(--ss-color-ink-500);
   --text-disabled: var(--ss-color-ink-500);
   --text-inverse: var(--ss-color-paper-50);
   --text-on-brand: var(--ss-color-white);
+  --text-on-accent: var(--ss-color-white);
+  --text-on-bright: var(--ss-color-navy-950);
   --text-on-card-label: var(--ss-color-ink-900);
   --text-shadow-on-brand: none;
-  --text-link: var(--ss-color-teal-700);
+  --text-link: var(--ss-color-teal-800);
   --text-success: var(--ss-color-pine-600);
   --text-warning: var(--ss-color-clay-700);
   --text-danger: var(--ss-color-crimson-500);
@@ -626,30 +630,30 @@
   --border-inverse-solid: var(--ss-color-ink-900);
 
   /* ========== 强调色（降低饱和度与明度，避免浅底刺眼） ========== */
-  --accent-cyan: var(--ss-color-teal-700);
-  --accent-gold: var(--ss-color-clay-500);
-  --accent-emerald: var(--ss-color-pine-500);
+  --accent-cyan: var(--ss-color-teal-800);
+  --accent-gold: var(--ss-color-clay-700);
+  --accent-emerald: var(--ss-color-pine-600);
   --accent-purple: var(--ss-color-plum-500);
-  --accent-pink: var(--ss-color-blush-500);
-  --accent-orange: var(--ss-color-apricot-500);
+  --accent-pink: var(--ss-color-crimson-500);
+  --accent-orange: var(--ss-color-rust-600);
   --accent-danger: var(--ss-color-crimson-500);
   --accent-cyan-soft: color-mix(in srgb, var(--ss-color-pine-500) 16%, transparent);
-  --accent-cyan-bright: var(--ss-color-pine-500);
+  --accent-cyan-bright: var(--ss-color-pine-600);
   --accent-cyan-deep: var(--ss-color-pine-800);
   --accent-gold-soft: color-mix(in srgb, var(--ss-color-clay-500) 16%, transparent);
-  --accent-gold-bright: var(--ss-color-clay-400);
+  --accent-gold-bright: var(--ss-color-clay-700);
   --accent-gold-deep: var(--ss-color-clay-700);
   --accent-emerald-soft: color-mix(in srgb, var(--ss-color-pine-500) 16%, transparent);
-  --accent-emerald-bright: var(--ss-color-pine-500);
+  --accent-emerald-bright: var(--ss-color-pine-600);
   --accent-emerald-deep: var(--ss-color-pine-800);
   --accent-purple-soft: color-mix(in srgb, var(--ss-color-plum-500) 16%, transparent);
   --accent-purple-bright: var(--ss-color-plum-500);
   --accent-purple-deep: var(--ss-color-plum-600);
   --accent-pink-soft: color-mix(in srgb, var(--ss-color-blush-500) 16%, transparent);
-  --accent-pink-bright: var(--ss-color-blush-500);
+  --accent-pink-bright: var(--ss-color-crimson-600);
   --accent-pink-deep: var(--ss-color-crimson-600);
   --accent-orange-soft: color-mix(in srgb, var(--ss-color-apricot-500) 16%, transparent);
-  --accent-orange-bright: var(--ss-color-apricot-500);
+  --accent-orange-bright: var(--ss-color-rust-600);
   --accent-orange-deep: var(--ss-color-rust-600);
   --accent-danger-soft: color-mix(in srgb, var(--ss-color-crimson-500) 16%, transparent);
   --accent-danger-bright: var(--ss-color-crimson-500);
@@ -660,10 +664,10 @@
   --action-primary-bg-hover: var(--ss-color-pine-700);
   --action-primary-bg-active: var(--ss-color-pine-800);
   --action-primary-text: var(--ss-color-white);
-  --action-gold-bg: var(--ss-color-clay-500);
-  --action-gold-bg-hover: var(--ss-color-clay-600);
-  --action-gold-bg-active: var(--ss-color-clay-700);
-  --action-gold-text: var(--ss-color-cocoa-900);
+  --action-gold-bg: var(--ss-color-clay-600);
+  --action-gold-bg-hover: var(--ss-color-clay-700);
+  --action-gold-bg-active: var(--ss-color-clay-800);
+  --action-gold-text: var(--ss-color-white);
   --action-emerald-bg: var(--ss-color-pine-600);
   --action-emerald-bg-hover: var(--ss-color-pine-700);
   --action-emerald-bg-active: var(--ss-color-pine-800);
@@ -684,10 +688,10 @@
   --action-modal-primary-bg-hover: var(--ss-color-pine-700);
   --action-modal-primary-bg-active: var(--ss-color-pine-800);
   --action-modal-primary-text: var(--ss-color-white);
-  --action-modal-gold-bg: var(--ss-color-clay-500);
-  --action-modal-gold-bg-hover: var(--ss-color-clay-600);
-  --action-modal-gold-bg-active: var(--ss-color-clay-700);
-  --action-modal-gold-text: var(--ss-color-cocoa-900);
+  --action-modal-gold-bg: var(--ss-color-clay-600);
+  --action-modal-gold-bg-hover: var(--ss-color-clay-700);
+  --action-modal-gold-bg-active: var(--ss-color-clay-800);
+  --action-modal-gold-text: var(--ss-color-white);
   --action-modal-accent-text: var(--ss-color-ink-900);
   --modal-option-mix: 22%;
   --modal-action-mix: 30%;
@@ -781,17 +785,17 @@
 
   /* ========== 首页模块色 ========== */
   --module-math24-bg: var(--ss-color-sea-600);
-  --module-math24-accent: var(--ss-color-sea-500);
+  --module-math24-accent: var(--ss-color-sea-600);
   --module-puzzles-bg: var(--ss-color-pine-600);
-  --module-puzzles-accent: var(--ss-color-pine-500);
+  --module-puzzles-accent: var(--ss-color-pine-600);
   --module-science-bg: var(--ss-color-teal-700);
-  --module-science-accent: var(--ss-color-teal-600);
+  --module-science-accent: var(--ss-color-teal-800);
   --module-world-bg: var(--ss-color-clay-600);
-  --module-world-accent: var(--ss-color-clay-500);
+  --module-world-accent: var(--ss-color-clay-700);
   --module-cosmos-bg: var(--ss-color-plum-600);
   --module-cosmos-accent: var(--ss-color-plum-500);
   --module-games-bg: var(--ss-color-pink-600);
-  --module-games-accent: var(--ss-color-pink-300);
+  --module-games-accent: var(--ss-color-crimson-500);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-sage-500) 30%, transparent);
@@ -949,7 +953,7 @@
     color-mix(in srgb, var(--ss-color-paper-200) 74%, var(--ss-color-teal-500)) 55%,
     color-mix(in srgb, var(--ss-color-paper-50) 92%, var(--ss-color-teal-500)) 100%
   );
-  --text-link: var(--ss-color-teal-700);
+  --text-link: var(--ss-color-teal-800);
   --accent-cyan: var(--ss-color-teal-600);
   --accent-cyan-soft: color-mix(in srgb, var(--ss-color-teal-500) 16%, transparent);
   --accent-cyan-bright: var(--ss-color-teal-500);

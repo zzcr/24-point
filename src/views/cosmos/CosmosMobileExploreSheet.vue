@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 3px;
   border-radius: 999px;
-  color: rgba(148, 163, 184, 0.9);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   line-height: 1;
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 27, 75, 0.76);
   border: 1px solid rgba(148, 163, 184, 0.24);
 }
@@ -513,8 +513,8 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
-  color: var(--ss-color-white);
-  background: color-mix(in srgb, var(--cosmos-sheet-accent, var(--ss-color-purple-400)) 78%, transparent);
+  color: var(--text-on-bright);
+  background: var(--cosmos-sheet-accent, var(--ss-color-purple-400));
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
   line-height: 1.2;
@@ -532,7 +532,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
   margin-top: 3px;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   line-height: 1.3;
@@ -551,7 +551,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: rgba(148, 163, 184, 0.85);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   background: rgba(30, 27, 75, 0.6);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -597,13 +597,13 @@ onBeforeUnmount(() => {
 }
 
 .body-preview strong {
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: 0.84rem;
   line-height: 1.25;
 }
 
 .body-preview span {
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
   line-height: 1.25;
 }
@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
   gap: 7px;
   padding: 10px;
   border-radius: 15px;
-  color: var(--ss-color-sheet-lav-200);
+  color: var(--sheet-text);
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
   align-self: flex-start;
   padding: 3px 8px;
   border-radius: 999px;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   background: rgba(253, 224, 71, 0.12);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
@@ -673,7 +673,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border-radius: 13px;
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 27, 75, 0.65);
   border: 1px solid rgba(148, 163, 184, 0.22);
 }
@@ -721,7 +721,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 8px;
   border-radius: 14px;
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   text-align: left;
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -761,7 +761,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 3px;
   border-radius: 999px;
-  color: rgba(148, 163, 184, 0.9);
+  color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   background: rgba(30, 27, 75, 0.6);
@@ -801,7 +801,7 @@ onBeforeUnmount(() => {
 
 .deep-title span {
   flex-shrink: 0;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
@@ -811,7 +811,7 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-  color: var(--ss-color-sheet-lav-200);
+  color: var(--sheet-text);
   font-size: 0.76rem;
   line-height: 1.45;
 }
@@ -830,7 +830,7 @@ onBeforeUnmount(() => {
 .deep-highlight span {
   display: inline-block;
   margin-bottom: 3px;
-  color: var(--ss-color-sky-300);
+  color: var(--accent-cyan-bright);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
 }
@@ -848,7 +848,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 0 9px;
   border-radius: 999px;
-  color: var(--ss-color-sky-300);
+  color: var(--accent-cyan-bright);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
   background: rgba(56, 189, 248, 0.14);
@@ -860,7 +860,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-3xs);
   line-height: 1.4;
 }
@@ -922,13 +922,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--ss-color-yellow-300);
+  color: var(--accent-gold-bright);
   font-size: 0.8rem;
 }
 
 .arena-summary span {
   margin-left: auto;
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
 }
 
@@ -957,7 +957,7 @@ onBeforeUnmount(() => {
 }
 
 .arena-actions span {
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   font-size: var(--ss-font-size-3xs);
 }
 
@@ -982,7 +982,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 24px auto minmax(0, 1fr);
   align-items: center;
   gap: 6px;
-  color: var(--ss-color-slate-300);
+  color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
 }
 
 .sheet-collapsed svg {
