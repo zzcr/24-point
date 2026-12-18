@@ -22,6 +22,11 @@ export function signInGuest(nickname = '小星芽', grade = 3): GuestState {
   saveGuest(state);
   return state;
 }
+export function renameGuest(nickname: string): void {
+  const s = loadGuest();
+  if (!s || !nickname.trim()) return;
+  saveGuest({ ...s, profile: { ...s.profile, nickname: nickname.trim(), updatedAt: new Date().toISOString() } });
+}
 export function signOutGuest(): void { const s = loadGuest(); if (s) saveGuest({ ...s, signedIn: false }); }
 export function activeGrade(): number { return loadGuest()?.profile.grade ?? 3; }
 export function gradeBand(grade: number): 'low' | 'mid' | 'high' { return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high'; }

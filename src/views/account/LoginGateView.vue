@@ -2,13 +2,18 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { loadGuest, signInGuest } from '@/core/account/guest';
+import { useMath24Store } from '@/stores/useMath24Store';
 const route = useRoute(); const router = useRouter();
 const existing = loadGuest();
 const nickname = ref(existing?.profile.nickname ?? '小星芽');
 const grade = ref(existing?.profile.grade ?? 3);
 const isApi = import.meta.env.VITE_DATA_MODE === 'api';
 function enterGuest() {
-  signInGuest(nickname.value.trim() || '小星芽', grade.value);
+  const name = nickname.value.trim() || '小星芽';
+  signInGuest(name, grade.value);
+  // 昵称与顶栏/个人中心共用一份：登录改名后顶栏实时更新，不刷新也生效。
+  const math24 = useMath24Store();
+  void math24.updateProfile(name, math24.profile.avatarId);
   const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/';
   void router.replace(redirect);
 }
@@ -38,7 +43,7 @@ label { display: grid; gap: 8px; font-size: var(--ss-font-size-base); font-weigh
 input { min-height: 48px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--surface-inverse); color: var(--text-primary); font-size: var(--ss-font-size-base); }
 .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .grades button { min-height: 48px; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: transparent; color: var(--text-secondary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
-.grades button.active { background: var(--accent-cyan); color: var(--surface-inverse); border-color: var(--accent-cyan); }
+.grades button.active { background: var(--action-primary-bg); color: var(--action-primary-text); border-color: var(--action-primary-bg); }
 .privacy-link { min-height: 44px; border: 0; background: transparent; color: var(--accent-cyan); font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold); cursor: pointer; }
-.primary { min-height: 56px; border: 0; border-radius: var(--radius-pill); background: var(--accent-gold); color: var(--surface-inverse); font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-black); cursor: pointer; }
+.primary { min-height: 56px; border: 0; border-radius: var(--radius-pill); background: var(--action-gold-bg); color: var(--action-gold-text); font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-black); cursor: pointer; }
 </style>

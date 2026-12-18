@@ -383,5 +383,52 @@ describe('儿童可读性对比度（思维动画馆 paper 语义色）', () => 
         expect(contrast(fg, paper), `${themeName} ${fgVar} on paper`).toBeGreaterThanOrEqual(4.5);
       }
     });
+
+    // 选中态/主按钮/徽标：实底上的文字必须 ≥ AA 4.5。
+    // 2026-12-18 真机登录门「3 年级」「游客进入」文字几乎看不见后确立：
+    // 亮色实底（金/青）配深字、深色实底配白字，禁止浅底浅字。
+    it(`${themeName}主题主按钮与选中态文字对比度 ≥ 4.5`, () => {
+      const vars = varsOf(block);
+      const paper = hexRgb(paperHex);
+      const solidPairs: Array<[string, string, string]> = [
+        ['主按钮', '--action-primary-text', '--action-primary-bg'],
+        ['金色按钮', '--action-gold-text', '--action-gold-bg'],
+        ['弹窗金色按钮', '--action-modal-gold-text', '--action-modal-gold-bg'],
+        ['选中态青底', '--text-on-accent', '--accent-cyan'],
+        ['选中态金底', '--text-on-accent', '--accent-gold'],
+      ];
+      for (const [label, fgVar, bgVar] of solidPairs) {
+        const fg = resolve(vars.get(fgVar) ?? '', vars, paper);
+        const bg = resolve(vars.get(bgVar) ?? '', vars, paper);
+        expect(contrast(fg, bg), `${themeName} ${label} ${fgVar} on ${bgVar}`).toBeGreaterThanOrEqual(4.5);
+      }
+      // 难度徽标亮色渐变两端（数据驱动固定色）配 --text-on-bright 深字
+      const onBright = resolve(vars.get('--text-on-bright') ?? '', vars, paper);
+      for (const stop of ['#34d399', '#10b981', '#38bdf8', '#0ea5e9', '#fbbf24', '#fb923c', '#f472b6', '#ec4899', '#a78bfa', '#8b5cf6']) {
+        expect(contrast(onBright, hexRgb(stop)), `${themeName} 徽标字 on ${stop}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
   }
+
+  it('护眼主题弱文字与强调文字在浅底上 ≥ 4.5', () => {
+    const vars = varsOf(eyeCareBlock);
+    const sunken = hexRgb('#dde9d8');
+    for (const fgVar of ['--text-muted', '--text-link', '--accent-gold', '--accent-gold-bright', '--accent-emerald', '--accent-cyan']) {
+      const fg = resolve(vars.get(fgVar) ?? '', vars, sunken);
+      expect(contrast(fg, sunken), `护眼 ${fgVar} on sunken`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('禁止把表面色 token 当文字色（登录门浅底浅字根因）', () => {
+    const files = readdirSync(new URL('../', import.meta.url), { recursive: true })
+      .filter((file): file is string => typeof file === 'string' && (file.endsWith('.vue') || file.endsWith('.css')))
+      .map((file) => ({ file, source: readFileSync(new URL(`../${file}`, import.meta.url), 'utf8') }));
+    const misuse = files.flatMap(({ file, source }) =>
+      [...source.matchAll(/(?<![-\w])color:\s*var\((--(?:surface|bg)-[\w-]+)\)/g)]
+        .map((m) => m[1] ?? '')
+        .filter((name) => !name.endsWith('-text'))
+        .map((name) => `${file} ${name}`),
+    );
+    expect(misuse).toEqual([]);
+  });
 });

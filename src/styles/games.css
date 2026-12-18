@@ -798,19 +798,19 @@
 }
 
 .tile-256 {
-  background: linear-gradient(135deg, var(--accent-cyan-bright), var(--accent-cyan-deep));
-  color: var(--text-primary);
+  background: linear-gradient(135deg, var(--accent-cyan-bright), var(--accent-cyan));
+  color: var(--text-on-accent);
 }
 
 .tile-512 {
-  background: linear-gradient(135deg, var(--accent-emerald-bright), var(--accent-emerald-deep));
-  color: var(--text-primary);
+  background: linear-gradient(135deg, var(--accent-emerald-bright), var(--accent-emerald));
+  color: var(--text-on-accent);
 }
 
 .tile-1024,
 .tile-super {
   background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
-  color: var(--text-on-brand);
+  color: var(--text-on-accent);
 }
 
 .tile-2048 {

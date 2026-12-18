@@ -8,6 +8,7 @@ import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import type { AvatarId, ReviewPuzzleRecord } from '@/core/game/types';
 import { useMath24Store } from '@/stores/useMath24Store';
+import { renameGuest } from '@/core/account/guest';
 
 type ProfileCenterTab = 'favorites' | 'profile' | 'archive';
 
@@ -41,6 +42,8 @@ watch(
 
 function submitProfile(): void {
   void math24.updateProfile(draftNickname.value, draftAvatarId.value);
+  // 与游客档案昵称保持一致，档案账号卡下次打开即新名字。
+  renameGuest(draftNickname.value);
 }
 
 function goArchive(tab: string, filter?: string): void {

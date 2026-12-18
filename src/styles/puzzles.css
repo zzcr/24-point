@@ -2937,7 +2937,7 @@ body.reduced-motion .cycle-cell.target-hit {
   padding: 3px 10px;
   border-radius: var(--ss-radius-pill);
   background: linear-gradient(135deg, var(--accent-cyan), var(--accent-cyan));
-  color: var(--text-on-brand);
+  color: var(--text-on-accent);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
 }

@@ -307,7 +307,7 @@ function rollDice(): void {
 .explore-btn-primary {
   background: var(--accent-gold);
   border-color: var(--accent-gold);
-  color: var(--bg-deep);
+  color: var(--text-on-accent);
 }
 
 .explore-atlas {
@@ -340,7 +340,7 @@ function rollDice(): void {
 .explore-tile-icon {
   font-size: var(--ss-font-size-lg);
   font-weight: 900;
-  color: var(--target-color);
+  color: color-mix(in srgb, var(--target-color) 55%, var(--text-primary));
 }
 
 .explore-tile:not(.lit) .explore-tile-icon {
