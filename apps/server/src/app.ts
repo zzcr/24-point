@@ -41,7 +41,7 @@ export function createApp(deps: ServerDeps) {
     return c.json(BankPayloadSchema.parse({
       bank: parsed.data,
       version: contentVersion(db),
-      questions: (() => { const band = c.req.query('gradeBand'); const all = listQuestions(db, parsed.data); if (!band) return all; const inBand = all.filter((q) => (q.gradeBands ?? []).includes(band as never)); return inBand.length >= 10 ? inBand : all; })(),
+      questions: (() => { const band = c.req.query('gradeBand'); const all = listQuestions(db, parsed.data); if (!band) return all; const inBand = all.filter((q) => (q.gradeBands ?? []).includes(band as never)); return inBand; })(),
     }));
   });
 

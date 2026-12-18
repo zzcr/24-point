@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@/styles/puzzles.css';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useFocusTrap } from '@/composables/useFocusTrap';
@@ -13,23 +13,13 @@ import { variantId } from '@/core/puzzles/variants';
 import { sharedActivityCache } from '@/stores';
 import { isMastered, loadMastery, masteredIds } from '@/core/puzzles/masteryCheck';
 import { problemMeta, recommendProblems } from '@/core/puzzles/difficulty';
-import { activeGrade, setGuestGrade } from '@/core/account/guest';
+import { activeGrade } from '@/core/account/guest';
 
-const route = useRoute();
 const router = useRouter();
 
-type GradeFilter = GradeId | 'all';
-function parseGradeQuery(): GradeFilter {
-  if (route.query.grade === 'all') return 'all';
-  const raw = Number(route.query.grade);
-  if (raw >= 1 && raw <= 6) return raw as GradeId;
-  // 默认推荐账号当前年级；馆内可自由切换其他年级，不必注销重登。
-  return activeGrade() as GradeId;
-}
-
-const grade = ref<GradeFilter>(parseGradeQuery());
-const accountGrade = ref(activeGrade());
-const gradeLabel = computed(() => (grade.value === 'all' ? '全部年级' : `${grade.value} 年级`));
+// 年级严格隔离：只展示当前账号年级题目，其他年级不出现；换年级走注销重登/账号改年级。
+const grade = ref<GradeId>(activeGrade() as GradeId);
+const gradeLabel = computed(() => `${grade.value} 年级`);
 const activeTopic = ref<string>('全部');
 const modalOpen = ref(false);
 const modalZIndex = useOverlayLayer(modalOpen).zIndex;
@@ -37,25 +27,17 @@ const modalDialogRef = ref<HTMLElement | null>(null);
 const seen = ref<string[]>([]);
 // 掌握与听完分开记（starsprout.puzzle.mastery.v1），大厅可查已掌握徽章与计数。
 const mastery = ref(loadMastery());
-const totalPuzzleCount = computed(() => contentCatalog.puzzles.bank.length);
+const totalPuzzleCount = computed(() => gradeProblems.value.length);
 const seenExampleCount = computed(
-  () => contentCatalog.puzzles.bank.filter((item) => seen.value.includes(item.id)).length,
+  () => gradeProblems.value.filter((item) => seen.value.includes(item.id)).length,
 );
 const masteredExampleCount = computed(
-  () => contentCatalog.puzzles.bank.filter((item) => isMastered(mastery.value, item.id)).length,
+  () => gradeProblems.value.filter((item) => isMastered(mastery.value, item.id)).length,
 );
-const gradeMeta = computed(() => contentCatalog.puzzles.gradeMeta);
+const gradeMeta = computed(() => contentCatalog.puzzles.gradeMeta.filter((item) => item.id === grade.value));
 
-watch(
-  () => route.query.grade,
-  () => {
-    grade.value = parseGradeQuery();
-    activeTopic.value = '全部';
-    void loadSeen();
-  },
-);
 
-const gradeProblems = computed(() => grade.value === 'all' ? contentCatalog.puzzles.bank : contentCatalog.problemsByGrade(grade.value));
+const gradeProblems = computed(() => contentCatalog.problemsByGrade(grade.value));
 const topics = computed(() => {
   const unique = Array.from(new Set(gradeProblems.value.map((p) => p.topic)));
   return ['全部', ...unique];
@@ -82,8 +64,7 @@ async function loadSeen(): Promise<void> {
   mastery.value = loadMastery();
 }
 
-function openGradeModal(id: GradeId): void {
-  grade.value = id;
+function openGradeModal(_id: GradeId): void {
   activeTopic.value = '全部';
   modalOpen.value = true;
   soundEngine.playSelect();
@@ -97,20 +78,6 @@ function closeGradeModal(): void {
 
 // 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（容器层截住 Esc，窗口级处理不再重复关）。
 useFocusTrap(modalDialogRef, modalOpen, closeGradeModal);
-
-function switchGrade(id: GradeFilter): void {
-  grade.value = id;
-  activeTopic.value = '全部';
-  soundEngine.playSelect();
-}
-
-// 馆内切换只影响选题，不误改账号年级；需要时显式同步。
-function adoptGrade(): void {
-  if (grade.value === 'all') return;
-  setGuestGrade(grade.value);
-  accountGrade.value = grade.value;
-  soundEngine.playSelect();
-}
 
 function selectTopic(topic: string): void {
   activeTopic.value = topic;
@@ -133,7 +100,7 @@ function openProblem(id: string): void {
 }
 
 function randomPractice(): void {
-  const pool = filteredProblems.value.length > 0 ? filteredProblems.value : contentCatalog.puzzles.bank;
+  const pool = filteredProblems.value;
   const base = pool[Math.floor(Math.random() * pool.length)];
   if (!base) return;
   const seed = Math.floor(Math.random() * 999999999) + 1;
@@ -163,10 +130,10 @@ onBeforeUnmount(() => {
   <section class="puzzle-lab">
     <header class="puzzle-intro">
       <div>
-        <p class="puzzle-kicker">参考《举一反三》体系 · 小学 1~6 年级 · {{ totalPuzzleCount }} 道互动动画题</p>
+        <p class="puzzle-kicker">参考《举一反三》体系 · {{ gradeLabel }} · {{ totalPuzzleCount }} 道互动动画题</p>
         <h1>思维动画馆</h1>
         <p>
-          点击下方对应年级，在弹窗中按专题选好题目即刻进入全屏互动舞台——先自己思考动手试，再看分步动画与中文语音引导！
+          点击下方卡片，在弹窗中按专题选好题目即刻进入全屏互动舞台——先自己思考动手试，再看分步动画与中文语音引导！
         </p>
       </div>
       <div class="puzzle-progress">
@@ -175,33 +142,22 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <!-- 馆内年级切换：默认当前年级，可看全部/其他年级，不必注销重登 -->
-    <section class="glass-panel puzzle-grade-switch" data-testid="puzzle-grade-switch" aria-label="动画馆年级切换">
+    <section class="glass-panel puzzle-grade-switch" data-testid="puzzle-grade-isolation" aria-label="当前年级题目">
       <div class="puzzle-grade-switch-head">
-        <strong>看哪个年级的题？</strong>
-        <span>我的年级 {{ accountGrade }} 年级 · 切换只影响本馆选题</span>
-      </div>
-      <div class="puzzle-grade-switch-row" role="group" aria-label="选择年级">
-        <button class="puzzle-grade-chip" :class="{ active: grade === 'all' }" :aria-pressed="grade === 'all'" @click="switchGrade('all')">全部年级</button>
-        <button v-for="item in gradeMeta" :key="item.id" class="puzzle-grade-chip" :class="{ active: grade === item.id }" :aria-pressed="grade === item.id" @click="switchGrade(item.id)">
-          {{ item.id }} 年级<span v-if="item.id === accountGrade" class="puzzle-grade-mine">我的</span>
-        </button>
-      </div>
-      <div class="puzzle-grade-switch-foot">
-        <span>正在看 {{ gradeLabel }} · {{ gradeProblems.length }} 题</span>
-        <button v-if="grade !== 'all' && grade !== accountGrade" class="btn-soft puzzle-grade-adopt" @click="adoptGrade">设为我的年级</button>
+        <strong>正在看 {{ gradeLabel }} · {{ gradeProblems.length }} 题</strong>
+        <span>只展示我的年级题目 · 换年级请注销后重新选择</span>
       </div>
     </section>
 
-    <!-- 6 年级卡片网格（一屏全览，点击弹专题与题目选择抽屉） -->
+    <!-- 我的年级卡片（点击弹专题与题目选择抽屉） -->
     <section class="glass-panel puzzle-lobby-section">
       <div class="puzzle-lobby-head">
         <div>
           <h2 class="section-title">
             <ControlIconSvg name="book" :size="16" />
-            第一步：选择年级 · 弹窗挑专题开练
+            {{ gradeLabel }} · 弹窗挑专题开练
           </h2>
-          <p class="list-meta">与 24 点统一交互：先点年级卡片，再在弹窗里按专题选题，告别长列表上下滚动</p>
+          <p class="list-meta">点卡片后在弹窗里按专题选题，告别长列表上下滚动</p>
         </div>
       </div>
 
@@ -285,24 +241,11 @@ onBeforeUnmount(() => {
                   <h3 class="launch-planet-name">《举一反三》互动专题</h3>
                 </div>
                 <div class="launch-planet-sub">
-                  本年级已听完 {{ grade === 'all' ? seenExampleCount : heardCountFor(grade) }} / {{ gradeProblems.length }} 题 · 点题目直接开始
+                  本年级已听完 {{ heardCountFor(grade) }} / {{ gradeProblems.length }} 题 · 点题目直接开始
                 </div>
               </div>
               <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeGradeModal">
                 <ControlIconSvg name="close" :size="15" />
-              </button>
-            </div>
-
-            <!-- 1~6 年级快捷切换 -->
-            <div class="launch-diff-switcher" style="grid-template-columns: repeat(6, minmax(0, 1fr))">
-              <button
-                v-for="item in gradeMeta"
-                :key="item.id"
-                class="launch-diff-chip"
-                :class="{ active: grade === item.id }"
-                @click="switchGrade(item.id)"
-              >
-                {{ item.id }}年
               </button>
             </div>
 
