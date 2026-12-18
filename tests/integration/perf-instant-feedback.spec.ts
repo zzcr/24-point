@@ -96,8 +96,8 @@ test('game lobby start button enters a game without saved progress', async ({ pa
 test('puzzle list item click enters the problem', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/puzzles');
-  await expect(page.locator('.grade-modal-list')).toBeVisible();
-  await page.locator('.grade-modal-item-main').first().click();
+  await expect(page.locator('[data-puzzle-row]').first()).toBeVisible();
+  await page.locator('[data-puzzle-row]').first().click();
   await expect(page).toHaveURL(/#\/puzzles\/.+/);
   await expect(page.getByRole('button', { name: /一步步看/ })).toBeVisible();
 });
