@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { loadGuest, signOutGuest } from '@/core/account/guest';
+import { loadGuest } from '@/core/account/guest';
+import LogoutButton from '@/components/account/LogoutButton.vue';
 import { loadPlan, planProgress, savePlan, templatePlan, type SemesterPlanLocal } from '@/core/account/plan';
 import { useMath24Store } from '@/stores/useMath24Store';
-const router = useRouter(); const math24 = useMath24Store();
+const math24 = useMath24Store();
 const guest = ref(loadGuest());
 const plan = ref<SemesterPlanLocal | null>(loadPlan());
 const done = computed(() => math24.profile.totalSolved);
@@ -36,7 +36,6 @@ async function bindAccount(mode: 'register'|'login') {
     syncMsg.value = up.ok ? '已绑定家长账号，档案与计划已同步。' : '账号已绑定，同步稍后重试，本地数据都在。';
   } catch { syncMsg.value = '网络不可用，本地游客数据都在，稍后重试。'; }
 }
-function logout() { signOutGuest(); void router.replace('/login'); }
 function exportData() {
   const blob = new Blob([JSON.stringify(loadGuest(), null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'starsprout-profile.json'; a.click();
@@ -48,7 +47,7 @@ function exportData() {
       <strong>{{ guest?.profile.nickname ?? '小星芽' }}</strong>
       <span>{{ guest?.profile.grade ?? 3 }} 年级 · 游客档案（只存本机）</span>
       <button type="button" @click="exportData">导出</button>
-      <button type="button" @click="logout">退出登录</button>
+      <LogoutButton />
     </div>
     <template v-if="!plan">
       <h3>学期计划</h3>

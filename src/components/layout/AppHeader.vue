@@ -5,6 +5,7 @@ import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
+import LogoutButton from '@/components/account/LogoutButton.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute } from '@/router/prefetch';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -222,6 +223,7 @@ function toggleDesktopMenu(): void {
             title="有到期错题待复习"
           ></span>
         </button>
+        <LogoutButton variant="pill" />
       </div>
     </nav>
   </header>
