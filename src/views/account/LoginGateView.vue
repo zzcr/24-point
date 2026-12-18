@@ -2,13 +2,18 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { loadGuest, signInGuest } from '@/core/account/guest';
+import { useMath24Store } from '@/stores/useMath24Store';
 const route = useRoute(); const router = useRouter();
 const existing = loadGuest();
 const nickname = ref(existing?.profile.nickname ?? '小星芽');
 const grade = ref(existing?.profile.grade ?? 3);
 const isApi = import.meta.env.VITE_DATA_MODE === 'api';
 function enterGuest() {
-  signInGuest(nickname.value.trim() || '小星芽', grade.value);
+  const name = nickname.value.trim() || '小星芽';
+  signInGuest(name, grade.value);
+  // 昵称与顶栏/个人中心共用一份：登录改名后顶栏实时更新，不刷新也生效。
+  const math24 = useMath24Store();
+  void math24.updateProfile(name, math24.profile.avatarId);
   const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/';
   void router.replace(redirect);
 }
