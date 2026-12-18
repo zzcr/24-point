@@ -91,3 +91,31 @@ test('动画馆馆内切换年级不注销，账号年级不被误改', async ({
   raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
   expect(JSON.parse(raw!).profile.grade).toBe(3);
 });
+
+test('游戏棋盘下方空白滑动不滚页，按钮点击不被吞', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('starsprout.account.guest.v1')) localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 3, createdAt: '', updatedAt: '' }, signedIn: true }));
+  });
+  await page.goto('/#/games/2048');
+  const skip = page.getByRole('button', { name: '跳过' });
+  await skip.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  if (await skip.isVisible().catch(() => false)) await skip.click();
+  const area = page.locator('.game-play-shell .focus-arena-main');
+  await expect(area).toBeVisible();
+  const touchAction = await area.evaluate((el) => getComputedStyle(el).touchAction);
+  expect(touchAction).toBe('none');
+  const box = await area.boundingBox();
+  expect(box).not.toBeNull();
+  // 在棋盘下方空白区纵向滑动：页面不应滚动。
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height - 30);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height - 220, { steps: 12 });
+  await page.mouse.up();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  expect(scrollY).toBe(0);
+  // 操作按钮仍可点（重开在顶栏，棋盘区内方向/撤销类按钮任一可见即可点）。
+  const btn = page.getByRole('button', { name: /展开或收起方向按键/ });
+  await expect(btn).toBeVisible();
+  await btn.click();
+});
