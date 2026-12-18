@@ -8,7 +8,8 @@ import { expect, test } from '@playwright/test';
 
 test('lobby recommends by mastery: consolidate seen first, then challenge advanced', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
-    // 一年级排队基础题已掌握；移多补少进阶题听过还没掌握。
+    // 账号年级一年级（大厅默认推荐当前年级）；排队基础题已掌握，移多补少进阶题听过还没掌握。
+    localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 1, createdAt: '', updatedAt: '' }, signedIn: true }));
     localStorage.setItem(
       'starsprout.puzzle.seen.v1',
       JSON.stringify(['g1-queue-fb', 'g1-queue-fb-2', 'g1-balance-star']),
