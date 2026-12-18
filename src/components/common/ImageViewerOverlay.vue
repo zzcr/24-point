@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-lg);
+  border-radius: var(--ss-radius-2xl);
   border: 1.5px solid rgba(125, 211, 252, 0.32);
   background: rgba(9, 14, 38, 0.96);
   box-shadow: var(--shadow-glass);
@@ -418,7 +418,7 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   color: #ffffff;
   border: 1.5px solid rgba(255, 255, 255, 0.26);
   background: rgba(15, 23, 62, 0.82);

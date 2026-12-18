@@ -472,7 +472,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: rgba(15, 23, 62, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.24);
 }
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-xs);
   font-weight: 900;
@@ -507,7 +507,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(30, 41, 80, 0.74);
@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--ss-space-1);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   color: var(--sheet-text);
   background: rgba(30, 41, 80, 0.48);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -558,7 +558,7 @@ onBeforeUnmount(() => {
 .guide-step-card > span {
   align-self: flex-start;
   padding: var(--ss-space-hairline) var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--accent-cyan-bright);
   background: var(--accent-cyan-soft);
   font-size: var(--ss-font-size-xs);
@@ -586,7 +586,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: var(--ss-space-1);
   padding: 0 var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--accent-cyan-bright);
   background: var(--surface-option-active);
   font-size: var(--ss-font-size-xs);
@@ -602,7 +602,7 @@ onBeforeUnmount(() => {
 .step-title span {
   flex-shrink: 0;
   padding: var(--ss-space-hairline) var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--accent-cyan-bright);
   background: rgba(56, 189, 248, 0.14);
   font-size: var(--ss-font-size-xs);
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   height: 31px;
   padding: 0 var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(15, 23, 62, 0.58);
@@ -670,7 +670,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: var(--ss-space-2) var(--ss-space-2);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--ss-radius-md);
   color: var(--ss-color-sheet-blue-50);
   background: var(--accent-cyan-soft);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
@@ -685,7 +685,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--ss-space-2);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   background: rgba(30, 41, 80, 0.44);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -717,7 +717,7 @@ onBeforeUnmount(() => {
 
 .quick-grid button {
   height: 28px;
-  border-radius: 11px;
+  border-radius: var(--ss-radius-md);
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.26);
   background: rgba(15, 23, 62, 0.58);
@@ -753,7 +753,7 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-2);
   padding: 0 var(--ss-space-2);
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--ss-radius-md);
   color: var(--action-primary-text);
   background: var(--action-primary-bg);
   box-shadow: var(--shadow-flat);

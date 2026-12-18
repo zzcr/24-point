@@ -10,7 +10,7 @@
   gap: var(--ss-space-4);
   align-items: stretch;
   padding: var(--ss-space-4) var(--ss-space-4) var(--ss-space-4);
-  border-radius: var(--ss-radius-3xl);
+  border-radius: var(--ss-radius-2xl);
   background:
     radial-gradient(circle at 12% 20%, color-mix(in srgb, var(--accent-gold) 28%, transparent), transparent 32%),
     linear-gradient(
@@ -932,7 +932,7 @@ body.reduced-motion .thinking-hint-item {
 .puzzle-dock {
   margin-top: var(--ss-space-3);
   padding: var(--ss-space-3);
-  border-radius: var(--ss-radius-xl);
+  border-radius: var(--ss-radius-2xl);
   background: var(--surface-glass);
   border: 1px solid var(--border-soft);
 }
@@ -2917,7 +2917,7 @@ body.reduced-motion .cycle-cell.target-hit {
   text-align: left;
   gap: var(--ss-space-2);
   padding: var(--ss-space-4);
-  border-radius: var(--ss-radius-xl);
+  border-radius: var(--ss-radius-2xl);
   background: color-mix(in srgb, var(--surface-inverse-solid) 6%, transparent);
   border: 1.5px solid var(--border-soft);
   transition:

@@ -1555,7 +1555,7 @@ body.reduced-motion .dock-action-btn.undo-pulse {
   flex-wrap: wrap;
   padding: var(--ss-space-2) var(--ss-space-3);
   margin-bottom: var(--ss-space-3);
-  border-radius: 16px;
+  border-radius: var(--ss-radius-lg);
   background: var(--accent-gold-soft);
   border: 1.5px solid var(--accent-gold);
 }
@@ -1736,7 +1736,7 @@ body.reduced-motion .guide-step-text-leave-to {
   gap: var(--ss-space-1);
   min-width: 168px;
   padding: var(--ss-space-2);
-  border-radius: 16px;
+  border-radius: var(--ss-radius-lg);
   background: var(--surface-card);
   border: 1.5px solid var(--border-soft);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -1748,7 +1748,7 @@ body.reduced-motion .guide-step-text-leave-to {
   gap: var(--ss-space-2);
   min-height: 44px;
   padding: var(--ss-space-2) var(--ss-space-3);
-  border-radius: 12px;
+  border-radius: var(--ss-radius-md);
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -1854,7 +1854,7 @@ body.reduced-motion .dock-more-leave-to {
 .pause-card {
   width: min(360px, 100%);
   padding: var(--ss-space-6) var(--ss-space-6);
-  border-radius: 20px;
+  border-radius: var(--ss-radius-lg);
   text-align: center;
   background: var(--surface-card);
   border: 1.5px solid var(--border-soft);

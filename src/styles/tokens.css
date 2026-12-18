@@ -395,14 +395,15 @@
   --ss-gap-inline: var(--ss-space-2);
 
   /* ========== L2 刻度：圆角 ========== */
-  --ss-radius-2xs: 4px;
-  --ss-radius-xs: 6px;
+  /* 圆角五档 8/12/18/26/pill（2026-12-19 苹果布局统一）；2xs/xs/xl/3xl 为旧名别名勿新用 */
+  --ss-radius-2xs: 8px;
+  --ss-radius-xs: 8px;
   --ss-radius-sm: 8px;
   --ss-radius-md: 12px;
   --ss-radius-lg: 18px;
-  --ss-radius-xl: 22px;
+  --ss-radius-xl: 26px;
   --ss-radius-2xl: 26px;
-  --ss-radius-3xl: 32px;
+  --ss-radius-3xl: 26px;
   --ss-radius-pill: 9999px;
 
   /* ========== L2 刻度：阴影（与配色无关的扁平层次） ========== */

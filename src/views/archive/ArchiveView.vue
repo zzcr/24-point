@@ -489,7 +489,7 @@ async function startDueReview(): Promise<void> {
   align-items: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
 }
@@ -502,7 +502,7 @@ async function startDueReview(): Promise<void> {
   min-height: 32px;
   padding: 0 var(--ss-space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
@@ -532,7 +532,7 @@ async function startDueReview(): Promise<void> {
 
 .review-empty {
   padding: var(--ss-space-8) var(--ss-space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   border: 1px dashed var(--border-soft);
   background: var(--surface-inverse);
   color: var(--text-muted);
@@ -569,7 +569,7 @@ async function startDueReview(): Promise<void> {
   gap: var(--ss-space-1);
   min-height: 24px;
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--surface-inverse);
   color: var(--text-secondary);
   font-size: var(--ss-font-size-xs);
@@ -621,7 +621,7 @@ async function startDueReview(): Promise<void> {
   flex-wrap: wrap;
   padding: var(--ss-space-2) var(--ss-space-3);
   margin-top: var(--ss-space-2);
-  border-radius: var(--radius-card);
+  border-radius: var(--ss-radius-lg);
   background: var(--accent-danger-soft);
   color: var(--text-primary);
   font-weight: var(--ss-weight-bold);
@@ -709,7 +709,7 @@ async function startDueReview(): Promise<void> {
   justify-content: center;
   min-width: 18px;
   padding: 0 var(--ss-space-1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--surface-inverse);
   color: var(--text-secondary);
   font-size: var(--ss-font-size-xs);

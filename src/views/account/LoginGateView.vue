@@ -35,15 +35,15 @@ function enterGuest() {
 </template>
 <style scoped>
 .login-gate { min-height: 100dvh; display: grid; place-items: center; padding: var(--ss-space-4); box-sizing: border-box; }
-.login-card { width: min(420px, 100%); display: grid; gap: var(--ss-space-4); padding: var(--ss-space-6) var(--ss-space-6); border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--border-soft); color: var(--text-primary); }
+.login-card { width: min(420px, 100%); display: grid; gap: var(--ss-space-4); padding: var(--ss-space-6) var(--ss-space-6); border-radius: var(--ss-radius-lg); background: var(--surface-sunken); border: 1px solid var(--border-soft); color: var(--text-primary); }
 h1 { margin: 0; font-size: var(--ss-font-size-3xl); font-weight: var(--ss-weight-black); }
 .sub, .note { margin: 0; color: var(--text-secondary); font-size: var(--ss-font-size-base); line-height: var(--ss-leading-relaxed); }
 .note { font-size: var(--ss-font-size-sm); color: var(--text-muted); }
 label { display: grid; gap: var(--ss-space-2); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); }
-input { min-height: 48px; padding: 0 var(--ss-space-3); border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--surface-inverse); color: var(--text-primary); font-size: var(--ss-font-size-base); }
+input { min-height: 48px; padding: 0 var(--ss-space-3); border-radius: var(--ss-radius-lg); border: 1px solid var(--border-soft); background: var(--surface-inverse); color: var(--text-primary); font-size: var(--ss-font-size-base); }
 .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ss-space-2); }
-.grades button { min-height: 48px; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: transparent; color: var(--text-secondary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
+.grades button { min-height: 48px; border-radius: var(--ss-radius-pill); border: 1px solid var(--border-soft); background: transparent; color: var(--text-secondary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
 .grades button.active { background: var(--action-primary-bg); color: var(--action-primary-text); border-color: var(--action-primary-bg); }
 .privacy-link { min-height: 44px; border: 0; background: transparent; color: var(--accent-cyan); font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold); cursor: pointer; }
-.primary { min-height: 56px; border: 0; border-radius: var(--radius-pill); background: var(--action-gold-bg); color: var(--action-gold-text); font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-black); cursor: pointer; }
+.primary { min-height: 56px; border: 0; border-radius: var(--ss-radius-pill); background: var(--action-gold-bg); color: var(--action-gold-text); font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-black); cursor: pointer; }
 </style>

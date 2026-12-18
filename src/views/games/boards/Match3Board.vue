@@ -1847,7 +1847,7 @@ onBeforeUnmount(() => {
   top: -18px;
   width: 7px;
   height: 15px;
-  border-radius: 2px;
+  border-radius: var(--ss-radius-sm);
   background: linear-gradient(var(--gem-bright), var(--gem-deep));
   opacity: 0;
   animation: match3SettleRibbon 2s var(--ss-easing-out) forwards;
@@ -2551,7 +2551,7 @@ onBeforeUnmount(() => {
   top: 16%;
   width: 7px;
   height: 15px;
-  border-radius: 2px;
+  border-radius: var(--ss-radius-sm);
   background: linear-gradient(var(--gem-bright), var(--gem-deep, var(--gem-bright)));
   opacity: 0;
   animation: match3PraiseRibbon var(--praise-ms, 1100ms) var(--ss-easing-out) forwards;

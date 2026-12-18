@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(5, minmax(42px, 1fr));
   gap: var(--ss-space-1);
   padding: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: rgba(15, 23, 62, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.22);
 }
@@ -506,7 +506,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-xs);
   font-weight: 900;
@@ -532,7 +532,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.34);
   background: rgba(30, 41, 80, 0.78);
@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-2);
   margin-top: var(--ss-space-2);
   padding: var(--ss-space-2) var(--ss-space-2);
-  border-radius: 14px;
+  border-radius: var(--ss-radius-md);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 41, 80, 0.42);
 }
@@ -623,7 +623,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-1);
   max-width: 100%;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   padding: var(--ss-space-1) var(--ss-space-2);
   color: var(--sheet-text);
   background: color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 16%, transparent);
@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   height: 28px;
-  border-radius: 12px;
+  border-radius: var(--ss-radius-md);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 62, 0.58);
@@ -677,7 +677,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 78px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--ss-radius-lg);
   background: var(--ss-color-sheet-space-950);
 }
 
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--ss-space-2);
   padding: var(--ss-space-2);
-  border-radius: 16px;
+  border-radius: var(--ss-radius-lg);
   color: var(--sheet-text);
   background: rgba(30, 41, 80, 0.48);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -760,7 +760,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-2);
-  border-radius: 14px;
+  border-radius: var(--ss-radius-md);
   font-weight: 900;
 }
 
@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-1);
   padding: 0 var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 62, 0.55);
@@ -835,7 +835,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-2);
-  border-radius: 13px;
+  border-radius: var(--ss-radius-md);
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.22);
   background: rgba(30, 41, 80, 0.42);
@@ -884,7 +884,7 @@ onBeforeUnmount(() => {
 
 .depth-rail {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--ss-radius-md);
   background: linear-gradient(180deg, var(--ss-color-sky-300), var(--ss-color-sheet-blue-800) 48%, var(--ss-color-indigo-400));
 }
 
@@ -896,7 +896,7 @@ onBeforeUnmount(() => {
   bottom: 8px;
   width: 3px;
   transform: translateX(-50%);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: rgba(6, 10, 28, 0.58);
 }
 
@@ -910,7 +910,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   transform: translate(-50%, -50%);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--ss-color-worksheet-200);
   border: 1.5px solid rgba(226, 232, 240, 0.76);
   background: var(--milestone-color, var(--ss-color-sky-400));
@@ -929,7 +929,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--ss-space-1);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   border: 1.5px solid rgba(125, 211, 252, 0.38);
   background: rgba(15, 23, 62, 0.58);
 }
@@ -1014,14 +1014,14 @@ onBeforeUnmount(() => {
 .compare-track {
   height: 9px;
   margin-top: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: rgba(148, 163, 184, 0.18);
   overflow: hidden;
 }
 
 .compare-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
