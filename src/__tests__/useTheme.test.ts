@@ -47,7 +47,7 @@ describe('useTheme', () => {
   });
 
   it('exposes the selectable theme catalog', () => {
-    expect([...THEME_IDS]).toEqual(['cosmic', 'eye-care', 'sunset', 'mint', 'ocean']);
+    expect([...THEME_IDS]).toEqual(['cosmic', 'eye-care', 'sunset', 'mint', 'ocean', 'apple']);
     expect(THEME_OPTIONS.map((option) => option.id)).toEqual([...THEME_IDS]);
   });
 

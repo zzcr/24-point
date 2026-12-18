@@ -301,6 +301,26 @@
   --ss-color-ice-200: #c7d2fe;
   --ss-color-ice-300: #a5b8d8;
 
+  /* ========== L1 色板：苹果风系统色（HIG system colors 适配，见 ui-theme skill） ========== */
+  --ss-color-apple-blue: #007aff;
+  --ss-color-apple-blue-fill: #0071ec;
+  --ss-color-apple-blue-deep: #0062ce;
+  --ss-color-apple-green: #34c759;
+  --ss-color-apple-green-deep: #1e7e34;
+  --ss-color-apple-orange: #ff9500;
+  --ss-color-apple-orange-deep: #b25f00;
+  --ss-color-apple-purple: #af52de;
+  --ss-color-apple-purple-deep: #8944ab;
+  --ss-color-apple-pink: #ff2d55;
+  --ss-color-apple-pink-deep: #d30f45;
+  --ss-color-apple-teal: #5ac8fa;
+  --ss-color-apple-teal-deep: #0a6ebd;
+  --ss-color-apple-label: #1c1c1e;
+  --ss-color-apple-label-2: #3c3c43;
+  --ss-color-apple-label-3: #636366;
+  --ss-color-apple-grouped: #f2f2f7;
+  --ss-color-apple-separator: #c6c6c8;
+
   /* ========== 主题色板：仅供设置面板的主题预览使用，不随当前主题变化 ========== */
   --ss-theme-cosmic-bg: linear-gradient(135deg, #0b102c 0%, #241b5e 100%);
   --ss-theme-cosmic-accent: #38bdf8;
@@ -312,6 +332,8 @@
   --ss-theme-mint-accent: #0d9488;
   --ss-theme-ocean-bg: linear-gradient(135deg, #04121f 0%, #0b2e4a 100%);
   --ss-theme-ocean-accent: #22d3ee;
+  --ss-theme-apple-bg: linear-gradient(135deg, #ffffff 0%, #f2f2f7 100%);
+  --ss-theme-apple-accent: #007aff;
 
   /* ========== L2 刻度：字体族 ========== */
   --ss-font-family-display:

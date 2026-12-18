@@ -1683,6 +1683,11 @@
   --option-accent: var(--ss-theme-ocean-accent);
 }
 
+.theme-option[data-theme-option='apple'] {
+  --option-bg: var(--ss-theme-apple-bg);
+  --option-accent: var(--ss-theme-apple-accent);
+}
+
 .theme-option:hover {
   background: var(--surface-option-hover);
   color: var(--text-primary);

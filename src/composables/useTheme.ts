@@ -21,6 +21,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   { id: 'sunset', label: '暖阳' },
   { id: 'mint', label: '薄荷' },
   { id: 'ocean', label: '深海' },
+  { id: 'apple', label: '苹果风' },
 ];
 
 export function applyThemeToDocument(doc: Document, theme: ThemeId): void {

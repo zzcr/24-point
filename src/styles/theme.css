@@ -457,7 +457,8 @@
 
 :root[data-theme='eye-care'],
 :root[data-theme='sunset'],
-:root[data-theme='mint'] {
+:root[data-theme='mint'],
+:root[data-theme='apple'] {
   color-scheme: light;
 
   /* ========== 文本 ========== */
@@ -1073,4 +1074,100 @@
   --topbar-btn-active-border: color-mix(in srgb, var(--ss-color-cyan-400) 58%, transparent);
   --topbar-btn-active-text: var(--ss-color-cyan-300);
   --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-cyan-400) 22%, transparent);
+}
+
+/* ========== 苹果风：继承浅色底座，替换为 HIG 系统色 + 分组灰底 + 白卡片 ==========
+   适配规则与来源见 skills/ui-theme「Apple HIG 适配」节；默认主题不变，用户可选。 */
+:root[data-theme='apple'] {
+  --bg-page: var(--ss-color-apple-grouped);
+  --bg-page-gradient: linear-gradient(180deg, var(--ss-color-white) 0%, var(--ss-color-apple-grouped) 100%);
+  --bg-deep: var(--ss-color-apple-grouped);
+  --bg-mid: var(--ss-color-apple-grouped);
+  --bg-nebula: var(--ss-color-white);
+  --text-primary: var(--ss-color-apple-label);
+  --text-secondary: var(--ss-color-apple-label-2);
+  --text-muted: var(--ss-color-apple-label-3);
+  --text-disabled: var(--ss-color-apple-label-3);
+  --text-link: var(--ss-color-apple-blue-deep);
+  --text-success: var(--ss-color-apple-green-deep);
+  --text-warning: var(--ss-color-apple-orange-deep);
+  --text-info: var(--ss-color-apple-blue-deep);
+  --surface-glass: color-mix(in srgb, var(--ss-color-white) 82%, transparent);
+  --surface-glass-strong: color-mix(in srgb, var(--ss-color-white) 94%, transparent);
+  --surface-card: var(--ss-color-white);
+  --surface-hover: var(--ss-color-apple-grouped);
+  --surface-sunken: var(--ss-color-white);
+  --surface-sunken-strong: var(--ss-color-white);
+  --surface-sunken-border: var(--ss-color-apple-separator);
+  --surface-selected: color-mix(in srgb, var(--ss-color-apple-blue) 14%, var(--ss-color-white));
+  --surface-option: var(--ss-color-white);
+  --surface-option-hover: var(--ss-color-apple-grouped);
+  --surface-option-border: var(--ss-color-apple-separator);
+  --surface-option-active: color-mix(in srgb, var(--ss-color-apple-blue) 14%, var(--ss-color-white));
+  --surface-option-active-border: var(--ss-color-apple-blue);
+  --surface-option-active-text: var(--ss-color-apple-blue-deep);
+  --surface-chip: var(--ss-color-white);
+  --surface-chip-border: var(--ss-color-apple-separator);
+  --surface-inverse: color-mix(in srgb, var(--ss-color-white) 88%, transparent);
+  --surface-inverse-soft: color-mix(in srgb, var(--ss-color-white) 80%, transparent);
+  --surface-inverse-muted: color-mix(in srgb, var(--ss-color-white) 60%, transparent);
+  --surface-inverse-strong: color-mix(in srgb, var(--ss-color-white) 95%, transparent);
+  --surface-inverse-solid: var(--ss-color-white);
+  --surface-panel-deep: var(--ss-color-white);
+  --surface-brand: var(--ss-color-white);
+  --surface-brand-soft: var(--ss-color-apple-grouped);
+  --surface-brand-border: var(--ss-color-apple-separator);
+  --surface-card-inset: var(--ss-color-apple-grouped);
+  --surface-inset: var(--ss-color-apple-grouped);
+  --surface-inset-strong: var(--ss-color-apple-separator);
+  --surface-inset-border: var(--ss-color-apple-separator);
+  --accent-cyan: var(--ss-color-apple-blue-deep);
+  --accent-cyan-soft: color-mix(in srgb, var(--ss-color-apple-blue) 14%, transparent);
+  --accent-cyan-bright: var(--ss-color-apple-blue);
+  --accent-cyan-deep: var(--ss-color-apple-blue-deep);
+  --accent-gold: var(--ss-color-apple-orange-deep);
+  --accent-gold-soft: color-mix(in srgb, var(--ss-color-apple-orange) 16%, transparent);
+  --accent-gold-bright: var(--ss-color-apple-orange);
+  --accent-gold-deep: var(--ss-color-apple-orange-deep);
+  --accent-emerald: var(--ss-color-apple-green-deep);
+  --accent-purple: var(--ss-color-apple-purple-deep);
+  --accent-pink: var(--ss-color-apple-pink-deep);
+  --accent-orange: var(--ss-color-apple-orange-deep);
+  --action-primary-bg: var(--ss-color-apple-blue-fill);
+  --action-primary-bg-hover: var(--ss-color-apple-blue-deep);
+  --action-primary-bg-active: var(--ss-color-apple-blue-deep);
+  --border-focus: var(--ss-color-apple-blue);
+  --focus-ring: var(--ss-color-apple-blue);
+  --surface-modal-border: var(--ss-color-apple-separator);
+  --surface-modal-sheet: linear-gradient(170deg, var(--ss-color-white) 0%, var(--ss-color-apple-grouped) 100%);
+  --surface-modal-inset: var(--ss-color-apple-grouped);
+  --surface-modal-option-active: color-mix(in srgb, var(--ss-color-apple-blue) 14%, var(--ss-color-white));
+  --surface-modal-option-active-border: var(--ss-color-apple-blue);
+  --surface-modal-option-active-text: var(--ss-color-apple-blue-deep);
+  --surface-modal-highlight: color-mix(in srgb, var(--ss-color-apple-blue) 10%, transparent);
+  --action-modal-primary-bg: var(--ss-color-apple-blue-fill);
+  --action-modal-primary-bg-hover: var(--ss-color-apple-blue-deep);
+  --action-modal-primary-bg-active: var(--ss-color-apple-blue-deep);
+  --module-math24-bg: var(--ss-color-apple-blue-fill);
+  --module-math24-accent: var(--ss-color-apple-teal);
+  --module-science-bg: var(--ss-color-apple-green-deep);
+  --module-science-accent: var(--ss-color-apple-green);
+  --module-world-bg: var(--ss-color-apple-orange-deep);
+  --module-world-accent: var(--ss-color-apple-orange);
+  --brand-title-gradient: linear-gradient(90deg, var(--ss-color-apple-blue), var(--ss-color-apple-purple), var(--ss-color-apple-pink));
+  --route-progress-gradient: linear-gradient(90deg, var(--ss-color-apple-blue), var(--ss-color-apple-teal));
+  --hud-progress-gradient: linear-gradient(90deg, var(--ss-color-apple-blue), var(--ss-color-apple-green));
+  --scrollbar-thumb: color-mix(in srgb, var(--ss-color-apple-label-3) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ss-color-apple-label-3) 65%, transparent);
+  --topbar-btn-active-bg: color-mix(in srgb, var(--ss-color-apple-blue) 16%, transparent);
+  --topbar-btn-active-border: var(--ss-color-apple-blue);
+  --topbar-btn-active-text: var(--ss-color-apple-blue-deep);
+  --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-apple-blue) 14%, transparent);
+  --menu-toggle-border: var(--ss-color-apple-separator);
+  --menu-toggle-border-hover: var(--ss-color-apple-blue);
+  --menu-toggle-text: var(--ss-color-apple-label);
+  --surface-hero: linear-gradient(160deg, var(--ss-color-white) 0%, color-mix(in srgb, var(--ss-color-apple-blue) 10%, var(--ss-color-white)) 100%);
+  --action-gold-bg: var(--ss-color-apple-orange-deep);
+  --action-gold-bg-hover: var(--ss-color-apple-orange-deep);
+  --action-gold-bg-active: var(--ss-color-apple-orange-deep);
 }
