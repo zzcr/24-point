@@ -315,6 +315,8 @@ onBeforeUnmount(() => {
     <ArcadeGuideOverlay v-if="guideOpen && game" :game="game" @close="closeGuide" />
     <ArcadeConfirmDialog :request="confirm.pending.value" @confirm="confirm.confirm" @cancel="confirm.cancel" />
 
+    <!-- 棋盘区防误触滚页：下方空白滑动不滚页面，按钮点击不受影响 -->
+    <div class="game-board-area" data-testid="game-board-area">
     <component
       :is="board"
       v-if="board"
@@ -325,5 +327,6 @@ onBeforeUnmount(() => {
       @new-game="onNewGame"
       @leave="backToLobby"
     />
+    </div>
   </div>
 </template>

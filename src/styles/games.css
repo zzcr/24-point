@@ -506,6 +506,22 @@
 .game-play-shell {
   position: relative;
   background: var(--bg-page-gradient);
+  overscroll-behavior: none;
+}
+
+/* 棋盘及下方空白/操作区：触摸滑动不滚页面（真机误触上滑），
+   touch-action none 只禁浏览器滚动/缩放手势，按钮 click 照常触发、无延迟。 */
+.game-board-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.game-board-area > * {
+  flex: 1;
+  min-height: 0;
 }
 
 .game-play-topbar {
