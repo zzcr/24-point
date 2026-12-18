@@ -43,7 +43,8 @@ test('mastery check appears after the lesson and first-try all correct marks mas
 
   // 大厅可查：年级弹窗里这道题带「已掌握」徽章，头部计数同步。
   await page.goto('/#/puzzles');
-  await expect(page.locator('.puzzle-progress')).toContainText('1 题已掌握');
+  await expect(page.getByRole('button', { name: '已掌握 1' })).toBeVisible();
+  await page.locator('[data-puzzle-search]').fill('鸡兔');
   const badge = page.locator('[data-puzzle-row] [data-mastered-badge]').first();
   await expect(badge).toBeVisible();
   await expect(badge).toContainText('已掌握');

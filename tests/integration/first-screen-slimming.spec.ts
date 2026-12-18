@@ -88,7 +88,7 @@ test('lazy modules load on entry: science / world / cosmos / puzzles', async ({ 
 
   await page.goto('/#/puzzles');
   await expect(page.getByRole('heading', { name: '思维动画馆' })).toBeVisible();
-  await expect(page.getByText(/共 \d+ 题/).first()).toBeVisible();
+  await expect(page.getByTestId('puzzle-grade-isolation')).toContainText('22 题');
 });
 
 test('home load does not fetch lazy content chunks until a module is entered', async ({ page }) => {
