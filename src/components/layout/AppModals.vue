@@ -2,7 +2,6 @@
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
-import ProfileCenterModal from '@/components/profile/ProfileCenterModal.vue';
 import { THEME_OPTIONS } from '@/composables/useTheme';
 import { FONT_SIZE_OPTIONS, type FontSizeId } from '@/composables/useFontSize';
 import { useFocusTrap } from '@/composables/useFocusTrap';
@@ -167,7 +166,6 @@ async function handleResetAll(): Promise<void> {
       </div>
     </div>
 
-    <ProfileCenterModal v-else-if="math24.modal === 'profile'" @close="closeModal" />
 
     <div
       v-else-if="math24.modal === 'settings'"

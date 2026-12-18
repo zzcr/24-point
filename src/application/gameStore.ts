@@ -54,7 +54,7 @@ export const ACTIVE_SESSION_SAVE_DEBOUNCE_MS = 400;
 
 export type AppView = 'home' | 'math24' | 'game' | 'summary' | 'archive' | 'science' | 'world' | 'cosmos';
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'encourage' | 'celebrate';
-export type ModalType = 'none' | 'profile' | 'tutorial' | 'settings';
+export type ModalType = 'none' | 'tutorial' | 'settings';
 
 export interface ToastMessage {
   id: number;

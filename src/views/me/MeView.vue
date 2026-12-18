@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import ControlIconSvg, { type ControlIconId } from '@/components/common/ControlIconSvg.vue';
-import LogoutButton from '@/components/account/LogoutButton.vue';
-import { loadGuest } from '@/core/account/guest';
+import AccountPanel from './AccountPanel.vue';
+import { contentCatalog } from '@/application/contentCatalog';
+import { THEME_OPTIONS } from '@/composables/useTheme';
+import { FONT_SIZE_OPTIONS } from '@/composables/useFontSize';
+import type { AvatarId, UserSettings } from '@/core/game/types';
+import { loadGuest, renameGuest } from '@/core/account/guest';
 import { loadPlan, planProgress } from '@/core/account/plan';
 import { useMath24Store } from '@/stores/useMath24Store';
-import ArchiveView from '@/views/archive/ArchiveView.vue';
+import ArchiveView, { type ArchiveSection } from '@/views/archive/ArchiveView.vue';
 
 type Section = 'home' | 'overview' | 'plan' | 'review' | 'records' | 'parent' | 'settings';
 const route = useRoute();
 const router = useRouter();
 const math24 = useMath24Store();
-const guest = computed(() => loadGuest());
+const guest = ref(loadGuest());
 const nickname = computed(() => guest.value?.profile.nickname || math24.profile.nickname);
 const grade = computed(() => guest.value?.profile.grade ?? 3);
 const plan = computed(() => loadPlan());
@@ -54,6 +58,20 @@ const parentEntries: Entry[] = [
   { section: 'settings', icon: 'settings', title: '设置与帮助', desc: '主题、字号、声音与玩法指南' },
 ];
 
+const editing = ref(false);
+const draftNickname = ref(nickname.value);
+const draftAvatarId = ref<AvatarId>(math24.profile.avatarId);
+watch(nickname, (value) => { if (!editing.value) draftNickname.value = value; });
+async function saveProfile(): Promise<void> {
+  const name = draftNickname.value.trim().slice(0, 12) || nickname.value;
+  renameGuest(name);
+  guest.value = loadGuest();
+  await math24.updateProfile(name, draftAvatarId.value);
+  editing.value = false;
+}
+function toggleSetting(key: 'soundEnabled' | 'narrationEnabled' | 'reducedMotion'): void {
+  void math24.updateSettings({ [key]: !math24.settings[key] } as Partial<Omit<UserSettings, 'id'>>);
+}
 function openSection(next: Section): void {
   const tab =
     next === 'parent'
@@ -80,7 +98,26 @@ function backHome(): void {
         <p>{{ grade }} 年级 · 游客档案（只存本机）</p>
       </div>
       <span class="me-stars"><ControlIconSvg name="star" :size="16" /> {{ math24.profile.totalStars }}</span>
+      <button type="button" class="btn-soft me-edit-btn" @click="editing = !editing">编辑资料</button>
     </header>
+    <form v-if="editing" class="glass-panel me-edit" @submit.prevent="saveProfile">
+      <label>昵称<input v-model="draftNickname" maxlength="12" autocomplete="nickname" /></label>
+      <div class="me-avatar-options" role="radiogroup" aria-label="选择头像">
+        <button
+          v-for="avatar in contentCatalog.site.avatars"
+          :key="avatar.id"
+          type="button"
+          role="radio"
+          :aria-checked="draftAvatarId === avatar.id"
+          :class="{ active: draftAvatarId === avatar.id }"
+          @click="draftAvatarId = avatar.id"
+        >
+          <AvatarSvg :avatar-id="avatar.id" :size="36" />
+        </button>
+      </div>
+      <p>年级不在这里改：换年级请在家长与账号区退出后重新选择。</p>
+      <button type="submit" class="btn-cosmic">保存资料</button>
+    </form>
 
     <template v-if="section === 'home'">
       <button type="button" class="glass-panel me-continue" @click="openSection(plan ? 'plan' : 'overview')">
@@ -132,27 +169,29 @@ function backHome(): void {
       </div>
 
       <div v-if="section === 'settings'" class="glass-panel me-settings">
-        <p>主题、字号、声音、朗读与减弱动效都在系统设置里，顶栏齿轮打开的是同一套设置。</p>
+        <h3>主题</h3>
+        <div class="me-option-row">
+          <button v-for="option in THEME_OPTIONS" :key="option.id" type="button" :class="{ active: math24.settings.themeId === option.id }" :aria-pressed="math24.settings.themeId === option.id" @click="math24.setTheme(option.id)">{{ option.label }}</button>
+        </div>
+        <h3>字号</h3>
+        <div class="me-option-row">
+          <button v-for="option in FONT_SIZE_OPTIONS" :key="option.id" type="button" :class="{ active: math24.settings.fontSize === option.id }" :aria-pressed="math24.settings.fontSize === option.id" @click="math24.updateSettings({ fontSize: option.id })">{{ option.label }} · {{ option.hint }}</button>
+        </div>
+        <h3>声音与动效</h3>
+        <div class="me-option-row">
+          <button type="button" :aria-pressed="math24.settings.soundEnabled" @click="toggleSetting('soundEnabled')">音效 {{ math24.settings.soundEnabled ? '已开启' : '已关闭' }}</button>
+          <button type="button" :aria-pressed="math24.settings.narrationEnabled" @click="toggleSetting('narrationEnabled')">朗读 {{ math24.settings.narrationEnabled ? '已开启' : '已关闭' }}</button>
+          <button type="button" :aria-pressed="math24.settings.reducedMotion" @click="toggleSetting('reducedMotion')">减弱动效 {{ math24.settings.reducedMotion ? '已开启' : '已关闭' }}</button>
+        </div>
         <div class="me-settings-actions">
-          <button type="button" class="btn-cosmic" @click="math24.openModal('settings')">打开系统设置</button>
+          <button type="button" class="btn-soft" @click="math24.openModal('settings')">更多系统设置</button>
           <button type="button" class="btn-soft" @click="math24.openModal('tutorial')">玩法与平台指南</button>
-          <button type="button" class="btn-soft" @click="router.push({ name: 'privacy' })">
-            隐私与监护人同意
-          </button>
+          <button type="button" class="btn-soft" @click="router.push({ name: 'privacy' })">隐私与监护人同意</button>
         </div>
       </div>
       <template v-else>
-        <ArchiveView />
-        <div v-if="section === 'parent'" class="glass-panel me-account-actions">
-          <h3>账号</h3>
-          <p>退出后回到登录页，可重新选择年级或换用户；学习进度和学期计划都保留。</p>
-          <div class="me-settings-actions">
-            <button type="button" class="btn-soft" @click="router.push({ name: 'privacy' })">
-              隐私与监护人同意
-            </button>
-            <LogoutButton />
-          </div>
-        </div>
+        <ArchiveView :section="section as ArchiveSection" />
+        <AccountPanel v-if="section === 'parent'" />
       </template>
     </template>
   </section>
@@ -205,6 +244,18 @@ function backHome(): void {
   color: var(--accent-gold);
   font-weight: var(--ss-weight-black);
 }
+.me-edit-btn { min-height: 44px; flex: none; }
+.me-edit { display: grid; gap: var(--ss-space-3); color: var(--text-primary); }
+.me-edit label { display: grid; gap: var(--ss-space-2); font-weight: var(--ss-weight-bold); }
+.me-edit input { min-height: 48px; padding: 0 var(--ss-space-3); border-radius: var(--ss-radius-md); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--ss-font-size-base); }
+.me-edit p { margin: 0; color: var(--text-secondary); font-size: var(--ss-font-size-sm); }
+.me-avatar-options { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); }
+.me-avatar-options button { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border-soft); background: var(--surface-sunken); cursor: pointer; }
+.me-avatar-options button.active { border-color: var(--border-focus); background: var(--surface-selected); }
+.me-option-row { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); }
+.me-option-row button { min-height: 44px; padding: 0 var(--ss-space-4); border-radius: var(--ss-radius-pill); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-weight: var(--ss-weight-bold); cursor: pointer; }
+.me-option-row button.active { background: var(--surface-selected); border-color: var(--border-focus); color: var(--text-link); }
+.me-settings h3 { margin: 0; }
 .me-continue {
   display: flex;
   align-items: center;
@@ -291,10 +342,6 @@ function backHome(): void {
 .me-settings-actions button {
   min-height: 44px;
 }
-/* A 批先复用档案面板，隐藏其旧页签头，分区由个人中心承担。 */
-.me-page :deep(.archive-head) {
-  display: none;
-}
 @media (max-width: 640px) {
   .me-identity {
     padding: var(--ss-space-4);
@@ -302,5 +349,7 @@ function backHome(): void {
   .me-entry {
     min-height: 60px;
   }
+  .me-stars { display: none; }
+  .me-identity { gap: var(--ss-space-3); }
 }
 </style>

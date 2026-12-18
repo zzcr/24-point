@@ -16,6 +16,8 @@ import SemesterPlanPanel from './SemesterPlanPanel.vue';
 import { formatClock } from '@/utils/format';
 
 type ArchiveTab = 'overview' | 'plan' | 'review' | 'history' | 'badges' | 'report';
+export type ArchiveSection = 'overview' | 'plan' | 'review' | 'records' | 'parent';
+const props = withDefaults(defineProps<{ section?: ArchiveSection }>(), { section: 'overview' });
 type ReviewFilter = 'all' | 'favorites' | 'pending';
 
 const route = useRoute();
@@ -28,16 +30,11 @@ const difficultyList = computed(() => contentCatalog.math24.difficultyList);
 const difficultyMap = computed(() => contentCatalog.math24.difficultyMap);
 const achievementDefs = computed(() => contentCatalog.math24.achievements);
 
-const activeTab = ref<ArchiveTab>('overview');
-
-/** 点 tab 同步 ?tab=（replace 不新增历史），刷新/后退保持当前 tab。 */
-function selectTab(tab: ArchiveTab): void {
-  activeTab.value = tab;
-  void router.replace({ query: { ...route.query, tab } });
-}
+const activeTab = computed<ArchiveTab>(() =>
+  props.section === 'parent' ? 'report' : props.section === 'records' ? 'history' : props.section,
+);
 const activeReviewFilter = ref<ReviewFilter>('all');
 
-const archiveTabs: readonly ArchiveTab[] = ['overview', 'plan', 'review', 'history', 'badges', 'report'];
 const reviewFilters: readonly ReviewFilter[] = ['all', 'favorites', 'pending'];
 
 function queryText(value: unknown): string | undefined {
@@ -51,16 +48,20 @@ function queryText(value: unknown): string | undefined {
 watch(
   () => route.query,
   (query) => {
-    const tab = queryText(query.tab);
     const filter = queryText(query.filter);
-    if (archiveTabs.includes(tab as ArchiveTab)) {
-      activeTab.value = tab as ArchiveTab;
-    }
     if (reviewFilters.includes(filter as ReviewFilter)) {
       activeReviewFilter.value = filter as ReviewFilter;
     }
   },
   { immediate: true },
+);
+const hasAnyRecord = computed(
+  () =>
+    math24.profile.totalSolved > 0 ||
+    math24.history.length > 0 ||
+    [science, world, cosmos].some((store) =>
+      Object.values(store.quizStats.bestScores).some((score) => (score ?? 0) > 0),
+    ),
 );
 const unlockedSet = computed(() => new Set(math24.achievements.map((a) => a.id)));
 const favoriteReviewCount = computed(() => math24.reviewBank.filter((item) => item.reason === 'bookmark').length);
@@ -145,46 +146,7 @@ async function startDueReview(): Promise<void> {
 </script>
 
 <template>
-  <div class="glass-panel archive-head">
-    <div class="archive-head-text">
-      <h2 class="archive-title">
-        <ControlIconSvg name="book" :size="18" />
-        {{ math24.profile.nickname }} 的星芽探知成长档案
-      </h2>
-      <p class="archive-subtitle">汇总 24 点速算与地球/地理/宇宙赛题的全部战绩、错题与勋章，自动保存在这台设备上</p>
-    </div>
-    <div class="tab-bar archive-tab-bar" role="tablist">
-      <button class="nav-pill" :class="{ active: activeTab === 'overview' }" @click="selectTab('overview')">
-        <ControlIconSvg name="globe" :size="14" />
-        星系进度
-      </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'plan' }" @click="selectTab('plan')">
-        <ControlIconSvg name="clipboard" :size="14" />
-        学期计划
-      </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'review' }" @click="selectTab('review')">
-        <ControlIconSvg name="book" :size="14" />
-        收藏/错题
-        <span class="tab-count">{{ math24.reviewBank.length }}</span>
-      </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'history' }" @click="selectTab('history')">
-        <ControlIconSvg name="clipboard" :size="14" />
-        战绩
-        <span class="tab-count">{{ math24.history.length }}</span>
-      </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'badges' }" @click="selectTab('badges')">
-        <ControlIconSvg name="medal" :size="14" />
-        勋章
-        <span class="tab-count">{{ math24.achievements.length }}</span>
-      </button>
-      <button class="nav-pill" :class="{ active: activeTab === 'report' }" @click="selectTab('report')">
-        <ControlIconSvg name="chart" :size="14" />
-        家长报告
-      </button>
-    </div>
-  </div>
-
-  <!-- 1. 星系进度总览 -->
+  <!-- 学习总览 -->
   <template v-if="activeTab === 'overview'">
     <div class="stats-cards-grid">
       <div class="stat-box">
@@ -210,6 +172,11 @@ async function startDueReview(): Promise<void> {
       </div>
     </div>
 
+    <div v-if="!hasAnyRecord" class="glass-panel overview-empty">
+      <p>还没有学习记录，先去玩一局 24 点或听一节思维动画，进度会自动出现在这里。</p>
+      <button type="button" class="btn-cosmic" @click="router.push({ name: 'math24' })">去开始学习</button>
+    </div>
+    <template v-else>
     <div class="glass-panel overview-panel">
       <h3 class="section-title">
         <ControlIconSvg name="target" :size="18" />
@@ -335,9 +302,10 @@ async function startDueReview(): Promise<void> {
         </div>
       </div>
     </div>
+    </template>
   </template>
 
-  <!-- 2. 收藏与错题 -->
+  <!-- 收藏与错题 -->
   <div v-else-if="activeTab === 'review'" class="glass-panel review-panel">
     <div class="review-header">
       <h3 class="review-title">
@@ -427,7 +395,7 @@ async function startDueReview(): Promise<void> {
   </div>
 
   <!-- 3. 历史战绩 -->
-  <div v-else-if="activeTab === 'history'" class="glass-panel overview-panel">
+  <div v-if="props.section === 'records'" class="glass-panel overview-panel">
     <h3 class="section-title">
       <ControlIconSvg name="clipboard" :size="18" />
       历史训练与比赛记录（最近 30 场）
@@ -458,12 +426,10 @@ async function startDueReview(): Promise<void> {
     </div>
   </div>
 
-  <!-- 5. 家长报告（本地聚合，见 ParentReportPanel.vue） -->
   <SemesterPlanPanel v-else-if="activeTab === 'plan'" />
   <ParentReportPanel v-else-if="activeTab === 'report'" />
 
-  <!-- 4. 宇宙勋章墙 -->
-  <div v-else class="glass-panel">
+  <div v-if="props.section === 'records'" class="glass-panel">
     <h3 class="badges-title">
       <ControlIconSvg name="medal" :size="18" />
       宇宙勋章墙（已解锁 {{ math24.achievements.length }}/{{ achievementDefs.length }}）
@@ -751,6 +717,8 @@ async function startDueReview(): Promise<void> {
   line-height: 1.5;
 }
 
+.overview-empty { display: grid; gap: var(--ss-space-3); justify-items: start; color: var(--text-secondary); font-size: var(--ss-font-size-base); }
+.overview-empty p { margin: 0; }
 .overview-panel {
   display: flex;
   flex-direction: column;

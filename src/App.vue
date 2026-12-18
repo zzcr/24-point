@@ -13,6 +13,7 @@ import { isRouteLoading, pendingRouteName, routeLoadErrorPath } from '@/router';
 import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
+import { loadGuest } from '@/core/account/guest';
 
 const route = useRoute();
 const router = useRouter();
@@ -92,6 +93,11 @@ onMounted(async () => {
   window.addEventListener('starsprout:sw-updated', onSwUpdated);
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
+  // 身份单一源头：游客档案昵称为准，同步到学习档案，全站同名。
+  const guestNickname = loadGuest()?.profile.nickname;
+  if (guestNickname && guestNickname !== math24.profile.nickname) {
+    await math24.updateProfile(guestNickname, math24.profile.avatarId);
+  }
   scheduleIdlePrefetch();
   // 自动续玩只在入口就是对局页时才触发：刷新/新开首页（或其他页）时
   // 不要强行把用户拽进对局，否则只要有进行中的对局，首页就永远到不了，

@@ -15,7 +15,7 @@ test('首页三个统计各跳档案页对应 tab', async ({ page }) => {
   await page.locator('.portal-mini-stat[title="查看星星明细"]').click();
   await expect(page).toHaveURL(/#\/me\?.*section=overview/);
   await expect(page.getByRole('heading', { name: '学习总览' })).toBeVisible();
-  await expect(page.getByText('速算 24 点 · 五大难度星球探索进度')).toBeVisible();
+  await expect(page.locator('.overview-empty')).toBeVisible();
 
   // 题数 → 历史战绩
   await page.goto('/#/');
