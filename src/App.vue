@@ -31,7 +31,8 @@ const MODULE_SKELETONS: Record<string, string> = {
   cosmos: '宇宙科普',
   puzzles: '思维动画馆',
   games: '益智游戏馆',
-  archive: '成长档案',
+  archive: '个人中心',
+  me: '个人中心',
 };
 const swUpdated = ref(false);
 function onSwUpdated(): void { swUpdated.value = true; }

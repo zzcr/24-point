@@ -117,9 +117,19 @@ export const router = createRouter({
       component: routeLoaders.privacy,
     },
     {
+      path: '/me',
+      name: 'me',
+      component: routeLoaders.me,
+    },
+    {
       path: '/archive',
       name: 'archive',
-      component: routeLoaders.archive,
+      redirect: (to) => {
+        const tab = typeof to.query.tab === 'string' ? to.query.tab : 'overview';
+        const section =
+          tab === 'report' ? 'parent' : tab === 'history' || tab === 'badges' ? 'records' : tab;
+        return { name: 'me', query: { ...to.query, section } };
+      },
     },
     {
       path: '/:pathMatch(.*)*',
@@ -139,6 +149,7 @@ const routeContentModules: Record<string, ContentModuleKey[]> = {
   puzzles: ['puzzles'],
   'puzzle-play': ['puzzles'],
   archive: ['science', 'world', 'cosmos'],
+  me: ['science', 'world', 'cosmos'],
 };
 
 router.beforeEach(async (to, from) => {

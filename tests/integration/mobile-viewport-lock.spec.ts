@@ -49,18 +49,19 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 375, height: 667 },
 ]) {
-  test(`archive tabs cannot scroll or zoom horizontally at ${viewport.width}px`, async ({ page }, testInfo) => {
+  test(`me center cannot scroll or zoom horizontally at ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
-    await page.goto('/#/archive');
-    await expect(page.locator('.tab-bar')).toBeVisible();
+    await page.goto('/#/me');
+    await expect(page.getByTestId('me-center')).toBeVisible();
 
     const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute('content');
     expect(viewportMeta).toContain('maximum-scale=1.0');
     expect(viewportMeta).toContain('user-scalable=no');
 
-    const tabs = page.locator('.tab-bar button');
+    const tabs = page.locator('.me-entry');
     await expect(tabs).toHaveCount(6);
     for (let i = 0; i < 5; i += 1) {
+      await page.goto('/#/me');
       await tabs.nth(i).click();
       await page.waitForTimeout(200);
       await expectLocked(page);

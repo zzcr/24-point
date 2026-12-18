@@ -67,6 +67,7 @@
 }
 
 .profile-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;

@@ -115,7 +115,7 @@ test('due mistake shows 今日复习 on the home hero and a red dot on the archi
   const hero = page.locator('.portal-today-hero');
   await expect(hero).toContainText('今日复习');
   await expect(hero).toContainText('复习 1 道到期错题');
-  await expect(page.locator('.nav-review-dot')).toBeVisible();
+  await expect(page.locator('.nav-review-dot:visible')).toBeVisible();
 
   await hero.screenshot({ path: testInfo.outputPath('mistake-review-due-hero.png') });
 

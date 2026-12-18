@@ -247,7 +247,7 @@ test('有数据时 5 块齐全，数字与预置档案逐项对上（深色）',
 
   const panel = page.getByTestId('parent-report-panel');
   await expect(panel).toBeVisible();
-  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '家长与账号' })).toBeVisible();
 
   // 1. 打卡与目标：连续 3 天、本周打卡 3 天、今日 2/5、有补签提示。
   const checkin = page.getByTestId('report-checkin');
@@ -342,8 +342,8 @@ test('全新档案显示空态，各块按 0 渲染', async ({ page }) => {
 
 test('?tab=report 直达家长报告，护眼主题下正常渲染', async ({ page }, testInfo) => {
   await page.goto('/#/archive?tab=report');
-  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
-  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/me\?.*section=parent/);
+  await expect(page.getByRole('heading', { name: '家长与账号' })).toBeVisible();
   await expect(page.getByTestId('parent-report-panel')).toBeVisible();
 
   // 切到护眼主题再截一张。
@@ -375,7 +375,7 @@ test('?tab=report 直达家长报告，护眼主题下正常渲染', async ({ pa
   await page.reload();
   const panel = page.getByTestId('parent-report-panel');
   await expect(panel).toBeVisible();
-  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '家长与账号' })).toBeVisible();
   await panel.screenshot({ path: testInfo.outputPath('parent-report-eye-care.png') });
 });
 
@@ -394,8 +394,8 @@ test('首页家长报告入口点进报告 tab', async ({ page }, testInfo) => {
   await entry.screenshot({ path: testInfo.outputPath('parent-report-home-entry.png') });
 
   await entry.click();
-  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
-  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/me\?.*section=parent/);
+  await expect(page.getByRole('heading', { name: '家长与账号' })).toBeVisible();
   const panel = page.getByTestId('parent-report-panel');
   await expect(panel).toBeVisible();
   await panel.screenshot({ path: testInfo.outputPath('parent-report-tab-from-home.png') });
@@ -406,7 +406,7 @@ test('浏览器前进/后退保持报告 tab 状态', async ({ page }) => {
   await waitForAppHydrated(page);
 
   await page.getByTitle('查看家长报告').click();
-  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
+  await expect(page).toHaveURL(/#\/me\?.*section=parent/);
   await expect(page.getByTestId('parent-report-panel')).toBeVisible();
 
   // 后退回首页：报告面板消失，首页入口仍在。
@@ -417,7 +417,7 @@ test('浏览器前进/后退保持报告 tab 状态', async ({ page }) => {
 
   // 前进回报告 tab：面板与激活态恢复。
   await page.goForward();
-  await expect(page).toHaveURL(/#\/archive\?tab=report$/);
+  await expect(page).toHaveURL(/#\/me\?.*section=parent/);
   await expect(page.getByTestId('parent-report-panel')).toBeVisible();
-  await expect(page.locator('.nav-pill.active', { hasText: '家长报告' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '家长与账号' })).toBeVisible();
 });

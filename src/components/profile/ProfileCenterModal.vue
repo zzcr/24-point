@@ -48,9 +48,10 @@ function submitProfile(): void {
 
 function goArchive(tab: string, filter?: string): void {
   emit('close');
+  const section = tab === 'report' ? 'parent' : tab === 'history' || tab === 'badges' ? 'records' : tab;
   void router.push({
-    name: 'archive',
-    query: filter ? { tab, filter } : { tab },
+    name: 'me',
+    query: filter ? { section, filter } : { section },
   });
 }
 
