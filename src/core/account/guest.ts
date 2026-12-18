@@ -28,5 +28,9 @@ export function renameGuest(nickname: string): void {
   saveGuest({ ...s, profile: { ...s.profile, nickname: nickname.trim(), updatedAt: new Date().toISOString() } });
 }
 export function signOutGuest(): void { const s = loadGuest(); if (s) saveGuest({ ...s, signedIn: false }); }
+export function setGuestGrade(grade: number): void {
+  const s = loadGuest(); if (!s || grade < 1 || grade > 6) return;
+  saveGuest({ ...s, profile: { ...s.profile, grade, updatedAt: new Date().toISOString() } });
+}
 export function activeGrade(): number { return loadGuest()?.profile.grade ?? 3; }
 export function gradeBand(grade: number): 'low' | 'mid' | 'high' { return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high'; }
