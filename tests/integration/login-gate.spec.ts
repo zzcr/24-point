@@ -70,3 +70,24 @@ test('顶栏注销后重选年级昵称，老计划保留且继续游戏不被�
   await page.getByRole('button', { name: /开始游戏|继续游戏/ }).first().click();
   await expect(page).toHaveURL(/#\/games\//);
 });
+
+test('动画馆馆内切换年级不注销，账号年级不被误改', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('starsprout.account.guest.v1')) localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 3, createdAt: '', updatedAt: '' }, signedIn: true }));
+  });
+  await page.goto('/#/puzzles');
+  const sw = page.getByTestId('puzzle-grade-switch');
+  await expect(sw).toContainText('正在看 3 年级 · 22 题');
+  await sw.getByRole('button', { name: '6 年级' }).click();
+  await expect(sw).toContainText('正在看 6 年级 · 22 题');
+  await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 6 年级');
+  let raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
+  expect(JSON.parse(raw!).profile.grade).toBe(3);
+  await sw.getByRole('button', { name: '全部年级' }).click();
+  await expect(sw).toContainText('正在看 全部年级 · 136 题');
+  await sw.getByRole('button', { name: '5 年级' }).click();
+  await page.locator('[data-recommendation]').first().click();
+  await expect(page).toHaveURL(/#\/puzzles\//);
+  raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
+  expect(JSON.parse(raw!).profile.grade).toBe(3);
+});

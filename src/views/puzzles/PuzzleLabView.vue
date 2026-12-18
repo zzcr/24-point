@@ -13,17 +13,23 @@ import { variantId } from '@/core/puzzles/variants';
 import { sharedActivityCache } from '@/stores';
 import { isMastered, loadMastery, masteredIds } from '@/core/puzzles/masteryCheck';
 import { problemMeta, recommendProblems } from '@/core/puzzles/difficulty';
+import { activeGrade, setGuestGrade } from '@/core/account/guest';
 
 const route = useRoute();
 const router = useRouter();
 
-function parseGradeQuery(): GradeId {
+type GradeFilter = GradeId | 'all';
+function parseGradeQuery(): GradeFilter {
+  if (route.query.grade === 'all') return 'all';
   const raw = Number(route.query.grade);
   if (raw >= 1 && raw <= 6) return raw as GradeId;
-  return 1;
+  // 默认推荐账号当前年级；馆内可自由切换其他年级，不必注销重登。
+  return activeGrade() as GradeId;
 }
 
-const grade = ref<GradeId>(parseGradeQuery());
+const grade = ref<GradeFilter>(parseGradeQuery());
+const accountGrade = ref(activeGrade());
+const gradeLabel = computed(() => (grade.value === 'all' ? '全部年级' : `${grade.value} 年级`));
 const activeTopic = ref<string>('全部');
 const modalOpen = ref(false);
 const modalZIndex = useOverlayLayer(modalOpen).zIndex;
@@ -49,7 +55,7 @@ watch(
   },
 );
 
-const gradeProblems = computed(() => contentCatalog.problemsByGrade(grade.value));
+const gradeProblems = computed(() => grade.value === 'all' ? contentCatalog.puzzles.bank : contentCatalog.problemsByGrade(grade.value));
 const topics = computed(() => {
   const unique = Array.from(new Set(gradeProblems.value.map((p) => p.topic)));
   return ['全部', ...unique];
@@ -92,9 +98,17 @@ function closeGradeModal(): void {
 // 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（容器层截住 Esc，窗口级处理不再重复关）。
 useFocusTrap(modalDialogRef, modalOpen, closeGradeModal);
 
-function switchGrade(id: GradeId): void {
+function switchGrade(id: GradeFilter): void {
   grade.value = id;
   activeTopic.value = '全部';
+  soundEngine.playSelect();
+}
+
+// 馆内切换只影响选题，不误改账号年级；需要时显式同步。
+function adoptGrade(): void {
+  if (grade.value === 'all') return;
+  setGuestGrade(grade.value);
+  accountGrade.value = grade.value;
   soundEngine.playSelect();
 }
 
@@ -161,6 +175,24 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
+    <!-- 馆内年级切换：默认当前年级，可看全部/其他年级，不必注销重登 -->
+    <section class="glass-panel puzzle-grade-switch" data-testid="puzzle-grade-switch" aria-label="动画馆年级切换">
+      <div class="puzzle-grade-switch-head">
+        <strong>看哪个年级的题？</strong>
+        <span>我的年级 {{ accountGrade }} 年级 · 切换只影响本馆选题</span>
+      </div>
+      <div class="puzzle-grade-switch-row" role="group" aria-label="选择年级">
+        <button class="puzzle-grade-chip" :class="{ active: grade === 'all' }" :aria-pressed="grade === 'all'" @click="switchGrade('all')">全部年级</button>
+        <button v-for="item in gradeMeta" :key="item.id" class="puzzle-grade-chip" :class="{ active: grade === item.id }" :aria-pressed="grade === item.id" @click="switchGrade(item.id)">
+          {{ item.id }} 年级<span v-if="item.id === accountGrade" class="puzzle-grade-mine">我的</span>
+        </button>
+      </div>
+      <div class="puzzle-grade-switch-foot">
+        <span>正在看 {{ gradeLabel }} · {{ gradeProblems.length }} 题</span>
+        <button v-if="grade !== 'all' && grade !== accountGrade" class="btn-soft puzzle-grade-adopt" @click="adoptGrade">设为我的年级</button>
+      </div>
+    </section>
+
     <!-- 6 年级卡片网格（一屏全览，点击弹专题与题目选择抽屉） -->
     <section class="glass-panel puzzle-lobby-section">
       <div class="puzzle-lobby-head">
@@ -199,7 +231,7 @@ onBeforeUnmount(() => {
         <div>
           <h2 class="section-title">
             <ControlIconSvg name="medal" :size="16" />
-            为你推荐 · {{ grade }} 年级
+            为你推荐 · {{ gradeLabel }}
           </h2>
           <p class="list-meta">按听完与掌握情况挑的：先巩固听过的，基础掌握了再挑战同专题进阶</p>
         </div>
@@ -249,11 +281,11 @@ onBeforeUnmount(() => {
             <div class="launch-modal-head">
               <div>
                 <div class="launch-title-row">
-                  <span class="grade-planet-badge">{{ grade }} 年级</span>
+                  <span class="grade-planet-badge">{{ gradeLabel }}</span>
                   <h3 class="launch-planet-name">《举一反三》互动专题</h3>
                 </div>
                 <div class="launch-planet-sub">
-                  本年级已听完 {{ heardCountFor(grade) }} / {{ gradeProblems.length }} 题 · 点题目直接开始
+                  本年级已听完 {{ grade === 'all' ? seenExampleCount : heardCountFor(grade) }} / {{ gradeProblems.length }} 题 · 点题目直接开始
                 </div>
               </div>
               <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeGradeModal">
@@ -324,7 +356,7 @@ onBeforeUnmount(() => {
             <div v-if="filteredProblems[0]" class="launch-modal-footer">
               <button class="btn-cosmic btn-gold launch-start-btn" @click="openProblem(filteredProblems[0].id)">
                 <ControlIconSvg name="play" :size="14" />
-                开始「{{ grade }}年级 · {{ activeTopic }}」第 1 题
+                开始「{{ gradeLabel }} · {{ activeTopic }}」第 1 题
               </button>
               <button class="btn-soft launch-random-btn" @click="randomPractice">
                 <ControlIconSvg name="dice" :size="14" />

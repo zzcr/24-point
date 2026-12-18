@@ -3621,3 +3621,15 @@ body.reduced-motion .mastery-option-btn:hover {
   .completion-star.lit, .companion-wrap { animation: puzzle-recommend-fade 150ms linear both; }
 }
 .guess-toggle { min-height: 44px; margin-top: 6px; }
+
+/* 动画馆馆内年级切换：默认账号年级，可看全部/其他年级，不必注销重登 */
+.puzzle-grade-switch { padding: var(--ss-space-4); margin-bottom: var(--ss-space-4); }
+.puzzle-grade-switch-head { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); align-items: baseline; justify-content: space-between; }
+.puzzle-grade-switch-head strong { font-size: var(--ss-font-size-md); color: var(--text-primary); }
+.puzzle-grade-switch-head span { font-size: var(--ss-font-size-xs); color: var(--text-secondary); }
+.puzzle-grade-switch-row { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); margin-top: var(--ss-space-3); }
+.puzzle-grade-chip { min-height: 44px; padding: var(--ss-space-2) var(--ss-space-3); border-radius: var(--ss-radius-md); background: var(--surface-inset); border: 1.5px solid var(--border-soft); color: var(--text-secondary); font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-extrabold); font-variant-numeric: tabular-nums; }
+.puzzle-grade-chip.active { background: var(--surface-option-active); border-color: var(--surface-option-active-border); color: var(--surface-option-active-text); }
+.puzzle-grade-mine { margin-left: var(--ss-space-1); font-size: var(--ss-font-size-xs); }
+.puzzle-grade-switch-foot { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); align-items: center; justify-content: space-between; margin-top: var(--ss-space-3); font-size: var(--ss-font-size-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.puzzle-grade-adopt { min-height: 44px; }
