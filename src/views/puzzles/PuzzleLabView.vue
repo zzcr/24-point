@@ -90,6 +90,8 @@ const visibleProblems = computed(() =>
 interface TopicGroup {
   topic: string;
   problems: PuzzleProblem[];
+  total: number;
+  heard: number;
 }
 interface FamilyGroup {
   id: PuzzleFamilyId;
@@ -106,7 +108,15 @@ const familyGroups = computed<FamilyGroup[]>(() =>
     for (const problem of inFamily) {
       const group = topics.find((item) => item.topic === problem.topic);
       if (group) group.problems.push(problem);
-      else topics.push({ topic: problem.topic, problems: [problem] });
+      else {
+        const allInTopic = gradeProblems.value.filter((item) => item.topic === problem.topic);
+        topics.push({
+          topic: problem.topic,
+          problems: [problem],
+          total: allInTopic.length,
+          heard: allInTopic.filter((item) => statusOf(item) !== 'new').length,
+        });
+      }
     }
     const allInFamily = gradeProblems.value.filter((p) => familyOfTopic(p.topic) === family.id);
     return {
@@ -140,6 +150,25 @@ function toggleFamily(id: PuzzleFamilyId): void {
   if (next.has(id)) next.delete(id);
   else next.add(id);
   expanded.value = next;
+}
+
+/** 专题折叠（树形二级节点）：默认展开，搜索/筛选时强制展开命中专题。 */
+const collapsedTopics = ref<Set<string>>(new Set());
+function isTopicExpanded(topic: string): boolean {
+  return isFiltering.value || !collapsedTopics.value.has(topic);
+}
+function toggleTopic(topic: string): void {
+  const next = new Set(collapsedTopics.value);
+  if (next.has(topic)) next.delete(topic);
+  else next.add(topic);
+  collapsedTopics.value = next;
+}
+/** 继续学习所在分支高亮，帮助孩子一眼看出自己在哪一级。 */
+function isContinueFamily(id: PuzzleFamilyId): boolean {
+  return !!continueProblem.value && familyOfTopic(continueProblem.value.topic) === id;
+}
+function isContinueTopic(topic: string): boolean {
+  return continueProblem.value?.topic === topic;
 }
 
 const enteringId = ref('');
@@ -231,15 +260,22 @@ function clearSearch(): void {
       <button type="button" class="btn-cosmic" @click="clearSearch">清除搜索与筛选</button>
     </div>
 
-    <div v-for="family in familyGroups" :key="family.id" class="puzzle-family">
+    <div
+      v-for="family in familyGroups"
+      :key="family.id"
+      class="puzzle-family"
+      :class="{ 'is-continue-path': isContinueFamily(family.id), 'is-hit': isFiltering }"
+    >
       <button
         type="button"
         class="puzzle-family-head"
+        data-tree-level="1"
         :aria-expanded="isExpanded(family.id)"
         @click="toggleFamily(family.id)"
       >
+        <span class="puzzle-tree-node puzzle-tree-node--family" aria-hidden="true"></span>
         <span class="puzzle-family-main">
-          <strong>{{ family.label }}</strong>
+          <strong><span class="puzzle-level-tag">大类</span>{{ family.label }}</strong>
           <small>{{ family.hint }}</small>
         </span>
         <span class="puzzle-family-count">已听 {{ family.heard }}/{{ family.total }}</span>
@@ -248,28 +284,55 @@ function clearSearch(): void {
         </span>
       </button>
       <div v-if="isExpanded(family.id)" class="puzzle-family-body">
-        <template v-for="group in family.topics" :key="group.topic">
-          <h2 class="puzzle-topic-head">{{ group.topic }} · {{ group.problems.length }} 题</h2>
+        <div
+          v-for="group in family.topics"
+          :key="group.topic"
+          class="puzzle-topic"
+          :class="{ 'is-continue-path': isContinueTopic(group.topic), 'is-hit': isFiltering }"
+        >
           <button
-            v-for="problem in group.problems"
-            :key="problem.id"
             type="button"
-            class="puzzle-row"
-            data-puzzle-row
-            :data-problem-id="problem.id"
-            :data-difficulty="problemMeta(problem).difficulty"
-            @pointerenter="prefetchRoute('puzzle-play')"
-            @pointerdown="enteringId = problem.id; prefetchRoute('puzzle-play')"
-            @click="openProblem(problem)"
+            class="puzzle-topic-head"
+            data-tree-level="2"
+            :data-topic="group.topic"
+            :aria-expanded="isTopicExpanded(group.topic)"
+            @click="toggleTopic(group.topic)"
           >
-            <span class="puzzle-row-main">
-              <strong>{{ problem.title }}</strong>
-              <small>{{ difficultyLabel(problem) }} · {{ (problem.knowledgePoints ?? [problem.topic]).join('、') }}</small>
+            <span class="puzzle-tree-node puzzle-tree-node--topic" aria-hidden="true"></span>
+            <span class="puzzle-topic-main">
+              <strong><span class="puzzle-level-tag">专题</span>{{ group.topic }}</strong>
             </span>
-            <span class="puzzle-row-status" :class="statusOf(problem)" :data-mastered-badge="statusOf(problem) === 'mastered' || undefined">{{ STATUS_LABELS[statusOf(problem)] }}</span>
-            <ControlIconSvg name="arrow-right" :size="16" />
+            <span class="puzzle-topic-count">{{ group.problems.length }} 题 · 已听 {{ group.heard }}/{{ group.total }}</span>
+            <span class="puzzle-family-chevron" :class="{ open: isTopicExpanded(group.topic) }">
+              <ControlIconSvg name="chevron-down" :size="16" />
+            </span>
           </button>
-        </template>
+          <div v-if="isTopicExpanded(group.topic)" class="puzzle-topic-body">
+            <button
+              v-for="problem in group.problems"
+              :key="problem.id"
+              type="button"
+              class="puzzle-row"
+              :class="{ 'is-continue': continueProblem?.id === problem.id }"
+              data-puzzle-row
+              data-tree-level="3"
+              :data-problem-id="problem.id"
+              :data-difficulty="problemMeta(problem).difficulty"
+              @pointerenter="prefetchRoute('puzzle-play')"
+              @pointerdown="enteringId = problem.id; prefetchRoute('puzzle-play')"
+              @click="openProblem(problem)"
+            >
+              <span class="puzzle-tree-node puzzle-tree-node--row" aria-hidden="true"></span>
+              <span class="puzzle-row-main">
+                <strong>{{ problem.title }}</strong>
+                <small>{{ difficultyLabel(problem) }} · {{ (problem.knowledgePoints ?? [problem.topic]).join('、') }}</small>
+              </span>
+              <span v-if="continueProblem?.id === problem.id" class="puzzle-row-continue-tag">继续</span>
+              <span class="puzzle-row-status" :class="statusOf(problem)" :data-mastered-badge="statusOf(problem) === 'mastered' || undefined">{{ STATUS_LABELS[statusOf(problem)] }}</span>
+              <ControlIconSvg name="arrow-right" :size="16" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -472,14 +535,146 @@ function clearSearch(): void {
 .puzzle-family-chevron.open {
   transform: rotate(180deg);
 }
+/* 树形结构：大类（一级）> 专题（二级）> 题目（三级），缩进 + 连接线 + 节点。 */
 .puzzle-family-body {
+  position: relative;
   display: grid;
-  gap: var(--ss-space-2);
+  gap: var(--ss-space-1);
+  margin-left: var(--ss-space-5);
+  padding-left: var(--ss-space-4);
+}
+.puzzle-family-body::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: var(--ss-space-5);
+  border-left: 2px solid var(--border-strong);
+}
+.puzzle-family.is-continue-path > .puzzle-family-head,
+.puzzle-family.is-hit > .puzzle-family-head {
+  border-color: var(--border-focus);
+}
+.puzzle-level-tag {
+  margin-right: var(--ss-space-2);
+  padding: 1px var(--ss-space-2);
+  border-radius: var(--ss-radius-pill);
+  background: var(--accent-cyan-soft);
+  color: var(--text-link);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-black);
+  vertical-align: 2px;
+}
+.puzzle-tree-node {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-sunken);
+}
+.puzzle-tree-node--family {
+  width: 16px;
+  height: 16px;
+  border-color: var(--accent-cyan);
+  background: var(--accent-cyan-soft);
+}
+.puzzle-tree-node--topic {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+.puzzle-tree-node--row {
+  width: 8px;
+  height: 8px;
+}
+.puzzle-topic {
+  position: relative;
+  display: grid;
+  gap: var(--ss-space-1);
+}
+.puzzle-topic::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--ss-space-4));
+  top: 22px;
+  width: var(--ss-space-4);
+  border-top: 2px solid var(--border-strong);
 }
 .puzzle-topic-head {
-  margin: var(--ss-space-2) 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--ss-space-1) var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.puzzle-topic.is-continue-path > .puzzle-topic-head,
+.puzzle-topic.is-hit > .puzzle-topic-head {
+  border-color: var(--border-focus);
+  background: var(--surface-selected);
+}
+.puzzle-topic-main {
+  flex: 1;
+  min-width: 0;
+}
+.puzzle-topic-main strong {
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.puzzle-topic-count {
+  flex: none;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.puzzle-topic-body {
+  position: relative;
+  display: grid;
+  gap: var(--ss-space-1);
+  margin-left: var(--ss-space-5);
+  padding-left: var(--ss-space-4);
+}
+.puzzle-topic-body::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 34px;
+  border-left: 2px dashed var(--border-strong);
+}
+.puzzle-topic-body .puzzle-row {
+  position: relative;
+}
+.puzzle-topic-body .puzzle-row::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--ss-space-4) - 1px);
+  top: 50%;
+  width: var(--ss-space-4);
+  border-top: 2px dashed var(--border-strong);
+}
+.puzzle-row.is-continue {
+  border-color: var(--accent-gold);
+}
+.puzzle-row-continue-tag {
+  flex: none;
+  padding: var(--ss-space-1) var(--ss-space-2);
+  border-radius: var(--ss-radius-pill);
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
 }
 .puzzle-row {
@@ -531,19 +726,23 @@ function clearSearch(): void {
   color: var(--accent-gold);
 }
 @media (max-width: 640px) {
-  .puzzle-lab { gap: var(--ss-space-2); }
+  .puzzle-lab { gap: var(--ss-space-1); }
   .puzzle-list-head { padding: var(--ss-space-2) var(--ss-space-3); }
   .puzzle-list-title { display: flex; align-items: baseline; gap: var(--ss-space-2); min-width: 0; }
   .puzzle-list-title h1 { font-size: var(--ss-font-size-xl); white-space: nowrap; }
   .puzzle-list-title p { margin: 0; font-size: var(--ss-font-size-sm); white-space: nowrap; }
-  .puzzle-continue { min-height: 64px; padding: var(--ss-space-2) var(--ss-space-3); }
+  .puzzle-continue { min-height: 60px; padding: var(--ss-space-1) var(--ss-space-3); }
   .puzzle-toolbar { display: flex; overflow-x: auto; padding-bottom: 2px; }
-  .puzzle-search { min-height: 48px; flex: 1 0 190px; }
+  .puzzle-search { min-height: 44px; flex: 1 0 190px; }
   .puzzle-status-filter { overflow: visible; padding-bottom: 0; }
   .puzzle-list-head { padding-top: var(--ss-space-1); padding-bottom: var(--ss-space-1); }
-  .puzzle-family-head { min-height: 52px; padding: var(--ss-space-2) var(--ss-space-3); }
+  .puzzle-family-head { min-height: 48px; padding: var(--ss-space-1) var(--ss-space-3); }
   .puzzle-family-main small { display: none; }
-  .puzzle-topic-head { margin-top: 0; line-height: 1.2; }
+  .puzzle-family-body { margin-left: var(--ss-space-3); padding-left: var(--ss-space-3); }
+  .puzzle-topic-body { margin-left: var(--ss-space-3); padding-left: var(--ss-space-3); }
+  .puzzle-topic::before { left: calc(-1 * var(--ss-space-3)); width: var(--ss-space-3); }
+  .puzzle-topic-body .puzzle-row::before { left: calc(-1 * var(--ss-space-3) - 1px); width: var(--ss-space-3); }
+  .puzzle-topic-count { font-size: var(--ss-font-size-xs); }
   .puzzle-family-body { gap: var(--ss-space-1); }
 }
 @media (prefers-reduced-motion: reduce) {
