@@ -8,6 +8,7 @@ import {
 } from '@starsprout/shared';
 import { allBanks, contentVersion, listQuestions, type Db } from './db';
 import { createAdminApp } from './admin';
+import { createUsersApp } from './users';
 
 export interface ServerDeps {
   db: Db;
@@ -44,6 +45,7 @@ export function createApp(deps: ServerDeps) {
     }));
   });
 
+  app.route('/', createUsersApp({ db, secureCookies: deps.secureCookies ?? false }));
   app.route('/', createAdminApp({
     db,
     adminPasswordHash: deps.adminPasswordHash ?? '',
