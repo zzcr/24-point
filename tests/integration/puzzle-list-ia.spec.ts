@@ -73,3 +73,29 @@ test('375 继续卡加至少 2 道完整题', async ({ page }) => {
   );
   expect(fullyVisible).toBeGreaterThanOrEqual(2);
 });
+
+test('树形层级：专题可折叠展开，搜索自动展开命中专题', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/puzzles');
+  await expect(page.locator('[data-puzzle-row]').first()).toBeVisible();
+  // 三级节点齐全：大类 > 专题 > 题目
+  expect(await page.locator('[data-tree-level="1"]').count()).toBeGreaterThan(0);
+  const topicHead = page.locator('[data-tree-level="2"]').first();
+  await expect(topicHead).toBeVisible();
+  await expect(topicHead).toContainText('专题');
+  await expect(topicHead).toContainText('已听');
+  const topic = await topicHead.getAttribute('data-topic');
+  const rowsBefore = await page.locator('[data-puzzle-row]').count();
+  // 折叠专题后该专题题目隐藏，再展开恢复
+  await topicHead.click();
+  await expect(topicHead).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.locator('[data-puzzle-row]').count()).toBeLessThan(rowsBefore);
+  await topicHead.click();
+  await expect(topicHead).toHaveAttribute('aria-expanded', 'true');
+  expect(await page.locator('[data-puzzle-row]').count()).toBe(rowsBefore);
+  // 折叠后搜索命中自动展开
+  await topicHead.click();
+  await page.locator('[data-puzzle-search]').fill(topic ?? '');
+  await expect(page.locator('[data-puzzle-row]').first()).toBeVisible();
+  await expect(page.locator(`[data-topic="${topic}"]`)).toHaveAttribute('aria-expanded', 'true');
+});
