@@ -274,13 +274,13 @@ function reset(): void {
 .predict-conclusion {
   margin: 0;
   font-size: var(--ss-font-size-md);
-  line-height: 1.65;
+  line-height: var(--ss-leading-relaxed);
   color: var(--text-primary);
 }
 .predict-misconception {
   margin: 0;
   font-size: var(--ss-font-size-sm);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   color: var(--text-secondary);
 }
 .predict-reset {

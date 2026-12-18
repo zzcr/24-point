@@ -12,6 +12,7 @@ body {
   min-height: 100%;
   max-width: 100%;
   font-family: var(--ss-font-family-display);
+  font-size: var(--ss-font-size-base);
   /* 数字等宽：分数/步数/计时/统计跳动时宽度不抖（unslop 适配版，见 ui-theme skill）。
      在根部一处声明继承全站，避免逐组件散改漏项；字体不支持 tnum 时自动回退。 */
   font-variant-numeric: tabular-nums;
@@ -59,6 +60,14 @@ body {
   display: flex;
   flex-direction: column;
   overflow-x: clip;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 button {
@@ -352,12 +361,12 @@ p {
 
 .boot-error strong {
   font-size: var(--ss-font-size-2xl);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
 }
 
 .boot-error span {
   font-size: var(--ss-font-size-md);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   color: var(--text-secondary);
 }
 

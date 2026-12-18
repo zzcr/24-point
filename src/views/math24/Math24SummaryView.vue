@@ -142,7 +142,7 @@ watch(
               :class="{ 'star-inactive': n > record.starsEarned }"
             />
           </div>
-          <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">任务完成评级</div>
+          <div style="font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin-top: var(--ss-space-1)">任务完成评级</div>
         </div>
       </div>
 
@@ -159,10 +159,10 @@ watch(
         data-testid="trial-verdict"
         role="status"
       >
-        <div style="font-size: 1.15rem; font-weight: 900; color: var(--accent-gold-bright)">
+        <div style="font-size: var(--ss-font-size-xl); font-weight: 900; color: var(--accent-gold-bright)">
           {{ trialVerdict }}
         </div>
-        <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-2)">
+        <div style="font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin-top: var(--ss-space-2)">
           试一题不计入正式战绩 · 星星、题数与勋章都没有变化
         </div>
       </div>
@@ -247,7 +247,7 @@ watch(
       class="glass-panel"
       style="border-color: var(--accent-gold); background: var(--accent-gold-soft)"
     >
-      <h3 style="font-size: 1rem; font-weight: 900; color: var(--accent-gold-bright); margin-bottom: var(--ss-space-2)">
+      <h3 style="font-size: var(--ss-font-size-base); font-weight: 900; color: var(--accent-gold-bright); margin-bottom: var(--ss-space-2)">
         <ControlIconSvg name="medal" :size="16" />
         本局新解锁宇宙勋章！
       </h3>
@@ -280,14 +280,14 @@ watch(
           <div class="mini-cards-row">
             <span v-for="(n, nIdx) in r.numbers" :key="nIdx" class="mini-num-pill">{{ n }}</span>
           </div>
-          <div style="font-size: 0.88rem">
+          <div style="font-size: var(--ss-font-size-base)">
             <strong v-if="r.outcome === 'solved'">{{ r.userExpression }} = 24</strong>
             <span v-else style="color: var(--text-secondary)">
               参考：<strong>{{ r.bestExpression }} = 24</strong>
             </span>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: var(--ss-space-3); font-size: 0.84rem">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-3); font-size: var(--ss-font-size-sm)">
           <span style="color: var(--text-muted)">{{ formatShortSec(r.elapsedMs) }}</span>
           <span
             v-if="r.outcome === 'solved'"
@@ -320,7 +320,7 @@ watch(
        守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
   <template v-else>
     <section class="glass-panel" data-testid="no-record-empty-state" style="text-align: center; display: flex; flex-direction: column; gap: var(--ss-space-3); align-items: center">
-      <h2 style="font-weight: 900; font-size: 1.1rem">还没有完成的对局</h2>
+      <h2 style="font-weight: 900; font-size: var(--ss-font-size-lg)">还没有完成的对局</h2>
       <p style="color: var(--text-secondary)">直接打开的结算链接没有已完成的对局，先回大厅开始一局吧。</p>
       <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="backToLobby">返回大厅</button>
     </section>

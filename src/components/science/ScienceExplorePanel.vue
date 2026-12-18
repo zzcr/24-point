@@ -212,7 +212,7 @@ function rollDice(): void {
 .explore-station {
   margin: 0;
   font-size: var(--ss-font-size-sm);
-  line-height: 1.55;
+  line-height: var(--ss-leading-relaxed);
   color: var(--text-secondary);
 }
 
@@ -354,7 +354,7 @@ function rollDice(): void {
 
 .explore-tile-hint {
   font-size: var(--ss-font-size-xs);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
   color: var(--text-muted);
 }
 

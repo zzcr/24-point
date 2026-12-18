@@ -1424,7 +1424,7 @@ onBeforeUnmount(() => {
        守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
   <div v-else class="focus-arena-shell" data-testid="no-session-empty-state" style="align-items: center; justify-content: center; text-align: center">
     <section class="glass-panel" style="padding: var(--ss-space-6) var(--ss-space-8); display: flex; flex-direction: column; gap: var(--ss-space-3); align-items: center">
-      <h2 style="font-weight: 900; font-size: 1.1rem">还没有开始的对局</h2>
+      <h2 style="font-weight: 900; font-size: var(--ss-font-size-lg)">还没有开始的对局</h2>
       <p style="color: var(--text-secondary)">直接打开的对局链接没有进行中的对局，先回大厅开始一局吧。</p>
       <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="exitToLobby">返回大厅</button>
     </section>
@@ -1504,7 +1504,7 @@ body.reduced-motion .num-card.drag-target {
   justify-content: center;
   background: var(--accent-purple);
   color: #ffffff;
-  font-size: 0.95rem;
+  font-size: var(--ss-font-size-base);
   font-weight: 900;
   border: 2px solid var(--surface-card);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
@@ -1572,7 +1572,7 @@ body.reduced-motion .dock-action-btn.undo-pulse {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 900;
   background: var(--surface-option);
   color: var(--text-muted);
@@ -1598,13 +1598,13 @@ body.reduced-motion .dock-action-btn.undo-pulse {
 .guide-banner-text {
   flex: 1;
   min-width: 160px;
-  font-size: 0.9rem;
+  font-size: var(--ss-font-size-base);
   font-weight: 800;
   color: var(--text-primary);
 }
 
 .guide-banner-timer {
-  font-size: 0.78rem;
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
   color: var(--accent-gold-bright);
   white-space: nowrap;
@@ -1613,7 +1613,7 @@ body.reduced-motion .dock-action-btn.undo-pulse {
 .guide-skip-btn {
   position: relative;
   padding: var(--ss-space-2) var(--ss-space-3);
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
 }
 
 /* 第一批第 6 项：引导跳过按钮视觉高度不变，用透明热区扩展到 44px 触摸目标（不撑高横幅） */
@@ -1752,7 +1752,7 @@ body.reduced-motion .guide-step-text-leave-to {
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-size: 0.95rem;
+  font-size: var(--ss-font-size-base);
   font-weight: 800;
   cursor: pointer;
   text-align: left;
@@ -1875,21 +1875,21 @@ body.reduced-motion .dock-more-leave-to {
 
 .pause-title {
   margin: 0 0 var(--ss-space-2);
-  font-size: 1.25rem;
+  font-size: var(--ss-font-size-2xl);
   font-weight: 900;
   color: var(--text-primary);
 }
 
 .pause-clock {
   margin: 0 0 var(--ss-space-1);
-  font-size: 1.05rem;
+  font-size: var(--ss-font-size-lg);
   font-weight: 800;
   color: var(--text-primary);
 }
 
 .pause-saved {
   margin: 0 0 var(--ss-space-4);
-  font-size: 0.85rem;
+  font-size: var(--ss-font-size-sm);
   color: var(--text-muted);
 }
 

@@ -527,7 +527,7 @@ async function startDueReview(): Promise<void> {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .review-empty {
@@ -714,7 +714,7 @@ async function startDueReview(): Promise<void> {
   color: var(--text-secondary);
   font-size: var(--ss-font-size-xs);
   font-weight: 800;
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .overview-empty { display: grid; gap: var(--ss-space-3); justify-items: start; color: var(--text-secondary); font-size: var(--ss-font-size-base); }
@@ -791,7 +791,7 @@ async function startDueReview(): Promise<void> {
 .badge-desc {
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
 }
 
 .badge-state {
@@ -843,7 +843,7 @@ async function startDueReview(): Promise<void> {
     right: 2px;
     min-width: 14px;
     padding: 0 var(--ss-space-1);
-    line-height: 1.35;
+    line-height: var(--ss-leading-snug);
   }
 
   /* 总览：统计卡与行密度收紧 */

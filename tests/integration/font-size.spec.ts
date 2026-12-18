@@ -34,7 +34,7 @@ async function selectFontSize(page: Page, size: 'small' | 'medium' | 'large'): P
 
 async function expectFontSizeApplied(page: Page, size: 'small' | 'medium' | 'large'): Promise<void> {
   const rootPx = size === 'small' ? '14px' : size === 'large' ? '18px' : '16px';
-  const baseToken = size === 'small' ? '13px' : size === 'large' ? '16px' : '14px';
+  const baseToken = size === 'small' ? '14px' : size === 'large' ? '17px' : '15px';
   await expect(page.locator('html')).toHaveAttribute('data-font-size', size);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(rootPx);
   expect(

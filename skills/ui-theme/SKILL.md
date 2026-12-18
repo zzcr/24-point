@@ -38,8 +38,8 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 ## 规则
 
 1. **颜色**：业务样式不写 hex / `rgb()` / `rgba()` 字面量，不直接引用 `--ss-color-*`。语义表里没有的先补 L3 变量（两套主题同时补，变量名集合保持一致），再使用。
-2. **字号**：只用 `--ss-font-size-*` 刻度（9/11/12/13/14/15/16/18/20/24/32/40/48/56px），正文默认 14px（`--ss-font-size-base`）。禁止写 `13.5px`、`1.05rem` 等刻度外字号；流式标题可用 `clamp()`，端点仍取 token。
-3. **字重**：只用 `--ss-weight-{regular,medium,semibold,bold,extrabold,black}`；行高用 `--ss-leading-*`。
+2. **字号**：阶梯 12 徽标 / 13 辅助 / 15 正文 / 17 标题 / 20 大标题 / 24 / 32（`--ss-font-size-{xs,sm,base,lg,2xl,3xl,4xl}`，xl 18 为 L1 得分档、5xl+ 展示档，md 与 base 同值 15 供题干语义），正文默认 15px。禁止 rem/px 字号字面量与 3xs/2xs 旧名；流式标题可用 `clamp()`，端点仍取 token；相对放大只许 em（如关键数 1.08em）。字号三档中档即此阶梯。
+3. **字重**：只用 `--ss-weight-{regular,medium,semibold,bold,extrabold,black}`；行高只走四档 `--ss-leading-{none 1,tight 1.25,snug 1.45,relaxed 1.6}`，禁止行高数字字面量。
 4. **圆角**：只用 `--ss-radius-{2xs,xs,sm,md,lg,xl,2xl,3xl,pill}`（4/6/8/12/18/22/26/32/9999px）。
 5. **间距**：8 为主、4 为辅、12 为紧凑档、2 为发丝档（`--ss-space-hairline`）；padding / margin / gap 只用 `--ss-space-*` 或语义别名 `--ss-inset-{page,card,card-compact}` / `--ss-gap-{section,row,inline}`（页面边距/卡片内距 16、紧凑卡 12），禁止间距字面量（>2px 新增行被 visual-tokens 检查拦截，物理例外加 allow 注释写明）。六套主题共用布局层、只换色，间距改一处全主题生效。
 6. **阴影 / 动效 / 层级**：`--ss-shadow-*`、`--shadow-*`、`--ss-duration-*`、`--ss-easing-*`、`--ss-z-*`。弹窗 `z-index` 仍由 `useOverlayLayer` 动态管理。
@@ -82,7 +82,7 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 ## 触控、字号与对比度
 
 - 可点元素触控目标 **≥44px**（按钮、页签、chips、图标钮、滑块命中高、关闭钮全算）；逐页测量列数验收，不凭感觉。棋盘格受屏宽物理上限时（如数独 9×9 @390 约 41px、数织 10×10 约 31px）用扩大热区、拖涂连涂、分组线降低误触，并在 PR 描述写明取舍。
-- 字号 **≥12px** 且只走 `--ss-font-size-*` token；禁止内联 `style="font-size: 1.2rem"` 等绕过 token 的写法（token 检查只查新增行，旧内联要顺手清）。正文默认 14px。
+- 字号 **≥12px** 且只走 `--ss-font-size-*` token；禁止内联 `style="font-size: 1.2rem"` 等绕过 token 的写法（token 检查只查新增行，旧内联要顺手清）。正文默认 15px。
 - 图标按钮加 12px 微文字标签（赛题/全屏/收起等），纯图标必须有 `aria-label` + `title`；未选中态文字对比度不低于 `--text-secondary`，正文对比度不低于 WCAG AA。
 - 样式不写 `font-size` 字面量兜底（如 `var(--x, 14px)`），会触发 `pnpm run check:visual-tokens`。
 

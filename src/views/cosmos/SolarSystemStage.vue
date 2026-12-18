@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
             <StageLandscapeHint :visible="!isLandscape" />
             <div class="fs-top-hud">
               <div class="fs-top-left">
-                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 var(--ss-space-2)"
+                <span style="font-weight: 900; font-size: var(--ss-font-size-base); color: var(--accent-gold-bright); padding: 0 var(--ss-space-2)"
                   ><ControlIconSvg name="planet" :size="14" /> 太阳系全屏影院</span
                 >
                 <div class="fs-city-strip">
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
                 <button
                   class="btn-cosmic"
                   :class="{ 'btn-emerald': !cosmos.playing }"
-                  style="padding: var(--ss-space-2) var(--ss-space-3); font-size: 0.84rem"
+                  style="padding: var(--ss-space-2) var(--ss-space-3); font-size: var(--ss-font-size-sm)"
                   @click="cosmos.togglePlay()"
                 >
                   <ControlIconSvg :name="cosmos.playing ? 'pause' : 'play'" :size="14" />
@@ -297,19 +297,19 @@ onBeforeUnmount(() => {
               <span class="world-badge" :style="{ background: activeBody.color }">
                 {{ activeBody.order === 0 ? '中心恒星' : `第 ${activeBody.order} 颗行星` }}
               </span>
-              <span class="step-chip" style="padding: var(--ss-space-hairline) var(--ss-space-2); font-size: var(--ss-font-size-3xs)">
+              <span class="step-chip" style="padding: var(--ss-space-hairline) var(--ss-space-2); font-size: var(--ss-font-size-xs)">
                 <ControlIconSvg :name="activeBody.icon" :size="11" />
                 {{ typeLabel }}
               </span>
             </div>
-            <h3 style="font-size: 1.35rem; font-weight: 900; margin-top: var(--ss-space-1)">
+            <h3 style="font-size: var(--ss-font-size-2xl); font-weight: 900; margin-top: var(--ss-space-1)">
               <ControlIconSvg :name="activeBody.icon" :size="16" />
               {{ activeBody.name }}
-              <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 700">
+              <span style="font-size: var(--ss-font-size-sm); color: var(--text-muted); font-weight: 700">
                 {{ activeBody.enName }}
               </span>
             </h3>
-            <div style="font-size: 0.84rem; color: var(--accent-gold-bright); font-weight: 900; margin-top: var(--ss-space-1)">
+            <div style="font-size: var(--ss-font-size-sm); color: var(--accent-gold-bright); font-weight: 900; margin-top: var(--ss-space-1)">
               <ControlIconSvg name="trophy" :size="13" /> {{ activeBody.superlative }}
             </div>
           </div>
@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55">
+        <p style="font-size: var(--ss-font-size-base); color: var(--text-secondary); line-height: var(--ss-leading-relaxed)">
           {{ activeBody.summary }}
         </p>
 
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             class="btn-cosmic"
-            style="padding: var(--ss-space-2) var(--ss-space-4); font-size: 0.86rem"
+            style="padding: var(--ss-space-2) var(--ss-space-4); font-size: var(--ss-font-size-sm)"
             @click="cosmos.selectBody(prevNextBodies.next.id)"
           >
             <ControlIconSvg name="arrow-right" :size="13" /> 下一颗：{{ prevNextBodies.next.name }}

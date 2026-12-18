@@ -61,10 +61,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 <template>
   <div class="glass-panel world-subtab-bar" :class="{ 'explore-mobile-hidden': world.subTab === 'explore' }">
     <div>
-      <h2 class="section-title" style="font-size: 1.18rem">
+      <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
         <ControlIconSvg name="globe" :size="18" /> 世界之最 · 3D 地理探险与赛题集
       </h2>
-      <p class="world-header-copy" style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
+      <p class="world-header-copy" style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
         先在 3D 地球仪看实景学知识，再到地理赛题集训练比赛冲 S 级！
       </p>
     </div>
@@ -97,13 +97,13 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--ss-space-2); flex-wrap: wrap">
         <div>
-          <h2 style="font-size: 1.15rem; font-weight: 900">
+          <h2 style="font-size: var(--ss-font-size-xl); font-weight: 900">
             <span class="section-title">
               <ControlIconSvg name="camera" :size="16" />
               12 大「世界之最」实景图鉴（点击即刻起飞定位！）
             </span>
           </h2>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
+          <p style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
             点击下方任意实景卡片，上方 3D 地球仪会自动飞向它的真实经纬度！
           </p>
         </div>
@@ -170,10 +170,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     <!-- Section 3: 地球垂直探险尺 -->
     <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
       <div>
-        <h2 class="section-title" style="font-size: 1.15rem">
+        <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
           <ControlIconSvg name="ruler" :size="16" /> 地球垂直探险尺：从最高点到最深点
         </h2>
-        <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
+        <p style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
           点击剖面图圆点或地标，直观对比 +8,849 米珠峰与 −10,984 米马里亚纳海沟！
         </p>
       </div>
@@ -199,7 +199,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 
           <div class="vertical-detail-card" :style="{ borderColor: world.activeMilestone.color }">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--ss-space-2); flex-wrap: wrap">
-              <div style="font-size: 1.1rem; font-weight: 900">
+              <div style="font-size: var(--ss-font-size-lg); font-weight: 900">
                 <span class="section-title">
                   <ControlIconSvg :name="world.activeMilestone.icon" :size="15" />
                   {{ world.activeMilestone.name }}
@@ -213,10 +213,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
                 }}
               </span>
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700">
+            <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted); font-weight: 700">
               <ControlIconSvg name="map-pin" :size="12" /> {{ world.activeMilestone.location }}
             </div>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55">
+            <p style="font-size: var(--ss-font-size-base); color: var(--text-secondary); line-height: var(--ss-leading-relaxed)">
               {{ world.activeMilestone.desc }}
             </p>
             <div class="science-math-link">
@@ -232,7 +232,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     <section class="glass-panel world-desktop-section" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--ss-space-2); flex-wrap: wrap">
         <div>
-          <h2 class="section-title" style="font-size: 1.15rem">
+          <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
             <ControlIconSvg name="chart" :size="16" /> 趣味尺度大 PK（真实比例直观看！）
           </h2>
         </div>
@@ -276,8 +276,8 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
         <div class="resume-badge">
           <ControlIconSvg name="trophy" :size="14" /> 地理知识赛题集 · {{ questionCount }} 道分级精选赛题
         </div>
-        <div style="font-size: 1.12rem; font-weight: 900">学完 3D 图鉴了吗？来场「世界之最」训练或限时速答赛！</div>
-        <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
+        <div style="font-size: var(--ss-font-size-xl); font-weight: 900">学完 3D 图鉴了吗？来场「世界之最」训练或限时速答赛！</div>
+        <div style="font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin-top: var(--ss-space-1)">
           包含实景看图猜地标、尺度对比与趣味原理，分为入门 / 进阶 / 大师三档，成绩自动保存！
         </div>
       </div>
@@ -336,7 +336,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     min-width: 0;
     justify-content: center;
     padding: var(--ss-space-2) var(--ss-space-2);
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 }
 </style>

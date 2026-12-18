@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-1);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
@@ -561,21 +561,21 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: var(--accent-cyan-soft);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
 .guide-step-card strong {
   color: var(--ss-color-white);
-  font-size: 0.82rem;
-  line-height: 1.2;
+  font-size: var(--ss-font-size-sm);
+  line-height: var(--ss-leading-tight);
 }
 
 .guide-step-card p {
   margin: 0;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
-  font-size: var(--ss-font-size-3xs);
-  line-height: 1.42;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
 }
 
 .guide-step-card button {
@@ -589,7 +589,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: var(--surface-option-active);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
@@ -605,7 +605,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   background: rgba(56, 189, 248, 0.14);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
@@ -613,7 +613,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   color: var(--ss-color-white);
-  font-size: 0.92rem;
+  font-size: var(--ss-font-size-base);
   font-weight: 900;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -622,8 +622,8 @@ onBeforeUnmount(() => {
 .guide-main > p {
   margin: var(--ss-space-1) 0 0;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
-  font-size: 0.76rem;
-  line-height: 1.35;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
 }
 
 .guide-tools {
@@ -653,7 +653,7 @@ onBeforeUnmount(() => {
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(15, 23, 62, 0.58);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
 }
 
@@ -674,7 +674,7 @@ onBeforeUnmount(() => {
   color: var(--ss-color-sheet-blue-50);
   background: var(--accent-cyan-soft);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -696,7 +696,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: var(--ss-space-2);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
 }
 
@@ -721,7 +721,7 @@ onBeforeUnmount(() => {
   color: var(--ss-color-sheet-blue-100);
   border: 1px solid rgba(148, 163, 184, 0.26);
   background: rgba(15, 23, 62, 0.58);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 850;
 }
 
@@ -757,7 +757,7 @@ onBeforeUnmount(() => {
   color: var(--action-primary-text);
   background: var(--action-primary-bg);
   box-shadow: var(--shadow-flat);
-  font-size: 0.81rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 900;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -838,7 +838,7 @@ body.eye-care-mode .guide-readout {
 @media (max-width: 360px) {
   .guide-modes button {
     min-width: 52px;
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .guide-head-actions {
@@ -855,7 +855,7 @@ body.eye-care-mode .guide-readout {
   }
 
   .primary-btn {
-    font-size: 0.76rem;
+    font-size: var(--ss-font-size-xs);
   }
 }
 
@@ -881,8 +881,8 @@ body.eye-care-mode .guide-readout {
 }
 
 .icon-micro-label {
-  font-size: var(--ss-font-size-3xs);
-  line-height: 1;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-none);
   font-weight: 800;
 }
 

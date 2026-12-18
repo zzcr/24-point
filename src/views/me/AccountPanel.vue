@@ -128,7 +128,7 @@ async function deleteData(): Promise<void> {
   gap: var(--ss-space-3);
   color: var(--text-primary);
   font-size: var(--ss-font-size-base);
-  line-height: var(--ss-leading-normal);
+  line-height: var(--ss-leading-snug);
 }
 .account-panel h3,
 .account-panel h4,

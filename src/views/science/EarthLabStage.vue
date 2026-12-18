@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
           border-color: var(--accent-gold);
           color: var(--accent-gold-bright);
           padding: var(--ss-space-2) var(--ss-space-3);
-          font-size: 0.82rem;
+          font-size: var(--ss-font-size-sm);
         "
         @click="science.setSubTab('arena')"
       >
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
               <button
                 class="btn-cosmic"
                 :class="{ 'btn-emerald': !lab.playing }"
-                style="padding: var(--ss-space-2) var(--ss-space-3); font-size: 0.84rem"
+                style="padding: var(--ss-space-2) var(--ss-space-3); font-size: var(--ss-font-size-sm)"
                 @click="science.togglePlay()"
               >
                 <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
         <button
           class="btn-cosmic"
           :class="{ 'btn-emerald': !lab.playing }"
-          style="padding: var(--ss-space-2) var(--ss-space-4); font-size: 0.9rem"
+          style="padding: var(--ss-space-2) var(--ss-space-4); font-size: var(--ss-font-size-base)"
           @click="science.togglePlay()"
         >
           <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
               display: flex;
               justify-content: space-between;
               align-items: center;
-              font-size: 0.86rem;
+              font-size: var(--ss-font-size-sm);
               font-weight: 800;
               gap: var(--ss-space-2);
             "
@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
               display: flex;
               justify-content: space-between;
               align-items: center;
-              font-size: 0.86rem;
+              font-size: var(--ss-font-size-sm);
               font-weight: 800;
             "
           >
@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
               align-items: center;
               gap: var(--ss-space-2);
               flex-wrap: wrap;
-              font-size: 0.84rem;
+              font-size: var(--ss-font-size-sm);
               font-weight: 800;
             "
           >
@@ -535,12 +535,12 @@ onBeforeUnmount(() => {
               <strong style="color: var(--accent-gold-bright)">{{ lab.tiltDeg.toFixed(1) }}°</strong>
             </span>
             <div style="display: flex; gap: var(--ss-space-2)">
-              <button class="btn-soft" style="padding: var(--ss-space-1) var(--ss-space-2); font-size: 0.76rem" @click="science.setTilt(0)">
+              <button class="btn-soft" style="padding: var(--ss-space-1) var(--ss-space-2); font-size: var(--ss-font-size-xs)" @click="science.setTilt(0)">
                 摆正成 0°
               </button>
               <button
                 class="btn-soft"
-                style="padding: var(--ss-space-1) var(--ss-space-2); font-size: 0.76rem; border-color: var(--accent-cyan)"
+                style="padding: var(--ss-space-1) var(--ss-space-2); font-size: var(--ss-font-size-xs); border-color: var(--accent-cyan)"
                 @click="science.setTilt(23.5)"
               >
                 真实 23.5°
@@ -593,8 +593,8 @@ onBeforeUnmount(() => {
       <div class="resume-badge" style="background: var(--accent-emerald-soft); color: var(--accent-emerald-bright)">
         <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 · {{ questionCount }} 道分级赛题
       </div>
-      <div style="font-size: 1.1rem; font-weight: 900">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>
-      <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
+      <div style="font-size: var(--ss-font-size-lg); font-weight: 900">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>
+      <div style="font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin-top: var(--ss-space-1)">
         答完任意题目都能一键回到 3D 实验室亲眼验证，成绩与错题本会自动保存！
       </div>
     </div>

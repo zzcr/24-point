@@ -587,13 +587,13 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 .portal-welcome-copy h1 {
   margin: 0;
-  font-size: 1.32rem;
+  font-size: var(--ss-font-size-2xl);
   font-weight: 900;
 }
 
 .portal-welcome-copy p {
   margin: var(--ss-space-1) 0 0;
-  font-size: 0.84rem;
+  font-size: var(--ss-font-size-sm);
   color: var(--text-muted);
 }
 
@@ -608,13 +608,13 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: inline-flex;
   align-items: center;
   gap: var(--ss-space-2);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
   color: var(--text-primary);
-  font-size: 0.86rem;
+  font-size: var(--ss-font-size-sm);
   transition:
     transform 140ms ease,
     border-color 150ms ease,
@@ -651,7 +651,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   font-family: var(--font-number);
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .portal-mini-stat small {
@@ -659,7 +659,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   font-size: var(--ss-font-size-xs);
   color: var(--text-muted);
   font-weight: 700;
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .mini-stat-text {
@@ -697,20 +697,20 @@ function openArchiveTab(tab: ArchiveTab): void {
   border-radius: 999px;
   background: var(--accent-gold-soft);
   color: var(--accent-gold-bright);
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
   white-space: nowrap;
 }
 
 .portal-today-info h2 {
   margin: 0;
-  font-size: 1.18rem;
+  font-size: var(--ss-font-size-xl);
   font-weight: 900;
 }
 
 .portal-today-info p {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -731,7 +731,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: inline-flex;
   align-items: center;
   gap: var(--ss-space-1);
-  font-size: 0.82rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 800;
   color: var(--text-primary);
   white-space: nowrap;
@@ -827,13 +827,13 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-today-cta {
   min-height: 44px;
   padding: var(--ss-space-2) var(--ss-space-4);
-  font-size: 0.92rem;
+  font-size: var(--ss-font-size-base);
 }
 
 .portal-daily-btn {
   min-height: 44px;
   padding: var(--ss-space-2) var(--ss-space-3);
-  font-size: 0.84rem;
+  font-size: var(--ss-font-size-sm);
 }
 
 .portal-resume-list {
@@ -859,7 +859,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   gap: var(--ss-space-2);
   flex-wrap: wrap;
   min-width: 0;
-  font-size: 0.88rem;
+  font-size: var(--ss-font-size-base);
 }
 
 .portal-resume-badge {
@@ -870,13 +870,13 @@ function openArchiveTab(tab: ArchiveTab): void {
   border-radius: 999px;
   background: var(--accent-gold-soft);
   color: var(--accent-gold-bright);
-  font-size: 0.74rem;
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
   white-space: nowrap;
 }
 
 .portal-resume-meta {
-  font-size: 0.78rem;
+  font-size: var(--ss-font-size-xs);
   color: var(--text-secondary);
 }
 
@@ -889,12 +889,12 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 .portal-resume-cta {
   padding: var(--ss-space-2) var(--ss-space-4);
-  font-size: 0.84rem;
+  font-size: var(--ss-font-size-sm);
 }
 
 .portal-resume-discard {
   padding: var(--ss-space-2) var(--ss-space-2);
-  font-size: 0.78rem;
+  font-size: var(--ss-font-size-xs);
 }
 
 .portal-launcher-grid {
@@ -961,7 +961,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 .portal-tile-head h2 {
   margin: 0;
-  font-size: 1.04rem;
+  font-size: var(--ss-font-size-lg);
   font-weight: 900;
   white-space: nowrap;
 }
@@ -977,7 +977,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   margin: 0;
   font-size: var(--ss-font-size-xs);
   color: var(--text-secondary);
-  line-height: 1.38;
+  line-height: var(--ss-leading-snug);
 }
 
 .portal-tile-arrow {
@@ -1012,7 +1012,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   }
 
   .portal-welcome-copy h1 {
-    font-size: 1.12rem;
+    font-size: var(--ss-font-size-xl);
   }
 
   .portal-welcome-copy p {
@@ -1030,7 +1030,7 @@ function openArchiveTab(tab: ArchiveTab): void {
     justify-content: center;
     min-height: 44px;
     padding: var(--ss-space-2) var(--ss-space-2);
-    font-size: 0.78rem;
+    font-size: var(--ss-font-size-xs);
   }
 
   .mini-stat-text {
@@ -1070,7 +1070,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 
   .portal-resume-badge {
     padding: var(--ss-space-hairline) var(--ss-space-2);
-    font-size: 0.7rem;
+    font-size: var(--ss-font-size-xs);
   }
 
   .portal-resume-btns {
@@ -1109,7 +1109,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   }
 
   .portal-tile-head h2 {
-    font-size: 0.96rem;
+    font-size: var(--ss-font-size-base);
   }
 
   .portal-tile-sub {

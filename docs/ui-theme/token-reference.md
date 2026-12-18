@@ -62,14 +62,12 @@
 
 | Token                 | 值   | 典型用途             |
 | --------------------- | ---- | -------------------- |
-| `--ss-font-size-3xs`  | 9px  | 角标、装饰性数字     |
-| `--ss-font-size-2xs`  | 11px | 极小元信息           |
-| `--ss-font-size-xs`   | 12px | 辅助说明、标签、计数 |
-| `--ss-font-size-sm`   | 13px | 次要正文             |
-| `--ss-font-size-base` | 14px | 正文默认             |
-| `--ss-font-size-md`   | 15px | 重点正文             |
-| `--ss-font-size-lg`   | 16px | 小标题、按钮         |
-| `--ss-font-size-xl`   | 18px | 卡片标题             |
+| `--ss-font-size-xs`   | 12px | 徽标、标签、计数（下限） |
+| `--ss-font-size-sm`   | 13px | 辅助说明             |
+| `--ss-font-size-base` | 15px | 正文默认             |
+| `--ss-font-size-md`   | 15px | 题干/字幕语义档      |
+| `--ss-font-size-lg`   | 17px | 小标题、按钮         |
+| `--ss-font-size-xl`   | 18px | L1 得分、卡片标题    |
 | `--ss-font-size-2xl`  | 20px | 区块标题             |
 | `--ss-font-size-3xl`  | 24px | 页面标题             |
 | `--ss-font-size-4xl`  | 32px | 大数字               |
@@ -77,7 +75,8 @@
 | `--ss-font-size-6xl`  | 48px | 展示型标题           |
 | `--ss-font-size-7xl`  | 56px | 首页主标题           |
 
-字重使用 `--ss-weight-{regular,medium,semibold,bold,extrabold,black}`；行高使用 `--ss-leading-{tight,snug,normal,relaxed}`。响应式流式标题可以保留 `clamp()`，但端点仍取字号 token。
+阶梯 12/13/15/17/20/24/32（2026-12-19 苹果字体统一）；3xs/2xs 为旧名别名（同 xs 12px）勿新用。禁止 rem/px 字号字面量。
+字重使用 `--ss-weight-{regular,medium,semibold,bold,extrabold,black}`；行高只走四档 `--ss-leading-{none 1,tight 1.25,snug 1.45,relaxed 1.6}`，禁止行高数字字面量。响应式流式标题可以保留 `clamp()`，但端点仍取字号 token。
 
 ## 4. 间距与圆角
 

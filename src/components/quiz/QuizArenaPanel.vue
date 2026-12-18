@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
               />
             </div>
             <div class="summary-tier-title" :data-summary-tier="summaryTier.level">{{ summaryTier.title }}</div>
-            <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
+            <div style="font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin-top: var(--ss-space-1)">
               {{ summaryTier.subtitle }}
             </div>
           </div>
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
         </h3>
         <div v-for="(q, idx) in session.questions" :key="q.id" class="list-row">
           <div style="flex: 1; min-width: 200px">
-            <div style="font-weight: 800; font-size: 0.9rem">
+            <div style="font-weight: 800; font-size: var(--ss-font-size-base)">
               <span
                 style="margin-right: var(--ss-space-2)"
                 :style="{ color: session.results[idx]?.isCorrect ? 'var(--accent-emerald)' : 'var(--accent-danger)' }"
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
               </span>
               #{{ idx + 1 }} {{ q.prompt }}
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: var(--ss-space-1)">
+            <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-1)">
               正确答案：<strong style="color: var(--text-primary)">{{ q.options[q.correctIndex] }}</strong> —
               {{ q.explanation }}
             </div>
@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
           <button
             v-if="resolveInspectTarget(q)"
             class="btn-soft"
-            style="padding: var(--ss-space-2) var(--ss-space-2); font-size: 0.76rem"
+            style="padding: var(--ss-space-2) var(--ss-space-2); font-size: var(--ss-font-size-xs)"
             @click="
               emit('inspect', {
                 questionId: q.id,
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="save" :size="14" />
           本模块有未完成的答题进度
         </div>
-        <div style="font-size: 1.04rem; font-weight: 900">
+        <div style="font-size: var(--ss-font-size-lg); font-weight: 900">
           {{
             session.isReviewRound
               ? '错题专攻'
@@ -532,7 +532,7 @@ onBeforeUnmount(() => {
           }}
           · {{ activeTierCfg.label }}
         </div>
-        <div style="font-size: 0.83rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
+        <div style="font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin-top: var(--ss-space-1)">
           第 {{ session.currentIndex + 1 }} / {{ session.questions.length }} 题 ｜ 当前得分
           {{ session.score }}
         </div>

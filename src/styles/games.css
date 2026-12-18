@@ -49,7 +49,7 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.7;
+  line-height: var(--ss-leading-relaxed);
 }
 
 .game-lobby-progress {
@@ -66,7 +66,7 @@
 .game-lobby-progress b {
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-4xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   color: var(--accent-gold);
 }
 
@@ -94,7 +94,7 @@
 
 .game-lobby-head .list-meta {
   margin-top: var(--ss-space-1);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .game-grid {
@@ -159,7 +159,7 @@
 
 .game-card-tagline {
   flex-shrink: 0;
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
   color: var(--game-accent);
 }
@@ -168,7 +168,7 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.65;
+  line-height: var(--ss-leading-relaxed);
 }
 
 .game-card-stats {
@@ -186,7 +186,7 @@
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
   color: var(--text-secondary);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
   white-space: nowrap;
 }
@@ -224,7 +224,7 @@
   background: var(--surface-option-active-gold);
   border: 1px solid var(--surface-option-active-gold-border);
   color: var(--accent-gold);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
   text-align: center;
 }
@@ -248,8 +248,8 @@
 
 .game-rules li {
   color: var(--text-muted);
-  font-size: var(--ss-font-size-2xs);
-  line-height: 1.7;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-relaxed);
 }
 
 .game-card-foot {
@@ -265,8 +265,8 @@
 .game-record {
   min-width: 0;
   color: var(--text-muted);
-  font-size: var(--ss-font-size-2xs);
-  line-height: 1.4;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
 }
 
 .game-start-btn {
@@ -575,7 +575,7 @@
 .game-hud-score-num {
   font-size: var(--ss-font-size-xl);
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .game-hud-best {
@@ -662,7 +662,7 @@
   margin: var(--ss-space-hairline) 0 0;
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .game-best-chip {
@@ -675,7 +675,7 @@
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
   color: var(--accent-gold);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
   white-space: nowrap;
 }
@@ -683,8 +683,8 @@
 .game-hint-line {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--ss-font-size-2xs);
-  line-height: 1.5;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
   text-align: center;
 }
 
@@ -933,7 +933,7 @@
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .sudoku-start-glyph-cell.is-filled {
@@ -965,7 +965,7 @@
   margin: var(--ss-space-2) 0 0;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: var(--ss-leading-normal);
+  line-height: var(--ss-leading-snug);
 }
 
 .sudoku-difficulty-grid {
@@ -1023,14 +1023,14 @@
 .sudoku-difficulty-body strong {
   font-size: var(--ss-font-size-lg);
   font-weight: var(--ss-weight-black);
-  line-height: 1.2;
+  line-height: var(--ss-leading-tight);
 }
 
 .sudoku-difficulty-body em {
   color: var(--text-secondary);
   font-size: var(--ss-font-size-xs);
   font-style: normal;
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
 }
 
 .sudoku-difficulty-clues {
@@ -1046,12 +1046,12 @@
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-xl);
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .sudoku-difficulty-clues i {
   color: var(--text-muted);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-style: normal;
 }
 
@@ -1183,7 +1183,7 @@
 }
 
 .sudoku-value {
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .sudoku-notes {
@@ -1201,10 +1201,10 @@
   place-items: center;
   color: var(--text-muted);
   font-family: var(--ss-font-family-number);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-style: normal;
   font-weight: var(--ss-weight-bold);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .game-dock-inner.sudoku-dock-inner {
@@ -1421,7 +1421,7 @@
   border-top: 0;
   border-radius: 0 0 var(--ss-radius-md) var(--ss-radius-md);
   color: var(--accent-gold);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
   text-align: center;
 }
@@ -2022,7 +2022,7 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
 }
 
 /* 结算得分视觉第一位：大数字金色，与 HUD 得分同色（L1）。 */
@@ -2035,7 +2035,7 @@
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-4xl);
   font-weight: var(--ss-weight-black);
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 
 .game-overlay-score-label {
@@ -2149,7 +2149,7 @@
   margin: 0;
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   text-align: right;
 }
 
@@ -2299,7 +2299,7 @@
     min-width: 0;
     gap: var(--ss-space-hairline);
     padding: var(--ss-space-2) var(--ss-space-1);
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .game-board-card.is-setup {
@@ -2483,7 +2483,7 @@
     min-width: 0;
     gap: var(--ss-space-hairline);
     padding: var(--ss-space-2) var(--ss-space-1);
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .game-dpad {
@@ -2503,7 +2503,7 @@
   .game-dock-inner:not(.sudoku-dock-inner) .game-dock-actions .btn-soft {
     min-height: 44px;
     padding: var(--ss-space-1) var(--ss-space-2);
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 }
 
@@ -2526,7 +2526,7 @@
   min-height: 3em;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-base);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
 }
 
 .game-guide-dots {
@@ -3023,7 +3023,7 @@
   background: var(--surface-option);
   box-shadow: var(--ss-shadow-flat);
   font-size: var(--ss-font-size-3xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -3066,7 +3066,7 @@
   border-radius: var(--ss-radius-sm);
   background: var(--surface-option);
   font-size: var(--ss-font-size-2xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -3096,7 +3096,7 @@
   border-radius: var(--ss-radius-sm);
   background: var(--surface-option);
   font-size: var(--ss-font-size-2xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .triple-slot-cell.is-filled {
@@ -3180,7 +3180,7 @@
   color: var(--text-muted);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.25;
+  line-height: var(--ss-leading-tight);
 }
 
 .nonogram-col-clue i,
@@ -3202,7 +3202,7 @@
   color: var(--text-muted);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .nonogram-col-clue.is-done,
@@ -3236,7 +3236,7 @@
   background: var(--surface-option);
   color: var(--text-muted);
   font-size: var(--ss-font-size-sm);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   transition: background var(--ss-duration-fast) var(--ss-easing-standard);
 }
 

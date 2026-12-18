@@ -324,7 +324,7 @@ function backHome(): void {
   gap: var(--ss-space-3);
   color: var(--text-primary);
   font-size: var(--ss-font-size-base);
-  line-height: var(--ss-leading-normal);
+  line-height: var(--ss-leading-snug);
 }
 .me-settings p,
 .me-account-actions p {

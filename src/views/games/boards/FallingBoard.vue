@@ -1265,7 +1265,7 @@ onBeforeUnmount(() => {
 }
 .falling-side-num {
   font-size: var(--ss-font-size-xl);
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 .falling-side-empty {
   color: var(--text-muted);
@@ -1314,9 +1314,9 @@ onBeforeUnmount(() => {
 }
 .falling-bar-label {
   color: var(--text-muted);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.2;
+  line-height: var(--ss-leading-tight);
   white-space: nowrap;
 }
 .falling-bar-preview {
@@ -1347,8 +1347,8 @@ onBeforeUnmount(() => {
   border: 1px dashed var(--border-strong);
   border-radius: calc(var(--ss-radius-2xs) / 2);
   color: var(--text-muted);
-  font-size: var(--ss-font-size-2xs);
-  line-height: 1;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-none);
 }
 .falling-board {
   position: relative;
