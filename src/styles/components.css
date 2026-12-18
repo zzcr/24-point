@@ -102,7 +102,7 @@
   font-size: var(--ss-font-size-xs);
   color: var(--accent-gold);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .profile-chip-stars svg {
   display: block;
@@ -265,7 +265,7 @@
 .mode-card-desc {
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
 }
 
 .variant-pills {
@@ -437,7 +437,7 @@
   font-size: var(--ss-font-size-lg);
   font-weight: var(--ss-weight-bold);
   color: var(--text-primary);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
 }
 
 /* Interactive Energy Number Cards */
@@ -840,9 +840,9 @@
 }
 .num-card-value {
   font-family: var(--ss-font-family-number);
-  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  font-size: clamp(var(--ss-font-size-4xl), 5vw, var(--ss-font-size-4xl));
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   text-shadow: 0 3px 6px color-mix(in srgb, var(--scrim-solid) 22%, transparent);
 }
 .num-card.is-merged .num-card-value {
@@ -854,12 +854,12 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  line-height: 1.05;
+  line-height: var(--ss-leading-none);
   font-family: var(--ss-font-family-number);
   font-weight: var(--ss-weight-black);
 }
 .fraction-num {
-  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  font-size: clamp(var(--ss-font-size-3xl), 3.2vw, var(--ss-font-size-4xl));
 }
 .fraction-bar {
   width: 100%;
@@ -870,7 +870,7 @@
   margin: var(--ss-space-1) 0;
 }
 .fraction-den {
-  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  font-size: clamp(var(--ss-font-size-3xl), 3.2vw, var(--ss-font-size-4xl));
 }
 
 .num-card-expr {
@@ -1303,7 +1303,7 @@
 
 .achievement-celebration-desc {
   font-size: var(--ss-font-size-base);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   color: var(--text-secondary);
 }
 
@@ -1396,7 +1396,7 @@
 
 .summary-new-badge-desc {
   font-size: var(--ss-font-size-xs);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--text-secondary);
 }
 
@@ -1572,7 +1572,7 @@
   margin: 0;
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);
-  line-height: var(--ss-leading-normal);
+  line-height: var(--ss-leading-snug);
 }
 
 .narration-style-grid {
@@ -1610,8 +1610,8 @@
 }
 
 .narration-style-card span {
-  font-size: var(--ss-font-size-3xs);
-  line-height: 1.4;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
 }
 
 .narration-style-card:hover {
@@ -1727,7 +1727,7 @@
 }
 
 .theme-option-label {
-  line-height: 1.2;
+  line-height: var(--ss-leading-tight);
 }
 
 .toast-float {
@@ -1891,7 +1891,7 @@
   color: var(--accent-gold);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--scrim-solid) 45%, transparent);
 }
 .canvas-fs-btn:hover {
@@ -1932,7 +1932,7 @@
   color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-black);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   white-space: nowrap;
   box-shadow: 0 10px 28px color-mix(in srgb, var(--scrim-solid) 38%, transparent);
   pointer-events: none;
@@ -2206,7 +2206,7 @@
   border: 1px solid var(--status-warning-border);
   font-size: var(--ss-font-size-sm);
   color: var(--status-warning-text);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
 }
 
 /* Live Sky Window (Day/Night) */
@@ -2377,7 +2377,7 @@
   padding: var(--ss-space-2) var(--ss-space-2);
   border-radius: var(--ss-radius-sm);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   font-weight: var(--ss-weight-bold);
 }
 .quiz-feedback.ok {
@@ -2468,7 +2468,7 @@
   }
   .mascot-text {
     font-size: var(--ss-font-size-base);
-    line-height: 1.4;
+    line-height: var(--ss-leading-snug);
   }
 
   .planet-card {
@@ -2492,7 +2492,7 @@
     font-size: var(--ss-font-size-base);
   }
   .planet-meta {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .fusion-reactor {
@@ -2551,7 +2551,7 @@
     height: 24px;
   }
   .num-card-slot-label {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
   .num-card-value {
     font-size: var(--ss-font-size-4xl);
@@ -2559,12 +2559,12 @@
   .num-card-hotkey {
     top: 7px;
     left: 8px;
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
     padding: var(--ss-space-hairline) var(--ss-space-2);
   }
   .num-card-selected-badge {
     top: -13px;
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
     padding: var(--ss-space-hairline) var(--ss-space-2);
   }
   .num-card-lock-frame {
@@ -2577,7 +2577,7 @@
   }
   .num-card-expr {
     bottom: 5px;
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
     padding: var(--ss-space-hairline) var(--ss-space-2);
   }
 
@@ -2891,7 +2891,7 @@ body.reduced-motion img.img-fade {
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--accent-emerald) 88%, var(--bg-deep));
   color: var(--text-on-brand);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
 }
 .world-card-content {
@@ -3023,7 +3023,7 @@ body.reduced-motion img.img-fade {
 }
 .world-card-icon {
   font-size: var(--ss-font-size-4xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   flex-shrink: 0;
 }
 .world-badge {
@@ -3042,7 +3042,7 @@ body.reduced-motion img.img-fade {
   background: color-mix(in srgb, var(--accent-danger) 22%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-danger) 50%, transparent);
   color: var(--accent-danger-bright);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
 }
 .world-explored-tag {
@@ -3087,7 +3087,7 @@ body.reduced-motion img.img-fade {
 .world-card-summary {
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.48;
+  line-height: var(--ss-leading-snug);
   min-height: 2.96em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -3111,7 +3111,7 @@ body.reduced-motion img.img-fade {
   padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-md);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 .world-detail-box strong {
   display: inline-flex;
@@ -3218,7 +3218,7 @@ body.reduced-motion img.img-fade {
 .wq-prompt {
   font-size: var(--ss-font-size-xl);
   font-weight: var(--ss-weight-black);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 .wq-options-grid {
   display: grid;
@@ -3307,9 +3307,9 @@ body.reduced-motion img.img-fade {
   font-weight: var(--ss-weight-extrabold);
 }
 .portal-headline {
-  font-size: clamp(1.45rem, 3.2vw, 2.05rem);
+  font-size: clamp(var(--ss-font-size-3xl), 3.2vw, var(--ss-font-size-4xl));
   font-weight: var(--ss-weight-black);
-  line-height: 1.25;
+  line-height: var(--ss-leading-tight);
 }
 .portal-brand-highlight {
   background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan), var(--accent-pink));
@@ -3320,7 +3320,7 @@ body.reduced-motion img.img-fade {
 .portal-lead {
   font-size: var(--ss-font-size-md);
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   max-width: 780px;
 }
 .portal-quick-stats {
@@ -3535,7 +3535,7 @@ body.reduced-motion img.img-fade {
 .portal-mod-body p {
   font-size: var(--ss-font-size-base);
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: var(--ss-leading-relaxed);
 }
 .portal-mod-tags {
   display: flex;
@@ -3573,7 +3573,7 @@ body.reduced-motion img.img-fade {
 }
 .portal-feat-icon {
   font-size: var(--ss-font-size-3xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .portal-feat-item strong {
   display: block;
@@ -3584,7 +3584,7 @@ body.reduced-motion img.img-fade {
 .portal-feat-item p {
   font-size: var(--ss-font-size-xs);
   color: var(--text-muted);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
 }
 
 @media (max-width: 960px) {
@@ -3742,7 +3742,7 @@ body.reduced-motion img.img-fade {
   gap: var(--ss-space-1);
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.48;
+  line-height: var(--ss-leading-snug);
 }
 
 .deep-space-disclosure {
@@ -3838,8 +3838,8 @@ body.reduced-motion img.img-fade {
 }
 
 .focus-prompt {
-  font-size: clamp(1.06rem, 1.8vw, 1.28rem);
-  line-height: 1.5;
+  font-size: clamp(var(--ss-font-size-lg), 1.8vw, var(--ss-font-size-2xl));
+  line-height: var(--ss-leading-snug);
 }
 
 .focus-hint-banner {
@@ -3917,7 +3917,7 @@ body.reduced-motion img.img-fade {
   padding: 0 var(--ss-space-1);
   border-radius: var(--ss-radius-2xs);
   font-family: var(--ss-font-family-number);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
   background: var(--surface-inset-strong);
   border: 1px solid var(--border-strong);
@@ -4069,7 +4069,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   align-items: center;
   gap: var(--ss-space-1);
   white-space: nowrap;
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 
 .dock-action-badge {
@@ -4081,9 +4081,9 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
   color: var(--action-gold-text);
   font-family: var(--ss-font-family-number);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
-  line-height: 1.2;
+  line-height: var(--ss-leading-tight);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--scrim-solid) 28%, transparent);
 }
 
@@ -4153,7 +4153,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   .dock-action-badge {
     top: -5px;
     right: -12px;
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 }
 
@@ -4493,7 +4493,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   text-align: center;
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
   color: var(--text-muted);
 }
 
@@ -4567,7 +4567,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   }
 
   .launch-random-note {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
     margin-bottom: var(--ss-space-2);
   }
 }
@@ -4775,7 +4775,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   margin: 0;
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.38;
+  line-height: var(--ss-leading-snug);
 }
 
 .portal-tile-arrow {
@@ -4840,7 +4840,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 
   .portal-resume-badge {
     padding: var(--ss-space-hairline) var(--ss-space-2);
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .portal-resume-btns {
@@ -4944,13 +4944,13 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   font-weight: var(--ss-weight-black);
 }
 .quiz-tier-chip-meta {
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   color: var(--text-secondary);
 }
 .quiz-launch-subtitle {
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 .quiz-mode-grid .launch-mode-card {
   min-height: 64px;
@@ -4978,7 +4978,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 .quiz-zero-copy {
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
 }
 .summary-tier-title {
   font-size: var(--ss-font-size-lg);

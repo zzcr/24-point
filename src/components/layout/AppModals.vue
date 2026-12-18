@@ -115,9 +115,9 @@ async function handleResetAll(): Promise<void> {
             display: flex;
             flex-direction: column;
             gap: var(--ss-space-3);
-            font-size: 0.92rem;
+            font-size: var(--ss-font-size-base);
             color: var(--text-secondary);
-            line-height: 1.6;
+            line-height: var(--ss-leading-relaxed);
           "
         >
           <div class="list-row" style="display: block">
@@ -191,7 +191,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="leaf" :size="16" />
                 界面主题
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">深色专注探索，浅色柔和护眼，可随时切换</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">深色专注探索，浅色柔和护眼，可随时切换</div>
             </div>
             <div class="theme-picker" role="group" aria-label="界面主题">
               <button
@@ -220,7 +220,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="volume-on" :size="16" />
                 星际音效
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">合成音符与答对欢呼音效</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">合成音符与答对欢呼音效</div>
             </div>
             <button
               class="nav-pill"
@@ -237,7 +237,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="volume-on" :size="16" />
                 讲解语音
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">思维动画的分步讲解朗读，与星际音效独立开关</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">思维动画的分步讲解朗读，与星际音效独立开关</div>
             </div>
             <button
               class="nav-pill"
@@ -256,7 +256,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="target" :size="16" />
                 星块下落影子
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">显示落点影子更容易；关掉更挑战判断</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">显示落点影子更容易；关掉更挑战判断</div>
             </div>
             <button
               class="nav-pill"
@@ -275,7 +275,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="sparkle" :size="16" />
                 消消乐称赞语音
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">连锁时喊出称赞，默认关，与音效独立</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">连锁时喊出称赞，默认关，与音效独立</div>
             </div>
             <div class="praise-voice-actions">
               <button type="button" class="nav-pill" data-praise-voice-preview @click="praiseVoice.preview()">
@@ -356,7 +356,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="card" :size="16" />
                 显示扑克角标 (A/J/Q/K)
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">在 1、11、12、13 卡片右上角显示扑克字母</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">在 1、11、12、13 卡片右上角显示扑克字母</div>
             </div>
             <button
               class="nav-pill"
@@ -373,7 +373,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="chevron-right" :size="16" />
                 答对后自动进入下一题
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">关闭时可停留欣赏多种巧妙解法</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">关闭时可停留欣赏多种巧妙解法</div>
             </div>
             <button
               class="nav-pill"
@@ -390,7 +390,7 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="moon" :size="16" />
                 省电 / 减弱动效
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted)">静止星空背景并减少粒子动画</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">静止星空背景并减少粒子动画</div>
             </div>
             <button
               class="nav-pill"
@@ -413,7 +413,7 @@ async function handleResetAll(): Promise<void> {
             gap: var(--ss-space-2);
           "
         >
-          <span style="font-size: 0.8rem; color: var(--text-muted)">本地存档会保存在这台设备上</span>
+          <span style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">本地存档会保存在这台设备上</span>
           <button class="btn-soft danger" @click="handleResetAll">
             <ControlIconSvg :name="confirmResetArmed ? 'warning' : 'trash'" :size="16" />
             {{ confirmResetArmed ? '再点一次确认清空全部存档' : '清空所有存档数据' }}

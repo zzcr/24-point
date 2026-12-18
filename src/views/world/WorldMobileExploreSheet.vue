@@ -508,7 +508,7 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-1);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
@@ -567,7 +567,7 @@ onBeforeUnmount(() => {
 .sheet-collapsed strong {
   flex-shrink: 0;
   color: var(--ss-color-white);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
 }
 
 .sheet-collapsed span {
@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
 }
 
@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
   margin: var(--ss-space-1) 0 var(--ss-space-hairline);
   overflow: hidden;
   color: var(--ss-color-white);
-  font-size: 0.97rem;
+  font-size: var(--ss-font-size-base);
   font-weight: 900;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -610,7 +610,7 @@ onBeforeUnmount(() => {
   margin: 0;
   overflow: hidden;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -628,9 +628,9 @@ onBeforeUnmount(() => {
   color: var(--sheet-text);
   background: color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--world-sheet-accent, var(--accent-cyan)) 38%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
-  line-height: 1.2;
+  line-height: var(--ss-leading-tight);
 }
 
 .sheet-steps {
@@ -694,8 +694,8 @@ onBeforeUnmount(() => {
   padding: var(--ss-space-4) var(--ss-space-2) var(--ss-space-2);
   color: var(--ss-color-worksheet-200);
   background: linear-gradient(180deg, transparent, rgba(6, 10, 28, 0.88));
-  font-size: var(--ss-font-size-3xs);
-  line-height: 1.35;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
 }
 
 .sheet-fact {
@@ -717,8 +717,8 @@ onBeforeUnmount(() => {
 .fullscreen-fact p {
   display: block;
   overflow: visible;
-  font-size: 0.82rem;
-  line-height: 1.52;
+  font-size: var(--ss-font-size-sm);
+  line-height: var(--ss-leading-snug);
 }
 
 .sheet-fact h4 {
@@ -727,14 +727,14 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-1);
   margin: 0;
   color: var(--accent-gold-bright);
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 900;
 }
 
 .sheet-fact p {
   margin: 0;
-  font-size: 0.81rem;
-  line-height: 1.48;
+  font-size: var(--ss-font-size-sm);
+  line-height: var(--ss-leading-snug);
 }
 
 .sheet-metric {
@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
   color: var(--ss-color-sheet-ink-950);
   background: var(--ss-color-gold-500);
   box-shadow: var(--shadow-flat);
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 62, 0.55);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
@@ -851,7 +851,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   overflow: hidden;
   color: var(--ss-color-white);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -860,7 +860,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   overflow: hidden;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -948,7 +948,7 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-1);
   overflow: hidden;
   color: var(--ss-color-white);
-  font-size: 0.79rem;
+  font-size: var(--ss-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -957,7 +957,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   color: var(--accent-gold-bright);
   font-family: var(--font-number);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 900;
 }
 
@@ -965,8 +965,8 @@ onBeforeUnmount(() => {
 .depth-desc {
   margin: 0;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
-  font-size: var(--ss-font-size-3xs);
-  line-height: 1.38;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-snug);
 }
 
 .depth-location {
@@ -995,7 +995,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--ss-space-2);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
 }
 
 .compare-head span {
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
 .compare-head strong {
   flex-shrink: 0;
   font-family: var(--font-number);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
 }
 
 .compare-track {
@@ -1030,13 +1030,13 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-2);
   color: var(--accent-gold-bright);
-  font-size: 0.78rem;
+  font-size: var(--ss-font-size-xs);
 }
 
 .arena-summary span {
   margin-left: auto;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
 }
 
@@ -1059,12 +1059,12 @@ onBeforeUnmount(() => {
 
 .arena-actions strong {
   color: var(--ss-color-white);
-  font-size: 0.82rem;
+  font-size: var(--ss-font-size-sm);
 }
 
 .arena-actions span {
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: 800;
 }
 
@@ -1073,7 +1073,7 @@ onBeforeUnmount(() => {
   margin-top: var(--ss-space-2);
   color: var(--ss-color-sheet-ink-950);
   background: rgba(253, 224, 71, 0.92);
-  font-size: 0.76rem;
+  font-size: var(--ss-font-size-xs);
 }
 
 body.has-world-mobile-guide .back-to-top {
@@ -1142,7 +1142,7 @@ body.reduced-motion .compare-fill {
 
   .chapter-tabs button {
     gap: var(--ss-space-hairline);
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .spot-head p {
@@ -1208,8 +1208,8 @@ body.reduced-motion .compare-fill {
 }
 
 .icon-micro-label {
-  font-size: var(--ss-font-size-3xs);
-  line-height: 1;
+  font-size: var(--ss-font-size-xs);
+  line-height: var(--ss-leading-none);
   font-weight: 800;
 }
 

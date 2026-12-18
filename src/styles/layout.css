@@ -413,13 +413,13 @@
 
   .planet-tier-pill {
     padding: var(--ss-space-hairline) var(--ss-space-2);
-    font-size: var(--ss-font-size-2xs);
-    line-height: 1.2;
+    font-size: var(--ss-font-size-xs);
+    line-height: var(--ss-leading-tight);
   }
 
   .planet-name {
     font-size: var(--ss-font-size-xs);
-    line-height: 1.2;
+    line-height: var(--ss-leading-tight);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -427,15 +427,15 @@
 
   .planet-stars {
     grid-column: 1;
-    font-size: var(--ss-font-size-3xs);
-    line-height: 1;
+    font-size: var(--ss-font-size-xs);
+    line-height: var(--ss-leading-none);
     letter-spacing: 0.5px;
   }
 
   .planet-grade-chip {
     grid-column: 2;
-    font-size: var(--ss-font-size-2xs);
-    line-height: 1.25;
+    font-size: var(--ss-font-size-xs);
+    line-height: var(--ss-leading-tight);
     color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;
@@ -444,8 +444,8 @@
 
   .planet-meta {
     grid-column: 1 / -1;
-    font-size: var(--ss-font-size-2xs);
-    line-height: 1.25;
+    font-size: var(--ss-font-size-xs);
+    line-height: var(--ss-leading-tight);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -609,7 +609,7 @@
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-xl);
   font-weight: var(--ss-weight-black);
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 
 /* 目标文案与得分拆名拆位：青色=目标/进度，13px 次于得分。 */
@@ -617,7 +617,7 @@
   color: var(--accent-cyan);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.15;
+  line-height: var(--ss-leading-tight);
   white-space: nowrap;
 }
 
@@ -641,7 +641,7 @@
   color: var(--topbar-btn-text);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
   white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--topbar-btn-inset);
@@ -756,7 +756,7 @@
 }
 
 .focus-math-feedback-text {
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
 }
 
 .focus-bottom-dock {
@@ -844,7 +844,7 @@
   margin: var(--ss-space-1) 0 0;
   font-size: var(--ss-font-size-base);
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .focus-feedback-actions {
@@ -933,7 +933,7 @@
   .focus-tier-badge {
     height: 32px;
     padding: 0 var(--ss-space-2);
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .focus-topbar .timer-pill,
@@ -957,7 +957,7 @@
 
   .focus-arena-main {
     /* 下内距大一档：保纸面与底部坞间距 ≥8px（间距网格收敛后余量）。 */
-    padding: var(--ss-space-1) var(--ss-space-2) var(--ss-space-2);
+    padding: var(--ss-space-1) var(--ss-space-2) var(--ss-space-3);
   }
 
   .focus-math-arena {
@@ -1271,7 +1271,7 @@
   border: 1px solid var(--border-soft); color: var(--text-primary);
   font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold);
 }
-.route-load-error > span { flex: 1 1 auto; min-width: 0; line-height: 1.5; }
+.route-load-error > span { flex: 1 1 auto; min-width: 0; line-height: var(--ss-leading-snug); }
 .route-load-retry, .route-load-dismiss {
   flex: 0 0 auto; white-space: nowrap;
   min-height: 44px; min-width: 44px; padding: 0 var(--ss-space-3);

@@ -47,10 +47,10 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     :class="{ 'lab-mobile-hidden': science.subTab === 'lab' }"
   >
     <div class="science-subtab-copy">
-      <h2 class="section-title" style="font-size: 1.18rem">
+      <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
         <ControlIconSvg name="globe" :size="18" /> 地球课堂 · 3D 实验室与天文赛题集
       </h2>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
+      <p style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
         先动手转 3D 地球做昼夜/四季实验，再到天文赛题集开启独立全屏答题冲 S 级！
       </p>
     </div>
@@ -121,7 +121,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     min-width: 0;
     justify-content: center;
     padding: var(--ss-space-2) var(--ss-space-2);
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 }
 </style>

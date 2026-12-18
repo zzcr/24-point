@@ -92,7 +92,7 @@ async function confirmLogout(): Promise<void> {
   margin: 0;
   color: var(--text-modal-secondary);
   font-size: var(--ss-font-size-base);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
 }
 .logout-actions {
   display: flex;

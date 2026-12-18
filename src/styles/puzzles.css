@@ -35,7 +35,7 @@
   margin: 0;
   max-width: 68ch;
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
 }
 .puzzle-progress {
   min-width: 132px;
@@ -161,12 +161,12 @@
 .puzzle-q p {
   margin: 0 0 var(--ss-space-2);
   font-size: var(--ss-font-size-lg);
-  line-height: 1.65;
+  line-height: var(--ss-leading-relaxed);
   color: var(--paper-text);
 }
 @media (min-width: 900px) {
   .puzzle-q p {
-    font-size: calc(var(--ss-font-size-lg) + 1px); /* visual-tokens-allow: 桌面题干 17px 无对应 token 档 */
+    font-size: var(--ss-font-size-xl); /* visual-tokens-allow: 桌面题干 17px 无对应 token 档 */
   }
 }
 
@@ -214,14 +214,14 @@
   margin: 0;
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.55;
+  line-height: var(--ss-leading-relaxed);
   color: var(--paper-text-strong);
 }
 .puzzle-goal-check {
   margin: var(--ss-space-hairline) 0 0;
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.55;
+  line-height: var(--ss-leading-relaxed);
   color: var(--paper-green-deep);
 }
 
@@ -269,7 +269,7 @@
   margin: var(--ss-space-1) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--text-primary);
 }
 .puzzle-checkpoint-options {
@@ -367,7 +367,7 @@ body.reduced-motion .puzzle-checkpoint {
   margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--accent-gold);
 }
 
@@ -411,7 +411,7 @@ body.reduced-motion .puzzle-checkpoint {
   margin: var(--ss-space-1) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-text);
 }
 .error-scaffold-steps {
@@ -455,7 +455,7 @@ body.reduced-motion .puzzle-checkpoint {
   margin: var(--ss-space-hairline) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-text);
 }
 .error-scaffold-strategy {
@@ -469,7 +469,7 @@ body.reduced-motion .puzzle-checkpoint {
   background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-text-strong);
   animation: error-scaffold-in 220ms ease-out both;
 }
@@ -500,7 +500,7 @@ body.reduced-motion .puzzle-checkpoint {
   margin: 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-text);
 }
 .error-scaffold-actions {
@@ -593,14 +593,14 @@ body.reduced-motion .error-scaffold-similar {
 .thinking-hint-text {
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-text-strong);
 }
 .thinking-hint-done {
   margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-green-deep);
 }
 @keyframes thinking-hint-in {
@@ -698,7 +698,7 @@ body.reduced-motion .thinking-hint-item {
   background: var(--paper-surface);
   color: var(--paper-cyan-deep);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 .shape-card {
   display: flex;
@@ -853,10 +853,10 @@ body.reduced-motion .thinking-hint-item {
   flex-direction: column;
   align-items: center;
   font-size: var(--ss-font-size-3xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .runner small {
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
 }
@@ -938,7 +938,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .dock-caption {
   margin: 0 0 var(--ss-space-2);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   font-weight: var(--ss-weight-extrabold);
 }
 .dock-note {
@@ -1074,7 +1074,7 @@ body.reduced-motion .thinking-hint-item {
   margin: 0;
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1159,8 +1159,8 @@ body.reduced-motion .thinking-hint-item {
 
 /* 舞台数字层级（儿童可读性）：舞台内小字档整体抬升，次要标签 ≥13、pill 14。 */
 .puzzle-stage-shell {
-  --ss-font-size-3xs: 13px;
-  --ss-font-size-2xs: 13px;
+  --ss-font-size-xs: 13px;
+  --ss-font-size-xs: 13px;
   --ss-font-size-xs: 14px;
   --ss-font-size-sm: 14px;
 }
@@ -1213,7 +1213,7 @@ body.reduced-motion .thinking-hint-item {
   border: 1px solid var(--paper-border);
   color: var(--paper-text);
   font-size: var(--ss-font-size-md);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
   transition:
     border-color calc(180ms * var(--puzzle-pace, 1)) ease,
     background calc(180ms * var(--puzzle-pace, 1)) ease;
@@ -1351,7 +1351,7 @@ body.reduced-motion .thinking-hint-item {
   border-radius: var(--ss-radius-pill);
   background: var(--accent-orange);
   color: var(--text-on-brand);
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
 }
 .queue-crown.partner {
@@ -1362,7 +1362,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .queue-avatar {
   font-size: var(--ss-font-size-2xl);
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 .queue-num {
   font-family: var(--ss-font-family-number);
@@ -1743,15 +1743,15 @@ body.reduced-motion .thinking-hint-item {
 .substitution-side b {
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-lg);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .substitution-side span {
   font-size: var(--ss-font-size-xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .substitution-side small {
   max-width: 100%;
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
   white-space: nowrap;
@@ -1793,7 +1793,7 @@ body.reduced-motion .thinking-hint-item {
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .average-bar {
   width: min(58px, 100%);
@@ -1847,10 +1847,10 @@ body.reduced-motion .thinking-hint-item {
   transform: scaleX(1);
 }
 .average-label {
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-cyan-deep);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .average-guess-line {
   position: absolute;
@@ -1923,9 +1923,9 @@ body.reduced-motion .thinking-hint-item {
 }
 .area-part span,
 .area-part em {
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
-  line-height: 1.2;
+  line-height: var(--ss-leading-tight);
 }
 .area-part em {
   color: var(--paper-green-deep);
@@ -1978,7 +1978,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .remainder-bag-title {
   max-width: 100%;
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--accent-cyan);
   white-space: nowrap;
@@ -1990,16 +1990,16 @@ body.reduced-motion .thinking-hint-item {
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--ss-space-hairline);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .remainder-items i {
   font-size: var(--ss-font-size-xs);
   font-style: normal;
-  line-height: 1.15;
+  line-height: var(--ss-leading-tight);
 }
 .remainder-items .remainder-more {
   color: var(--paper-cyan-deep);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
 }
 .remainder-rest {
@@ -2007,7 +2007,7 @@ body.reduced-motion .thinking-hint-item {
   border: 1.5px dashed var(--accent-orange);
 }
 .remainder-rest span {
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--paper-orange-deep);
 }
@@ -2049,7 +2049,7 @@ body.reduced-motion .thinking-hint-item {
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--ss-space-hairline);
-  line-height: 1.15;
+  line-height: var(--ss-leading-tight);
 }
 .surplus-items i {
   font-size: var(--ss-font-size-md);
@@ -2111,7 +2111,7 @@ body.reduced-motion .thinking-hint-item {
 .surplus-person-icons i {
   font-size: var(--ss-font-size-md);
   font-style: normal;
-  line-height: 1.15;
+  line-height: var(--ss-leading-tight);
 }
 .surplus-person-icons strong {
   margin-left: var(--ss-space-1);
@@ -2150,10 +2150,10 @@ body.reduced-motion .thinking-hint-item {
 .cycle-pattern-item i {
   font-size: var(--ss-font-size-lg);
   font-style: normal;
-  line-height: 1.15;
+  line-height: var(--ss-leading-tight);
 }
 .cycle-pattern-item small {
-  font-size: var(--ss-font-size-2xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
   color: var(--text-secondary);
 }
@@ -2188,7 +2188,7 @@ body.reduced-motion .thinking-hint-item {
 .cycle-cell {
   font-size: var(--ss-font-size-md);
   font-style: normal;
-  line-height: 1.15;
+  line-height: var(--ss-leading-tight);
   border-radius: var(--ss-radius-sm);
   padding: var(--ss-space-hairline);
 }
@@ -2293,7 +2293,7 @@ body.reduced-motion .thinking-hint-item {
 }
 .zoo-card-emoji {
   font-size: var(--ss-font-size-3xl);
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 .zoo-card-legs {
   display: flex;
@@ -2360,11 +2360,18 @@ body.reduced-motion .thinking-hint-item {
   .puzzle-q p {
     margin-bottom: var(--ss-space-1);
     font-size: var(--ss-font-size-md);
-    line-height: 1.6;
+    line-height: var(--ss-leading-relaxed);
   }
 
   .iq-stage {
     gap: var(--ss-space-hairline);
+  }
+  /* 字号阶梯收敛后舞台略高，余数板限高回收保纸面-坞间距。 */
+  .remainder-board {
+    max-height: 202px;
+    grid-auto-rows: minmax(64px, auto);
+    gap: var(--ss-space-1);
+    padding: var(--ss-space-1);
   }
   /* 舞台数字升档后回收纵向余量，保纸面-坞间距（CI 字体渲染差异）。 */
   .iq-pill {
@@ -2388,11 +2395,11 @@ body.reduced-motion .thinking-hint-item {
     gap: var(--ss-space-hairline);
   }
   .puzzle-takeaway-card span {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
   .puzzle-takeaway-card strong {
     font-size: var(--ss-font-size-xs);
-    line-height: 1.25;
+    line-height: var(--ss-leading-tight);
   }
   .puzzle-goal {
     padding: var(--ss-space-1) var(--ss-space-2);
@@ -2403,7 +2410,11 @@ body.reduced-motion .thinking-hint-item {
     margin-bottom: var(--ss-space-1);
   }
   .puzzle-goal-review {
-    margin-top: var(--ss-space-1);
+    margin-top: var(--ss-space-hairline);
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) .mastery-panel {
+    padding-top: var(--ss-space-1);
+    padding-bottom: var(--ss-space-1);
   }
   .puzzle-goal-label {
     font-size: var(--ss-font-size-xs);
@@ -2412,7 +2423,7 @@ body.reduced-motion .thinking-hint-item {
   .puzzle-goal-text,
   .puzzle-goal-check {
     font-size: var(--ss-font-size-base);
-    line-height: 1.55;
+    line-height: var(--ss-leading-relaxed);
   }
   /* 终态对照在小屏并成两行：标签与“你学会了吗”一行，目标句一行起；
      同时收起题面段落（回上一步即可再看），保证舞台与口诀不被顶出视口。 */
@@ -2434,8 +2445,8 @@ body.reduced-motion .thinking-hint-item {
     flex-basis: 100%;
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) {
-    padding-top: var(--ss-space-2);
-    padding-bottom: var(--ss-space-2);
+    padding-top: var(--ss-space-1);
+    padding-bottom: var(--ss-space-1);
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q > p,
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-q > span {
@@ -2447,15 +2458,19 @@ body.reduced-motion .thinking-hint-item {
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-takeaway-card {
     margin-top: var(--ss-space-hairline);
-    padding-top: var(--ss-space-1);
-    padding-bottom: var(--ss-space-1);
+    padding-top: var(--ss-space-hairline);
+    padding-bottom: var(--ss-space-hairline);
     gap: 0;
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .mastery-panel {
     margin-top: var(--ss-space-hairline);
   }
   .puzzle-goal-review {
-    margin-top: var(--ss-space-1);
+    margin-top: var(--ss-space-hairline);
+  }
+  .focus-puzzle-paper:has(.puzzle-goal-review) .mastery-panel {
+    padding-top: var(--ss-space-1);
+    padding-bottom: var(--ss-space-1);
   }
 
   .balance-row,
@@ -2524,7 +2539,7 @@ body.reduced-motion .thinking-hint-item {
     font-size: var(--ss-font-size-md);
   }
   .substitution-side small {
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .average-chart {
@@ -2537,10 +2552,10 @@ body.reduced-motion .thinking-hint-item {
     width: min(46px, 100%);
   }
   .average-value {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
   .average-label {
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
   .average-guess-line {
     left: 7px;
@@ -2556,22 +2571,22 @@ body.reduced-motion .thinking-hint-item {
     padding: var(--ss-space-1);
   }
   .area-part b {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
   .area-part span,
   .area-part em {
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .remainder-board {
-    max-height: 198px;
+    max-height: 186px;
     grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-    grid-auto-rows: minmax(66px, auto);
+    grid-auto-rows: minmax(60px, auto);
     gap: var(--ss-space-1);
-    padding: var(--ss-space-2);
+    padding: var(--ss-space-1);
   }
   .remainder-items i {
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .puzzle-variant-popover {
@@ -2645,13 +2660,13 @@ body.reduced-motion .thinking-hint-item {
   }
   .combination-group h3 {
     flex-basis: 46px;
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
   .combination-item {
     flex-basis: 42px;
     min-height: 30px;
     padding: var(--ss-space-hairline);
-    font-size: var(--ss-font-size-2xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .substitution-chain {
@@ -2670,7 +2685,7 @@ body.reduced-motion .thinking-hint-item {
     font-size: var(--ss-font-size-xs);
   }
   .substitution-side small {
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 
   .area-board {
@@ -2686,7 +2701,7 @@ body.reduced-motion .thinking-hint-item {
   }
   .remainder-bag-title,
   .remainder-items i {
-    font-size: var(--ss-font-size-3xs);
+    font-size: var(--ss-font-size-xs);
   }
 }
 
@@ -2772,7 +2787,7 @@ body.reduced-motion .cycle-cell.target-hit {
 .mini-dock-caption {
   margin: 0;
   font-size: var(--ss-font-size-md);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   font-weight: var(--ss-weight-bold);
 }
 
@@ -2880,7 +2895,7 @@ body.reduced-motion .cycle-cell.target-hit {
   margin: 0;
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
   color: var(--text-secondary);
 }
 
@@ -2952,7 +2967,7 @@ body.reduced-motion .cycle-cell.target-hit {
 .grade-planet-hint {
   font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
-  line-height: 1.45;
+  line-height: var(--ss-leading-snug);
 }
 
 .grade-modal-list {
@@ -3011,7 +3026,7 @@ body.reduced-motion .cycle-cell.target-hit {
   color: var(--accent-cyan-bright);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   transition:
     background 140ms ease,
     border-color 140ms ease,
@@ -3088,7 +3103,7 @@ body.reduced-motion .cycle-cell.target-hit {
   color: var(--text-on-brand);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   white-space: nowrap;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-gold) 45%, transparent);
   animation: attention-badge-in calc(240ms * var(--puzzle-pace, 1)) ease both;
@@ -3264,7 +3279,7 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
   margin: var(--ss-space-1) 0 var(--ss-space-2);
   font-size: var(--ss-font-size-md);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-text-strong);
 }
 
@@ -3307,7 +3322,7 @@ body.reduced-motion .puzzle-stage-shell.reduced-fade-b {
   margin: var(--ss-space-2) 0 0;
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
   color: var(--paper-green-deep);
 }
 
@@ -3434,7 +3449,7 @@ body.reduced-motion .mastery-option-btn:hover {
   margin-top: var(--ss-space-hairline);
   font-size: var(--ss-font-size-xs);
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
 }
 
 .puzzle-recommend-section {
@@ -3498,7 +3513,7 @@ body.reduced-motion .mastery-option-btn:hover {
 .puzzle-recommend-meta {
   font-size: var(--ss-font-size-xs);
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: var(--ss-leading-snug);
 }
 
 .puzzle-recommend-reason {

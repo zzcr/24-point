@@ -393,15 +393,15 @@ onBeforeUnmount(() => {
 
 .image-viewer-copy h2 {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: var(--ss-font-size-lg);
   font-weight: 900;
   color: var(--text-primary);
 }
 
 .image-viewer-copy p {
   margin: var(--ss-space-1) 0 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
+  font-size: var(--ss-font-size-sm);
+  line-height: var(--ss-leading-snug);
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -496,7 +496,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: var(--ss-space-3);
   padding: var(--ss-space-2) var(--ss-space-4) calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0));
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
   font-weight: 900;
   color: var(--text-muted);
   border-top: 1px solid rgba(148, 163, 184, 0.18);
@@ -566,7 +566,7 @@ body.reduced-motion .image-viewer-image {
   }
 
   .image-viewer-copy h2 {
-    font-size: 0.98rem;
+    font-size: var(--ss-font-size-base);
   }
 
   .image-viewer-copy p {

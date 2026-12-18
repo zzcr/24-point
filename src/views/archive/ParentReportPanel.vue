@@ -422,7 +422,7 @@ body.reduced-motion .parent-report-panel {
   color: var(--accent-orange);
   font-size: var(--ss-font-size-3xl);
   font-weight: var(--ss-weight-black);
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 
 .report-caption {
@@ -467,12 +467,12 @@ body.reduced-motion .parent-report-panel {
 }
 
 .report-day-empty {
-  line-height: 1;
+  line-height: var(--ss-leading-none);
 }
 
 .report-day-today {
   color: var(--accent-cyan);
-  font-size: var(--ss-font-size-3xs);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-bold);
 }
 
@@ -518,21 +518,21 @@ body.reduced-motion .parent-report-panel {
   color: var(--accent-gold);
   font-size: var(--ss-font-size-lg);
   font-weight: var(--ss-weight-black);
-  line-height: 1.1;
+  line-height: var(--ss-leading-tight);
 }
 
 .report-note {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .report-footnote {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .report-line {
@@ -626,7 +626,7 @@ body.reduced-motion .parent-report-panel {
   flex: 1 1 280px;
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
-  line-height: 1.5;
+  line-height: var(--ss-leading-snug);
 }
 
 .report-reset-btn {
@@ -696,7 +696,7 @@ body.reduced-motion .parent-report-panel {
     min-height: 48px;
     padding: var(--ss-space-1) var(--ss-space-hairline);
     gap: var(--ss-space-hairline);
-    line-height: 1.25;
+    line-height: var(--ss-leading-tight);
   }
 
   .report-day-today {

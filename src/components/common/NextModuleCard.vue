@@ -78,16 +78,16 @@ function goNext(): void {
   display: inline-flex;
   align-items: center;
   gap: var(--ss-space-1);
-  font-size: 0.8rem;
+  font-size: var(--ss-font-size-sm);
   color: var(--text-muted);
   font-weight: 800;
 }
 .next-module-title {
-  font-size: 1.05rem;
+  font-size: var(--ss-font-size-lg);
   font-weight: 900;
 }
 .next-module-subtitle {
-  font-size: 0.84rem;
+  font-size: var(--ss-font-size-sm);
   color: var(--text-secondary);
   margin-top: var(--ss-space-hairline);
 }
