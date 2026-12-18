@@ -59,6 +59,12 @@ function retryRouteLoad(): void {
 function dismissRouteLoadError(): void {
   routeLoadErrorPath.value = '';
 }
+// 重试条不常现：10 秒自动过期（期间可点重试/关闭），不长期遮住底部操作区。
+let routeLoadErrorTimer: number | undefined;
+watch(routeLoadErrorPath, (path) => {
+  window.clearTimeout(routeLoadErrorTimer);
+  if (path) routeLoadErrorTimer = window.setTimeout(dismissRouteLoadError, 10000);
+});
 
 let starfield: StarfieldCanvas | null = null;
 let fx: CosmicFxCanvas | null = null;

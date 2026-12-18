@@ -173,15 +173,14 @@ export function generateQuizSession<TQuestion extends BaseQuizQuestion>(params: 
   tier: QuizTier;
   reviewIds?: readonly string[];
   grade?: number;
-  showAllGrades?: boolean;
 }): QuizSession<TQuestion> {
   const cfg = params.tierMap[params.tier];
-  if (params.grade && !params.showAllGrades && !(params.reviewIds && params.reviewIds.length > 0)) {
+  if (params.grade && !(params.reviewIds && params.reviewIds.length > 0)) {
     const band = params.grade <= 2 ? 'low' : params.grade <= 4 ? 'mid' : 'high';
     const bands = (t: string) => t === 'starter' ? ['low','mid'] : t === 'medium' ? ['mid','high'] : ['high'];
     const inBand = params.bank.filter((q) => bands(q.tier).includes(band));
-    // 显式选择挑战档位时尊重选择（挑战高年级例外），不被年级过滤吞掉
-    if (bands(params.tier).includes(band) && inBand.length >= 10) params = { ...params, bank: inBand };
+    // 年级严格隔离：新题只出本学段，挑战档也不跨年级；错题复习（已做题）除外。
+    if (inBand.length > 0) params = { ...params, bank: inBand };
   }
   let questions: TQuestion[];
   let isReviewRound = false;

@@ -71,25 +71,49 @@ test('顶栏注销后重选年级昵称，老计划保留且继续游戏不被�
   await expect(page).toHaveURL(/#\/games\//);
 });
 
-test('动画馆馆内切换年级不注销，账号年级不被误改', async ({ page }) => {
+test('动画馆年级严格隔离：只见账号年级，改账号年级后题目随之变', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     if (!localStorage.getItem('starsprout.account.guest.v1')) localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 3, createdAt: '', updatedAt: '' }, signedIn: true }));
   });
   await page.goto('/#/puzzles');
-  const sw = page.getByTestId('puzzle-grade-switch');
-  await expect(sw).toContainText('正在看 3 年级 · 22 题');
-  await sw.getByRole('button', { name: '6 年级' }).click();
-  await expect(sw).toContainText('正在看 6 年级 · 22 题');
-  await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 6 年级');
-  let raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
-  expect(JSON.parse(raw!).profile.grade).toBe(3);
-  await sw.getByRole('button', { name: '全部年级' }).click();
-  await expect(sw).toContainText('正在看 全部年级 · 136 题');
-  await sw.getByRole('button', { name: '5 年级' }).click();
-  await page.locator('[data-recommendation]').first().click();
-  await expect(page).toHaveURL(/#\/puzzles\//);
-  raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
-  expect(JSON.parse(raw!).profile.grade).toBe(3);
+  const iso = page.getByTestId('puzzle-grade-isolation');
+  await expect(iso).toContainText('正在看 3 年级 · 22 题');
+  await expect(page.getByRole('button', { name: '全部年级' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /6 年级/ })).toHaveCount(0);
+  await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 3 年级');
+  await expect(page.locator('.grade-planet-card')).toHaveCount(1);
+  // 改账号年级（注销重登同路径写回档案）后题目随之变
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('starsprout.account.guest.v1')!);
+    raw.profile.grade = 5;
+    localStorage.setItem('starsprout.account.guest.v1', JSON.stringify(raw));
+  });
+  await page.reload();
+  await expect(iso).toContainText('正在看 5 年级 · 23 题');
+  await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 5 年级');
+});
+
+test('弱网重试条横排不挤压，按钮 44px 不遮主 CTA', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 3, createdAt: '', updatedAt: '' }, signedIn: true }));
+  });
+  await page.goto('/#/');
+  await page.evaluate(() => {
+    const bar = document.createElement('div');
+    bar.className = 'route-load-error';
+    bar.innerHTML = '<span>网络有点慢，刚才没打开。</span><button type="button" class="route-load-retry">点这里重试</button><button type="button" class="route-load-dismiss" aria-label="关闭提示">×</button>';
+    document.body.appendChild(bar);
+  });
+  const bar = page.locator('.route-load-error');
+  await expect(bar).toBeVisible();
+  const box = await bar.boundingBox();
+  expect(box!.width).toBeGreaterThan(320);
+  expect(box!.height).toBeLessThan(90);
+  const retry = await page.locator('.route-load-retry').boundingBox();
+  expect(retry!.height).toBeGreaterThanOrEqual(44);
+  expect(retry!.width).toBeGreaterThan(70);
 });
 
 test('游戏棋盘下方空白滑动不滚页，按钮点击不被吞', async ({ page }) => {

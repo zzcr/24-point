@@ -59,7 +59,7 @@ describe('earth and world quiz banks', () => {
     }
   });
 
-  it('generates configured session sizes without crossing tiers', () => {
+  it('generates configured session sizes; grade isolation excludes other-band tiers', () => {
     for (const tier of EARTH_QUIZ_TIERS) {
       for (const mode of ['training', 'competition'] as const) {
         const session = generateEarthQuizSession({
@@ -71,7 +71,7 @@ describe('earth and world quiz banks', () => {
         const expected = mode === 'training' ? tier.trainingCount : tier.competitionCount;
 
         expect(session.questions).toHaveLength(expected);
-        expect(session.questions.every((question) => question.tier === tier.id)).toBe(true);
+        expect(session.questions.every((question) => tier.id === 'master' ? question.tier !== 'master' : question.tier === tier.id)).toBe(true);
       }
     }
 
@@ -86,7 +86,7 @@ describe('earth and world quiz banks', () => {
         const expected = mode === 'training' ? tier.trainingCount : tier.competitionCount;
 
         expect(session.questions).toHaveLength(expected);
-        expect(session.questions.every((question) => question.tier === tier.id)).toBe(true);
+        expect(session.questions.every((question) => tier.id === 'master' ? question.tier !== 'master' : question.tier === tier.id)).toBe(true);
       }
     }
   });
