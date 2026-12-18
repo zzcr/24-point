@@ -386,7 +386,7 @@ body.reduced-motion .parent-report-panel {
 
 .report-empty {
   padding: var(--ss-space-4) var(--ss-space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   border: 1px dashed var(--border-soft);
   background: var(--surface-inverse);
   color: var(--text-muted);
@@ -399,7 +399,7 @@ body.reduced-motion .parent-report-panel {
   flex-direction: column;
   gap: var(--ss-space-2);
   padding: var(--ss-space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   border: 1px solid var(--border-soft);
   background: var(--surface-inverse);
 }
@@ -444,7 +444,7 @@ body.reduced-motion .parent-report-panel {
   gap: var(--ss-space-hairline);
   min-height: 44px;
   padding: var(--ss-space-2) var(--ss-space-hairline);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
   color: var(--text-muted);
@@ -586,14 +586,14 @@ body.reduced-motion .parent-report-panel {
   display: block;
   height: 10px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--surface-sunken);
 }
 
 .report-module-fill {
   display: block;
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--accent-cyan);
 }
 
@@ -616,7 +616,7 @@ body.reduced-motion .parent-report-panel {
   gap: var(--ss-space-3);
   flex-wrap: wrap;
   padding: var(--ss-space-3) var(--ss-space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
 }

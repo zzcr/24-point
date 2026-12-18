@@ -49,7 +49,7 @@ async function confirmLogout(): Promise<void> {
 .logout-btn {
   min-height: 44px;
   padding: 0 var(--ss-space-4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
   color: var(--text-primary);
@@ -77,7 +77,7 @@ async function confirmLogout(): Promise<void> {
   display: grid;
   gap: var(--ss-space-3);
   padding: var(--ss-space-6);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   background: var(--surface-modal-sheet);
   border: 1.5px solid var(--surface-modal-border);
   color: var(--text-modal-primary);
@@ -101,7 +101,7 @@ async function confirmLogout(): Promise<void> {
 .logout-actions button {
   flex: 1;
   min-height: 48px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-bold);
   cursor: pointer;

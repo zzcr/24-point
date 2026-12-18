@@ -152,7 +152,7 @@ watch(
         style="
           border: var(--ss-space-hairline) solid var(--accent-gold);
           background: var(--accent-gold-soft);
-          border-radius: 16px;
+          border-radius: var(--ss-radius-lg);
           padding: var(--ss-space-3);
           text-align: center;
         "

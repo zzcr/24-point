@@ -610,7 +610,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   gap: var(--ss-space-2);
   line-height: var(--ss-leading-none);
   padding: var(--ss-space-2) var(--ss-space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
   color: var(--text-primary);
@@ -675,7 +675,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   gap: var(--ss-space-3);
   flex-wrap: wrap;
   padding: var(--ss-space-4) var(--ss-space-4);
-  border-radius: 22px;
+  border-radius: var(--ss-radius-lg);
   background: var(--surface-banner);
   border: 1.5px solid var(--accent-gold);
   box-shadow: var(--shadow-glass);
@@ -694,7 +694,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   align-items: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: var(--accent-gold-soft);
   color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-xs);
@@ -722,7 +722,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   gap: var(--ss-space-1);
   min-width: 104px;
   padding: var(--ss-space-2) var(--ss-space-3);
-  border-radius: 16px;
+  border-radius: var(--ss-radius-lg);
   background: var(--accent-gold-soft);
   flex-shrink: 0;
 }
@@ -807,7 +807,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 .portal-goal-hint {
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--accent-gold-soft);
   border: 1px solid var(--accent-gold);
   font-size: var(--ss-font-size-sm);
@@ -848,7 +848,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   justify-content: space-between;
   gap: var(--ss-space-3);
   padding: var(--ss-space-3) var(--ss-space-4);
-  border-radius: 18px;
+  border-radius: var(--ss-radius-lg);
   background: var(--surface-banner);
   border: 1.5px solid var(--surface-banner-border);
 }
@@ -867,7 +867,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   align-items: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: var(--accent-gold-soft);
   color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-xs);
@@ -909,7 +909,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   gap: var(--ss-space-3);
   text-align: left;
   padding: var(--ss-space-4) var(--ss-space-4);
-  border-radius: 22px;
+  border-radius: var(--ss-radius-lg);
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
   border: 1.5px solid var(--border-soft);
@@ -934,7 +934,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-tile-icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--ss-radius-md);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1093,13 +1093,13 @@ function openArchiveTab(tab: ArchiveTab): void {
     align-items: flex-start;
     padding: var(--ss-space-3) var(--ss-space-3);
     gap: var(--ss-space-2);
-    border-radius: 18px;
+    border-radius: var(--ss-radius-lg);
   }
 
   .portal-tile-icon {
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--ss-radius-md);
   }
 
   .portal-tile-head {

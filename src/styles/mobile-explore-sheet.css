@@ -24,7 +24,7 @@
   padding-right: max(var(--ss-space-2), env(safe-area-inset-right, 0px));
   border: 1.5px solid var(--sheet-border);
   border-bottom: none;
-  border-radius: var(--ss-radius-xl) var(--ss-radius-xl) 0 0;
+  border-radius: var(--ss-radius-2xl) var(--ss-radius-2xl) 0 0;
   color: var(--sheet-text);
   background: var(--sheet-bg);
   box-shadow: var(--sheet-shadow);

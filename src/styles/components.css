@@ -512,7 +512,7 @@
 .num-card-shine {
   position: absolute;
   inset: 0;
-  border-radius: var(--ss-radius-xl);
+  border-radius: var(--ss-radius-2xl);
   overflow: hidden;
   pointer-events: none;
 }
@@ -589,7 +589,7 @@
 .num-card-lock-frame {
   position: absolute;
   inset: -11px;
-  border-radius: var(--ss-radius-3xl);
+  border-radius: var(--ss-radius-2xl);
   border: 2.5px dashed var(--card-lock-frame-border);
   box-shadow: var(--card-lock-frame-shadow);
   pointer-events: none;
@@ -1250,7 +1250,7 @@
   width: min(320px, calc(100vw - 40px));
   padding: var(--ss-space-6) var(--ss-space-4) var(--ss-space-4);
   text-align: center;
-  border-radius: var(--ss-radius-xl);
+  border-radius: var(--ss-radius-2xl);
   background: var(--surface-highlight);
   border: 2px solid var(--accent-gold);
   box-shadow: var(--shadow-modal);
@@ -1506,7 +1506,7 @@
   overflow-y: auto;
   background: var(--surface-modal-sheet);
   border: 1.5px solid var(--surface-modal-border);
-  border-radius: var(--ss-radius-3xl);
+  border-radius: var(--ss-radius-2xl);
   padding: var(--ss-space-6) var(--ss-space-6);
   box-shadow: var(--shadow-modal);
   display: flex;
@@ -2620,7 +2620,7 @@
 
   .modal-card {
     padding: var(--ss-space-4);
-    border-radius: var(--ss-radius-xl);
+    border-radius: var(--ss-radius-2xl);
   }
   .avatar-picker {
     grid-template-columns: repeat(2, 1fr);
@@ -3378,7 +3378,7 @@ body.reduced-motion img.img-fade {
 .portal-module-card {
   display: flex;
   flex-direction: column;
-  border-radius: var(--ss-radius-3xl);
+  border-radius: var(--ss-radius-2xl);
   overflow: hidden;
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
@@ -3915,7 +3915,7 @@ body.reduced-motion img.img-fade {
   min-width: 20px;
   height: 20px;
   padding: 0 var(--ss-space-1);
-  border-radius: var(--ss-radius-2xs);
+  border-radius: var(--ss-radius-sm);
   font-family: var(--ss-font-family-number);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
@@ -4534,7 +4534,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 
   .launch-modal-sheet {
     max-width: none;
-    border-radius: 26px 26px 0 0;
+    border-radius: var(--ss-radius-2xl) var(--ss-radius-2xl) 0 0;
     border-bottom: none;
     padding: var(--ss-space-3) var(--ss-space-4) calc(var(--ss-space-4) + env(safe-area-inset-bottom, 0px));
     gap: var(--ss-space-3);
@@ -4709,7 +4709,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   gap: var(--ss-space-3);
   text-align: left;
   padding: var(--ss-space-4) var(--ss-space-4);
-  border-radius: var(--ss-radius-xl);
+  border-radius: var(--ss-radius-2xl);
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
   border: 1.5px solid var(--border-soft);

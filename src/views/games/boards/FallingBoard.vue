@@ -1280,7 +1280,7 @@ onBeforeUnmount(() => {
 .falling-preview i {
   width: var(--falling-preview-cell);
   height: var(--falling-preview-cell);
-  border-radius: calc(var(--ss-radius-2xs) / 2);
+  border-radius: calc(var(--ss-radius-sm) / 2);
 }
 .falling-preview i.is-on {
   background-image: linear-gradient(
@@ -1326,7 +1326,7 @@ onBeforeUnmount(() => {
 .falling-bar-preview i {
   width: var(--falling-preview-cell);
   height: var(--falling-preview-cell);
-  border-radius: calc(var(--ss-radius-2xs) / 2);
+  border-radius: calc(var(--ss-radius-sm) / 2);
 }
 .falling-bar-preview i.is-on {
   background-image: linear-gradient(
@@ -1345,7 +1345,7 @@ onBeforeUnmount(() => {
   width: calc(var(--falling-preview-cell) * 2 + 1px);
   height: calc(var(--falling-preview-cell) * 2 + 1px);
   border: 1px dashed var(--border-strong);
-  border-radius: calc(var(--ss-radius-2xs) / 2);
+  border-radius: calc(var(--ss-radius-sm) / 2);
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);
   line-height: var(--ss-leading-none);
@@ -1402,7 +1402,7 @@ onBeforeUnmount(() => {
   }
 }
 .falling-cell {
-  border-radius: var(--ss-radius-2xs);
+  border-radius: var(--ss-radius-sm);
   background: var(--surface-option);
   transition:
     background-color 220ms var(--ss-easing-standard),

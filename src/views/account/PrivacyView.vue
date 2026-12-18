@@ -20,6 +20,6 @@ const router = useRouter();
 .privacy { max-width: 720px; margin: 0 auto; padding: var(--ss-space-6) var(--ss-space-4) var(--ss-space-12); color: var(--text-primary); font-size: var(--ss-font-size-base); line-height: var(--ss-leading-relaxed); }
 h1 { font-size: var(--ss-font-size-3xl); font-weight: var(--ss-weight-black); }
 .ver { color: var(--text-muted); }
-.back { min-height: 44px; padding: 0 var(--ss-space-4); border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
+.back { min-height: 44px; padding: 0 var(--ss-space-4); border-radius: var(--ss-radius-pill); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
 li { margin-bottom: var(--ss-space-2); }
 </style>

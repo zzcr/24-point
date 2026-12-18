@@ -202,7 +202,7 @@ function rollDice(): void {
   flex-direction: column;
   gap: var(--ss-space-2);
   padding: var(--ss-space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   background: var(--accent-cyan-soft);
   border: 1px solid var(--border-glow);
 }
@@ -251,7 +251,7 @@ function rollDice(): void {
 .explore-dot {
   width: 22px;
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   background: var(--border-faint);
 }
 
@@ -290,7 +290,7 @@ function rollDice(): void {
 .explore-btn {
   min-height: 44px;
   padding: var(--ss-space-2) var(--ss-space-4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   border: 1px solid var(--border-glow);
   background: var(--bg-mid);
   color: var(--text-primary);
@@ -323,7 +323,7 @@ function rollDice(): void {
   align-items: flex-start;
   gap: var(--ss-space-hairline);
   padding: var(--ss-space-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--ss-radius-lg);
   border: 1px solid var(--border-faint);
   background: var(--bg-mid);
   color: var(--text-muted);
@@ -368,7 +368,7 @@ function rollDice(): void {
 .explore-trait {
   align-self: flex-start;
   padding: var(--ss-space-hairline) var(--ss-space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   border: 1px solid var(--target-color);
   color: var(--text-primary);
   font-size: var(--ss-font-size-xs);
@@ -414,7 +414,7 @@ function rollDice(): void {
   display: inline-flex;
   align-items: center;
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   border: 1px dashed var(--accent-gold);
   color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-xs);
@@ -428,7 +428,7 @@ function rollDice(): void {
   align-items: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1) var(--ss-space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   border: 1px solid var(--border-faint);
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);

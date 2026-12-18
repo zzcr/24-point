@@ -452,7 +452,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(5, minmax(34px, 1fr));
   gap: var(--ss-space-1);
   padding: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: rgba(20, 18, 55, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.22);
 }
@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-xs);
   font-weight: 800;
@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 27, 75, 0.76);
   border: 1px solid rgba(148, 163, 184, 0.24);
@@ -512,7 +512,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-1);
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--text-on-bright);
   background: var(--cosmos-sheet-accent, var(--ss-color-purple-400));
   font-size: var(--ss-font-size-xs);
@@ -550,7 +550,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   background: rgba(30, 27, 75, 0.6);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-2);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--ss-space-2);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   color: var(--sheet-text);
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
 .sheet-metric {
   align-self: flex-start;
   padding: var(--ss-space-1) var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--accent-gold-bright);
   background: rgba(253, 224, 71, 0.12);
   font-size: var(--ss-font-size-xs);
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 13px;
+  border-radius: var(--ss-radius-md);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   background: rgba(30, 27, 75, 0.65);
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -686,7 +686,7 @@ onBeforeUnmount(() => {
   gap: var(--ss-space-2);
   min-width: 0;
   padding: 0 var(--ss-space-2);
-  border-radius: 13px;
+  border-radius: var(--ss-radius-md);
   color: var(--ss-color-white);
   background: var(--ss-color-purple-600);
   box-shadow: var(--shadow-flat);
@@ -720,7 +720,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: var(--ss-space-1);
   padding: var(--ss-space-2);
-  border-radius: 14px;
+  border-radius: var(--ss-radius-md);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   text-align: left;
   background: rgba(255, 255, 255, 0.045);
@@ -760,7 +760,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-1);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-xs);
   font-weight: 800;
@@ -781,7 +781,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--ss-space-2);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
@@ -822,7 +822,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-2);
   padding: var(--ss-space-2);
-  border-radius: 12px;
+  border-radius: var(--ss-radius-md);
   background: rgba(56, 189, 248, 0.1);
   border: 1px solid rgba(56, 189, 248, 0.2);
 }
@@ -847,7 +847,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ss-space-1);
   padding: 0 var(--ss-space-2);
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   color: var(--accent-cyan-bright);
   font-size: var(--ss-font-size-xs);
   font-weight: 800;
@@ -908,13 +908,13 @@ onBeforeUnmount(() => {
 .compare-track {
   height: 7px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   background: rgba(148, 163, 184, 0.16);
 }
 
 .compare-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--ss-radius-pill);
   transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -945,7 +945,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: var(--ss-space-1);
   padding: var(--ss-space-2);
-  border-radius: 15px;
+  border-radius: var(--ss-radius-md);
   color: var(--ss-color-worksheet-200);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(148, 163, 184, 0.18);
@@ -967,7 +967,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: var(--ss-space-1);
-  border-radius: 13px;
+  border-radius: var(--ss-radius-md);
   color: var(--ss-color-sheet-purple-100);
   font-size: var(--ss-font-size-xs);
   font-weight: 800;

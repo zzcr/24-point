@@ -69,7 +69,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ss-radius-pill);
   color: #ffffff;
   background: #4f46e5;
   border: 1px solid rgba(255, 255, 255, 0.22);
