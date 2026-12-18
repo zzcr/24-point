@@ -166,6 +166,8 @@ export function usePuzzlePlayer(
   async function play(): Promise<void> {
     if (!steps.value.length) return;
     stop();
+    // 点击手势内同步解锁语音（stop 之后，避免解锁 utterance 被取消），防刷新后首段无声。
+    if (narrationEnabled.value) narrator.prime(true);
     const my = runId;
     playing.value = true;
     applyRateScale();
@@ -238,6 +240,7 @@ export function usePuzzlePlayer(
     const step = steps.value[target];
     if (!step) return;
     stop();
+    if (narrationEnabled.value) narrator.prime(true);
     const my = runId;
     replayToken.value += 1;
     stepIndex.value = target;

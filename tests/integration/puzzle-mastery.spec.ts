@@ -44,7 +44,6 @@ test('mastery check appears after the lesson and first-try all correct marks mas
   // 大厅可查：年级弹窗里这道题带「已掌握」徽章，头部计数同步。
   await page.goto('/#/puzzles');
   await expect(page.locator('.puzzle-progress')).toContainText('1 题已掌握');
-  await page.locator('.grade-planet-card').first().click();
   const badge = page.locator('.grade-modal-list [data-mastered-badge]').first();
   await expect(badge).toBeVisible();
   await expect(badge).toContainText('已掌握');

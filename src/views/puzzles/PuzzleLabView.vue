@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import '@/styles/puzzles.css';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
-import { useFocusTrap } from '@/composables/useFocusTrap';
-import { useOverlayLayer } from '@/composables/useOverlayLayer';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute, scheduleIdlePrefetchFor } from '@/router/prefetch';
 import type { GradeId } from '@/core/puzzles/types';
@@ -21,9 +19,6 @@ const router = useRouter();
 const grade = ref<GradeId>(activeGrade() as GradeId);
 const gradeLabel = computed(() => `${grade.value} 年级`);
 const activeTopic = ref<string>('全部');
-const modalOpen = ref(false);
-const modalZIndex = useOverlayLayer(modalOpen).zIndex;
-const modalDialogRef = ref<HTMLElement | null>(null);
 const seen = ref<string[]>([]);
 // 掌握与听完分开记（starsprout.puzzle.mastery.v1），大厅可查已掌握徽章与计数。
 const mastery = ref(loadMastery());
@@ -34,7 +29,6 @@ const seenExampleCount = computed(
 const masteredExampleCount = computed(
   () => gradeProblems.value.filter((item) => isMastered(mastery.value, item.id)).length,
 );
-const gradeMeta = computed(() => contentCatalog.puzzles.gradeMeta.filter((item) => item.id === grade.value));
 
 
 const gradeProblems = computed(() => contentCatalog.problemsByGrade(grade.value));
@@ -64,21 +58,6 @@ async function loadSeen(): Promise<void> {
   mastery.value = loadMastery();
 }
 
-function openGradeModal(_id: GradeId): void {
-  activeTopic.value = '全部';
-  modalOpen.value = true;
-  soundEngine.playSelect();
-}
-
-function closeGradeModal(): void {
-  if (!modalOpen.value) return;
-  modalOpen.value = false;
-  soundEngine.playUndo();
-}
-
-// 弹窗焦点 trap + Esc 关闭 + 关闭后返回焦点（容器层截住 Esc，窗口级处理不再重复关）。
-useFocusTrap(modalDialogRef, modalOpen, closeGradeModal);
-
 function selectTopic(topic: string): void {
   activeTopic.value = topic;
   soundEngine.playSelect();
@@ -91,7 +70,6 @@ function openProblem(id: string): void {
   if (isOpeningProblem.value) return;
   isOpeningProblem.value = true;
   enteringProblemId.value = id;
-  modalOpen.value = false;
   soundEngine.playMerge('+');
   void router.push({ name: 'puzzle-play', params: { id } }).catch(() => {
     isOpeningProblem.value = false;
@@ -107,22 +85,10 @@ function randomPractice(): void {
   openProblem(variantId(base.id, 0, seed));
 }
 
-function handleKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && modalOpen.value) {
-    e.preventDefault();
-    closeGradeModal();
-  }
-}
-
 onMounted(() => {
   // 列表页 idle 预热舞台 chunk，点题不再现下载 70kB 舞台包。
   scheduleIdlePrefetchFor(['puzzle-play']);
-  window.addEventListener('keydown', handleKeyDown);
   void loadSeen();
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeyDown);
 });
 </script>
 
@@ -133,7 +99,7 @@ onBeforeUnmount(() => {
         <p class="puzzle-kicker">参考《举一反三》体系 · {{ gradeLabel }} · {{ totalPuzzleCount }} 道互动动画题</p>
         <h1>思维动画馆</h1>
         <p>
-          点击下方卡片，在弹窗中按专题选好题目即刻进入全屏互动舞台——先自己思考动手试，再看分步动画与中文语音引导！
+          已直接进入你的年级题目，按专题筛选点题即刻进入全屏互动舞台——先自己思考动手试，再看分步动画与中文语音引导！
         </p>
       </div>
       <div class="puzzle-progress">
@@ -149,34 +115,59 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 我的年级卡片（点击弹专题与题目选择抽屉） -->
-    <section class="glass-panel puzzle-lobby-section">
+    <!-- 直达本年级题目：进馆即见列表，不再重复选年级/弹窗挑题 -->
+    <section class="glass-panel puzzle-lobby-section" data-testid="puzzle-direct-list">
       <div class="puzzle-lobby-head">
         <div>
           <h2 class="section-title">
             <ControlIconSvg name="book" :size="16" />
-            {{ gradeLabel }} · 弹窗挑专题开练
+            {{ gradeLabel }}题目 · 点题直接开始
           </h2>
-          <p class="list-meta">点卡片后在弹窗里按专题选题，告别长列表上下滚动</p>
+          <p class="list-meta">本年级已听完 {{ heardCountFor(grade) }} / {{ gradeProblems.length }} 题</p>
         </div>
       </div>
-
-      <div class="grade-cards-grid">
+      <div class="puzzle-topic-pills" role="tablist" aria-label="专题筛选">
         <button
-          v-for="item in gradeMeta"
-          :key="item.id"
-          class="grade-planet-card"
-          :class="{ active: grade === item.id }"
-          @click="openGradeModal(item.id)"
+          v-for="topic in topics"
+          :key="topic"
+          class="nav-pill"
+          :class="{ active: activeTopic === topic }"
+          @click="selectTopic(topic)"
         >
-          <div class="grade-planet-top">
-            <span class="grade-planet-badge">{{ item.label }}</span>
-            <span class="grade-planet-count">
-              已听 {{ heardCountFor(item.id) }}/{{ contentCatalog.problemsByGrade(item.id).length }}
-            </span>
+          {{ topic }}
+        </button>
+      </div>
+      <div class="grade-modal-list">
+        <div v-for="(item, idx) in filteredProblems" :key="item.id" class="grade-modal-item">
+          <button class="grade-modal-item-main" :class="{ 'is-entering': enteringProblemId === item.id }" :aria-busy="enteringProblemId === item.id" @pointerdown="enteringProblemId = item.id; prefetchRoute('puzzle-play')" @click="openProblem(item.id)">
+            <div style="min-width: 0">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                <span class="item-topic">{{ item.topic }}</span>
+                <span class="puzzle-difficulty-pill" :class="problemMeta(item).difficulty" :data-difficulty="problemMeta(item).difficulty">
+                  {{ problemMeta(item).difficulty === 'advanced' ? '进阶' : '基础' }}
+                </span>
+                <span v-if="seen.includes(item.id)" class="puzzle-seen-pill"><ControlIconSvg name="check" :size="11" /> 已听完</span>
+                <span v-if="isMastered(mastery, item.id)" class="puzzle-mastered-pill" data-mastered-badge><ControlIconSvg name="medal" :size="11" /> 已掌握</span>
+              </div>
+              <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
+              <div class="puzzle-knowledge-points">{{ problemMeta(item).knowledgePoints.join(' · ') }}</div>
+            </div>
+            <span class="grade-modal-item-go"> 进入 <ControlIconSvg name="arrow-right" :size="12" /> </span>
+          </button>
+          <div class="grade-modal-item-variants">
+            <button class="grade-variant-chip" @click="openProblem(variantId(item.id, 1))">变式 1</button>
+            <button class="grade-variant-chip" @click="openProblem(variantId(item.id, 2))">变式 2</button>
           </div>
-          <div class="grade-planet-hint">{{ item.hint }}</div>
-          <span class="planet-tap-cue" style="margin-top: auto">选择专题与题目 →</span>
+        </div>
+      </div>
+      <div v-if="filteredProblems[0]" class="launch-modal-footer">
+        <button class="btn-cosmic btn-gold launch-start-btn" @click="openProblem(filteredProblems[0].id)">
+          <ControlIconSvg name="play" :size="14" />
+          开始「{{ gradeLabel }} · {{ activeTopic }}」第 1 题
+        </button>
+        <button class="btn-soft launch-random-btn" @click="randomPractice">
+          <ControlIconSvg name="dice" :size="14" />
+          随机一题
         </button>
       </div>
     </section>
@@ -219,96 +210,5 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 年级 → 专题 → 题目 分步弹窗（桌面居中 / 手机底部抽屉） -->
-    <Teleport to="body">
-      <Transition name="launch-modal-fade">
-        <div
-          v-if="modalOpen"
-          ref="modalDialogRef"
-          class="launch-modal-backdrop"
-          :style="{ '--overlay-z-index': modalZIndex }"
-          role="dialog"
-          aria-modal="true"
-          @click.self="closeGradeModal"
-        >
-          <div class="launch-modal-sheet">
-            <div class="launch-sheet-handle" aria-hidden="true"></div>
-
-            <div class="launch-modal-head">
-              <div>
-                <div class="launch-title-row">
-                  <span class="grade-planet-badge">{{ gradeLabel }}</span>
-                  <h3 class="launch-planet-name">《举一反三》互动专题</h3>
-                </div>
-                <div class="launch-planet-sub">
-                  本年级已听完 {{ heardCountFor(grade) }} / {{ gradeProblems.length }} 题 · 点题目直接开始
-                </div>
-              </div>
-              <button class="icon-btn launch-close-btn" aria-label="关闭弹窗" @click="closeGradeModal">
-                <ControlIconSvg name="close" :size="15" />
-              </button>
-            </div>
-
-            <!-- 专题筛选 -->
-            <div class="puzzle-topic-pills" role="tablist" aria-label="专题筛选">
-              <button
-                v-for="topic in topics"
-                :key="topic"
-                class="nav-pill"
-                :class="{ active: activeTopic === topic }"
-                style="padding: 4px 10px; font-size: 0.76rem"
-                @click="selectTopic(topic)"
-              >
-                {{ topic }}
-              </button>
-            </div>
-
-            <!-- 精简题目列表 -->
-            <div class="grade-modal-list">
-              <div v-for="(item, idx) in filteredProblems" :key="item.id" class="grade-modal-item">
-                <button class="grade-modal-item-main" :class="{ 'is-entering': enteringProblemId === item.id }" :aria-busy="enteringProblemId === item.id" @pointerdown="enteringProblemId = item.id; prefetchRoute('puzzle-play')" @click="openProblem(item.id)">
-                  <div style="min-width: 0">
-                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                      <span class="item-topic">{{ item.topic }}</span>
-                      <span
-                        class="puzzle-difficulty-pill"
-                        :class="problemMeta(item).difficulty"
-                        :data-difficulty="problemMeta(item).difficulty"
-                      >
-                        {{ problemMeta(item).difficulty === 'advanced' ? '进阶' : '基础' }}
-                      </span>
-                      <span v-if="seen.includes(item.id)" class="puzzle-seen-pill">
-                        <ControlIconSvg name="check" :size="11" /> 已听完
-                      </span>
-                      <span v-if="isMastered(mastery, item.id)" class="puzzle-mastered-pill" data-mastered-badge>
-                        <ControlIconSvg name="medal" :size="11" /> 已掌握
-                      </span>
-                    </div>
-                    <div class="grade-modal-item-title">#{{ idx + 1 }} {{ item.title }}</div>
-                    <div class="puzzle-knowledge-points">{{ problemMeta(item).knowledgePoints.join(' · ') }}</div>
-                  </div>
-                  <span class="grade-modal-item-go"> 进入 <ControlIconSvg name="arrow-right" :size="12" /> </span>
-                </button>
-                <div class="grade-modal-item-variants">
-                  <button class="grade-variant-chip" @click="openProblem(variantId(item.id, 1))">变式 1</button>
-                  <button class="grade-variant-chip" @click="openProblem(variantId(item.id, 2))">变式 2</button>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="filteredProblems[0]" class="launch-modal-footer">
-              <button class="btn-cosmic btn-gold launch-start-btn" @click="openProblem(filteredProblems[0].id)">
-                <ControlIconSvg name="play" :size="14" />
-                开始「{{ gradeLabel }} · {{ activeTopic }}」第 1 题
-              </button>
-              <button class="btn-soft launch-random-btn" @click="randomPractice">
-                <ControlIconSvg name="dice" :size="14" />
-                随机一题
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
   </section>
 </template>
