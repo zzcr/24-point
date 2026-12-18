@@ -122,21 +122,6 @@ function formatUnlockDate(ts: number): string {
   return new Date(ts).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
 }
 
-/** 清空全部数据：复用现有的 resetAllProgress（与设置弹窗同一入口），两步确认。 */
-const confirmResetArmed = ref(false);
-
-async function handleResetAll(): Promise<void> {
-  if (!confirmResetArmed.value) {
-    confirmResetArmed.value = true;
-    math24.showToast('请再点一次确认清空全部本地存档', 'warning');
-    return;
-  }
-  confirmResetArmed.value = false;
-  await math24.resetAllProgress();
-  // 听讲统计随重置清空（gameStore.resetAllProgress 内清 localStorage），
-  // 面板本地副本同步刷新，数字立刻归零。
-  puzzleStats.value = loadPuzzleStats();
-}
 </script>
 
 <template>
@@ -370,13 +355,9 @@ async function handleResetAll(): Promise<void> {
       <p v-else class="report-line">还没有解锁勋章，去玩一局吧。</p>
     </section>
 
-    <!-- 隐私说明 + 清空 -->
+    <!-- 隐私说明 -->
     <footer class="report-privacy" data-testid="report-privacy">
-      <p>全部数据只保存在这台设备的浏览器里（IndexedDB 与浏览器本地存储），不注册、不登录、不上传；换设备看不到。</p>
-      <button class="btn-soft danger report-reset-btn" @click="handleResetAll">
-        <ControlIconSvg :name="confirmResetArmed ? 'warning' : 'trash'" :size="16" />
-        {{ confirmResetArmed ? '再点一次确认清空全部数据' : '清空全部数据' }}
-      </button>
+      <p>游客模式数据只保存在这台设备；自部署版绑定家长账号后，仅同步档案、学期计划与学习聚合。</p>
     </footer>
   </div>
 </template>

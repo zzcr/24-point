@@ -314,7 +314,7 @@ test('有数据时 5 块齐全，数字与预置档案逐项对上（深色）',
 
   // 隐私文案固定在底部。
   await expect(page.getByTestId('report-privacy')).toContainText(
-    '全部数据只保存在这台设备的浏览器里（IndexedDB 与浏览器本地存储），不注册、不登录、不上传',
+    '游客模式数据只保存在这台设备',
   );
 
   await panel.screenshot({ path: testInfo.outputPath('parent-report-dark.png') });
@@ -337,7 +337,7 @@ test('全新档案显示空态，各块按 0 渲染', async ({ page }) => {
   await expect(page.getByTestId('report-review')).toContainText('暂无错题');
   await expect(page.getByTestId('report-achievements')).toContainText('0/8');
   await expect(page.getByTestId('report-week')).toContainText('本周局数');
-  await expect(page.getByTestId('report-privacy')).toContainText('不注册、不登录、不上传');
+  await expect(page.getByTestId('report-privacy')).toContainText('游客模式数据只保存在这台设备');
 });
 
 test('?tab=report 直达家长报告，护眼主题下正常渲染', async ({ page }, testInfo) => {

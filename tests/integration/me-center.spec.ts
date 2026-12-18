@@ -48,3 +48,28 @@ test('旧档案深链映射到个人中心对应分区', async ({ page }) => {
     await expect(page.getByTestId('me-center')).toContainText(text);
   }
 });
+
+test('编辑资料全站同名，家长区与设置分区齐全', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/me');
+  await expect(page.locator('.me-identity')).toContainText('小星芽');
+  await page.getByRole('button', { name: '编辑资料' }).click();
+  await page.locator('.me-edit input').fill('小队长');
+  await page.getByRole('button', { name: '保存资料' }).click();
+  await expect(page.locator('.me-identity')).toContainText('小队长');
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: '嗨，小队长' })).toBeVisible();
+  await page.goto('/#/me?section=parent');
+  await expect(page.getByTestId('parent-report-panel')).toBeVisible();
+  await expect(page.getByTestId('account-panel')).toContainText('导出数据');
+  await expect(page.getByTestId('account-panel').getByRole('button', { name: '注销' })).toBeVisible();
+  await expect(page.getByTestId('account-panel')).toContainText('清空全部数据');
+  await page.goto('/#/me?section=settings');
+  await expect(page.getByRole('button', { name: '护眼浅色' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /朗读/ })).toBeVisible();
+  await page.goto('/#/me?section=records');
+  await expect(page.getByText('历史训练与比赛记录')).toBeVisible();
+  await expect(page.getByText('宇宙勋章墙')).toBeVisible();
+  await page.goto('/#/me?section=overview');
+  await expect(page.locator('.overview-empty')).toBeVisible();
+});

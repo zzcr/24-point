@@ -22,9 +22,10 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
   await page.getByRole('button', { name: '游客进入' }).click();
   await expect(page.getByRole('heading', { name: '嗨，小明' })).toBeVisible();
   await page.goto('/#/archive?tab=plan');
-  await expect(page.locator('.account-card')).toContainText('小明');
-  await expect(page.locator('.account-card')).toContainText('6 年级');
-  await page.locator('.account-card').getByRole('button', { name: '注销' }).click();
+  await expect(page.locator('.me-identity')).toContainText('小明');
+  await expect(page.locator('.me-identity')).toContainText('6 年级');
+  await page.goto('/#/me?section=parent');
+  await page.getByTestId('account-panel').getByRole('button', { name: '注销' }).click();
   await expect(page.getByRole('alertdialog', { name: '确认注销' })).toContainText('进度和学期计划都保留');
   await page.getByRole('button', { name: '确认注销' }).click();
   await page.locator('.login-card input').fill('小红');
@@ -32,8 +33,8 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
   await page.getByRole('button', { name: '游客进入' }).click();
   await expect(page.getByRole('heading', { name: '嗨，小红' })).toBeVisible();
   await page.goto('/#/archive?tab=plan');
-  await expect(page.locator('.account-card')).toContainText('小红');
-  await expect(page.locator('.account-card')).toContainText('1 年级');
+  await expect(page.locator('.me-identity')).toContainText('小红');
+  await expect(page.locator('.me-identity')).toContainText('1 年级');
 });
 
 test('个人中心注销后重选年级昵称，老计划保留且继续游戏不被吞', async ({ page }) => {
@@ -48,10 +49,10 @@ test('个人中心注销后重选年级昵称，老计划保留且继续游戏�
     }));
   });
   await page.goto('/#/me?section=parent');
-  await page.locator('.me-account-actions').getByRole('button', { name: '注销' }).click();
+  await page.getByTestId('account-panel').getByRole('button', { name: '注销' }).click();
   await page.getByRole('button', { name: '取消' }).click();
   await expect(page).toHaveURL(/#\/me/);
-  await page.locator('.me-account-actions').getByRole('button', { name: '注销' }).click();
+  await page.getByTestId('account-panel').getByRole('button', { name: '注销' }).click();
   await page.getByRole('button', { name: '确认注销' }).click();
   await expect(page.getByRole('button', { name: '游客进入' })).toBeVisible();
   await page.locator('.login-card input').fill('小红');
@@ -63,8 +64,8 @@ test('个人中心注销后重选年级昵称，老计划保留且继续游戏�
   expect(guest.profile).toMatchObject({ nickname: '小红', grade: 2 });
   expect(guest.plan.termLabel).toBe('2026 秋季学期');
   await page.goto('/#/archive?tab=plan');
-  await expect(page.locator('.account-card')).toContainText('小红');
-  await expect(page.locator('.account-card')).toContainText('2 年级');
+  await expect(page.locator('.me-identity')).toContainText('小红');
+  await expect(page.locator('.me-identity')).toContainText('2 年级');
   await expect(page.locator('.plan-panel')).toContainText('2026 秋季学期计划');
   await page.goto('/#/games');
   await page.getByRole('button', { name: /开始游戏|继续游戏/ }).first().click();
