@@ -19,6 +19,7 @@ export const routeLoaders = {
   cosmos: () => import('@/views/cosmos/CosmosView.vue'),
   quiz: () => import('@/views/quiz/QuizFocusView.vue'),
   archive: () => import('@/views/archive/ArchiveView.vue'),
+  login: () => import('@/views/account/LoginGateView.vue'),
   games: () => import('@/views/games/GameLobbyView.vue'),
   'arcade-play': () => import('@/views/games/GamePlayView.vue'),
 } as const;

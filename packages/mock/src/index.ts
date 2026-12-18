@@ -4,6 +4,8 @@ import {
   BankIdSchema,
   BankPayloadSchema,
   ContentVersionSchema,
+  AccountSessionSchema,
+  GuestLoginInputSchema,
   HealthSchema,
 } from '@starsprout/shared';
 
@@ -38,6 +40,19 @@ export function createMockApp() {
       }),
     );
   });
+
+  app.post('/api/auth/guest', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const input = GuestLoginInputSchema.parse(body ?? {});
+    const now = new Date().toISOString();
+    return c.json(AccountSessionSchema.parse({
+      kind: 'guest', accountId: 'guest-local', email: null,
+      profiles: [{ id: 'guest-local', accountId: 'guest-local', nickname: input.nickname, avatarId: 'sprout', grade: input.grade, createdAt: now, updatedAt: now, version: 1 }],
+      activeProfileId: 'guest-local',
+    }));
+  });
+  app.post('/api/auth/register', (c) => c.json({ error: { code: 'mock_guest_only', message: '演示版只有游客模式，自部署版可注册家长账号' } }, 403));
+  app.post('/api/auth/login', (c) => c.json({ error: { code: 'mock_guest_only', message: '演示版只有游客模式，自部署版可登录家长账号' } }, 403));
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: '接口不存在' } }, 404));
 

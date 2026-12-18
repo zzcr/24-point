@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { loadGuest, signInGuest } from '@/core/account/guest';
+const route = useRoute(); const router = useRouter();
+const existing = loadGuest();
+const nickname = ref(existing?.profile.nickname ?? '小星芽');
+const grade = ref(existing?.profile.grade ?? 3);
+const isApi = import.meta.env.VITE_DATA_MODE === 'api';
+function enterGuest() {
+  signInGuest(nickname.value.trim() || '小星芽', grade.value);
+  const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/';
+  void router.replace(redirect);
+}
+</script>
+<template>
+  <main class="login-gate">
+    <section class="login-card">
+      <h1>星芽探知馆</h1>
+      <p class="sub">{{ existing ? '你之前的进度都在，游客进入即可继续。' : '先选年级，我们只推荐适合你的题目。' }}</p>
+      <label>昵称<input v-model="nickname" maxlength="12" autocomplete="off" /></label>
+      <div class="grades" role="radiogroup" aria-label="选择年级">
+        <button v-for="g in 6" :key="g" type="button" role="radio" :aria-checked="grade === g" :class="{ active: grade === g }" @click="grade = g">{{ g }} 年级</button>
+      </div>
+      <button type="button" class="primary" @click="enterGuest">游客进入</button>
+      <p class="note">游客模式数据只存这台设备，不联网。{{ isApi ? '家长注册登录在档案页绑定。' : '自部署版可注册家长账号同步档案。' }}</p>
+    </section>
+  </main>
+</template>
+<style scoped>
+.login-gate { min-height: 100dvh; display: grid; place-items: center; padding: 20px; box-sizing: border-box; }
+.login-card { width: min(420px, 100%); display: grid; gap: 16px; padding: 28px 24px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--border-soft); color: var(--text-primary); }
+h1 { margin: 0; font-size: var(--ss-font-size-3xl); font-weight: var(--ss-weight-black); }
+.sub, .note { margin: 0; color: var(--text-secondary); font-size: var(--ss-font-size-base); line-height: 1.6; }
+.note { font-size: var(--ss-font-size-sm); color: var(--text-muted); }
+label { display: grid; gap: 8px; font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); }
+input { min-height: 48px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--surface-inverse); color: var(--text-primary); font-size: var(--ss-font-size-base); }
+.grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grades button { min-height: 48px; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: transparent; color: var(--text-secondary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
+.grades button.active { background: var(--accent-cyan); color: var(--surface-inverse); border-color: var(--accent-cyan); }
+.primary { min-height: 56px; border: 0; border-radius: var(--radius-pill); background: var(--accent-gold); color: var(--surface-inverse); font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-black); cursor: pointer; }
+</style>
