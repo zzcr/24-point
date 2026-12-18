@@ -7,9 +7,8 @@ test('lobby shows only account grade problems (grade isolation)', async ({ page 
   await expect(page.locator('.puzzle-kicker')).toContainText('3 年级 · 22 道互动动画题');
   await expect(page.locator('.puzzle-progress')).toContainText('共 22 题');
   // 年级分布：第 12 项 {21,21,20,20,20,20} + 第 14 项新题型 {1,2,2,4,3,2}。
-  const counts = page.locator('.grade-planet-count');
-  await expect(counts).toHaveCount(1);
-  await expect(counts.first()).toContainText('/22');
+  await expect(page.getByTestId('puzzle-direct-list')).toContainText('本年级已听完 0 / 22 题');
+  await expect(page.locator('.grade-modal-item')).toHaveCount(22);
   await page.screenshot({ path: testInfo.outputPath('expansion-lobby-136.png'), fullPage: true });
 });
 
