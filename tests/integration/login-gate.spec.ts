@@ -79,12 +79,13 @@ test('动画馆年级严格隔离：只见账号年级，改账号年级后题�
   });
   await page.goto('/#/puzzles');
   const iso = page.getByTestId('puzzle-grade-isolation');
-  await expect(iso).toContainText('正在看 3 年级 · 22 题');
+  await expect(iso).toContainText('3 年级 · 22 题');
   await expect(page.getByRole('button', { name: '全部年级' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /6 年级/ })).toHaveCount(0);
-  await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 3 年级');
+  await expect(page.getByTestId('puzzle-continue')).toBeVisible();
   await expect(page.getByTestId('puzzle-direct-list')).toBeVisible();
-  await expect(page.locator('.grade-modal-item')).toHaveCount(22);
+  while ((await page.locator('.puzzle-family-head[aria-expanded="false"]').count()) > 0) await page.locator('.puzzle-family-head[aria-expanded="false"]').first().click();
+  await expect(page.locator('[data-puzzle-row]')).toHaveCount(22);
   await expect(page.locator('.grade-planet-card')).toHaveCount(0);
   // 改账号年级（注销重登同路径写回档案）后题目随之变
   await page.evaluate(() => {
@@ -93,8 +94,8 @@ test('动画馆年级严格隔离：只见账号年级，改账号年级后题�
     localStorage.setItem('starsprout.account.guest.v1', JSON.stringify(raw));
   });
   await page.reload();
-  await expect(iso).toContainText('正在看 5 年级 · 23 题');
-  await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 5 年级');
+  await expect(iso).toContainText('5 年级 · 23 题');
+  await expect(page.getByTestId('puzzle-continue')).toBeVisible();
 });
 
 test('弱网重试条横排不挤压，按钮 44px 不遮主 CTA', async ({ page }) => {

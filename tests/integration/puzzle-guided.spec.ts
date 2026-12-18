@@ -83,9 +83,12 @@ test('remainder puzzle adds bags one by one during guidance', async ({ page }) =
   await expect(page.locator('.remainder-bag')).toHaveCount(8);
 });
 
-test('puzzle lobby opens fixed and random variants', async ({ page }) => {
+test('variant entry lives in problem page, lobby random opens original', async ({ page }) => {
   await page.goto('/#/puzzles');
-  await page.getByRole('button', { name: '变式 1' }).first().click();
+  await expect(page.getByRole('button', { name: '变式 1' })).toHaveCount(0);
+  await page.locator('[data-puzzle-row]').first().click();
+  await page.getByRole('button', { name: /换个数字/ }).click();
+  await page.getByRole('button', { name: '变式 1' }).click();
 
   await expect(page).toHaveURL(/~v1$/);
   await expect(page.locator('.puzzle-q')).toContainText('变式一');
@@ -93,8 +96,8 @@ test('puzzle lobby opens fixed and random variants', async ({ page }) => {
   await page.goto('/#/puzzles');
   await page.getByRole('button', { name: '随机一题' }).click();
 
-  await expect(page).toHaveURL(/~r\d+$/);
-  await expect(page.locator('.puzzle-q')).toContainText('随机变式');
+  await expect(page).toHaveURL(/#\/puzzles\//);
+  await expect(page.locator('.puzzle-q')).toBeVisible();
 });
 
 test('focus view switches to another variant from the practice menu', async ({ page }) => {

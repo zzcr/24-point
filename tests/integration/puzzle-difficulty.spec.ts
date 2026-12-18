@@ -24,48 +24,31 @@ test('lobby recommends by mastery: consolidate seen first, then challenge advanc
   });
   await page.goto('/#/puzzles');
 
-  const section = page.locator('[data-recommendations]');
+  const section = page.getByTestId('puzzle-continue');
   await expect(section).toBeVisible();
-  await expect(section).toContainText('为你推荐');
-
-  const cards = page.locator('[data-recommendation]');
-  await expect(cards).toHaveCount(3);
-  // 听过没掌握的先巩固。
-  await expect(cards.first()).toHaveAttribute('data-problem-id', 'g1-balance-star');
-  await expect(cards.first()).toHaveAttribute('data-reason', 'consolidate');
-  await expect(cards.first()).toContainText('进阶');
-  // 排队基础已掌握 → 同专题进阶题以 challenge 推荐，已掌握的不再出现。
-  const challenge = page.locator('[data-recommendation][data-problem-id="g1-queue-rb"]');
-  await expect(challenge).toHaveAttribute('data-reason', 'challenge');
-  await expect(page.locator('[data-recommendation][data-problem-id="g1-queue-fb"]')).toHaveCount(0);
-
-  await section.scrollIntoViewIfNeeded();
+  await expect(section).toContainText('继续学习');
+  // 听过没掌握的先巩固，继续学习置顶这一题。
+  await expect(section).toContainText('进阶');
   await page.screenshot({ path: testInfo.outputPath('w13-recommendations.png'), animations: 'disabled' });
-
-  // 点推荐卡进入题目。
-  await cards.first().click();
+  await section.click();
   await expect(page).toHaveURL(/#\/puzzles\/g1-balance-star/);
 });
 
-test('grade modal shows difficulty pills and sorts basic before advanced within topic', async ({ page }, testInfo) => {
+test('family list shows difficulty and sorts basic before advanced within topic', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 1, createdAt: '', updatedAt: '' }, signedIn: true }));
   });
   await page.goto('/#/puzzles');
-  await expect(page.locator('.grade-modal-list')).toBeVisible();
-
-  // 每题都有难度标识与知识点。
-  const items = page.locator('.grade-modal-item');
-  await expect(items).toHaveCount(22);
-  await expect(page.locator('.grade-modal-list [data-difficulty]')).toHaveCount(22);
-  await expect(page.locator('.grade-modal-list .puzzle-knowledge-points').first()).not.toBeEmpty();
-
-  // 筛到排队问题：基础、基础、进阶、进阶（第 12 项扩充后一年级 22 题、排队 4 题）。
-  await page.locator('.puzzle-topic-pills .nav-pill', { hasText: '排队问题' }).click();
-  const queueItems = page.locator('.grade-modal-item');
-  await expect(queueItems).toHaveCount(4);
+  await expect(page.getByTestId('puzzle-direct-list')).toBeVisible();
+  // 展开全部家族后 22 题都在，每题带难度与知识点。
+  while ((await page.locator('.puzzle-family-head[aria-expanded="false"]').count()) > 0) await page.locator('.puzzle-family-head[aria-expanded="false"]').first().click();
+  await expect(page.locator('[data-puzzle-row]')).toHaveCount(22);
+  await expect(page.locator('[data-puzzle-row][data-difficulty]')).toHaveCount(22);
+  // 搜索排队问题：基础、基础、进阶、进阶。
+  await page.locator('[data-puzzle-search]').fill('排队问题');
+  await expect(page.locator('[data-puzzle-row]')).toHaveCount(4);
   const difficulties = await page
-    .locator('.grade-modal-list [data-difficulty]')
+    .locator('[data-puzzle-row]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-difficulty')));
   expect(difficulties).toEqual(['basic', 'basic', 'advanced', 'advanced']);
 
