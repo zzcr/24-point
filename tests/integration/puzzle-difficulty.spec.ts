@@ -52,7 +52,6 @@ test('grade modal shows difficulty pills and sorts basic before advanced within 
     localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({ profile: { id: 'guest-local', nickname: '小星芽', grade: 1, createdAt: '', updatedAt: '' }, signedIn: true }));
   });
   await page.goto('/#/puzzles');
-  await page.locator('.grade-planet-card').first().click();
   await expect(page.locator('.grade-modal-list')).toBeVisible();
 
   // 每题都有难度标识与知识点。

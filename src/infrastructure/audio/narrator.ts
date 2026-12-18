@@ -57,6 +57,31 @@ class Narrator {
   private apiConfig: NeuralTtsApiConfig | null = readEnvTtsConfig();
   private blobCache = new Map<string, string>();
   private lastEngine: NarrationEngineTier = 'browser';
+  private voiceUnlocked = false;
+
+
+  /**
+   * 预热/解锁语音：刷新后第一次播放首段无声的根因是 speak 先异步拉清单，
+   * 到真正 synth.speak 时已脱离点击手势，iOS 把首段吞掉，后续段清单已缓存才有声。
+   * 在点击手势内同步调用 prime(unlock=true) 发一条静音 utterance 解锁，
+   * 并提前拉清单与 voices；页面挂载时 prime() 只预热不发声。
+   */
+  prime(unlock = false): void {
+    if (typeof window === 'undefined') return;
+    void this.loadManifest();
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    synth.getVoices();
+    if (!unlock || this.voiceUnlocked || !this.enabled) return;
+    this.voiceUnlocked = true;
+    try {
+      synth.resume();
+      const utter = new SpeechSynthesisUtterance(' ');
+      utter.volume = 0;
+      utter.lang = 'zh-CN';
+      synth.speak(utter);
+    } catch { /* 解锁失败不影响后续朗读重试 */ }
+  }
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
@@ -138,7 +163,9 @@ class Narrator {
   }
 
   async speak(text: string): Promise<void> {
-    this.cancel();
+    const synthBusy = typeof window !== 'undefined' && Boolean(window.speechSynthesis?.speaking || window.speechSynthesis?.pending);
+    if (this.activeAudio || synthBusy) this.cancel();
+    else { this.speakToken += 1; this.resolveCurrent?.(); this.resolveCurrent = null; }
     if (!this.enabled || !text.trim()) return;
     if (typeof window === 'undefined') return;
 
@@ -358,8 +385,19 @@ class Narrator {
       utter.pitch = pitch;
       utter.volume = Math.min(1, Math.max(0.4, volume));
       if (voice) utter.voice = voice;
+      let started = false;
+      let retried = false;
+      utter.onstart = () => { started = true; };
       utter.onend = finish;
-      utter.onerror = finish;
+      utter.onerror = () => {
+        // 首段偶发被系统取消（未真正开念就报错）：同段重试一次，不丢首段。
+        if (!started && !retried && token === this.speakToken && this.enabled) {
+          retried = true;
+          window.setTimeout(() => { if (token === this.speakToken && this.enabled) synth.speak(utter); else finish(); }, 120);
+          return;
+        }
+        finish();
+      };
       synth.speak(utter);
       // 慢语速需要更长保底，避免被过早打断
       const guardMs = Math.min(26000, 1800 + text.length * (340 / Math.max(0.55, rate)));
@@ -402,7 +440,7 @@ function loadVoices(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
       resolve(synth.getVoices());
     };
     synth.addEventListener?.('voiceschanged', finish);
-    window.setTimeout(finish, 240);
+    window.setTimeout(finish, 900);
   });
 }
 

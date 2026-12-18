@@ -85,14 +85,12 @@ test('remainder puzzle adds bags one by one during guidance', async ({ page }) =
 
 test('puzzle lobby opens fixed and random variants', async ({ page }) => {
   await page.goto('/#/puzzles');
-  await page.locator('.grade-planet-card').first().click();
   await page.getByRole('button', { name: '变式 1' }).first().click();
 
   await expect(page).toHaveURL(/~v1$/);
   await expect(page.locator('.puzzle-q')).toContainText('变式一');
 
   await page.goto('/#/puzzles');
-  await page.locator('.grade-planet-card').first().click();
   await page.getByRole('button', { name: '随机一题' }).click();
 
   await expect(page).toHaveURL(/~r\d+$/);

@@ -32,7 +32,7 @@ import {
   type FoundRect,
   type GridCell,
 } from '@/core/puzzles/geometry';
-import { chineseVoiceReady } from '@/infrastructure/audio/narrator';
+import { chineseVoiceReady, narrator } from '@/infrastructure/audio/narrator';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { sharedActivityCache } from '@/stores';
@@ -716,6 +716,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  narrator.prime();
   void loadSeen();
   refreshVoices();
   window.speechSynthesis?.addEventListener('voiceschanged', refreshVoices);

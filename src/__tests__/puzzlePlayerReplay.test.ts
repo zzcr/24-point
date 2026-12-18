@@ -10,6 +10,7 @@ vi.mock('@/infrastructure/audio/narrator', () => ({
     speak: (text: string) => speak(text),
     cancel: () => cancel(),
     setEnabled: vi.fn(),
+    prime: vi.fn(),
     setRateScale: vi.fn(),
   },
 }));

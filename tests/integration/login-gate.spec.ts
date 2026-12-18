@@ -82,7 +82,9 @@ test('动画馆年级严格隔离：只见账号年级，改账号年级后题�
   await expect(page.getByRole('button', { name: '全部年级' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /6 年级/ })).toHaveCount(0);
   await expect(page.locator('[data-recommendations]')).toContainText('为你推荐 · 3 年级');
-  await expect(page.locator('.grade-planet-card')).toHaveCount(1);
+  await expect(page.getByTestId('puzzle-direct-list')).toBeVisible();
+  await expect(page.locator('.grade-modal-item')).toHaveCount(22);
+  await expect(page.locator('.grade-planet-card')).toHaveCount(0);
   // 改账号年级（注销重登同路径写回档案）后题目随之变
   await page.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('starsprout.account.guest.v1')!);
