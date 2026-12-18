@@ -1949,13 +1949,13 @@ body.reduced-motion .thinking-hint-item {
 .remainder-bag,
 .remainder-rest {
   min-width: 0;
-  padding: var(--ss-space-2);
+  padding: var(--ss-space-1);
   border-radius: var(--ss-radius-md);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--ss-space-1);
+  gap: var(--ss-space-hairline);
 }
 .remainder-bag {
   background: var(--paper-surface);
@@ -2334,7 +2334,8 @@ body.reduced-motion .thinking-hint-item {
 
 @media (max-width: 640px) {
   .focus-puzzle-paper {
-    padding: var(--ss-space-2) var(--ss-space-2);
+    /* 间距网格收敛后回收纵向余量，保纸面-坞间距 ≥8px。 */
+    padding: var(--ss-space-1) var(--ss-space-2);
     border-radius: var(--ss-radius-lg);
   }
 
@@ -2348,7 +2349,7 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .focus-bottom-dock.focus-puzzle-dock {
-    padding-top: var(--ss-space-1);
+    padding-top: var(--ss-space-hairline);
     padding-bottom: calc(var(--ss-space-1) + env(safe-area-inset-bottom, 0px));
   }
 
@@ -2363,7 +2364,7 @@ body.reduced-motion .thinking-hint-item {
   }
 
   .iq-stage {
-    gap: var(--ss-space-1);
+    gap: var(--ss-space-hairline);
   }
   /* 舞台数字升档后回收纵向余量，保纸面-坞间距（CI 字体渲染差异）。 */
   .iq-pill {
@@ -2445,7 +2446,7 @@ body.reduced-motion .thinking-hint-item {
     font-size: var(--ss-font-size-lg);
   }
   .focus-puzzle-paper:has(.puzzle-goal-review) .puzzle-takeaway-card {
-    margin-top: var(--ss-space-1);
+    margin-top: var(--ss-space-hairline);
     padding-top: var(--ss-space-1);
     padding-bottom: var(--ss-space-1);
     gap: 0;

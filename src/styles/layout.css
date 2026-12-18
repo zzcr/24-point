@@ -956,7 +956,8 @@
   }
 
   .focus-arena-main {
-    padding: var(--ss-space-1) var(--ss-space-2);
+    /* 下内距大一档：保纸面与底部坞间距 ≥8px（间距网格收敛后余量）。 */
+    padding: var(--ss-space-1) var(--ss-space-2) var(--ss-space-2);
   }
 
   .focus-math-arena {

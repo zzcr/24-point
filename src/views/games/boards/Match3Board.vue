@@ -2106,7 +2106,7 @@ onBeforeUnmount(() => {
   left: 0;
   display: grid;
   place-items: center;
-  padding: var(--ss-space-hairline);
+  padding: 1px; /* 棋盘格物理内衬，保元素占比 ≥88% */
   border: 0;
   background: transparent;
   cursor: pointer;
