@@ -351,7 +351,8 @@ type ArchiveTab = 'overview' | 'review' | 'history' | 'badges' | 'report';
 /** 第三批第 17 项：三个统计不再进同一个页面，各跳档案页对应 tab。 */
 function openArchiveTab(tab: ArchiveTab): void {
   soundEngine.playSelect();
-  void router.push({ name: 'archive', query: { tab } });
+  const section = tab === 'report' ? 'parent' : tab === 'history' || tab === 'badges' ? 'records' : tab;
+  void router.push({ name: 'me', query: { section, tab } });
 }
 </script>
 
@@ -386,7 +387,7 @@ function openArchiveTab(tab: ArchiveTab): void {
             <small>勋章</small>
           </span>
         </button>
-        <!-- 第 ③ 项：首页成长档案区直达家长报告（/archive?tab=report）。 -->
+        <!-- 首页成长档案区直达个人中心家长区。 -->
         <button class="portal-mini-stat portal-report-stat" title="查看家长报告" @click="openArchiveTab('report')">
           <ControlIconSvg name="chart" :size="16" class="mini-stat-svg violet" />
           <span class="mini-stat-text">

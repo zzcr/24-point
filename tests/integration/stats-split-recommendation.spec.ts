@@ -13,22 +13,22 @@ test('首页三个统计各跳档案页对应 tab', async ({ page }) => {
 
   // 星星 → 星系进度
   await page.locator('.portal-mini-stat[title="查看星星明细"]').click();
-  await expect(page).toHaveURL(/#\/archive\?tab=overview$/);
-  await expect(page.locator('.nav-pill.active', { hasText: '星系进度' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/me\?.*section=overview/);
+  await expect(page.getByRole('heading', { name: '学习总览' })).toBeVisible();
   await expect(page.getByText('速算 24 点 · 五大难度星球探索进度')).toBeVisible();
 
   // 题数 → 历史战绩
   await page.goto('/#/');
   await page.locator('.portal-mini-stat[title="查看最近战绩"]').click();
-  await expect(page).toHaveURL(/#\/archive\?tab=history$/);
-  await expect(page.locator('.nav-pill.active', { hasText: '战绩' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/me\?.*section=records/);
+  await expect(page.getByRole('heading', { name: '战绩与勋章' })).toBeVisible();
   await expect(page.getByText('历史训练与比赛记录（最近 30 场）')).toBeVisible();
 
   // 勋章 → 勋章墙
   await page.goto('/#/');
   await page.locator('.portal-mini-stat[title="查看勋章墙"]').click();
-  await expect(page).toHaveURL(/#\/archive\?tab=badges$/);
-  await expect(page.locator('.nav-pill.active', { hasText: '勋章' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/me\?.*section=records/);
+  await expect(page.getByRole('heading', { name: '战绩与勋章' })).toBeVisible();
   await expect(page.getByText('宇宙勋章墙')).toBeVisible();
   await expect(page.locator('.badges-grid')).toBeVisible();
 });

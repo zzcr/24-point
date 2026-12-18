@@ -5,7 +5,6 @@ import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg from '@/components/common/ModuleIconSvg.vue';
-import LogoutButton from '@/components/account/LogoutButton.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute } from '@/router/prefetch';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -27,7 +26,7 @@ const currentNavLabel = computed(() => {
   if (route.name === 'world' || route.name === 'world-quiz') return '世界';
   if (route.name === 'cosmos' || route.name === 'cosmos-quiz') return '宇宙';
   if (route.name === 'games' || route.name === 'arcade-play') return '益智';
-  if (route.name === 'archive') return '档案';
+  if (route.name === 'me' || route.name === 'archive') return '我的';
   return '菜单';
 });
 
@@ -95,14 +94,14 @@ function toggleDesktopMenu(): void {
         </button>
         <button
           class="profile-chip desktop-only-profile"
-          title="打开个人中心 · 查看收藏、资料与成长档案"
+          title="打开个人中心"
           aria-label="打开个人中心"
-          @click="math24.openModal('profile')"
+          @pointerenter="prefetchRoute('me')" @pointerdown="prefetchRoute('me')" @click="go('me', false)"
         >
           <span class="profile-chip-avatar">
             <AvatarSvg :avatar-id="math24.profile.avatarId" :size="32" />
           </span>
-          <span class="profile-chip-name">{{ math24.profile.nickname }}</span>
+          <span class="profile-chip-name">我的</span>
           <span class="profile-chip-stars">
             <ControlIconSvg name="star" :size="14" />
             {{ favoriteCount }}
@@ -116,13 +115,14 @@ function toggleDesktopMenu(): void {
         </button>
         <button
           class="profile-chip mobile-only-profile"
-          title="打开个人中心 · 查看收藏、资料与成长档案"
+          title="打开个人中心"
           aria-label="打开个人中心"
-          @click="math24.openModal('profile')"
+          @pointerenter="prefetchRoute('me')" @pointerdown="prefetchRoute('me')" @click="go('me', false)"
         >
           <span class="profile-chip-avatar">
             <AvatarSvg :avatar-id="math24.profile.avatarId" :size="24" />
           </span>
+          <span class="profile-chip-name">我的</span>
           <span class="profile-chip-stars">
             <ControlIconSvg name="star" :size="14" />
             {{ favoriteCount }}
@@ -143,15 +143,6 @@ function toggleDesktopMenu(): void {
 
     <nav class="header-actions" aria-label="主导航">
       <div class="header-nav-tabs">
-        <button
-          class="nav-pill"
-          :class="{ active: route.name === 'home' }"
-          @pointerenter="prefetchRoute('home')" @pointerdown="prefetchRoute('home')"
-          @click="go('home', false)"
-        >
-          <ModuleIconSvg name="home" :size="16" /><span class="nav-label-full">首页</span
-          ><span class="nav-label-short">首页</span>
-        </button>
         <button
           class="nav-pill"
           :class="{ active: isMathActive }"
@@ -206,24 +197,6 @@ function toggleDesktopMenu(): void {
           <ModuleIconSvg name="games" :size="16" /><span class="nav-label-full">益智游戏</span
           ><span class="nav-label-short">益智</span>
         </button>
-        <button
-          class="nav-pill"
-          :class="{ active: route.name === 'archive' }"
-          @pointerenter="prefetchRoute('archive')" @pointerdown="prefetchRoute('archive')"
-          @click="go('archive', false)"
-        >
-          <ModuleIconSvg name="archive" :size="16" /><span class="nav-label-full"
-            >成长档案{{ math24.unmasteredReviewCount > 0 ? ` (${math24.unmasteredReviewCount})` : '' }}</span
-          ><span class="nav-label-short">档案</span>
-          <span
-            v-if="math24.dueReviewCount > 0"
-            class="nav-review-dot"
-            role="img"
-            aria-label="有到期错题待复习"
-            title="有到期错题待复习"
-          ></span>
-        </button>
-        <LogoutButton variant="pill" />
       </div>
     </nav>
   </header>

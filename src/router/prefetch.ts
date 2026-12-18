@@ -19,6 +19,7 @@ export const routeLoaders = {
   cosmos: () => import('@/views/cosmos/CosmosView.vue'),
   quiz: () => import('@/views/quiz/QuizFocusView.vue'),
   archive: () => import('@/views/archive/ArchiveView.vue'),
+  me: () => import('@/views/me/MeView.vue'),
   login: () => import('@/views/account/LoginGateView.vue'),
   privacy: () => import('@/views/account/PrivacyView.vue'),
   games: () => import('@/views/games/GameLobbyView.vue'),
@@ -36,7 +37,7 @@ export const IDLE_PREFETCH_KEYS: readonly PrefetchRouteKey[] = [
   'world',
   'cosmos',
   'game',
-  'archive',
+  'me',
 ];
 
 /** 路由对应的题库模块，预取视图时一并预热，守卫不再串行等。 */
@@ -47,6 +48,7 @@ const routeContent: Partial<Record<PrefetchRouteKey, ContentModuleKey[]>> = {
   world: ['world'],
   cosmos: ['cosmos'],
   archive: ['science', 'world', 'cosmos'],
+  me: ['science', 'world', 'cosmos'],
 };
 
 const prefetched = new Set<PrefetchRouteKey>();

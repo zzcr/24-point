@@ -20,7 +20,7 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
   await page.locator('.login-card input').fill('小明');
   await page.getByRole('radio', { name: '6 年级' }).click();
   await page.getByRole('button', { name: '游客进入' }).click();
-  await expect(page.locator('.profile-chip-name').first()).toHaveText('小明');
+  await expect(page.getByRole('heading', { name: '嗨，小明' })).toBeVisible();
   await page.goto('/#/archive?tab=plan');
   await expect(page.locator('.account-card')).toContainText('小明');
   await expect(page.locator('.account-card')).toContainText('6 年级');
@@ -30,13 +30,13 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
   await page.locator('.login-card input').fill('小红');
   await page.getByRole('radio', { name: '1 年级' }).click();
   await page.getByRole('button', { name: '游客进入' }).click();
-  await expect(page.locator('.profile-chip-name').first()).toHaveText('小红');
+  await expect(page.getByRole('heading', { name: '嗨，小红' })).toBeVisible();
   await page.goto('/#/archive?tab=plan');
   await expect(page.locator('.account-card')).toContainText('小红');
   await expect(page.locator('.account-card')).toContainText('1 年级');
 });
 
-test('顶栏注销后重选年级昵称，老计划保留且继续游戏不被吞', async ({ page }) => {
+test('个人中心注销后重选年级昵称，老计划保留且继续游戏不被吞', async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('starsprout.account.guest.v1')) localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({
       profile: { id: 'guest-local', nickname: '小明', grade: 6, createdAt: '', updatedAt: '' },
@@ -47,17 +47,17 @@ test('顶栏注销后重选年级昵称，老计划保留且继续游戏不被�
         createdAt: '', updatedAt: '', version: 2 },
     }));
   });
-  await page.goto('/#/games');
-  await page.locator('.header-nav-tabs').getByRole('button', { name: '注销' }).click();
+  await page.goto('/#/me?section=parent');
+  await page.locator('.me-account-actions').getByRole('button', { name: '注销' }).click();
   await page.getByRole('button', { name: '取消' }).click();
-  await expect(page).toHaveURL(/#\/games/);
-  await page.locator('.header-nav-tabs').getByRole('button', { name: '注销' }).click();
+  await expect(page).toHaveURL(/#\/me/);
+  await page.locator('.me-account-actions').getByRole('button', { name: '注销' }).click();
   await page.getByRole('button', { name: '确认注销' }).click();
   await expect(page.getByRole('button', { name: '游客进入' })).toBeVisible();
   await page.locator('.login-card input').fill('小红');
   await page.getByRole('radio', { name: '2 年级' }).click();
   await page.getByRole('button', { name: '游客进入' }).click();
-  await expect(page.locator('.profile-chip-name').first()).toHaveText('小红');
+  await expect(page.getByRole('heading', { name: '嗨，小红' })).toBeVisible();
   const raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
   const guest = JSON.parse(raw!);
   expect(guest.profile).toMatchObject({ nickname: '小红', grade: 2 });
