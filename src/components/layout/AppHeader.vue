@@ -106,6 +106,7 @@ function toggleDesktopMenu(): void {
             <ControlIconSvg name="star" :size="14" />
             {{ favoriteCount }}
           </span>
+          <span v-if="math24.dueReviewCount > 0" class="nav-review-dot" role="img" aria-label="有到期错题待复习" title="有到期错题待复习"></span>
         </button>
       </div>
 
@@ -127,6 +128,7 @@ function toggleDesktopMenu(): void {
             <ControlIconSvg name="star" :size="14" />
             {{ favoriteCount }}
           </span>
+          <span v-if="math24.dueReviewCount > 0" class="nav-review-dot" role="img" aria-label="有到期错题待复习" title="有到期错题待复习"></span>
         </button>
         <button
           class="menu-toggle-btn mobile-menu-toggle"
