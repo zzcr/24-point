@@ -36,7 +36,7 @@ export function createMockApp() {
       BankPayloadSchema.parse({
         bank: parsed.data,
         version: CONTENT_VERSION,
-        questions: QUIZ_BANKS[parsed.data],
+        questions: (() => { const band = c.req.query('gradeBand'); const all = QUIZ_BANKS[parsed.data]; if (!band) return all; const inBand = all.filter((q) => q.gradeBands?.includes(band as never)); return inBand.length >= 10 ? inBand : all; })(),
       }),
     );
   });

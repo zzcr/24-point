@@ -1,5 +1,6 @@
 import type { WorldQuestion, WorldQuizMode, WorldQuizTier, WorldQuizTierConfig } from '../../data/world/quizTiers';
 import type { RankGrade } from '../game/types';
+import { activeGrade } from '../account/guest';
 import {
   createDefaultQuizStats,
   generateQuizSession,
@@ -33,6 +34,7 @@ export function generateWorldQuizSession(params: {
     mode: params.mode,
     tier: params.tier,
     reviewIds: params.reviewIds,
+    grade: activeGrade(),
   });
 }
 
