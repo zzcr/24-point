@@ -38,7 +38,7 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
 
 test('顶栏注销后重选年级昵称，老计划保留且继续游戏不被吞', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({
+    if (!localStorage.getItem('starsprout.account.guest.v1')) localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({
       profile: { id: 'guest-local', nickname: '小明', grade: 6, createdAt: '', updatedAt: '' },
       signedIn: true,
       plan: { id: 'plan-local', studentId: 'guest-local', termLabel: '2026 秋季学期', startDate: '', endDate: '',
