@@ -24,7 +24,9 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
   await page.goto('/#/archive?tab=plan');
   await expect(page.locator('.account-card')).toContainText('小明');
   await expect(page.locator('.account-card')).toContainText('6 年级');
-  await page.getByRole('button', { name: '退出登录' }).click();
+  await page.locator('.account-card').getByRole('button', { name: '注销' }).click();
+  await expect(page.getByRole('alertdialog', { name: '确认注销' })).toContainText('进度和学期计划都保留');
+  await page.getByRole('button', { name: '确认注销' }).click();
   await page.locator('.login-card input').fill('小红');
   await page.getByRole('radio', { name: '1 年级' }).click();
   await page.getByRole('button', { name: '游客进入' }).click();
@@ -32,4 +34,39 @@ test('改昵称年级后顶栏与档案账号卡实时更新不刷新', async ({
   await page.goto('/#/archive?tab=plan');
   await expect(page.locator('.account-card')).toContainText('小红');
   await expect(page.locator('.account-card')).toContainText('1 年级');
+});
+
+test('顶栏注销后重选年级昵称，老计划保留且继续游戏不被吞', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('starsprout.account.guest.v1', JSON.stringify({
+      profile: { id: 'guest-local', nickname: '小明', grade: 6, createdAt: '', updatedAt: '' },
+      signedIn: true,
+      plan: { id: 'plan-local', studentId: 'guest-local', termLabel: '2026 秋季学期', startDate: '', endDate: '',
+        goals: [{ module: '速算 24 点', targetCount: 200, targetMastered: 120 }],
+        weekly: { sessionsPerWeek: 3, minutesPerSession: 20, focusModules: ['速算 24 点'] },
+        createdAt: '', updatedAt: '', version: 2 },
+    }));
+  });
+  await page.goto('/#/games');
+  await page.locator('.header-nav-tabs').getByRole('button', { name: '注销' }).click();
+  await page.getByRole('button', { name: '取消' }).click();
+  await expect(page).toHaveURL(/#\/games/);
+  await page.locator('.header-nav-tabs').getByRole('button', { name: '注销' }).click();
+  await page.getByRole('button', { name: '确认注销' }).click();
+  await expect(page.getByRole('button', { name: '游客进入' })).toBeVisible();
+  await page.locator('.login-card input').fill('小红');
+  await page.getByRole('radio', { name: '2 年级' }).click();
+  await page.getByRole('button', { name: '游客进入' }).click();
+  await expect(page.locator('.profile-chip-name').first()).toHaveText('小红');
+  const raw = await page.evaluate(() => localStorage.getItem('starsprout.account.guest.v1'));
+  const guest = JSON.parse(raw!);
+  expect(guest.profile).toMatchObject({ nickname: '小红', grade: 2 });
+  expect(guest.plan.termLabel).toBe('2026 秋季学期');
+  await page.goto('/#/archive?tab=plan');
+  await expect(page.locator('.account-card')).toContainText('小红');
+  await expect(page.locator('.account-card')).toContainText('2 年级');
+  await expect(page.locator('.plan-panel')).toContainText('2026 秋季学期计划');
+  await page.goto('/#/games');
+  await page.getByRole('button', { name: /开始游戏|继续游戏/ }).first().click();
+  await expect(page).toHaveURL(/#\/games\//);
 });
