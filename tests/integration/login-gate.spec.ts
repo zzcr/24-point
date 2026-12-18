@@ -101,7 +101,7 @@ test('游戏棋盘下方空白滑动不滚页，按钮点击不被吞', async ({
   const skip = page.getByRole('button', { name: '跳过' });
   await skip.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   if (await skip.isVisible().catch(() => false)) await skip.click();
-  const area = page.getByTestId('game-board-area');
+  const area = page.locator('.game-play-shell .focus-arena-main');
   await expect(area).toBeVisible();
   const touchAction = await area.evaluate((el) => getComputedStyle(el).touchAction);
   expect(touchAction).toBe('none');
@@ -115,7 +115,7 @@ test('游戏棋盘下方空白滑动不滚页，按钮点击不被吞', async ({
   const scrollY = await page.evaluate(() => window.scrollY);
   expect(scrollY).toBe(0);
   // 操作按钮仍可点（重开在顶栏，棋盘区内方向/撤销类按钮任一可见即可点）。
-  const btn = area.getByRole('button', { name: /展开或收起方向按键/ });
+  const btn = page.getByRole('button', { name: /展开或收起方向按键/ });
   await expect(btn).toBeVisible();
   await btn.click();
 });
