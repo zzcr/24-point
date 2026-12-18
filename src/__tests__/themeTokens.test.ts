@@ -47,6 +47,7 @@ const eyeCareBlock = extractBlock(theme, ":root[data-theme='eye-care']");
 const sunsetBlock = extractBlock(theme, ":root[data-theme='sunset'] {");
 const mintBlock = extractBlock(theme, ":root[data-theme='mint'] {");
 const oceanBlock = extractBlock(theme, ":root[data-theme='ocean'] {");
+const appleBlock = extractBlock(theme, ":root[data-theme='apple'] {");
 
 describe('theme tokens', () => {
   it('defines the L1 palette and L2 scales', () => {
@@ -145,6 +146,7 @@ describe('theme tokens', () => {
       ['sunset', sunsetBlock],
       ['mint', mintBlock],
       ['ocean', oceanBlock],
+      ['apple', appleBlock],
     ] as const) {
       const names = variableNames(block);
       expect(names.size, `${label} should override a meaningful subset`).toBeGreaterThan(10);
@@ -171,7 +173,7 @@ describe('theme tokens', () => {
   });
 
   it('ships static swatches for every selectable theme', () => {
-    for (const id of ['cosmic', 'eye-care', 'sunset', 'mint', 'ocean']) {
+    for (const id of ['cosmic', 'eye-care', 'sunset', 'mint', 'ocean', 'apple']) {
       expect(tokens).toMatch(new RegExp(`--ss-theme-${id}-bg\\s*:`));
       expect(tokens).toMatch(new RegExp(`--ss-theme-${id}-accent\\s*:`));
     }

@@ -161,3 +161,13 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 - 中文标题字重 600–700 正常（走 `--ss-weight-semibold/bold`），不要为了「轻」把中文标题压到 400；中文不用斜体（`font-style: italic` 禁用于中文，强调靠字重/颜色）。
 - 中文正文行高 1.5–1.7（取 `--ss-leading-*` 对应档），长段落不要单倍行高挤压；`lang` 保持 `zh-CN` 以便浏览器选对字形与断行。
 - 中英混排数字与单位之间留一致间距，数字走 tabular-nums（见上）。
+
+## Apple HIG 适配（苹果风主题，2026-12-19 引入）
+
+> 来源：规则提炼自 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)（Peilin Wu，MIT 许可）所依据的 Apple Human Interface Guidelines 公开原则；该仓库 `references/hig/` 的 HIG 原文版权归 Apple Inc.、不在 MIT 范围内，本项目**不复制 HIG 原文、不引入其拉取脚本**（`scripts/pull-hig.mjs` 等未审查脚本一律不执行），只适配下述通用设计规则。与本项目红线冲突处以本项目为准（如 HIG 44pt 触控与本项目 44px 一致；儿童字号下限高于 HIG caption 档，取本项目下限）。
+
+- **系统色语义**：苹果风主题用 HIG system colors 语义映射——systemBlue 作主操作/链接、systemGreen 成功、systemOrange 奖励/警告、systemPurple/Pink 模块性格色；亮色实底配深字、深色实底配白字规则不变，主按钮蓝用加深档保证白字对比 ≥4.5（纯 systemBlue 白字仅约 4.0，不达标）。
+- **分组背景 + 白卡片**：页面底 systemGroupedBackground 灰、白卡片承托内容、separator 分隔线；chrome 安静、内容高光的 unslop 分界继续适用，不因苹果风堆毛玻璃发光。
+- **层级靠字号字重与间距**：大标题 > 标题 > 正文 > 辅助的档位差要拉开，次要信息主动降档；列表用分组 + 缩进 + 连接线表达树形层级（动画馆大类>专题>题目）。
+- **触控与反馈**：可点元素 ≥44px、按下即时反馈、动效可打断且尊重减弱动效；提示不遮操作区红线不变。
+- **可选主题**：苹果风与星空/护眼/暖阳/薄荷/深海并列，默认仍星空深色；新主题走同一 token 体系（L1 色板 `--ss-color-apple-*` + theme.css 语义覆盖），对比度断言同表复核。

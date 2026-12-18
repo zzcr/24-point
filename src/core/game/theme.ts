@@ -3,11 +3,11 @@
  *
  * 该文件不依赖 Vue / DOM，供设置归一化、文档主题应用与 Canvas 特效共同复用。
  */
-export const THEME_IDS = ['cosmic', 'eye-care', 'sunset', 'mint', 'ocean'] as const;
+export const THEME_IDS = ['cosmic', 'eye-care', 'sunset', 'mint', 'ocean', 'apple'] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-const LIGHT_THEME_IDS: ReadonlySet<ThemeId> = new Set<ThemeId>(['eye-care', 'sunset', 'mint']);
+const LIGHT_THEME_IDS: ReadonlySet<ThemeId> = new Set<ThemeId>(['eye-care', 'sunset', 'mint', 'apple']);
 
 /** 浅色主题需要关闭星空闪烁、降低光晕，Canvas 与原生控件据此同步。 */
 export function isLightTheme(theme: ThemeId): boolean {
