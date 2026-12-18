@@ -533,7 +533,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-home {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ss-space-4);
 }
 
 /* 首页入场：欢迎条 → 主推卡 → 续玩行 → 6 张卡片 stagger 上滑，
@@ -580,9 +580,9 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding: 16px 20px;
+  padding: var(--ss-space-4) var(--ss-space-4);
 }
 
 .portal-welcome-copy h1 {
@@ -592,7 +592,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 }
 
 .portal-welcome-copy p {
-  margin: 4px 0 0;
+  margin: var(--ss-space-1) 0 0;
   font-size: 0.84rem;
   color: var(--text-muted);
 }
@@ -601,15 +601,15 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .portal-mini-stat {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   line-height: 1;
-  padding: 7px 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
@@ -665,16 +665,16 @@ function openArchiveTab(tab: ArchiveTab): void {
 .mini-stat-text {
   display: inline-flex;
   align-items: baseline;
-  gap: 3px;
+  gap: var(--ss-space-1);
 }
 
 .portal-today-hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding: 18px 20px;
+  padding: var(--ss-space-4) var(--ss-space-4);
   border-radius: 22px;
   background: var(--surface-banner);
   border: 1.5px solid var(--accent-gold);
@@ -685,15 +685,15 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--ss-space-2);
   min-width: 0;
 }
 
 .portal-today-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: 999px;
   background: var(--accent-gold-soft);
   color: var(--accent-gold-bright);
@@ -719,9 +719,9 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   min-width: 104px;
-  padding: 8px 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: 16px;
   background: var(--accent-gold-soft);
   flex-shrink: 0;
@@ -730,7 +730,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-streak-flame {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   font-size: 0.82rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -790,7 +790,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 .portal-makeup-btn {
   min-height: 44px;
-  padding: 8px 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
 }
@@ -798,7 +798,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-goal-done {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-extrabold);
   color: var(--accent-gold-bright);
@@ -806,7 +806,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 }
 
 .portal-goal-hint {
-  padding: 3px 10px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--radius-pill);
   background: var(--accent-gold-soft);
   border: 1px solid var(--accent-gold);
@@ -819,33 +819,35 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-today-hero-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
   flex-shrink: 0;
 }
 
 .portal-today-cta {
-  padding: 10px 20px;
+  min-height: 44px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   font-size: 0.92rem;
 }
 
 .portal-daily-btn {
-  padding: 10px 14px;
+  min-height: 44px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   font-size: 0.84rem;
 }
 
 .portal-resume-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .portal-resume-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 11px 16px;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-3) var(--ss-space-4);
   border-radius: 18px;
   background: var(--surface-banner);
   border: 1.5px solid var(--surface-banner-border);
@@ -854,7 +856,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-resume-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
   min-width: 0;
   font-size: 0.88rem;
@@ -863,8 +865,8 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-resume-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: 999px;
   background: var(--accent-gold-soft);
   color: var(--accent-gold-bright);
@@ -881,32 +883,32 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-resume-btns {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   flex-shrink: 0;
 }
 
 .portal-resume-cta {
-  padding: 7px 16px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   font-size: 0.84rem;
 }
 
 .portal-resume-discard {
-  padding: 7px 10px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   font-size: 0.78rem;
 }
 
 .portal-launcher-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--ss-space-3);
 }
 
 .portal-tile {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--ss-space-3);
   text-align: left;
-  padding: 18px 18px;
+  padding: var(--ss-space-4) var(--ss-space-4);
   border-radius: 22px;
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
@@ -947,14 +949,14 @@ function openArchiveTab(tab: ArchiveTab): void {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ss-space-1);
 }
 
 .portal-tile-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .portal-tile-head h2 {
@@ -1001,12 +1003,12 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 @media (max-width: 640px) {
   .portal-home {
-    gap: 12px;
+    gap: var(--ss-space-3);
   }
 
   .portal-welcome-strip {
-    padding: 12px 14px;
-    gap: 10px;
+    padding: var(--ss-space-3) var(--ss-space-3);
+    gap: var(--ss-space-2);
   }
 
   .portal-welcome-copy h1 {
@@ -1021,13 +1023,13 @@ function openArchiveTab(tab: ArchiveTab): void {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: var(--ss-space-2);
   }
 
   .portal-mini-stat {
     justify-content: center;
     min-height: 44px;
-    padding: 6px 6px;
+    padding: var(--ss-space-2) var(--ss-space-2);
     font-size: 0.78rem;
   }
 
@@ -1041,8 +1043,8 @@ function openArchiveTab(tab: ArchiveTab): void {
   }
 
   .portal-today-hero {
-    padding: 14px;
-    gap: 12px;
+    padding: var(--ss-space-3);
+    gap: var(--ss-space-3);
   }
 
   .portal-today-hero-actions {
@@ -1055,25 +1057,25 @@ function openArchiveTab(tab: ArchiveTab): void {
   }
 
   .portal-resume-row {
-    padding: 10px 12px;
+    padding: var(--ss-space-2) var(--ss-space-3);
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: var(--ss-space-2);
   }
 
   .portal-resume-info {
     flex: 1 1 auto;
     min-width: 0;
-    gap: 6px;
+    gap: var(--ss-space-2);
   }
 
   .portal-resume-badge {
-    padding: 2px 7px;
+    padding: var(--ss-space-hairline) var(--ss-space-2);
     font-size: 0.7rem;
   }
 
   .portal-resume-btns {
     flex-direction: row-reverse;
-    gap: 6px;
+    gap: var(--ss-space-2);
   }
 
   .portal-resume-cta,
@@ -1083,14 +1085,14 @@ function openArchiveTab(tab: ArchiveTab): void {
 
   .portal-launcher-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--ss-space-2);
   }
 
   .portal-tile {
     flex-direction: column;
     align-items: flex-start;
-    padding: 13px 12px;
-    gap: 10px;
+    padding: var(--ss-space-3) var(--ss-space-3);
+    gap: var(--ss-space-2);
     border-radius: 18px;
   }
 
@@ -1103,7 +1105,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   .portal-tile-head {
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    gap: var(--ss-space-hairline);
   }
 
   .portal-tile-head h2 {

@@ -400,8 +400,8 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="focus-summary-scroll">
-      <section class="glass-panel" style="text-align: center; display: flex; flex-direction: column; gap: 14px">
-        <div style="display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap">
+      <section class="glass-panel" style="text-align: center; display: flex; flex-direction: column; gap: var(--ss-space-3)">
+        <div style="display: flex; align-items: center; justify-content: center; gap: var(--ss-space-6); flex-wrap: wrap">
           <div class="rank-medallion" :class="`rank-${summaryStats.rank}`">
             {{ summaryStats.rank }}
           </div>
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
               />
             </div>
             <div class="summary-tier-title" :data-summary-tier="summaryTier.level">{{ summaryTier.title }}</div>
-            <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
+            <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
               {{ summaryTier.subtitle }}
             </div>
           </div>
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
+        <div style="display: flex; gap: var(--ss-space-2); justify-content: center; flex-wrap: wrap">
           <button class="btn-cosmic" :class="copy.startTrainBtnClass" @click="emit('start')">
             <ControlIconSvg name="refresh" :size="16" />
             再来一局
@@ -471,7 +471,7 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
-      <section class="glass-panel" style="display: flex; flex-direction: column; gap: 10px">
+      <section class="glass-panel" style="display: flex; flex-direction: column; gap: var(--ss-space-2)">
         <h3 class="section-title">
           <ControlIconSvg name="clipboard" :size="18" />
           {{ copy.summaryReviewTitle }}
@@ -480,14 +480,14 @@ onBeforeUnmount(() => {
           <div style="flex: 1; min-width: 200px">
             <div style="font-weight: 800; font-size: 0.9rem">
               <span
-                style="margin-right: 6px"
+                style="margin-right: var(--ss-space-2)"
                 :style="{ color: session.results[idx]?.isCorrect ? 'var(--accent-emerald)' : 'var(--accent-danger)' }"
               >
                 <ControlIconSvg :name="session.results[idx]?.isCorrect ? 'check' : 'close'" :size="14" />
               </span>
               #{{ idx + 1 }} {{ q.prompt }}
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px">
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: var(--ss-space-1)">
               正确答案：<strong style="color: var(--text-primary)">{{ q.options[q.correctIndex] }}</strong> —
               {{ q.explanation }}
             </div>
@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
           <button
             v-if="resolveInspectTarget(q)"
             class="btn-soft"
-            style="padding: 6px 10px; font-size: 0.76rem"
+            style="padding: var(--ss-space-2) var(--ss-space-2); font-size: 0.76rem"
             @click="
               emit('inspect', {
                 questionId: q.id,
@@ -532,7 +532,7 @@ onBeforeUnmount(() => {
           }}
           · {{ activeTierCfg.label }}
         </div>
-        <div style="font-size: 0.83rem; color: var(--text-secondary); margin-top: 3px">
+        <div style="font-size: 0.83rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
           第 {{ session.currentIndex + 1 }} / {{ session.questions.length }} 题 ｜ 当前得分
           {{ session.score }}
         </div>
@@ -634,7 +634,7 @@ onBeforeUnmount(() => {
       </p>
     </section>
 
-    <section v-else class="glass-panel" style="display: flex; flex-direction: column; gap: 14px">
+    <section v-else class="glass-panel" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
       <div class="stats-cards-grid">
         <div class="stat-box">
           <div class="stat-box-val" :style="{ color: copy.totalColor }">{{ totalBankCount }}</div>

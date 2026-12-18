@@ -66,18 +66,18 @@ function goNext(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
 }
 .next-module-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--ss-space-3);
 }
 .next-module-label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   font-size: 0.8rem;
   color: var(--text-muted);
   font-weight: 800;
@@ -89,6 +89,6 @@ function goNext(): void {
 .next-module-subtitle {
   font-size: 0.84rem;
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-top: var(--ss-space-hairline);
 }
 </style>

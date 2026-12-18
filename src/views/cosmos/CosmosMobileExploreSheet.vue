@@ -450,8 +450,8 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(34px, 1fr));
-  gap: 4px;
-  padding: 3px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1);
   border-radius: 999px;
   background: rgba(20, 18, 55, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--ss-space-1);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .spot-head {
@@ -510,8 +510,8 @@ onBeforeUnmount(() => {
 .sheet-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: 999px;
   color: var(--text-on-bright);
   background: var(--cosmos-sheet-accent, var(--ss-color-purple-400));
@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
 }
 
 .spot-head h3 {
-  margin-top: 4px;
+  margin-top: var(--ss-space-1);
   font-size: 1.2rem;
   font-weight: 900;
   line-height: 1.15;
@@ -530,8 +530,8 @@ onBeforeUnmount(() => {
 .spot-head p {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 3px;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-1);
   color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
@@ -541,7 +541,7 @@ onBeforeUnmount(() => {
 .sheet-steps {
   display: grid;
   grid-template-columns: repeat(4, 34px);
-  gap: 5px;
+  gap: var(--ss-space-1);
 }
 
 .sheet-steps button {
@@ -570,15 +570,15 @@ onBeforeUnmount(() => {
 .sheet-body.is-fullscreen {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .body-preview {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  padding: 8px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -593,7 +593,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ss-space-1);
 }
 
 .body-preview strong {
@@ -613,8 +613,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   color: var(--sheet-text);
   background: rgba(255, 255, 255, 0.045);
@@ -624,7 +624,7 @@ onBeforeUnmount(() => {
 .sheet-fact h4 {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   color: var(--ss-color-white);
   font-size: 0.78rem;
   font-weight: 900;
@@ -641,7 +641,7 @@ onBeforeUnmount(() => {
 
 .sheet-metric {
   align-self: flex-start;
-  padding: 3px 8px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: 999px;
   color: var(--accent-gold-bright);
   background: rgba(253, 224, 71, 0.12);
@@ -650,7 +650,7 @@ onBeforeUnmount(() => {
 }
 
 .fullscreen-fact {
-  padding: 11px;
+  padding: var(--ss-space-3);
 }
 
 .fullscreen-fact p {
@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
 .sheet-footer {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 42px;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .station-btn {
@@ -683,9 +683,9 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--ss-space-2);
   border-radius: 13px;
   color: var(--ss-color-white);
   background: var(--ss-color-purple-600);
@@ -709,7 +709,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .bodies-grid button {
@@ -718,8 +718,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 8px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
   border-radius: 14px;
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
   text-align: left;
@@ -750,7 +750,7 @@ onBeforeUnmount(() => {
 .topic-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--ss-space-1);
 }
 
 .topic-row button {
@@ -759,7 +759,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--ss-space-1);
   border-radius: 999px;
   color: color-mix(in srgb, var(--sheet-text) 78%, transparent);
   font-size: var(--ss-font-size-3xs);
@@ -779,8 +779,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -790,7 +790,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .deep-title strong {
@@ -820,8 +820,8 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2);
   border-radius: 12px;
   background: rgba(56, 189, 248, 0.1);
   border: 1px solid rgba(56, 189, 248, 0.2);
@@ -829,7 +829,7 @@ onBeforeUnmount(() => {
 
 .deep-highlight span {
   display: inline-block;
-  margin-bottom: 3px;
+  margin-bottom: var(--ss-space-1);
   color: var(--accent-cyan-bright);
   font-size: var(--ss-font-size-3xs);
   font-weight: 900;
@@ -845,8 +845,8 @@ onBeforeUnmount(() => {
   height: 32px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 9px;
+  gap: var(--ss-space-1);
+  padding: 0 var(--ss-space-2);
   border-radius: 999px;
   color: var(--accent-cyan-bright);
   font-size: var(--ss-font-size-3xs);
@@ -859,7 +859,7 @@ onBeforeUnmount(() => {
 .deep-fact {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--ss-space-2);
   color: var(--accent-gold-bright);
   font-size: var(--ss-font-size-3xs);
   line-height: 1.4;
@@ -867,7 +867,7 @@ onBeforeUnmount(() => {
 
 .deep-fact svg {
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: var(--ss-space-hairline);
 }
 
 .compare-list {
@@ -875,7 +875,7 @@ onBeforeUnmount(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .compare-item {
@@ -886,8 +886,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 3px;
+  gap: var(--ss-space-2);
+  margin-bottom: var(--ss-space-1);
   font-size: var(--ss-font-size-3xs);
   font-weight: 800;
 }
@@ -895,7 +895,7 @@ onBeforeUnmount(() => {
 .compare-head span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--ss-space-1);
   min-width: 0;
 }
 
@@ -921,7 +921,7 @@ onBeforeUnmount(() => {
 .arena-summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--ss-space-2);
   color: var(--accent-gold-bright);
   font-size: 0.8rem;
 }
@@ -935,7 +935,7 @@ onBeforeUnmount(() => {
 .arena-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 
 .arena-actions button {
@@ -943,8 +943,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
-  padding: 10px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
   border-radius: 15px;
   color: var(--ss-color-worksheet-200);
   background: rgba(255, 255, 255, 0.05);
@@ -966,7 +966,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: var(--ss-space-1);
   border-radius: 13px;
   color: var(--ss-color-sheet-purple-100);
   font-size: var(--ss-font-size-3xs);
@@ -981,7 +981,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 24px auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   color: color-mix(in srgb, var(--sheet-text) 88%, transparent);
 }
 
@@ -1072,17 +1072,17 @@ body.reduced-motion .compare-fill {
 
 @media (max-width: 360px) {
   .sheet-head {
-    gap: 5px;
+    gap: var(--ss-space-1);
   }
 
   .chapter-tabs {
-    gap: 2px;
-    padding: 2px;
+    gap: var(--ss-space-hairline);
+    padding: var(--ss-space-hairline);
     grid-template-columns: repeat(5, minmax(26px, 1fr));
   }
 
   .chapter-tabs button {
-    gap: 2px;
+    gap: var(--ss-space-hairline);
     font-size: var(--ss-font-size-3xs);
   }
 
@@ -1100,12 +1100,12 @@ body.reduced-motion .compare-fill {
   }
 
   .bodies-grid {
-    gap: 5px;
+    gap: var(--ss-space-1);
   }
 
   .bodies-grid button {
     min-height: 78px;
-    padding: 7px;
+    padding: var(--ss-space-2);
   }
 }
 
@@ -1123,7 +1123,7 @@ body.reduced-motion .compare-fill {
   width: 44px;
   height: 44px;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--ss-space-hairline);
 }
 .sheet-steps {
   grid-template-columns: repeat(4, 44px);
@@ -1136,7 +1136,7 @@ body.reduced-motion .compare-fill {
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   position: sticky;
   bottom: 0;
-  padding: 6px 0 2px;
+  padding: var(--ss-space-2) 0 var(--ss-space-hairline);
   background: var(--sheet-bg);
 }
 

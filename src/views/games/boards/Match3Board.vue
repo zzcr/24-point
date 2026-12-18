@@ -2106,7 +2106,7 @@ onBeforeUnmount(() => {
   left: 0;
   display: grid;
   place-items: center;
-  padding: 1px;
+  padding: var(--ss-space-hairline);
   border: 0;
   background: transparent;
   cursor: pointer;

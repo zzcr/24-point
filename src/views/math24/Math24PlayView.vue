@@ -1423,7 +1423,7 @@ onBeforeUnmount(() => {
        这里给一句提示和回大厅的路，绝不再出现永久空白。正常流程下
        守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
   <div v-else class="focus-arena-shell" data-testid="no-session-empty-state" style="align-items: center; justify-content: center; text-align: center">
-    <section class="glass-panel" style="padding: 28px 36px; display: flex; flex-direction: column; gap: 12px; align-items: center">
+    <section class="glass-panel" style="padding: var(--ss-space-6) var(--ss-space-8); display: flex; flex-direction: column; gap: var(--ss-space-3); align-items: center">
       <h2 style="font-weight: 900; font-size: 1.1rem">还没有开始的对局</h2>
       <p style="color: var(--text-secondary)">直接打开的对局链接没有进行中的对局，先回大厅开始一局吧。</p>
       <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="exitToLobby">返回大厅</button>
@@ -1551,10 +1551,10 @@ body.reduced-motion .dock-action-btn.undo-pulse {
 .guide-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
+  margin-bottom: var(--ss-space-3);
   border-radius: 16px;
   background: var(--accent-gold-soft);
   border: 1.5px solid var(--accent-gold);
@@ -1562,7 +1562,7 @@ body.reduced-motion .dock-action-btn.undo-pulse {
 
 .guide-steps {
   display: flex;
-  gap: 6px;
+  gap: var(--ss-space-2);
 }
 
 .guide-step-dot {
@@ -1612,7 +1612,7 @@ body.reduced-motion .dock-action-btn.undo-pulse {
 
 .guide-skip-btn {
   position: relative;
-  padding: 6px 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   font-size: 0.8rem;
 }
 
@@ -1733,9 +1733,9 @@ body.reduced-motion .guide-step-text-leave-to {
   z-index: 130;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ss-space-1);
   min-width: 168px;
-  padding: 6px;
+  padding: var(--ss-space-2);
   border-radius: 16px;
   background: var(--surface-card);
   border: 1.5px solid var(--border-soft);
@@ -1745,9 +1745,9 @@ body.reduced-motion .guide-step-text-leave-to {
 .dock-more-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ss-space-2);
   min-height: 44px;
-  padding: 8px 12px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: 12px;
   background: transparent;
   border: none;
@@ -1831,7 +1831,7 @@ body.reduced-motion .dock-more-leave-to {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--ss-space-4);
   background: rgba(5, 8, 24, 0.62);
   animation: pause-overlay-in 200ms ease-out;
   transition: opacity 300ms ease-out;
@@ -1853,7 +1853,7 @@ body.reduced-motion .dock-more-leave-to {
 
 .pause-card {
   width: min(360px, 100%);
-  padding: 24px 22px;
+  padding: var(--ss-space-6) var(--ss-space-6);
   border-radius: 20px;
   text-align: center;
   background: var(--surface-card);
@@ -1874,21 +1874,21 @@ body.reduced-motion .dock-more-leave-to {
 }
 
 .pause-title {
-  margin: 0 0 6px;
+  margin: 0 0 var(--ss-space-2);
   font-size: 1.25rem;
   font-weight: 900;
   color: var(--text-primary);
 }
 
 .pause-clock {
-  margin: 0 0 4px;
+  margin: 0 0 var(--ss-space-1);
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--text-primary);
 }
 
 .pause-saved {
-  margin: 0 0 18px;
+  margin: 0 0 var(--ss-space-4);
   font-size: 0.85rem;
   color: var(--text-muted);
 }
@@ -1896,7 +1896,7 @@ body.reduced-motion .dock-more-leave-to {
 .pause-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 
 .pause-action-btn {

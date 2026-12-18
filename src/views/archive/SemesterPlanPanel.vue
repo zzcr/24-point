@@ -45,11 +45,11 @@ function adjustSessions(d: number) {
   </div>
 </template>
 <style scoped>
-.plan-panel { display: grid; gap: 14px; color: var(--text-primary); font-size: var(--ss-font-size-base); line-height: 1.6; }
-button { min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
-.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.plan-panel { display: grid; gap: var(--ss-space-3); color: var(--text-primary); font-size: var(--ss-font-size-base); line-height: 1.6; }
+button { min-height: 44px; padding: 0 var(--ss-space-4); border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); }
 .bar { height: 12px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent-gold); }
-ul { margin: 0; padding-left: 20px; }
+ul { margin: 0; padding-left: var(--ss-space-4); }
 .hint { color: var(--text-secondary); }
 </style>

@@ -183,12 +183,12 @@ async function startDueReview(): Promise<void> {
         速算 24 点 · 五大难度星球探索进度
       </h3>
       <div v-for="cfg in difficultyList" :key="cfg.id" class="list-row">
-        <div style="display: flex; align-items: center; gap: 12px">
-          <div style="width: 46px; height: 46px; display: flex; align-items: center">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-3)">
+          <div style="width: var(--ss-space-12); height: 46px; display: flex; align-items: center">
             <PlanetSvg :difficulty="cfg.id" />
           </div>
           <div>
-            <div style="display: flex; align-items: center; gap: 8px">
+            <div style="display: flex; align-items: center; gap: var(--ss-space-2)">
               <span class="planet-tier-pill" :style="{ background: cfg.badgeGradient }">{{ cfg.label }}</span>
               <strong>{{ cfg.planetName }}</strong>
             </div>
@@ -228,7 +228,7 @@ async function startDueReview(): Promise<void> {
         </button>
       </div>
       <div v-for="t in contentCatalog.science.quizTiers" :key="t.id" class="list-row">
-        <div style="display: flex; align-items: center; gap: 8px">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-2)">
           <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
           <strong>{{ t.label }}</strong>
         </div>
@@ -257,7 +257,7 @@ async function startDueReview(): Promise<void> {
         </button>
       </div>
       <div v-for="t in contentCatalog.cosmos.quizTiers" :key="t.id" class="list-row">
-        <div style="display: flex; align-items: center; gap: 8px">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-2)">
           <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
           <strong>{{ t.label }}</strong>
         </div>
@@ -286,7 +286,7 @@ async function startDueReview(): Promise<void> {
         </button>
       </div>
       <div v-for="t in contentCatalog.world.quizTiers" :key="t.id" class="list-row">
-        <div style="display: flex; align-items: center; gap: 8px">
+        <div style="display: flex; align-items: center; gap: var(--ss-space-2)">
           <span class="world-badge" :style="{ background: t.color }">{{ t.badge }}</span>
           <strong>{{ t.label }}</strong>
         </div>
@@ -400,7 +400,7 @@ async function startDueReview(): Promise<void> {
       <ControlIconSvg name="clipboard" :size="18" />
       历史训练与比赛记录（最近 30 场）
     </h3>
-    <div v-if="math24.history.length === 0" style="text-align: center; color: var(--text-muted); padding: 28px">
+    <div v-if="math24.history.length === 0" style="text-align: center; color: var(--text-muted); padding: var(--ss-space-6)">
       还没有完成过训练或比赛哦，快去星际大厅发射出发吧！
     </div>
     <div v-for="h in math24.history.slice(0, 30)" :key="h.sessionId" class="list-row">
@@ -465,21 +465,21 @@ async function startDueReview(): Promise<void> {
 .review-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ss-space-3);
 }
 
 .review-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
 }
 
 .review-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--ss-space-2);
   font-size: var(--ss-font-size-lg);
   font-weight: 900;
 }
@@ -487,8 +487,8 @@ async function startDueReview(): Promise<void> {
 .review-filter {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
@@ -498,9 +498,9 @@ async function startDueReview(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 var(--ss-space-3);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -531,7 +531,7 @@ async function startDueReview(): Promise<void> {
 }
 
 .review-empty {
-  padding: 32px 16px;
+  padding: var(--ss-space-8) var(--ss-space-4);
   border-radius: var(--radius-md);
   border: 1px dashed var(--border-soft);
   background: var(--surface-inverse);
@@ -543,7 +543,7 @@ async function startDueReview(): Promise<void> {
 .review-item-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
   flex: 1 1 340px;
   min-width: 0;
   flex-wrap: wrap;
@@ -557,7 +557,7 @@ async function startDueReview(): Promise<void> {
 .review-status {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
   font-size: var(--ss-font-size-sm);
   font-weight: 800;
@@ -566,9 +566,9 @@ async function startDueReview(): Promise<void> {
 .review-tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   min-height: 24px;
-  padding: 3px 8px;
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--radius-pill);
   background: var(--surface-inverse);
   color: var(--text-secondary);
@@ -617,10 +617,10 @@ async function startDueReview(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding: 10px 14px;
-  margin-top: 10px;
+  padding: var(--ss-space-2) var(--ss-space-3);
+  margin-top: var(--ss-space-2);
   border-radius: var(--radius-card);
   background: var(--accent-danger-soft);
   color: var(--text-primary);
@@ -628,7 +628,7 @@ async function startDueReview(): Promise<void> {
 }
 
 .review-solution {
-  margin-top: 4px;
+  margin-top: var(--ss-space-1);
   color: var(--text-muted);
   font-size: var(--ss-font-size-sm);
 }
@@ -637,7 +637,7 @@ async function startDueReview(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-shrink: 0;
 }
 
@@ -656,7 +656,7 @@ async function startDueReview(): Promise<void> {
     flex: 1;
     min-width: 0;
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 var(--ss-space-2);
   }
 
   .review-item-main {
@@ -684,21 +684,21 @@ async function startDueReview(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
 }
 
 .archive-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   margin: 0;
   font-size: var(--ss-font-size-xl);
   font-weight: 900;
 }
 
 .archive-subtitle {
-  margin: 2px 0 0;
+  margin: var(--ss-space-hairline) 0 0;
   font-size: var(--ss-font-size-sm);
   color: var(--text-muted);
 }
@@ -708,7 +708,7 @@ async function startDueReview(): Promise<void> {
   align-items: center;
   justify-content: center;
   min-width: 18px;
-  padding: 0 5px;
+  padding: 0 var(--ss-space-1);
   border-radius: var(--radius-pill);
   background: var(--surface-inverse);
   color: var(--text-secondary);
@@ -722,45 +722,45 @@ async function startDueReview(): Promise<void> {
 .overview-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 
 .section-head-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
 .challenge-btn {
-  padding: 5px 12px;
+  padding: var(--ss-space-1) var(--ss-space-3);
   font-size: var(--ss-font-size-sm);
 }
 
 .diff-grade-hint {
-  margin-top: 3px;
+  margin-top: var(--ss-space-1);
   font-size: var(--ss-font-size-sm);
   color: var(--text-muted);
 }
 
 .diff-metrics {
   display: flex;
-  gap: 16px;
+  gap: var(--ss-space-4);
   flex-wrap: wrap;
   font-size: var(--ss-font-size-base);
 }
 
 .quiz-metrics {
   display: flex;
-  gap: 16px;
+  gap: var(--ss-space-4);
   font-size: var(--ss-font-size-base);
 }
 
 .history-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
   flex-wrap: wrap;
 }
 
@@ -772,13 +772,13 @@ async function startDueReview(): Promise<void> {
 .history-meta {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--ss-space-3);
   margin-left: auto;
   font-size: var(--ss-font-size-base);
 }
 
 .badges-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--ss-space-3);
   font-size: var(--ss-font-size-lg);
   font-weight: 900;
 }
@@ -797,7 +797,7 @@ async function startDueReview(): Promise<void> {
 .badge-state {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   font-size: var(--ss-font-size-xs);
   font-weight: 800;
 }
@@ -805,8 +805,8 @@ async function startDueReview(): Promise<void> {
 @media (max-width: 640px) {
   /* 头部紧凑化：副标题隐藏、标题降一档、padding 收紧 */
   .archive-head {
-    padding: 12px 14px;
-    gap: 10px;
+    padding: var(--ss-space-3) var(--ss-space-3);
+    gap: var(--ss-space-2);
   }
 
   .archive-title {
@@ -821,16 +821,16 @@ async function startDueReview(): Promise<void> {
   .archive-tab-bar {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: var(--ss-space-2);
     width: 100%;
   }
 
   .archive-tab-bar .nav-pill {
     justify-content: center;
     min-height: 44px;
-    padding: 6px 2px;
+    padding: var(--ss-space-2) var(--ss-space-hairline);
     font-size: var(--ss-font-size-xs);
-    gap: 2px;
+    gap: var(--ss-space-hairline);
   }
 
   .archive-tab-bar .nav-pill :deep(svg) {
@@ -842,17 +842,17 @@ async function startDueReview(): Promise<void> {
     top: 2px;
     right: 2px;
     min-width: 14px;
-    padding: 0 3px;
+    padding: 0 var(--ss-space-1);
     line-height: 1.35;
   }
 
   /* 总览：统计卡与行密度收紧 */
   .stats-cards-grid {
-    gap: 8px;
+    gap: var(--ss-space-2);
   }
 
   .stat-box {
-    padding: 10px 8px;
+    padding: var(--ss-space-2) var(--ss-space-2);
   }
 
   .stat-box-val {
@@ -860,24 +860,24 @@ async function startDueReview(): Promise<void> {
   }
 
   .overview-panel {
-    gap: 8px;
+    gap: var(--ss-space-2);
   }
 
   .list-row {
-    padding: 10px 12px;
+    padding: var(--ss-space-2) var(--ss-space-3);
   }
 
   .diff-metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 12px;
+    gap: var(--ss-space-1) var(--ss-space-3);
     width: 100%;
     font-size: var(--ss-font-size-sm);
   }
 
   .quiz-metrics {
     flex-wrap: wrap;
-    gap: 4px 14px;
+    gap: var(--ss-space-1) var(--ss-space-3);
     font-size: var(--ss-font-size-sm);
   }
 
@@ -886,7 +886,7 @@ async function startDueReview(): Promise<void> {
   }
 
   .challenge-btn {
-    padding: 8px 14px;
+    padding: var(--ss-space-2) var(--ss-space-3);
   }
 
   /* 战绩行：分数/用时/日期右对齐成列 */
@@ -898,12 +898,12 @@ async function startDueReview(): Promise<void> {
 
   /* 勋章卡收紧 */
   .badges-grid {
-    gap: 8px;
+    gap: var(--ss-space-2);
   }
 
   .badge-card {
-    padding: 10px 8px;
-    gap: 4px;
+    padding: var(--ss-space-2) var(--ss-space-2);
+    gap: var(--ss-space-1);
   }
 }
 </style>

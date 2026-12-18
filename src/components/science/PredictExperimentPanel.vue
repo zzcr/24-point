@@ -159,7 +159,7 @@ function reset(): void {
 }
 .predict-tab {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-pill);
   border: 1.5px solid var(--border-soft);
   background: var(--surface-inset);
@@ -176,14 +176,14 @@ function reset(): void {
 .predict-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 .predict-option {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--ss-space-2);
   min-height: 52px;
-  padding: 12px 14px;
+  padding: var(--ss-space-3) var(--ss-space-3);
   text-align: left;
   border-radius: var(--ss-radius-lg);
   border: 2px solid var(--surface-inset-border);
@@ -286,7 +286,7 @@ function reset(): void {
 .predict-reset {
   align-self: flex-start;
   min-height: 44px;
-  padding: 10px 18px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   border-radius: var(--ss-radius-pill);
   border: 1.5px solid var(--accent-cyan);
   background: color-mix(in srgb, var(--accent-cyan) 16%, transparent);

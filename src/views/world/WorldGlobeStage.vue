@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="glass-panel world-stage-shell" style="display: flex; flex-direction: column; gap: 14px">
+  <section class="glass-panel world-stage-shell" style="display: flex; flex-direction: column; gap: var(--ss-space-3)">
     <div class="world-3d-hero-grid">
       <!-- 全屏占位提示 -->
       <div
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
           <template v-else>
             <div class="fs-top-hud">
               <div class="fs-top-left">
-                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 6px"
+                <span style="font-weight: 900; font-size: 0.88rem; color: var(--accent-gold-bright); padding: 0 var(--ss-space-2)"
                   ><ControlIconSvg name="globe" :size="14" /> 3D 世界之最</span
                 >
                 <div class="fs-city-strip">
@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
                 />
               </span>
               <div class="world-fs-card-info">
-                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                <div style="display: flex; align-items: center; gap: var(--ss-space-2); flex-wrap: wrap">
                   <span class="world-badge" :style="{ background: activeItem.accent }">
                     <ControlIconSvg :name="activeItem.icon" :size="12" />
                     {{ activeItem.badge }}
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
                     activeItem.metric
                   }}</span>
                 </div>
-                <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.45">
+                <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: var(--ss-space-1); line-height: 1.45">
                   {{ activeItem.kidMetaphor }}
                 </div>
               </div>
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="world-spotlight-body">
-          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: var(--ss-space-2); flex-wrap: wrap">
             <h3 style="font-size: 1.3rem; font-weight: 900">
               <ControlIconSvg :name="activeItem.icon" :size="15" />
               {{ activeItem.title }}
@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
             </span>
             <button
               class="btn-cosmic"
-              style="padding: 8px 16px; font-size: 0.86rem"
+              style="padding: var(--ss-space-2) var(--ss-space-4); font-size: 0.86rem"
               @click="flyTo(prevNextItems.nextItem.id)"
             >
               <ControlIconSvg name="plane" :size="14" /> 飞往

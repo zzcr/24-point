@@ -5,14 +5,14 @@
 .game-lobby {
   display: flex;
   flex-direction: column;
-  gap: var(--ss-space-5);
+  gap: var(--ss-space-4);
 }
 
 .game-lobby-intro {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: var(--ss-space-5);
+  gap: var(--ss-space-4);
   padding: var(--ss-space-6);
   border-radius: var(--ss-radius-3xl);
   background:
@@ -129,7 +129,7 @@
   align-items: center;
   justify-content: center;
   min-height: 156px;
-  padding: var(--ss-space-5);
+  padding: var(--ss-space-4);
   background:
     radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--game-accent) 30%, transparent), transparent 58%),
     var(--surface-sunken);
@@ -180,8 +180,8 @@
 .game-stat-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
@@ -213,9 +213,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   margin: 0;
-  padding: 6px 14px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   width: fit-content;
   max-width: calc(100% - var(--ss-space-4));
   white-space: nowrap;
@@ -243,7 +243,7 @@
 
 .game-rules ul {
   margin: var(--ss-space-2) 0 0;
-  padding-left: 18px;
+  padding-left: var(--ss-space-4);
 }
 
 .game-rules li {
@@ -271,7 +271,7 @@
 
 .game-start-btn {
   flex-shrink: 0;
-  padding: 10px 18px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   font-size: var(--ss-font-size-sm);
   white-space: nowrap;
 }
@@ -287,7 +287,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 4px;
+  gap: var(--ss-space-1);
   max-width: 248px;
   aspect-ratio: 2 / 1;
   padding: var(--ss-space-2);
@@ -310,7 +310,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -339,7 +339,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(5, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 4 / 5;
   padding: var(--ss-space-2);
@@ -412,7 +412,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 4px;
+  gap: var(--ss-space-1);
   max-width: 168px;
   aspect-ratio: 3 / 2;
   padding: var(--ss-space-2);
@@ -440,7 +440,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -469,7 +469,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ss-space-2);
   max-width: 196px;
   height: 108px;
   padding: var(--ss-space-2);
@@ -484,7 +484,7 @@
   justify-content: flex-start;
   width: 22px;
   height: 84px;
-  padding: 3px;
+  padding: var(--ss-space-1);
   border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-xs) var(--ss-radius-xs) var(--ss-radius-2xs) var(--ss-radius-2xs);
   background: color-mix(in srgb, var(--surface-option) 70%, transparent);
@@ -523,8 +523,8 @@
 }
 
 .game-best-badge {
-  margin-left: 6px;
-  padding: 2px 7px;
+  margin-left: var(--ss-space-2);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--border-faint);
@@ -538,16 +538,16 @@
 .game-stat-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-hairline);
 }
 
 .game-hud-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   height: 32px;
-  padding: 0 10px;
+  padding: 0 var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--border-faint);
@@ -561,7 +561,7 @@
 /* 得分 L1：18px/900 金色数字 + 标签 + 金色弱底，与步数/计时拉开层级。 */
 .game-hud-chip.is-score {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--ss-space-3);
   background: var(--accent-gold-soft);
   border-color: var(--accent-gold);
   color: var(--accent-gold);
@@ -638,7 +638,7 @@
   height: 100%;
   max-width: 460px;
   justify-content: center;
-  gap: var(--ss-space-5);
+  gap: var(--ss-space-4);
   background:
     radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent-cyan) 18%, transparent), transparent 42%),
     radial-gradient(circle at 88% 88%, color-mix(in srgb, var(--accent-gold) 14%, transparent), transparent 38%),
@@ -659,7 +659,7 @@
 }
 
 .game-board-head p {
-  margin: 2px 0 0;
+  margin: var(--ss-space-hairline) 0 0;
   color: var(--text-muted);
   font-size: var(--ss-font-size-xs);
   line-height: 1.5;
@@ -669,8 +669,8 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-2);
   border-radius: var(--ss-radius-pill);
   background: var(--surface-option);
   border: 1px solid var(--surface-option-border);
@@ -887,7 +887,7 @@
 .sudoku-start {
   display: flex;
   flex-direction: column;
-  gap: var(--ss-space-5);
+  gap: var(--ss-space-4);
   width: 100%;
   animation: sudoku-start-in var(--ss-duration-slow) var(--ss-easing-standard) both;
 }
@@ -917,7 +917,7 @@
   width: 84px;
   height: 84px;
   padding: var(--ss-space-1);
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   border-radius: var(--ss-radius-lg);
   background: var(--surface-sunken-strong);
   border: 1px solid var(--border-soft);
@@ -1017,7 +1017,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
 }
 
 .sudoku-difficulty-body strong {
@@ -1037,7 +1037,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   min-width: 3.5em;
 }
 
@@ -1193,7 +1193,7 @@
   grid-auto-rows: 1fr;
   width: 100%;
   height: 100%;
-  padding: 2px;
+  padding: var(--ss-space-hairline);
 }
 
 .sudoku-notes i {
@@ -1272,7 +1272,7 @@
 .sudoku-actions .btn-soft {
   min-height: 44px;
   flex: 1;
-  padding: 8px 10px;
+  padding: var(--ss-space-2) var(--ss-space-2);
   font-size: var(--ss-font-size-xs);
   white-space: nowrap;
 }
@@ -1294,7 +1294,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--ss-space-1);
   min-height: 0;
   margin: 0 auto;
 }
@@ -1416,7 +1416,7 @@
   width: 50%;
   flex-shrink: 0;
   margin: 0 auto;
-  padding: 3px;
+  padding: var(--ss-space-1);
   border: 1px dashed var(--accent-gold);
   border-top: 0;
   border-radius: 0 0 var(--ss-radius-md) var(--ss-radius-md);
@@ -1729,7 +1729,7 @@
 .watersort-cap {
   width: 78%;
   height: 8px;
-  margin-bottom: 2px;
+  margin-bottom: var(--ss-space-hairline);
   border-radius: var(--ss-radius-pill);
   background: linear-gradient(180deg, var(--accent-gold-bright), var(--accent-gold));
   box-shadow: var(--ss-shadow-flat);
@@ -1738,7 +1738,7 @@
 .watersort-tube-neck {
   width: 58%;
   height: 10px;
-  margin-bottom: -2px;
+  margin-bottom: calc(var(--ss-space-hairline) * -1);
   border: 2px solid var(--border-strong);
   border-bottom: 0;
   border-radius: var(--ss-radius-xs) var(--ss-radius-xs) 0 0;
@@ -1752,7 +1752,7 @@
   justify-content: flex-start;
   width: 100%;
   height: calc(var(--water-capacity) * 30px);
-  padding: 5px;
+  padding: var(--ss-space-1);
   border: 2px solid var(--border-strong);
   border-bottom-width: 3px;
   border-radius: var(--ss-radius-xs) var(--ss-radius-xs) var(--ss-radius-md) var(--ss-radius-md);
@@ -1808,7 +1808,7 @@
 .watersort-tube-base {
   width: 82%;
   height: 8px;
-  margin-top: 2px;
+  margin-top: var(--ss-space-hairline);
   border-radius: var(--ss-radius-pill);
   background: color-mix(in srgb, var(--border-strong) 70%, var(--surface-sunken));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-on-brand) 8%, transparent);
@@ -1992,7 +1992,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--ss-space-2);
-  padding: var(--ss-space-6) var(--ss-space-5);
+  padding: var(--ss-space-6) var(--ss-space-4);
   border-radius: var(--ss-radius-2xl);
   background: var(--surface-glass-strong);
   border: 1px solid var(--border-strong);
@@ -2054,7 +2054,7 @@
 .game-overlay-actions .btn-cosmic,
 .game-overlay-actions .btn-soft {
   min-height: 44px;
-  padding: 10px 18px;
+  padding: var(--ss-space-2) var(--ss-space-4);
   font-size: var(--ss-font-size-sm);
 }
 
@@ -2090,7 +2090,7 @@
   display: grid;
   grid-template-columns: repeat(3, 44px);
   grid-template-rows: repeat(2, 44px);
-  gap: 4px;
+  gap: var(--ss-space-1);
   flex-shrink: 0;
 }
 
@@ -2162,7 +2162,7 @@
 
 .game-dock .btn-soft {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: var(--ss-space-2) var(--ss-space-3);
   font-size: var(--ss-font-size-xs);
 }
 
@@ -2188,7 +2188,7 @@
   .game-lobby-intro {
     flex-direction: column;
     gap: var(--ss-space-4);
-    padding: var(--ss-space-5);
+    padding: var(--ss-space-4);
   }
 
   .game-lobby-progress {
@@ -2210,9 +2210,9 @@
   }
 
   .game-play-topbar {
-    gap: 1px var(--ss-space-2);
-    padding-top: 2px;
-    padding-bottom: 2px;
+    gap: var(--ss-space-hairline) var(--ss-space-2);
+    padding-top: var(--ss-space-hairline);
+    padding-bottom: var(--ss-space-hairline);
   }
 
   .game-stat-row {
@@ -2297,8 +2297,8 @@
   .sudoku-actions .btn-soft {
     flex: 1 1 0;
     min-width: 0;
-    gap: 2px;
-    padding: 6px 4px;
+    gap: var(--ss-space-hairline);
+    padding: var(--ss-space-2) var(--ss-space-1);
     font-size: var(--ss-font-size-2xs);
   }
 
@@ -2393,7 +2393,7 @@
   .game-card-title-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    gap: var(--ss-space-hairline);
   }
 
   .game-card-foot {
@@ -2411,11 +2411,11 @@
   }
 
   .game-hud-chip {
-    padding: 0 8px;
+    padding: 0 var(--ss-space-2);
   }
 
   .game-hud-chip.is-score {
-    padding: 0 10px;
+    padding: 0 var(--ss-space-2);
   }
 
   .game-board-card {
@@ -2481,8 +2481,8 @@
   .sudoku-actions .btn-soft {
     flex: 1 1 calc(33.33% - var(--ss-space-2));
     min-width: 0;
-    gap: 2px;
-    padding: 6px 4px;
+    gap: var(--ss-space-hairline);
+    padding: var(--ss-space-2) var(--ss-space-1);
     font-size: var(--ss-font-size-2xs);
   }
 
@@ -2559,7 +2559,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(4, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -2631,7 +2631,7 @@
   display: grid;
   grid-template-columns: repeat(var(--block-size), minmax(0, 1fr));
   grid-template-rows: repeat(var(--block-size), minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   width: min(100cqw, 100cqh, 440px);
   margin: 0 auto;
   aspect-ratio: 1;
@@ -2775,7 +2775,7 @@
   display: grid;
   grid-template-columns: repeat(var(--tray-cols), 18px);
   grid-template-rows: repeat(var(--tray-rows), 18px);
-  gap: 2px;
+  gap: var(--ss-space-hairline);
 }
 
 .block-tray-shape i {
@@ -2812,7 +2812,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(4, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -2885,7 +2885,7 @@
   display: grid;
   grid-template-columns: repeat(var(--rainbow-size), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rainbow-size), minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   width: min(100cqw, 100cqh, 440px);
   margin: 0 auto;
   aspect-ratio: 1;
@@ -2979,7 +2979,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -3139,7 +3139,7 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   grid-template-rows: repeat(5, 1fr);
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -3259,7 +3259,7 @@
 .nonogram-reveal {
   display: grid;
   grid-template-columns: repeat(var(--nonogram-size), minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   width: min(180px, 60vw);
   margin: var(--ss-space-3) auto;
   aspect-ratio: 1;
@@ -3289,7 +3289,7 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   grid-template-rows: repeat(5, 1fr);
-  gap: 2px;
+  gap: var(--ss-space-hairline);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);
@@ -3328,7 +3328,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(4, 1fr);
-  gap: 3px;
+  gap: var(--ss-space-1);
   max-width: 132px;
   aspect-ratio: 1;
   padding: var(--ss-space-2);

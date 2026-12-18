@@ -19,9 +19,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
+  padding: var(--ss-space-2) var(--ss-space-2) calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--ss-space-2), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--ss-space-2), env(safe-area-inset-right, 0px));
   border: 1.5px solid var(--sheet-border);
   border-bottom: none;
   border-radius: var(--ss-radius-xl) var(--ss-radius-xl) 0 0;
@@ -51,9 +51,9 @@
   right: 0;
   bottom: 0;
   height: 100dvh;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(10px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
+  padding: calc(var(--ss-space-2) + env(safe-area-inset-top, 0px)) var(--ss-space-2) calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--ss-space-2), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--ss-space-2), env(safe-area-inset-right, 0px));
   border-right: none;
   border-left: none;
   border-radius: 0;
@@ -79,14 +79,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 7px;
+  gap: var(--ss-space-2);
 }
 
 .sheet-actions {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 5px;
+  gap: var(--ss-space-1);
 }
 
 /* 世界面板原 .sheet-main 可见滚动条，宇宙面板顶部为 padding 8px；
@@ -94,7 +94,7 @@
 .sheet-main {
   min-height: 0;
   flex: 1;
-  margin-top: 6px;
+  margin-top: var(--ss-space-2);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -121,8 +121,8 @@ body.reduced-motion .mobile-sheet-leave-active {
   .world-mobile-sheet,
   .cosmos-mobile-sheet,
   .earth-mobile-guide {
-    padding: var(--sheet-padding-compact) 10px calc(var(--sheet-padding-compact) + env(safe-area-inset-bottom, 0px));
-    padding-left: max(10px, env(safe-area-inset-left, 0px));
-    padding-right: max(10px, env(safe-area-inset-right, 0px));
+    padding: var(--sheet-padding-compact) var(--ss-space-2) calc(var(--sheet-padding-compact) + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--ss-space-2), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--ss-space-2), env(safe-area-inset-right, 0px));
   }
 }

@@ -48,7 +48,7 @@ async function confirmLogout(): Promise<void> {
 <style scoped>
 .logout-btn {
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 var(--ss-space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
@@ -68,15 +68,15 @@ async function confirmLogout(): Promise<void> {
   z-index: 1200;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: var(--ss-space-4);
   box-sizing: border-box;
   background: color-mix(in srgb, var(--scrim-solid) 72%, transparent);
 }
 .logout-dialog {
   width: min(400px, 100%);
   display: grid;
-  gap: 14px;
-  padding: 24px;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-6);
   border-radius: var(--radius-md);
   background: var(--surface-modal-sheet);
   border: 1.5px solid var(--surface-modal-border);
@@ -96,7 +96,7 @@ async function confirmLogout(): Promise<void> {
 }
 .logout-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--ss-space-2);
 }
 .logout-actions button {
   flex: 1;

@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
       <div style="font-size: 1.08rem; font-weight: 900">
         {{ resumeBanner.modeLabel }} · {{ resumeBanner.cfg.label }}（{{ resumeBanner.cfg.planetName }}）
       </div>
-      <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 4px">
+      <div style="font-size: 0.86rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
         进度：{{ resumeBanner.progressText }} ｜ 得分：{{ resumeBanner.score }} ｜
         {{ resumeBanner.timeText }}
       </div>
@@ -133,8 +133,8 @@ onBeforeUnmount(() => {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 14px;
+        gap: var(--ss-space-2);
+        margin-bottom: var(--ss-space-3);
         flex-wrap: wrap;
       "
     >
@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="globe" :size="18" />
           选择难度星球 · 点击即刻出征
         </h2>
-        <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px">
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
           从「上手」到「专业」科学分级，点击星球后在弹窗中选择训练或比赛模式，无需上下滚动
         </p>
       </div>

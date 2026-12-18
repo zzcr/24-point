@@ -50,7 +50,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
       <h2 class="section-title" style="font-size: 1.18rem">
         <ControlIconSvg name="globe" :size="18" /> 地球课堂 · 3D 实验室与天文赛题集
       </h2>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px">
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: var(--ss-space-hairline)">
         先动手转 3D 地球做昼夜/四季实验，再到天文赛题集开启独立全屏答题冲 S 级！
       </p>
     </div>
@@ -103,8 +103,8 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 
   .science-subtab-bar {
     align-items: flex-start;
-    gap: 8px;
-    padding: 10px;
+    gap: var(--ss-space-2);
+    padding: var(--ss-space-2);
   }
 
   .science-subtab-copy {
@@ -120,7 +120,7 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
   .science-subtab-tabs :deep(.nav-pill) {
     min-width: 0;
     justify-content: center;
-    padding: 8px 6px;
+    padding: var(--ss-space-2) var(--ss-space-2);
     font-size: var(--ss-font-size-3xs);
   }
 }

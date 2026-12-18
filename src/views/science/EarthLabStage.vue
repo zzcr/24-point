@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
   <section class="glass-panel science-stage-panel">
     <div
       class="science-stage-header"
-      style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap"
+      style="display: flex; align-items: center; justify-content: space-between; gap: var(--ss-space-2); flex-wrap: wrap"
     >
       <div class="science-mode-switch" role="tablist">
         <button class="nav-pill" :class="{ active: lab.mode === 'daynight' }" @click="science.setLabMode('daynight')">
@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
         style="
           border-color: var(--accent-gold);
           color: var(--accent-gold-bright);
-          padding: 6px 12px;
+          padding: var(--ss-space-2) var(--ss-space-3);
           font-size: 0.82rem;
         "
         @click="science.setSubTab('arena')"
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
               <button
                 class="btn-cosmic"
                 :class="{ 'btn-emerald': !lab.playing }"
-                style="padding: 7px 14px; font-size: 0.84rem"
+                style="padding: var(--ss-space-2) var(--ss-space-3); font-size: 0.84rem"
                 @click="science.togglePlay()"
               >
                 <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
@@ -348,11 +348,11 @@ onBeforeUnmount(() => {
 
     <!-- 动画控制工具栏 -->
     <div class="science-toolbar">
-      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <div style="display: flex; gap: var(--ss-space-2); flex-wrap: wrap">
         <button
           class="btn-cosmic"
           :class="{ 'btn-emerald': !lab.playing }"
-          style="padding: 8px 18px; font-size: 0.9rem"
+          style="padding: var(--ss-space-2) var(--ss-space-4); font-size: 0.9rem"
           @click="science.togglePlay()"
         >
           <ControlIconSvg :name="lab.playing ? 'pause' : 'play'" :size="14" />
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
           <ControlIconSvg name="bolt" :size="13" /> 加速
         </button>
       </div>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <div style="display: flex; gap: var(--ss-space-2); flex-wrap: wrap">
         <button class="btn-soft" :class="{ 'active-chip': lab.showRays }" @click="science.toggleRays()">
           <ControlIconSvg name="sun" :size="13" /> 太阳光线
         </button>
@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
               align-items: center;
               font-size: 0.86rem;
               font-weight: 800;
-              gap: 8px;
+              gap: var(--ss-space-2);
             "
           >
             <span><ControlIconSvg name="clock" :size="13" /> 拨动北京时间（自转 1 圈 = 24 小时）</span>
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
               {{ info.northSeason }}
             </div>
             <div class="season-hemi-sub">约 {{ info.cityTempC }}°C · 白昼 {{ info.cityDaylightHours }}h</div>
-            <div class="season-hemi-sub" style="margin-top: 2px; color: var(--accent-gold-bright)">
+            <div class="season-hemi-sub" style="margin-top: var(--ss-space-hairline); color: var(--accent-gold-bright)">
               日出 {{ info.sunriseText }} · 日落 {{ info.sunsetText }}
             </div>
           </div>
@@ -467,7 +467,7 @@ onBeforeUnmount(() => {
               {{ info.southSeason }}
             </div>
             <div class="season-hemi-sub">与北半球季节完全相反</div>
-            <div class="season-hemi-sub" style="margin-top: 2px; color: var(--accent-cyan-bright)">
+            <div class="season-hemi-sub" style="margin-top: var(--ss-space-hairline); color: var(--accent-cyan-bright)">
               {{ city.name }}正午太阳高度 {{ info.noonElevationDeg }}°
             </div>
           </div>
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
               display: flex;
               justify-content: space-between;
               align-items: center;
-              gap: 8px;
+              gap: var(--ss-space-2);
               flex-wrap: wrap;
               font-size: 0.84rem;
               font-weight: 800;
@@ -534,13 +534,13 @@ onBeforeUnmount(() => {
               <ControlIconSvg name="flask" :size="13" /> 趣味实验：地轴倾角
               <strong style="color: var(--accent-gold-bright)">{{ lab.tiltDeg.toFixed(1) }}°</strong>
             </span>
-            <div style="display: flex; gap: 6px">
-              <button class="btn-soft" style="padding: 4px 9px; font-size: 0.76rem" @click="science.setTilt(0)">
+            <div style="display: flex; gap: var(--ss-space-2)">
+              <button class="btn-soft" style="padding: var(--ss-space-1) var(--ss-space-2); font-size: 0.76rem" @click="science.setTilt(0)">
                 摆正成 0°
               </button>
               <button
                 class="btn-soft"
-                style="padding: 4px 9px; font-size: 0.76rem; border-color: var(--accent-cyan)"
+                style="padding: var(--ss-space-1) var(--ss-space-2); font-size: 0.76rem; border-color: var(--accent-cyan)"
                 @click="science.setTilt(23.5)"
               >
                 真实 23.5°
@@ -594,7 +594,7 @@ onBeforeUnmount(() => {
         <ControlIconSvg name="trophy" :size="14" /> 天文赛题集 · {{ questionCount }} 道分级赛题
       </div>
       <div style="font-size: 1.1rem; font-weight: 900">看懂昼夜和四季了吗？来场「地球课堂」训练或天文速答赛！</div>
-      <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px">
+      <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: var(--ss-space-1)">
         答完任意题目都能一键回到 3D 实验室亲眼验证，成绩与错题本会自动保存！
       </div>
     </div>
