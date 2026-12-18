@@ -35,6 +35,7 @@ export const QuizQuestionSchema = z.object({
   hint: z.string().min(1).max(500),
   explanation: z.string().min(1).max(1000),
   extra: z.record(z.string(), z.unknown()).default({}),
+  gradeBands: z.array(z.enum(['low', 'mid', 'high'])).optional(),
 });
 export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 
@@ -94,3 +95,92 @@ export const AuditEntrySchema = z.object({
   createdAt: z.string(),
 });
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
+
+
+/* ---- 用户账号 / 孩子档案 / 学期计划契约（2026-12-18 红线变更后） ----
+ * 儿童不注册；家长账号仅 api 模式；mock 只有本地游客。最小化收集：
+ * 不收真名/学校/生日/手机号。 */
+export const GradeSchema = z.number().int().min(1).max(6);
+export type Grade = z.infer<typeof GradeSchema>;
+export const GradeBandSchema = z.enum(['low', 'mid', 'high']);
+export type GradeBand = z.infer<typeof GradeBandSchema>;
+export function gradeBandOf(grade: number): GradeBand {
+  return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high';
+}
+export const CONSENT_VERSION = '2026-12-18-v1';
+export const StudentProfileSchema = z.object({
+  id: z.string().min(1).max(64),
+  accountId: z.string().min(1).max(64),
+  nickname: z.string().min(1).max(12),
+  avatarId: z.string().min(1).max(32).default('sprout'),
+  grade: GradeSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  version: z.number().int().nonnegative().default(1),
+});
+export type StudentProfile = z.infer<typeof StudentProfileSchema>;
+export const AccountKindSchema = z.enum(['guest', 'parent']);
+export const AccountSessionSchema = z.object({
+  kind: AccountKindSchema,
+  accountId: z.string().min(1),
+  email: z.string().email().nullable().default(null),
+  profiles: z.array(StudentProfileSchema).max(3),
+  activeProfileId: z.string().nullable(),
+});
+export type AccountSession = z.infer<typeof AccountSessionSchema>;
+export const GuestLoginInputSchema = z.object({
+  nickname: z.string().min(1).max(12).default('小星芽'),
+  grade: GradeSchema.default(3),
+});
+export const ParentRegisterInputSchema = z.object({
+  email: z.string().email().max(120),
+  password: z.string().min(8).max(72),
+  guardianConsent: z.literal(true),
+  consentVersion: z.string().min(1),
+  nickname: z.string().min(1).max(12),
+  grade: GradeSchema,
+});
+export const ParentLoginInputSchema = z.object({
+  email: z.string().email().max(120),
+  password: z.string().min(1).max(72),
+});
+export const StudentProfileInputSchema = z.object({
+  nickname: z.string().min(1).max(12),
+  grade: GradeSchema,
+  avatarId: z.string().min(1).max(32).default('sprout'),
+});
+export const SemesterPlanSchema = z.object({
+  id: z.string().min(1).max(64),
+  studentId: z.string().min(1).max(64),
+  termLabel: z.string().min(1).max(24),
+  startDate: z.string(),
+  endDate: z.string(),
+  goals: z.array(z.object({
+    module: z.string().min(1).max(32),
+    targetCount: z.number().int().nonnegative(),
+    targetMastered: z.number().int().nonnegative().default(0),
+  })).max(8),
+  weekly: z.object({
+    sessionsPerWeek: z.number().int().min(1).max(7),
+    minutesPerSession: z.number().int().min(5).max(120),
+    focusModules: z.array(z.string().max(32)).max(4),
+  }),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  version: z.number().int().nonnegative().default(1),
+});
+export type SemesterPlan = z.infer<typeof SemesterPlanSchema>;
+export const PlanAggregateSchema = z.object({
+  date: z.string(),
+  module: z.string().max(32),
+  completedCount: z.number().int().nonnegative(),
+  masteredCount: z.number().int().nonnegative().default(0),
+  minutes: z.number().int().nonnegative().default(0),
+});
+export type PlanAggregate = z.infer<typeof PlanAggregateSchema>;
+export const SyncPayloadSchema = z.object({
+  profile: StudentProfileSchema,
+  plan: SemesterPlanSchema.nullable(),
+  aggregates: z.array(PlanAggregateSchema).max(400),
+});
+export type SyncPayload = z.infer<typeof SyncPayloadSchema>;
