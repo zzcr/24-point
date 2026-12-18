@@ -9,6 +9,7 @@ import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { isArcadeGameId } from '@/core/games/types';
+import { isSignedIn } from '@/core/account/guest';
 
 /** 全局路由加载状态（驱动顶部细线进度条，消除懒加载等待焦虑） */
 export const isRouteLoading = ref(false);
@@ -106,6 +107,11 @@ export const router = createRouter({
       component: routeLoaders['arcade-play'],
     },
     {
+      path: '/login',
+      name: 'login',
+      component: routeLoaders.login,
+    },
+    {
       path: '/archive',
       name: 'archive',
       component: routeLoaders.archive,
@@ -131,6 +137,10 @@ const routeContentModules: Record<string, ContentModuleKey[]> = {
 };
 
 router.beforeEach(async (to, from) => {
+  // 登录门：未登录首入先到登录门（游客一键进），深链回跳；已登录不拦任何点击。
+  if (to.name !== 'login' && !isSignedIn()) {
+    return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+  }
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
     pendingRouteName.value = String(to.name ?? '');
