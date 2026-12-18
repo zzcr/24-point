@@ -44,6 +44,27 @@ export function openDb(path: string): { db: Db; sqlite: Database.Database } {
     );
     CREATE INDEX IF NOT EXISTS idx_questions_bank ON questions(bank);
     CREATE TABLE IF NOT EXISTS content_meta (id INTEGER PRIMARY KEY, version INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS parent_accounts (
+      id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+      consent_version TEXT NOT NULL, consented_at TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS student_profiles (
+      id TEXT PRIMARY KEY, account_id TEXT NOT NULL, nickname TEXT NOT NULL,
+      avatar_id TEXT NOT NULL DEFAULT 'sprout', grade INTEGER NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS semester_plans (
+      id TEXT PRIMARY KEY, student_id TEXT NOT NULL, payload TEXT NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS plan_aggregates (
+      student_id TEXT NOT NULL, date TEXT NOT NULL, module TEXT NOT NULL,
+      completed INTEGER NOT NULL DEFAULT 0, mastered INTEGER NOT NULL DEFAULT 0, minutes INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (student_id, date, module)
+    );
     CREATE TABLE IF NOT EXISTS audit_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, bank TEXT,
       question_id TEXT, detail TEXT NOT NULL, created_at TEXT NOT NULL
@@ -146,3 +167,5 @@ export function listAudit(db: Db, limit = 100) {
     .sort((a, b) => b.id - a.id)
     .slice(0, limit);
 }
+
+export function rawSqlite(db: Db) { return (db as unknown as { $client: Database.Database }).$client; }
