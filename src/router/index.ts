@@ -112,6 +112,11 @@ export const router = createRouter({
       component: routeLoaders.login,
     },
     {
+      path: '/privacy',
+      name: 'privacy',
+      component: routeLoaders.privacy,
+    },
+    {
       path: '/archive',
       name: 'archive',
       component: routeLoaders.archive,
@@ -138,7 +143,7 @@ const routeContentModules: Record<string, ContentModuleKey[]> = {
 
 router.beforeEach(async (to, from) => {
   // 登录门：未登录首入先到登录门（游客一键进），深链回跳；已登录不拦任何点击。
-  if (to.name !== 'login' && !isSignedIn()) {
+  if (to.name !== 'login' && to.name !== 'privacy' && !isSignedIn()) {
     return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
   }
   if (to.fullPath !== from.fullPath) {

@@ -24,6 +24,7 @@ function enterGuest() {
       </div>
       <button type="button" class="primary" @click="enterGuest">游客进入</button>
       <p class="note">游客模式数据只存这台设备，不联网。{{ isApi ? '家长注册登录在档案页绑定。' : '自部署版可注册家长账号同步档案。' }}</p>
+    <button type="button" class="privacy-link" @click="router.push('/privacy')">隐私与监护人同意</button>
     </section>
   </main>
 </template>
@@ -38,5 +39,6 @@ input { min-height: 48px; padding: 0 14px; border-radius: var(--radius-md); bord
 .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .grades button { min-height: 48px; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: transparent; color: var(--text-secondary); font-size: var(--ss-font-size-base); font-weight: var(--ss-weight-bold); cursor: pointer; }
 .grades button.active { background: var(--accent-cyan); color: var(--surface-inverse); border-color: var(--accent-cyan); }
+.privacy-link { min-height: 44px; border: 0; background: transparent; color: var(--accent-cyan); font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold); cursor: pointer; }
 .primary { min-height: 56px; border: 0; border-radius: var(--radius-pill); background: var(--accent-gold); color: var(--surface-inverse); font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-black); cursor: pointer; }
 </style>

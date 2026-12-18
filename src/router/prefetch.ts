@@ -20,6 +20,7 @@ export const routeLoaders = {
   quiz: () => import('@/views/quiz/QuizFocusView.vue'),
   archive: () => import('@/views/archive/ArchiveView.vue'),
   login: () => import('@/views/account/LoginGateView.vue'),
+  privacy: () => import('@/views/account/PrivacyView.vue'),
   games: () => import('@/views/games/GameLobbyView.vue'),
   'arcade-play': () => import('@/views/games/GamePlayView.vue'),
 } as const;
