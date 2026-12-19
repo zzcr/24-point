@@ -10,7 +10,7 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 - Vue 3（`<script setup lang="ts">`）+ TypeScript + Pinia + Vue Router（Hash History）+ Vite + Vitest + Playwright；动效 anime.js，请求 ofetch（无业务联网），语音 `SpeechSynthesis`，音效 Web Audio。
 - pnpm 唯一包管理（`pnpm@10.25.0`，Node `>= 22.20.0`），唯一锁文件 `pnpm-lock.yaml`；`skills-lock.json` 只是第三方 skill 清单。
 - 分层：`src/core/` 纯逻辑（引擎、题库、聚合，尽量纯函数可单测）、`src/stores/` Pinia、`src/views/` 页面、`src/components/` 组件、`src/composables/` 组合式逻辑、`src/infrastructure/` 存储等基础设施、`src/styles/` 全局样式与 token。核心逻辑不要写进组件；棋盘/舞台组件只做呈现与手势，规则在 `src/core` 纯函数引擎里。
-- 详细目录与历史约定见 [`AGENT.md`](../../AGENT.md) 第 3、4 节与 `docs/architecture.md`。
+- 详细目录与架构约定见 [`AGENTS.md`](../../AGENTS.md) 与 [`docs/architecture.md`](../../docs/architecture.md)。
 
 ## 模块地图（数量以代码为准，改动同步更新）
 
