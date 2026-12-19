@@ -10,6 +10,7 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { getOperatorPalette, type Point } from '@/infrastructure/canvas/cosmicFx';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { useFocusTrap } from '@/composables/useFocusTrap';
+import { usePopoverDismiss } from '@/composables/usePopoverDismiss';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { formatClock, formatPokerLabel } from '@/utils/format';
@@ -247,7 +248,6 @@ function exitPausedGame(): void {
   exitToLobby();
 }
 
-
 /** 第 11 项：死路识别——撤回按钮脉冲高亮一次。deadEndAt 一变就触发，1.6s 后收起。 */
 const undoPulse = ref(false);
 let undoPulseTimer: number | null = null;
@@ -273,6 +273,8 @@ useFocusTrap(pauseDialogRef, isPaused, resumeGame);
 
 /** 底部坞“更多”菜单：收藏 / 重置 / 结算收进菜单，主操作只留撤回、提示、跳过、更多。 */
 const moreMenuOpen = ref(false);
+const moreWrapRef = ref<HTMLElement | null>(null);
+const moreBtnRef = ref<HTMLButtonElement | null>(null);
 
 function toggleMoreMenu(): void {
   if (guideActive.value) return;
@@ -282,6 +284,11 @@ function toggleMoreMenu(): void {
 function closeMoreMenu(): void {
   moreMenuOpen.value = false;
 }
+
+usePopoverDismiss(moreMenuOpen, closeMoreMenu, {
+  inside: moreWrapRef,
+  returnFocusTo: moreBtnRef,
+});
 
 function moreToggleBookmark(): void {
   math24.toggleBookmarkCurrentPuzzle();
@@ -296,15 +303,6 @@ function moreResetBoard(): void {
 function moreFinishSession(): void {
   closeMoreMenu();
   math24.finishSession(false);
-}
-
-// “更多”菜单开着时，点菜单外任意处先关菜单（捕获阶段拦截，不触发底下棋盘）。
-function handleWindowClickForMoreMenu(e: MouseEvent): void {
-  if (!moreMenuOpen.value) return;
-  const target = e.target as HTMLElement | null;
-  if (target && target.closest('.dock-more-wrap')) return;
-  e.stopPropagation();
-  closeMoreMenu();
 }
 
 // 答完题切到反馈坞时关掉菜单，避免下一题进来时菜单还开着。
@@ -840,14 +838,12 @@ watch(
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('click', handleWindowClickForMoreMenu, true);
   window.addEventListener('pointerup', handleWindowPointerUpForCardDrag);
   if (shouldGuide.value) startGuide();
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeyDown);
-  window.removeEventListener('click', handleWindowClickForMoreMenu, true);
   window.removeEventListener('pointerup', handleWindowPointerUpForCardDrag);
   resetDragState();
   if (undoPulseTimer !== null) {
@@ -1248,8 +1244,9 @@ onBeforeUnmount(() => {
           <span class="dock-action-label">跳过</span>
         </button>
 
-        <div class="dock-more-wrap">
+        <div ref="moreWrapRef" class="dock-more-wrap">
           <button
+            ref="moreBtnRef"
             class="dock-action-btn"
             :disabled="guideActive"
             :aria-expanded="moreMenuOpen"
@@ -1422,8 +1419,22 @@ onBeforeUnmount(() => {
   <!-- 无对局兜底：直链/刷新进入对局页时若无进行中的对局，上面 v-if 不渲染；
        这里给一句提示和回大厅的路，绝不再出现永久空白。正常流程下
        守卫 + 上面的 watcher 会直接带回大厅，这个空态只是最后一道防线。 -->
-  <div v-else class="focus-arena-shell" data-testid="no-session-empty-state" style="align-items: center; justify-content: center; text-align: center">
-    <section class="glass-panel" style="padding: var(--ss-space-6) var(--ss-space-8); display: flex; flex-direction: column; gap: var(--ss-space-3); align-items: center">
+  <div
+    v-else
+    class="focus-arena-shell"
+    data-testid="no-session-empty-state"
+    style="align-items: center; justify-content: center; text-align: center"
+  >
+    <section
+      class="glass-panel"
+      style="
+        padding: var(--ss-space-6) var(--ss-space-8);
+        display: flex;
+        flex-direction: column;
+        gap: var(--ss-space-3);
+        align-items: center;
+      "
+    >
       <h2 style="font-weight: 900; font-size: var(--ss-font-size-lg)">还没有开始的对局</h2>
       <p style="color: var(--text-secondary)">直接打开的对局链接没有进行中的对局，先回大厅开始一局吧。</p>
       <button class="btn-cosmic btn-gold" data-testid="back-to-lobby" @click="exitToLobby">返回大厅</button>
@@ -1432,7 +1443,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-
 /* 第 9 项：拖拽合并。卡片 touch-action:none 让触屏拖拽不触发页面滚动；
  * 目标卡高亮、幽灵牌跟随、无效松手轻抖回弹。只动 transform/opacity。 */
 .num-card {

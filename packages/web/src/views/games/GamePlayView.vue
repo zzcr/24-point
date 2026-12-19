@@ -8,6 +8,7 @@ import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { bestStatsForDifficulty, type ArcadeResult } from '@/core/games/arcadeStats';
 import { ARCADE_DIFFICULTY_LABELS, type ArcadeDifficulty } from '@/core/games/types';
 import { useArcadeConfirm } from '@/composables/useArcadeConfirm';
+import { usePopoverDismiss } from '@/composables/usePopoverDismiss';
 import ArcadeConfirmDialog from './ArcadeConfirmDialog.vue';
 import ArcadeGuideOverlay from './ArcadeGuideOverlay.vue';
 import { ARCADE_ELAPSED_KEY } from '@/composables/useArcadeProgress';
@@ -93,7 +94,21 @@ function readGuideSeen(): string[] {
 }
 const guideOpen = ref(false);
 const moreOpen = ref(false);
-watch(gameId, () => { moreOpen.value = false; });
+const moreWrapRef = ref<HTMLElement | null>(null);
+const moreBtnRef = ref<HTMLButtonElement | null>(null);
+watch(gameId, () => {
+  moreOpen.value = false;
+});
+usePopoverDismiss(
+  moreOpen,
+  () => {
+    moreOpen.value = false;
+  },
+  {
+    inside: moreWrapRef,
+    returnFocusTo: moreBtnRef,
+  },
+);
 watch(
   game,
   (value) => {
@@ -133,9 +148,7 @@ const bestText = computed(() => {
   if (!record || !def) return '暂无记录';
   const scoped = bestStatsForDifficulty(record, def.hasDifficulty ? currentDifficulty.value : undefined);
   const prefix =
-    def.hasDifficulty && currentDifficulty.value
-      ? `${ARCADE_DIFFICULTY_LABELS[currentDifficulty.value]} · `
-      : '';
+    def.hasDifficulty && currentDifficulty.value ? `${ARCADE_DIFFICULTY_LABELS[currentDifficulty.value]} · ` : '';
   if (def.bestMetric === 'score') return scoped.bestScore > 0 ? `${prefix}最高 ${scoped.bestScore}` : '暂无记录';
   if (def.bestMetric === 'time') {
     return scoped.bestTimeSeconds === null ? '暂无记录' : `${prefix}最快 ${formatTime(scoped.bestTimeSeconds)}`;
@@ -277,30 +290,31 @@ onBeforeUnmount(() => {
           </span>
           <span class="focus-goal-text">{{ goalText }}</span>
         </div>
-        </div>
+      </div>
       <div class="game-stat-row">
-          <span
-            class="game-hud-chip is-score"
-            :class="{ 'is-bumping': scoreBumping }"
-            @animationend="scoreBumping = false"
-          >
-            <ControlIconSvg name="star" :size="14" />
-            <span class="game-hud-score-label">得分</span>
-            <span class="game-hud-score-num">{{ score }}</span>
-            <span v-if="fallingBestText" class="game-hud-best">{{ fallingBestText }}</span>
-          </span>
-          <span class="game-hud-chip">
-            <ControlIconSvg name="footprints" :size="12" />
-            {{ moves }} 步
-          </span>
-          <span class="game-hud-chip">
-            <ControlIconSvg name="timer" :size="12" />
-            {{ timeText }}
-          </span>
+        <span
+          class="game-hud-chip is-score"
+          :class="{ 'is-bumping': scoreBumping }"
+          @animationend="scoreBumping = false"
+        >
+          <ControlIconSvg name="star" :size="14" />
+          <span class="game-hud-score-label">得分</span>
+          <span class="game-hud-score-num">{{ score }}</span>
+          <span v-if="fallingBestText" class="game-hud-best">{{ fallingBestText }}</span>
+        </span>
+        <span class="game-hud-chip">
+          <ControlIconSvg name="footprints" :size="12" />
+          {{ moves }} 步
+        </span>
+        <span class="game-hud-chip">
+          <ControlIconSvg name="timer" :size="12" />
+          {{ timeText }}
+        </span>
       </div>
 
-      <div class="focus-topbar-right game-more-wrap">
+      <div ref="moreWrapRef" class="focus-topbar-right game-more-wrap">
         <button
+          ref="moreBtnRef"
           class="focus-topbar-btn focus-util-btn"
           title="更多操作"
           aria-label="更多操作"
