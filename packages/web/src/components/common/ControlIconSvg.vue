@@ -77,7 +77,8 @@ export type ControlIconId =
   | 'flask'
   | 'clock'
   | 'compass'
-  | 'scale';
+  | 'scale'
+  | 'search';
 
 withDefaults(
   defineProps<{
@@ -112,11 +113,17 @@ withDefaults(
       <path d="M4 7h16M4 12h16M4 17h16" />
     </g>
     <g v-else-if="name === 'more'" fill="currentColor" stroke="none">
-      <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
+      <circle cx="5" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="19" cy="12" r="1.8" />
     </g>
     <g v-else-if="name === 'home'">
       <path d="M3.5 10.5 12 3.5l8.5 7" />
       <path d="M5.8 9.5V20h12.4V9.5" />
+    </g>
+    <g v-else-if="name === 'search'">
+      <circle cx="11" cy="11" r="6.8" />
+      <path d="m20 20-4.1-4.1" />
     </g>
     <g v-else-if="name === 'leaf'">
       <path d="M4.5 19.5c0-8.5 5.5-14 15-15 .5 9.5-4.5 15-13 15h-2Z" />
