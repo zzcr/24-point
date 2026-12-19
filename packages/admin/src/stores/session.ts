@@ -19,8 +19,8 @@ export function useSessionStore() {
       loggedIn.value = await adminApi.me();
       checking.value = false;
     },
-    async login(password: string) {
-      await adminApi.login(password);
+    async login(username: string, password: string) {
+      await adminApi.login(username, password);
       loggedIn.value = true;
     },
     async logout() {

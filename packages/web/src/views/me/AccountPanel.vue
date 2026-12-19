@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { AccountSessionSchema } from '@starsprout/shared';
 import LogoutButton from '@/components/account/LogoutButton.vue';
-import { loadGuest } from '@/core/account/guest';
+import { loadGuest, signInParentSession } from '@/core/account/guest';
 import { loadPlan } from '@/core/account/plan';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
 const math24 = useMath24Store();
-const guest = computed(() => loadGuest());
+const guest = ref(loadGuest());
 const isApi = import.meta.env.VITE_DATA_MODE === 'api';
+const isParentSignedIn = computed(() => isApi && guest.value?.authMode === 'parent' && !!guest.value.email);
 const email = ref('');
 const password = ref('');
 const consent = ref(false);
@@ -39,6 +41,10 @@ async function bindAccount(mode: 'register' | 'login'): Promise<void> {
     if (!res.ok) {
       syncMsg.value = data?.error?.message ?? '绑定失败，请重试';
       return;
+    }
+    const parsed = AccountSessionSchema.safeParse(data);
+    if (parsed.success) {
+      guest.value = signInParentSession(parsed.data);
     }
     const pid = data.activeProfileId;
     const plan = loadPlan();
@@ -91,9 +97,15 @@ async function deleteData(): Promise<void> {
     <h3>账号</h3>
     <p>
       {{ guest?.profile.nickname ?? '小星芽' }} · {{ guest?.profile.grade ?? 3 }} 年级 ·
-      {{ isApi ? '自部署版可绑定家长账号同步' : '游客档案（只存本机，不联网）' }}
+      {{
+        isParentSignedIn
+          ? `已登录家长账号（${guest?.email}）`
+          : isApi
+            ? '游客试用中，可绑定家长账号同步'
+            : '游客档案（只存本机，不联网）'
+      }}
     </p>
-    <template v-if="isApi">
+    <template v-if="isApi && !isParentSignedIn">
       <h4>绑定家长账号同步</h4>
       <label>家长邮箱<input v-model="email" type="email" autocomplete="email" /></label>
       <label>密码<input v-model="password" type="password" autocomplete="current-password" /></label>

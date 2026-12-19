@@ -1,36 +1,199 @@
+import { AccountSessionSchema, type AccountSession } from '@starsprout/shared';
+
 /** 本地游客档案（mock/Pages）：数据只存本机，永不联网。老进度原地承接，不清档。 */
 export const GUEST_KEY = 'starsprout.account.guest.v1';
-export interface GuestProfile { id: string; nickname: string; grade: number; createdAt: string; updatedAt: string; }
-export interface GuestState { profile: GuestProfile; signedIn: boolean; plan?: unknown; aggregates?: unknown[]; }
-export function loadGuest(): GuestState | null {
+/** api 模式独立存储键：与 mock 游客数据隔离，避免同源串号。 */
+export const API_ACCOUNT_KEY = 'starsprout.account.api.v1';
+
+export type DataMode = 'mock' | 'api';
+export type AuthMode = 'guest' | 'parent';
+
+export interface GuestProfile {
+  id: string;
+  nickname: string;
+  grade: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GuestState {
+  profile: GuestProfile;
+  signedIn: boolean;
+  authMode?: AuthMode;
+  accountId?: string;
+  email?: string;
+  plan?: unknown;
+  aggregates?: unknown[];
+}
+
+export function currentDataMode(): DataMode {
+  return import.meta.env.VITE_DATA_MODE === 'api' ? 'api' : 'mock';
+}
+
+export function accountStorageKey(mode: DataMode = currentDataMode()): string {
+  return mode === 'api' ? API_ACCOUNT_KEY : GUEST_KEY;
+}
+
+let apiSessionVerified = false;
+
+export function resetApiSessionCache(): void {
+  apiSessionVerified = false;
+}
+
+export function loadGuest(mode: DataMode = currentDataMode()): GuestState | null {
   try {
-    const raw = localStorage.getItem(GUEST_KEY);
+    const raw = localStorage.getItem(accountStorageKey(mode));
     if (!raw) return null;
     const p = JSON.parse(raw) as GuestState;
     if (!p?.profile?.id || !(p.profile.grade >= 1 && p.profile.grade <= 6)) return null;
     return p;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
-export function saveGuest(s: GuestState): void { try { localStorage.setItem(GUEST_KEY, JSON.stringify(s)); } catch { /* ignore */ } }
-export function isSignedIn(): boolean { return loadGuest()?.signedIn === true; }
-export function signInGuest(nickname = '小星芽', grade = 3): GuestState {
-  const existing = loadGuest();
+
+export function saveGuest(s: GuestState, mode: DataMode = currentDataMode()): void {
+  try {
+    localStorage.setItem(accountStorageKey(mode), JSON.stringify(s));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function isSignedIn(mode: DataMode = currentDataMode()): boolean {
+  return loadGuest(mode)?.signedIn === true;
+}
+
+export function signInGuest(nickname = '小星芽', grade = 3, mode: DataMode = currentDataMode()): GuestState {
+  const existing = loadGuest(mode);
   const now = new Date().toISOString();
   const state: GuestState = existing
-    ? { ...existing, signedIn: true, profile: { ...existing.profile, nickname: nickname || existing.profile.nickname, grade, updatedAt: now } }
-    : { signedIn: true, profile: { id: 'guest-local', nickname: nickname || '小星芽', grade, createdAt: now, updatedAt: now } };
-  saveGuest(state);
+    ? {
+        ...existing,
+        signedIn: true,
+        authMode: 'guest',
+        profile: {
+          ...existing.profile,
+          nickname: nickname || existing.profile.nickname,
+          grade,
+          updatedAt: now,
+        },
+      }
+    : {
+        signedIn: true,
+        authMode: 'guest',
+        profile: {
+          id: 'guest-local',
+          nickname: nickname || '小星芽',
+          grade,
+          createdAt: now,
+          updatedAt: now,
+        },
+      };
+  saveGuest(state, mode);
+  if (mode === 'api') {
+    apiSessionVerified = true;
+  }
   return state;
 }
-export function renameGuest(nickname: string): void {
-  const s = loadGuest();
+
+/** 家长登录/注册或 /api/auth/me 校验通过后，把服务端档案写入 api 模式本地会话态。 */
+export function signInParentSession(session: AccountSession, mode: DataMode = 'api'): GuestState {
+  const existing = loadGuest(mode);
+  const now = new Date().toISOString();
+  const active = session.profiles.find((p) => p.id === session.activeProfileId) ?? session.profiles[0];
+  const profile: GuestProfile = active
+    ? {
+        id: active.id,
+        nickname: active.nickname,
+        grade: active.grade,
+        createdAt: active.createdAt,
+        updatedAt: active.updatedAt,
+      }
+    : {
+        id: 'parent-default',
+        nickname: '小星芽',
+        grade: 3,
+        createdAt: now,
+        updatedAt: now,
+      };
+  const state: GuestState = {
+    ...(existing ?? {}),
+    signedIn: true,
+    authMode: 'parent',
+    accountId: session.accountId ?? undefined,
+    email: session.email ?? undefined,
+    profile,
+  };
+  saveGuest(state, mode);
+  if (mode === 'api') {
+    apiSessionVerified = true;
+  }
+  return state;
+}
+
+/**
+ * api 模式路由守卫校验：
+ * - 若用户已在本模式主动选择「游客试用」，直接放行；
+ * - 否则请求 /api/auth/me 校验服务端 Cookie 会话，未登录一律拦截到 /login。
+ */
+export async function ensureApiSession(
+  fetchFn: typeof fetch = fetch,
+  mode: DataMode = currentDataMode(),
+): Promise<boolean> {
+  if (mode !== 'api') {
+    return isSignedIn(mode);
+  }
+  const existing = loadGuest('api');
+  if (existing?.signedIn && existing.authMode === 'guest') {
+    return true;
+  }
+  if (apiSessionVerified && existing?.signedIn && existing.authMode === 'parent') {
+    return true;
+  }
+  try {
+    const res = await fetchFn('/api/auth/me');
+    if (res.ok) {
+      const parsed = AccountSessionSchema.safeParse(await res.json().catch(() => null));
+      if (parsed.success) {
+        signInParentSession(parsed.data, 'api');
+        return true;
+      }
+    }
+  } catch {
+    /* 后端暂不可达时视作未登录，交由登录页提示或允许游客试用 */
+  }
+  apiSessionVerified = false;
+  if (existing?.signedIn) {
+    saveGuest({ ...existing, signedIn: false }, 'api');
+  }
+  return false;
+}
+
+export function renameGuest(nickname: string, mode: DataMode = currentDataMode()): void {
+  const s = loadGuest(mode);
   if (!s || !nickname.trim()) return;
-  saveGuest({ ...s, profile: { ...s.profile, nickname: nickname.trim(), updatedAt: new Date().toISOString() } });
+  saveGuest({ ...s, profile: { ...s.profile, nickname: nickname.trim(), updatedAt: new Date().toISOString() } }, mode);
 }
-export function signOutGuest(): void { const s = loadGuest(); if (s) saveGuest({ ...s, signedIn: false }); }
-export function setGuestGrade(grade: number): void {
-  const s = loadGuest(); if (!s || grade < 1 || grade > 6) return;
-  saveGuest({ ...s, profile: { ...s.profile, grade, updatedAt: new Date().toISOString() } });
+
+export function signOutGuest(mode: DataMode = currentDataMode()): void {
+  if (mode === 'api') {
+    apiSessionVerified = false;
+  }
+  const s = loadGuest(mode);
+  if (s) saveGuest({ ...s, signedIn: false }, mode);
 }
-export function activeGrade(): number { return loadGuest()?.profile.grade ?? 3; }
-export function gradeBand(grade: number): 'low' | 'mid' | 'high' { return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high'; }
+
+export function setGuestGrade(grade: number, mode: DataMode = currentDataMode()): void {
+  const s = loadGuest(mode);
+  if (!s || grade < 1 || grade > 6) return;
+  saveGuest({ ...s, profile: { ...s.profile, grade, updatedAt: new Date().toISOString() } }, mode);
+}
+
+export function activeGrade(mode: DataMode = currentDataMode()): number {
+  return loadGuest(mode)?.profile.grade ?? 3;
+}
+
+export function gradeBand(grade: number): 'low' | 'mid' | 'high' {
+  return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high';
+}

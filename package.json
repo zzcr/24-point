@@ -10,6 +10,7 @@
   "packageManager": "pnpm@10.25.0",
   "scripts": {
     "dev": "pnpm --filter @starsprout/web run dev",
+    "dev:api": "pnpm --filter @starsprout/web run dev:api",
     "dev:admin": "pnpm --filter @starsprout/admin run dev",
     "dev:server": "pnpm --filter @starsprout/server run dev",
     "build": "pnpm --filter @starsprout/web run build",

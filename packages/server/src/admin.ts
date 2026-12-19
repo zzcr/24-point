@@ -1,6 +1,6 @@
 import { Hono, type Context, type Next } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   AdminLoginInputSchema,
   AuditEntrySchema,
@@ -8,27 +8,22 @@ import {
   QuizQuestionInputSchema,
   QuizQuestionSchema,
 } from '@starsprout/shared';
-import {
-  LoginRateLimiter,
-  createSessionToken,
-  verifyPassword,
-  verifySessionToken,
-} from './auth';
-import {
-  bumpContentVersion,
-  deleteQuestion,
-  getQuestion,
-  listAudit,
-  upsertQuestion,
-  writeAudit,
-  type Db,
-} from './db';
+import { LoginRateLimiter, createSessionToken, verifyPassword, verifySessionToken } from './auth';
+import { bumpContentVersion, deleteQuestion, getQuestion, listAudit, upsertQuestion, writeAudit, type Db } from './db';
 
 export interface AdminDeps {
   db: Db;
+  adminUsername: string;
+  adminPassword: string;
   adminPasswordHash: string;
   sessionSecret: string;
   secureCookies: boolean;
+}
+
+function verifyPlainSecret(input: string, expected: string): boolean {
+  const a = Buffer.from(input);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 const COOKIE_NAME = 'starsprout_admin_session';
@@ -40,7 +35,10 @@ function clientIp(c: Context): string {
 export function createAdminApp(deps: AdminDeps) {
   const app = new Hono();
   const limiter = new LoginRateLimiter();
-  const configured = deps.adminPasswordHash.length > 0 && deps.sessionSecret.length >= 16;
+  const configured =
+    deps.adminUsername.length > 0 &&
+    (deps.adminPasswordHash.length > 0 || deps.adminPassword.length > 0) &&
+    deps.sessionSecret.length >= 16;
 
   async function requireAdmin(c: Context, next: Next) {
     if (!configured) {
@@ -61,9 +59,15 @@ export function createAdminApp(deps: AdminDeps) {
       return c.json({ error: { code: 'rate_limited', message: '尝试过多，请稍后再试' } }, 429);
     }
     const parsed = AdminLoginInputSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success || !verifyPassword(parsed.data.password, deps.adminPasswordHash)) {
+    const usernameOk = parsed.success && parsed.data.username === deps.adminUsername;
+    const passwordOk =
+      parsed.success &&
+      (deps.adminPasswordHash.length > 0
+        ? verifyPassword(parsed.data.password, deps.adminPasswordHash)
+        : verifyPlainSecret(parsed.data.password, deps.adminPassword));
+    if (!usernameOk || !passwordOk) {
       limiter.recordFailure(ip);
-      return c.json({ error: { code: 'invalid_password', message: '口令不正确' } }, 401);
+      return c.json({ error: { code: 'invalid_credentials', message: '账号或密码不正确' } }, 401);
     }
     limiter.recordSuccess(ip);
     setCookie(c, COOKIE_NAME, createSessionToken(deps.sessionSecret), {
@@ -73,7 +77,7 @@ export function createAdminApp(deps: AdminDeps) {
       path: '/api',
       maxAge: 12 * 60 * 60,
     });
-    writeAudit(deps.db, 'login', null, null, '管理员登录');
+    writeAudit(deps.db, 'login', null, null, `管理员登录 (${deps.adminUsername})`);
     return c.json({ ok: true });
   });
 

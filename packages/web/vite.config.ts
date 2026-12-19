@@ -23,6 +23,10 @@ export default defineConfig({
   },
   server: {
     open: false,
+    proxy: { '/api': 'http://localhost:3000' },
+  },
+  preview: {
+    proxy: { '/api': 'http://localhost:3000' },
   },
   build: {
     target: 'es2022',

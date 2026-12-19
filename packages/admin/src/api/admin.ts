@@ -22,8 +22,11 @@ export const adminApi = {
       return false;
     }
   },
-  login(password: string) {
-    return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
+  login(username: string, password: string) {
+    return request('/api/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
   },
   logout() {
     return request('/api/admin/logout', { method: 'POST' });
