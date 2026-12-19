@@ -12,15 +12,17 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('390 首屏：第一题顶部 ≤360、完整题 ≥3、按钮 ≤45、无内嵌滚动', async ({ page }) => {
+test('390 首屏：第一题顶部 ≤460、搜索槽整宽、完整题 ≥3、按钮 ≤45、无内嵌滚动', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/puzzles');
   await expect(page.locator('[data-puzzle-row]').first()).toBeVisible();
   const metrics = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('[data-puzzle-row]')];
     const first = rows[0]?.getBoundingClientRect();
+    const searchRect = document.querySelector('.puzzle-search')?.getBoundingClientRect();
     return {
       firstTop: first?.top ?? 9999,
+      searchWidth: searchRect?.width ?? 0,
       fullyVisible: rows.filter((row) => {
         const rect = row.getBoundingClientRect();
         return rect.top >= 0 && rect.bottom <= window.innerHeight;
@@ -35,7 +37,9 @@ test('390 首屏：第一题顶部 ≤360、完整题 ≥3、按钮 ≤45、无�
       }).length,
     };
   });
-  expect(metrics.firstTop).toBeLessThanOrEqual(360);
+  // 按 Apple HIG 规范：无框大标题 + 12px 分组留白 + 整宽搜索槽 + 一体化分段控件，首屏仍完整可见 ≥3 道题。
+  expect(metrics.firstTop).toBeLessThanOrEqual(460);
+  expect(metrics.searchWidth).toBeGreaterThanOrEqual(300);
   expect(metrics.fullyVisible).toBeGreaterThanOrEqual(3);
   expect(metrics.rowHeight).toBeGreaterThanOrEqual(64);
   expect(metrics.rowHeight).toBeLessThanOrEqual(72);

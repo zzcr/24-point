@@ -5,7 +5,12 @@ import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import { contentCatalog } from '@/application/contentCatalog';
 import { activeGrade } from '@/core/account/guest';
-import { difficultyLabel, problemMeta, recommendProblems, sortWithinTopicByDifficulty } from '@/core/puzzles/difficulty';
+import {
+  difficultyLabel,
+  problemMeta,
+  recommendProblems,
+  sortWithinTopicByDifficulty,
+} from '@/core/puzzles/difficulty';
 import { familyOfTopic, PUZZLE_FAMILIES, type PuzzleFamilyId } from '@/core/puzzles/families';
 import type { GradeId, PuzzleProblem } from '@/core/puzzles/types';
 import { loadMastery, masteredIds as masteryIdList } from '@/core/puzzles/masteryCheck';
@@ -22,9 +27,7 @@ const router = useRouter();
  * 紧凑行只进原题（变式入口在题目页「换个数字」）。
  */
 const accountGrade = computed(() => activeGrade() as GradeId);
-const gradeProblems = computed(() =>
-  sortWithinTopicByDifficulty(contentCatalog.problemsByGrade(accountGrade.value)),
-);
+const gradeProblems = computed(() => sortWithinTopicByDifficulty(contentCatalog.problemsByGrade(accountGrade.value)));
 
 const seenIds = ref<Set<string>>(new Set());
 const masteredIds = ref<Set<string>>(new Set());
@@ -74,16 +77,13 @@ const normalizedQuery = computed(() => query.value.trim().toLowerCase());
 function matchesQuery(problem: PuzzleProblem): boolean {
   const q = normalizedQuery.value;
   if (!q) return true;
-  const haystack = [problem.title, problem.topic, ...(problem.knowledgePoints ?? [])]
-    .join(' ')
-    .toLowerCase();
+  const haystack = [problem.title, problem.topic, ...(problem.knowledgePoints ?? [])].join(' ').toLowerCase();
   return haystack.includes(q);
 }
 
 const visibleProblems = computed(() =>
   gradeProblems.value.filter(
-    (problem) =>
-      (statusFilter.value === 'all' || statusOf(problem) === statusFilter.value) && matchesQuery(problem),
+    (problem) => (statusFilter.value === 'all' || statusOf(problem) === statusFilter.value) && matchesQuery(problem),
   ),
 );
 
@@ -197,7 +197,7 @@ function clearSearch(): void {
 
 <template>
   <section class="puzzle-lab" data-testid="puzzle-direct-list">
-    <header class="glass-panel puzzle-list-head">
+    <header class="puzzle-list-head">
       <div class="puzzle-list-title">
         <h1 class="module-large-title">思维动画馆</h1>
         <p data-testid="puzzle-grade-isolation">
@@ -213,7 +213,10 @@ function clearSearch(): void {
       class="glass-panel puzzle-continue"
       data-testid="puzzle-continue"
       @pointerenter="prefetchRoute('puzzle-play')"
-      @pointerdown="enteringId = continueProblem.id; prefetchRoute('puzzle-play')"
+      @pointerdown="
+        enteringId = continueProblem.id;
+        prefetchRoute('puzzle-play');
+      "
       @click="openProblem(continueProblem)"
     >
       <span class="puzzle-continue-label">{{ heardCount > 0 ? '继续学习' : '开始学习' }}</span>
@@ -226,7 +229,7 @@ function clearSearch(): void {
 
     <div class="puzzle-toolbar">
       <label class="puzzle-search">
-        <ControlIconSvg name="book" :size="18" />
+        <ControlIconSvg name="search" :size="18" />
         <input
           v-model="query"
           type="search"
@@ -252,9 +255,7 @@ function clearSearch(): void {
       </div>
     </div>
 
-    <p v-if="isFiltering" class="puzzle-hit-count" role="status">
-      找到 {{ visibleProblems.length }} 题
-    </p>
+    <p v-if="isFiltering" class="puzzle-hit-count" role="status">找到 {{ visibleProblems.length }} 题</p>
     <div v-if="visibleProblems.length === 0" class="glass-panel puzzle-empty">
       <p>没有找到这样的题目，换个词试试。</p>
       <button type="button" class="btn-cosmic" @click="clearSearch">清除搜索与筛选</button>
@@ -302,7 +303,9 @@ function clearSearch(): void {
             <span class="puzzle-topic-main">
               <strong><span class="puzzle-level-tag">专题</span>{{ group.topic }}</strong>
             </span>
-            <span class="puzzle-topic-count">{{ group.problems.length }} 题 · 已听 {{ group.heard }}/{{ group.total }}</span>
+            <span class="puzzle-topic-count"
+              >{{ group.problems.length }} 题 · 已听 {{ group.heard }}/{{ group.total }}</span
+            >
             <span class="puzzle-family-chevron" :class="{ open: isTopicExpanded(group.topic) }">
               <ControlIconSvg name="chevron-down" :size="16" />
             </span>
@@ -319,16 +322,26 @@ function clearSearch(): void {
               :data-problem-id="problem.id"
               :data-difficulty="problemMeta(problem).difficulty"
               @pointerenter="prefetchRoute('puzzle-play')"
-              @pointerdown="enteringId = problem.id; prefetchRoute('puzzle-play')"
+              @pointerdown="
+                enteringId = problem.id;
+                prefetchRoute('puzzle-play');
+              "
               @click="openProblem(problem)"
             >
               <span class="puzzle-tree-node puzzle-tree-node--row" aria-hidden="true"></span>
               <span class="puzzle-row-main">
                 <strong>{{ problem.title }}</strong>
-                <small>{{ difficultyLabel(problem) }} · {{ (problem.knowledgePoints ?? [problem.topic]).join('、') }}</small>
+                <small
+                  >{{ difficultyLabel(problem) }} · {{ (problem.knowledgePoints ?? [problem.topic]).join('、') }}</small
+                >
               </span>
               <span v-if="continueProblem?.id === problem.id" class="puzzle-row-continue-tag">继续</span>
-              <span class="puzzle-row-status" :class="statusOf(problem)" :data-mastered-badge="statusOf(problem) === 'mastered' || undefined">{{ STATUS_LABELS[statusOf(problem)] }}</span>
+              <span
+                class="puzzle-row-status"
+                :class="statusOf(problem)"
+                :data-mastered-badge="statusOf(problem) === 'mastered' || undefined"
+                >{{ STATUS_LABELS[statusOf(problem)] }}</span
+              >
               <ControlIconSvg name="arrow-right" :size="16" />
             </button>
           </div>
@@ -341,14 +354,14 @@ function clearSearch(): void {
 <style scoped>
 .puzzle-lab {
   display: grid;
-  gap: var(--ss-space-3);
+  gap: var(--ss-space-4);
 }
 .puzzle-list-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--ss-space-3);
-  padding: var(--ss-space-3) var(--ss-space-4);
+  padding: var(--ss-space-1) 0;
 }
 .puzzle-list-title h1 {
   margin: 0;
@@ -370,19 +383,20 @@ function clearSearch(): void {
   align-items: center;
   gap: var(--ss-space-3);
   width: 100%;
-  min-height: 72px;
+  min-height: 68px;
   padding: var(--ss-space-3) var(--ss-space-4);
+  border-radius: var(--ss-radius-lg);
   text-align: left;
   cursor: pointer;
   color: var(--text-primary);
 }
 .puzzle-continue-label {
   flex: none;
-  padding: var(--ss-space-1) var(--ss-space-3);
-  border-radius: var(--ss-radius-pill);
+  padding: var(--ss-space-1) var(--ss-space-2);
+  border-radius: var(--ss-radius-sm);
   background: var(--surface-selected);
   color: var(--text-link);
-  font-size: var(--ss-font-size-sm);
+  font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-black);
 }
 .puzzle-continue-main {
@@ -420,11 +434,11 @@ function clearSearch(): void {
   display: flex;
   align-items: center;
   gap: var(--ss-space-2);
-  min-height: 52px;
+  min-height: 44px;
   padding: 0 var(--ss-space-3);
-  border-radius: var(--ss-radius-pill);
+  border-radius: var(--ss-radius-md);
   border: 1px solid var(--border-soft);
-  background: var(--surface-sunken);
+  background: var(--surface-card-inset);
   color: var(--text-secondary);
 }
 .puzzle-search input {
@@ -447,28 +461,36 @@ function clearSearch(): void {
   cursor: pointer;
 }
 .puzzle-status-filter {
-  display: flex;
-  gap: var(--ss-space-2);
-  overflow-x: auto;
-  padding-bottom: var(--ss-space-hairline);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1);
+  border-radius: var(--ss-radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-card-inset);
 }
 .puzzle-status-filter button {
   min-height: 44px;
-  flex: none;
-  padding: 0 var(--ss-space-4);
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--border-soft);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-size: var(--ss-font-size-base);
+  padding: 0 var(--ss-space-2);
+  border-radius: var(--ss-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
   font-weight: var(--ss-weight-bold);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background var(--ss-duration-fast) var(--ss-easing-standard),
+    color var(--ss-duration-fast) var(--ss-easing-standard),
+    box-shadow var(--ss-duration-fast) var(--ss-easing-standard);
 }
 .puzzle-status-filter button.active {
-  background: var(--surface-selected);
-  border-color: var(--border-focus);
+  background: var(--surface-card);
+  border-color: var(--border-soft);
   color: var(--text-link);
+  box-shadow: var(--shadow-surface);
 }
 .puzzle-hit-count {
   margin: 0;
@@ -725,25 +747,70 @@ function clearSearch(): void {
   color: var(--accent-gold);
 }
 @media (max-width: 640px) {
-  .puzzle-lab { gap: var(--ss-space-1); }
-  .puzzle-list-head { padding: var(--ss-space-2) var(--ss-space-3); }
-  .puzzle-list-title { display: grid; gap: var(--ss-space-hairline); min-width: 0; }
-  .puzzle-list-title h1 { white-space: nowrap; }
-  .puzzle-list-title p { margin: 0; font-size: var(--ss-font-size-sm); white-space: nowrap; }
-  .puzzle-continue { min-height: 56px; padding: var(--ss-space-1) var(--ss-space-3); }
-  .puzzle-toolbar { display: flex; gap: var(--ss-space-2); overflow: visible; padding-bottom: 0; }
-  .puzzle-search { min-height: 44px; flex: 1 1 96px; min-width: 0; padding: 0 var(--ss-space-2); }
-  .puzzle-status-filter { flex: 2 1 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ss-space-1); overflow: visible; padding-bottom: 0; }
-  .puzzle-status-filter button { padding: 0 var(--ss-space-hairline); font-size: var(--ss-font-size-xs); white-space: nowrap; }
-  .puzzle-list-head { padding-top: var(--ss-space-1); padding-bottom: var(--ss-space-1); }
-  .puzzle-family-head { min-height: 44px; padding: var(--ss-space-1) var(--ss-space-3); }
-  .puzzle-family-main small { display: none; }
-  .puzzle-family-body { margin-left: var(--ss-space-3); padding-left: var(--ss-space-3); }
-  .puzzle-topic-body { margin-left: var(--ss-space-3); padding-left: var(--ss-space-3); }
-  .puzzle-topic::before { left: calc(-1 * var(--ss-space-3)); width: var(--ss-space-3); }
-  .puzzle-topic-body .puzzle-row::before { left: calc(-1 * var(--ss-space-3) - 1px); width: var(--ss-space-3); }
-  .puzzle-topic-count { font-size: var(--ss-font-size-xs); }
-  .puzzle-family-body { gap: var(--ss-space-1); }
+  .puzzle-lab {
+    gap: var(--ss-space-3);
+  }
+  .puzzle-list-head {
+    padding: 0;
+  }
+  .puzzle-list-title {
+    display: grid;
+    gap: var(--ss-space-hairline);
+    min-width: 0;
+  }
+  .puzzle-list-title h1 {
+    white-space: nowrap;
+  }
+  .puzzle-list-title p {
+    margin: 0;
+    font-size: var(--ss-font-size-sm);
+    white-space: nowrap;
+  }
+  .puzzle-continue {
+    min-height: 60px;
+    padding: var(--ss-space-3) var(--ss-space-4);
+    border-radius: var(--ss-radius-lg);
+  }
+  .puzzle-toolbar {
+    display: grid;
+    gap: var(--ss-space-2);
+  }
+  .puzzle-search {
+    min-height: 44px;
+    padding: 0 var(--ss-space-3);
+  }
+  .puzzle-status-filter button {
+    padding: 0 var(--ss-space-1);
+    font-size: var(--ss-font-size-xs);
+  }
+  .puzzle-family-head {
+    min-height: 48px;
+    padding: var(--ss-space-2) var(--ss-space-3);
+  }
+  .puzzle-family-main small {
+    display: none;
+  }
+  .puzzle-family-body {
+    margin-left: var(--ss-space-3);
+    padding-left: var(--ss-space-3);
+    gap: var(--ss-space-2);
+  }
+  .puzzle-topic-body {
+    margin-left: var(--ss-space-3);
+    padding-left: var(--ss-space-3);
+    gap: var(--ss-space-2);
+  }
+  .puzzle-topic::before {
+    left: calc(-1 * var(--ss-space-3));
+    width: var(--ss-space-3);
+  }
+  .puzzle-topic-body .puzzle-row::before {
+    left: calc(-1 * var(--ss-space-3) - 1px);
+    width: var(--ss-space-3);
+  }
+  .puzzle-topic-count {
+    font-size: var(--ss-font-size-xs);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .puzzle-family-chevron {

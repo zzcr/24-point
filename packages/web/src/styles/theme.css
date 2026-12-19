@@ -414,6 +414,7 @@
   --focus-seen-text: var(--ss-color-emerald-400);
 
   /* ========== 全局壳：阴影 ========== */
+  --shadow-surface: var(--ss-shadow-soft);
   --shadow-glass: var(--ss-shadow-glass);
   --shadow-pop: var(--ss-shadow-pop);
   --shadow-modal: 0 24px 60px color-mix(in srgb, var(--ss-color-black-65) 100%, transparent);
@@ -832,6 +833,7 @@
   --focus-seen-text: var(--ss-color-pine-600);
 
   /* ========== 全局壳：阴影 ========== */
+  --shadow-surface: 0 2px 10px color-mix(in srgb, var(--ss-color-ink-800) 7%, transparent);
   --shadow-glass:
     0 6px 20px color-mix(in srgb, var(--ss-color-ink-800) 10%, transparent), inset 0 1px 0 var(--ss-color-white-75);
   --shadow-pop: 0 8px 20px color-mix(in srgb, var(--ss-color-ink-800) 12%, transparent);
@@ -1154,7 +1156,12 @@
   --module-science-accent: var(--ss-color-apple-green);
   --module-world-bg: var(--ss-color-apple-orange-deep);
   --module-world-accent: var(--ss-color-apple-orange);
-  --brand-title-gradient: linear-gradient(90deg, var(--ss-color-apple-blue), var(--ss-color-apple-purple), var(--ss-color-apple-pink));
+  --brand-title-gradient: linear-gradient(
+    90deg,
+    var(--ss-color-apple-blue),
+    var(--ss-color-apple-purple),
+    var(--ss-color-apple-pink)
+  );
   --route-progress-gradient: linear-gradient(90deg, var(--ss-color-apple-blue), var(--ss-color-apple-teal));
   --hud-progress-gradient: linear-gradient(90deg, var(--ss-color-apple-blue), var(--ss-color-apple-green));
   --scrollbar-thumb: color-mix(in srgb, var(--ss-color-apple-label-3) 45%, transparent);
@@ -1163,10 +1170,18 @@
   --topbar-btn-active-border: var(--ss-color-apple-blue);
   --topbar-btn-active-text: var(--ss-color-apple-blue-deep);
   --menu-toggle-active-bg: color-mix(in srgb, var(--ss-color-apple-blue) 14%, transparent);
+  --shadow-surface: 0 1px 3px color-mix(in srgb, var(--ss-color-apple-label) 6%, transparent);
+  --shadow-glass: 0 2px 10px color-mix(in srgb, var(--ss-color-apple-label) 7%, transparent);
+  --shadow-pop: 0 4px 14px color-mix(in srgb, var(--ss-color-apple-label) 9%, transparent);
+  --shadow-topbar: 0 1px 3px color-mix(in srgb, var(--ss-color-apple-label) 5%, transparent);
   --menu-toggle-border: var(--ss-color-apple-separator);
   --menu-toggle-border-hover: var(--ss-color-apple-blue);
   --menu-toggle-text: var(--ss-color-apple-label);
-  --surface-hero: linear-gradient(160deg, var(--ss-color-white) 0%, color-mix(in srgb, var(--ss-color-apple-blue) 10%, var(--ss-color-white)) 100%);
+  --surface-hero: linear-gradient(
+    160deg,
+    var(--ss-color-white) 0%,
+    color-mix(in srgb, var(--ss-color-apple-blue) 10%, var(--ss-color-white)) 100%
+  );
   --action-gold-bg: var(--ss-color-apple-orange-deep);
   --action-gold-bg-hover: var(--ss-color-apple-orange-deep);
   --action-gold-bg-active: var(--ss-color-apple-orange-deep);

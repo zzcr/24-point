@@ -60,20 +60,20 @@
 
 ## 3. 字号、字重与行高
 
-| Token                 | 值   | 典型用途             |
-| --------------------- | ---- | -------------------- |
+| Token                 | 值   | 典型用途                 |
+| --------------------- | ---- | ------------------------ |
 | `--ss-font-size-xs`   | 12px | 徽标、标签、计数（下限） |
-| `--ss-font-size-sm`   | 13px | 辅助说明             |
-| `--ss-font-size-base` | 15px | 正文默认             |
-| `--ss-font-size-md`   | 15px | 题干/字幕语义档      |
-| `--ss-font-size-lg`   | 17px | 小标题、按钮         |
-| `--ss-font-size-xl`   | 18px | L1 得分、卡片标题    |
-| `--ss-font-size-2xl`  | 20px | 区块标题             |
-| `--ss-font-size-3xl`  | 24px | 页面标题             |
-| `--ss-font-size-4xl`  | 32px | 大数字               |
-| `--ss-font-size-5xl`  | 40px | 舞台主数字           |
-| `--ss-font-size-6xl`  | 48px | 展示型标题           |
-| `--ss-font-size-7xl`  | 56px | 首页主标题           |
+| `--ss-font-size-sm`   | 13px | 辅助说明                 |
+| `--ss-font-size-base` | 15px | 正文默认                 |
+| `--ss-font-size-md`   | 15px | 题干/字幕语义档          |
+| `--ss-font-size-lg`   | 17px | 小标题、按钮             |
+| `--ss-font-size-xl`   | 18px | L1 得分、卡片标题        |
+| `--ss-font-size-2xl`  | 20px | 区块标题                 |
+| `--ss-font-size-3xl`  | 24px | 页面标题                 |
+| `--ss-font-size-4xl`  | 32px | 大数字                   |
+| `--ss-font-size-5xl`  | 40px | 舞台主数字               |
+| `--ss-font-size-6xl`  | 48px | 展示型标题               |
+| `--ss-font-size-7xl`  | 56px | 首页主标题               |
 
 阶梯 12/13/15/17/20/24/32（2026-12-19 苹果字体统一）；3xs/2xs 为旧名别名（同 xs 12px）勿新用。禁止 rem/px 字号字面量。
 字重使用 `--ss-weight-{regular,medium,semibold,bold,extrabold,black}`；行高只走四档 `--ss-leading-{none 1,tight 1.25,snug 1.45,relaxed 1.6}`，禁止行高数字字面量。响应式流式标题可以保留 `clamp()`，但端点仍取字号 token。
@@ -82,26 +82,26 @@
 
 间距网格 8 为主、4 为辅、12 为紧凑档、2 为发丝档（`--ss-space-hairline`）：`--ss-space-1` ~ `--ss-space-12` 对应 4px ~ 48px，语义别名 `--ss-inset-page/card` 16、`--ss-inset-card-compact` 12、`--ss-gap-section` 16、`--ss-gap-row/inline` 8。padding、margin、gap 只用 token，新增行出现 >2px 间距字面量会被 visual-tokens 检查拦截（物理例外加 `visual-tokens-allow` 注释写明原因）。
 
-| Token              | 值     | 典型用途         |
-| ------------------ | ------ | ---------------- |
+| Token              | 值     | 典型用途                 |
+| ------------------ | ------ | ------------------------ |
 | `--ss-radius-sm`   | 8px    | 小按钮、输入框、内层元素 |
-| `--ss-radius-md`   | 12px   | 面板、嵌套内卡       |
-| `--ss-radius-lg`   | 18px   | 大卡片               |
-| `--ss-radius-2xl`  | 26px   | 抽屉、弹层           |
-| `--ss-radius-pill` | 9999px | 胶囊、圆形按钮       |
+| `--ss-radius-md`   | 12px   | 面板、嵌套内卡           |
+| `--ss-radius-lg`   | 18px   | 大卡片                   |
+| `--ss-radius-2xl`  | 26px   | 抽屉、弹层               |
+| `--ss-radius-pill` | 9999px | 胶囊、圆形按钮           |
 
 圆角五档 8/12/18/26/pill（2026-12-19 苹果布局统一），嵌套同心（外 18 内 12）；2xs/xs/xl/3xl 与 `--radius-*` 为旧名别名勿新用。内距定式：页边距 16、卡片 16/紧凑 12、列表行 12×16、按钮横向 16/chips 12、组标题-卡片 gap 8、区块 gap 16。
 
 ## 5. 阴影、层级与动效
 
-| 用途                   | Token                                                                       |
-| ---------------------- | --------------------------------------------------------------------------- |
-| 扁平层次               | `--ss-shadow-flat` / `--ss-shadow-flat-hover`                               |
-| 柔和阴影 / 玻璃 / 弹出 | `--ss-shadow-soft` / `--ss-shadow-glass` / `--ss-shadow-pop`                |
-| 主题化阴影             | `--shadow-glass` / `--shadow-pop` / `--shadow-modal` / `--shadow-topbar`    |
-| 动效时长               | `--ss-duration-{fast,base,slow}`                                            |
-| 缓动                   | `--ss-easing-{standard,bounce,out}`                                         |
-| 静态层级               | `--ss-z-{canvas,app,header,dock,confetti,toast,flying-card,route-progress}` |
+| 用途                   | Token                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| 扁平层次               | `--ss-shadow-flat` / `--ss-shadow-flat-hover`                                                 |
+| 柔和阴影 / 玻璃 / 弹出 | `--ss-shadow-soft` / `--ss-shadow-glass` / `--ss-shadow-pop`                                  |
+| 主题化阴影             | `--shadow-surface` / `--shadow-glass` / `--shadow-pop` / `--shadow-modal` / `--shadow-topbar` |
+| 动效时长               | `--ss-duration-{fast,base,slow}`                                                              |
+| 缓动                   | `--ss-easing-{standard,bounce,out}`                                                           |
+| 静态层级               | `--ss-z-{canvas,app,header,dock,confetti,toast,flying-card,route-progress}`                   |
 
 弹窗 `z-index` 不在静态 token 内，统一由 `useOverlayLayer` 按打开顺序动态管理。
 

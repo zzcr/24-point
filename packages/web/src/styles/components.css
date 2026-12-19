@@ -193,9 +193,9 @@
 .glass-panel {
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
-  border: 1px solid transparent;
+  border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-2xl);
-  box-shadow: var(--ss-shadow-soft);
+  box-shadow: var(--shadow-surface);
   padding: var(--ss-space-5) var(--ss-space-4);
 }
 
@@ -4989,7 +4989,11 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 /* 科普三模块加载骨架：舞台形占位（标题条 + 圆形天体舞台 + chips 行），
    与目标模块结构对应；扫光动画由全局减弱动效规则关闭。 */
 .science-module-skeleton {
-  position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--ss-space-3);
@@ -5000,12 +5004,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
 }
 .science-skeleton-bar {
   border-radius: var(--ss-radius-pill);
-  background: linear-gradient(
-    100deg,
-    var(--surface-inset) 40%,
-    var(--surface-hover) 50%,
-    var(--surface-inset) 60%
-  );
+  background: linear-gradient(100deg, var(--surface-inset) 40%, var(--surface-hover) 50%, var(--surface-inset) 60%);
   background-size: 200% 100%;
   animation: science-skeleton-sweep 1.5s ease-in-out infinite;
 }
@@ -5024,12 +5023,7 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 35%,
-    var(--accent-cyan-bright),
-    var(--accent-cyan) 55%,
-    transparent 72%
-  );
+  background: radial-gradient(circle at 35% 35%, var(--accent-cyan-bright), var(--accent-cyan) 55%, transparent 72%);
   opacity: 0.55;
   animation: science-skeleton-pulse 1.5s ease-in-out infinite;
 }
