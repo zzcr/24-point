@@ -1,6 +1,12 @@
 import { ref } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
-import { prefetchRoute, routeLoaders, type PrefetchRouteKey } from '@/router/prefetch';
+import {
+  forgetPrefetchedRoute,
+  prefetchRoute,
+  routeLoaders,
+  withRouteLoadTimeout,
+  type PrefetchRouteKey,
+} from '@/router/prefetch';
 import { ensureContentModule } from '@/application/contentCatalog';
 import type { ContentModuleKey } from '@/core/ports/contentRepository';
 import { useAppStore } from '@/stores/useAppStore';
@@ -154,7 +160,11 @@ const routeContentModules: Record<string, ContentModuleKey[]> = {
 router.beforeEach(async (to, from) => {
   // 登录门：mock 走本地游客态；api 校验服务端会话（或本模式主动选择的游客试用），未登录先到登录门。
   if (to.name !== 'login' && to.name !== 'privacy') {
-    const authed = currentDataMode() === 'api' ? await ensureApiSession() : isSignedIn();
+    // api 会话校验同样加超时：弱网挂起时不能让守卫无限等待（点击像没反应）。
+    const authed =
+      currentDataMode() === 'api'
+        ? await withRouteLoadTimeout(ensureApiSession(), 5000).catch(() => false)
+        : isSignedIn();
     if (!authed) {
       return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
     }
@@ -169,10 +179,22 @@ router.beforeEach(async (to, from) => {
   const modules = routeContentModules[String(to.name ?? '')] ?? [];
   // 题库与视图 chunk 并行下载，不再串行等题库才开始下视图。
   const loaderKey = String(to.name ?? '') as PrefetchRouteKey;
-  await Promise.all([
-    ...(loaderKey in routeLoaders ? [prefetchRoute(loaderKey)] : []),
-    ...modules.map((key) => ensureContentModule(key)),
-  ]);
+  try {
+    // 弱网挂起兜底：chunk/题库既不成功也不失败时，超时停在原页出重试条，
+    // 不让地球形骨架无限覆盖（2026-12-20 真机反馈）。已缓存路由立即 resolve，不受影响。
+    await withRouteLoadTimeout(
+      Promise.all([
+        ...(loaderKey in routeLoaders ? [prefetchRoute(loaderKey)] : []),
+        ...modules.map((key) => ensureContentModule(key)),
+      ]),
+    );
+  } catch {
+    isRouteLoading.value = false;
+    pendingRouteName.value = '';
+    if (loaderKey in routeLoaders) forgetPrefetchedRoute(loaderKey);
+    routeLoadErrorPath.value = to.fullPath;
+    return false;
+  }
   const app = useAppStore();
   const math24 = useMath24Store();
   const science = useScienceStore();

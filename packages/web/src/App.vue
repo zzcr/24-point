@@ -56,6 +56,11 @@ function retryRouteLoad(): void {
   const target = routeLoadErrorPath.value;
   if (!target) return;
   routeLoadErrorPath.value = '';
+  // 目标与当前路径相同（首屏直达失败）时 push 会被同路径去重吞掉，刷新才能真重试。
+  if (target === route.fullPath) {
+    window.location.reload();
+    return;
+  }
   void router.push(target).catch(() => undefined);
 }
 function dismissRouteLoadError(): void {
