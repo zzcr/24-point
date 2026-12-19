@@ -6,8 +6,9 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/content/package.json packages/content/
 COPY packages/mock/package.json packages/mock/
-COPY apps/server/package.json apps/server/
-COPY apps/admin/package.json apps/admin/
+COPY packages/web/package.json packages/web/
+COPY packages/server/package.json packages/server/
+COPY packages/admin/package.json packages/admin/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 ENV VITE_DATA_MODE=api
@@ -15,5 +16,5 @@ RUN pnpm run build && pnpm --filter @starsprout/admin run build
 
 FROM caddy:2-alpine
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /repo/dist /srv/web
-COPY --from=build /repo/apps/admin/dist /srv/admin
+COPY --from=build /repo/packages/web/dist /srv/web
+COPY --from=build /repo/packages/admin/dist /srv/admin

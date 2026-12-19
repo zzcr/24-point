@@ -5,7 +5,7 @@
 
 ## 架构
 
-- pnpm monorepo：`apps/server`（Hono + Drizzle + SQLite）、`apps/admin`（管理后台）、
+- pnpm monorepo（统一位于 `packages/*`）：`packages/web`（主前端）、`packages/server`（Hono + Drizzle + SQLite）、`packages/admin`（管理后台）、
   `packages/shared`（Zod 契约）、`packages/content`（题库单一数据源）、`packages/mock`（浏览器内 mock）。
 - 前端双模式：`VITE_DATA_MODE=mock`（Pages，永不联网）/ `api`（自部署拉 `/api/banks/:bank`，
   失败回退打包题库）。进度双模式都存本机 IndexedDB/localStorage，无儿童账号、无上报。

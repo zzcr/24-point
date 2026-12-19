@@ -5,7 +5,7 @@ import {
   isCheckedFile,
   parseUnifiedZeroDiff,
   styleRanges,
-} from '../../scripts/check-visual-tokens.mjs';
+} from '../check-visual-tokens.mjs';
 
 const vueSource = `<template>
   <div :style="{ color: body.color }">x</div>
@@ -21,12 +21,13 @@ const vueSource = `<template>
 `;
 
 describe('check-visual-tokens', () => {
-  it('只检查 .vue/.css，token 定义文件本身不查', () => {
-    expect(isCheckedFile('src/views/archive/ArchiveView.vue')).toBe(true);
-    expect(isCheckedFile('src/styles/components.css')).toBe(true);
-    expect(isCheckedFile('src/styles/tokens.css')).toBe(false);
-    expect(isCheckedFile('src/styles/theme.css')).toBe(false);
-    expect(isCheckedFile('src/stores/useMath24Store.ts')).toBe(false);
+  it('只检查 packages/web/src 下的 .vue/.css，token 定义文件与包外文件不查', () => {
+    expect(isCheckedFile('packages/web/src/views/archive/ArchiveView.vue')).toBe(true);
+    expect(isCheckedFile('packages/web/src/styles/components.css')).toBe(true);
+    expect(isCheckedFile('packages/web/src/styles/tokens.css')).toBe(false);
+    expect(isCheckedFile('packages/web/src/styles/theme.css')).toBe(false);
+    expect(isCheckedFile('packages/web/src/stores/useMath24Store.ts')).toBe(false);
+    expect(isCheckedFile('packages/admin/src/App.vue')).toBe(false);
   });
 
   it('定位 .vue 的 <style> 块行号区间', () => {
@@ -46,7 +47,12 @@ describe('check-visual-tokens', () => {
     expect(checkAddedLine('src/a.vue', 7, '  color: var(--text-primary);', ranges)).toEqual([]);
     expect(checkAddedLine('src/a.vue', 7, '  background: var(--accent-gold-soft);', ranges)).toEqual([]);
     expect(
-      checkAddedLine('src/a.vue', 7, '  background: color-mix(in srgb, var(--ss-color-gold-400) 20%, transparent);', ranges),
+      checkAddedLine(
+        'src/a.vue',
+        7,
+        '  background: color-mix(in srgb, var(--ss-color-gold-400) 20%, transparent);',
+        ranges,
+      ),
     ).toEqual([]);
     expect(checkAddedLine('src/a.vue', 9, '  font-size: var(--ss-font-size-sm);', ranges)).toEqual([]);
   });
@@ -54,9 +60,7 @@ describe('check-visual-tokens', () => {
   it('不查模板里的数据驱动颜色，但查内联 style 的色值字面量', () => {
     const ranges = styleRanges(vueSource);
     expect(checkAddedLine('src/a.vue', 2, '  <div :style="{ color: body.color }">x</div>', ranges)).toEqual([]);
-    expect(
-      checkAddedLine('src/a.vue', 2, '  <div style="color: #fff">x</div>', ranges),
-    ).toHaveLength(1);
+    expect(checkAddedLine('src/a.vue', 2, '  <div style="color: #fff">x</div>', ranges)).toHaveLength(1);
   });
 
   it('标记刻度外间距字面量，放行 token 与发丝档', () => {
@@ -66,7 +70,12 @@ describe('check-visual-tokens', () => {
     expect(checkAddedLine('src/a.css', 1, '  padding: var(--ss-space-2) var(--ss-inset-card);', ranges)).toEqual([]);
     expect(checkAddedLine('src/a.css', 1, '  margin-top: 2px;', ranges)).toEqual([]);
     expect(
-      checkAddedLine('src/a.css', 1, '  padding-bottom: calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0px));', ranges),
+      checkAddedLine(
+        'src/a.css',
+        1,
+        '  padding-bottom: calc(var(--ss-space-2) + env(safe-area-inset-bottom, 0px));',
+        ranges,
+      ),
     ).toEqual([]);
     expect(checkAddedLine('src/a.vue', 2, '  <div style="padding: 6px 10px">x</div>', ranges)).toHaveLength(1);
   });
@@ -80,11 +89,11 @@ describe('check-visual-tokens', () => {
 
   it('findStyleViolations 只汇总新增行', () => {
     const added = [
-      { file: 'src/a.vue', lineNo: 8, text: '  background: #fff;' },
-      { file: 'src/a.vue', lineNo: 7, text: '  color: var(--text-primary);' },
-      { file: 'src/styles/tokens.css', lineNo: 3, text: '  --ss-color-white: #ffffff;' },
+      { file: 'packages/web/src/a.vue', lineNo: 8, text: '  background: #fff;' },
+      { file: 'packages/web/src/a.vue', lineNo: 7, text: '  color: var(--text-primary);' },
+      { file: 'packages/web/src/styles/tokens.css', lineNo: 3, text: '  --ss-color-white: #ffffff;' },
     ];
-    expect(findStyleViolations(added, { 'src/a.vue': vueSource })).toHaveLength(1);
+    expect(findStyleViolations(added, { 'packages/web/src/a.vue': vueSource })).toHaveLength(1);
   });
 
   it('解析 unified=0 的 diff，行号按新增后文件计', () => {

@@ -9,8 +9,6 @@ on:
     paths:
       - 'docker-compose.yml'
       - 'deploy/**'
-      - 'apps/server/**'
-      - 'apps/admin/**'
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -23,8 +21,6 @@ on:
     paths:
       - 'docker-compose.yml'
       - 'deploy/**'
-      - 'apps/server/**'
-      - 'apps/admin/**'
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -48,8 +44,10 @@ jobs:
       # 占位值，仅满足 compose 插值与 server 启动；不是真实密钥，不进仓库文件之外的地方
       ADMIN_PASSWORD_HASH: ci-placeholder-hash
       SESSION_SECRET: ci-placeholder-secret-0123456789
-      # :80 让 Caddy 只走 HTTP，不申请证书
+      # :80 让 Caddy 只走 HTTP，不申请证书；高端口避免 CI runner 80/443 被占用
       SITE_ADDRESS: ':80'
+      HTTP_PORT: '18080'
+      HTTPS_PORT: '18443'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -66,7 +64,7 @@ jobs:
       - name: Wait for API health
         run: |
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost/api/health; then
+            if curl -fsS http://localhost:18080/api/health; then
               echo
               echo "healthy after ${i} tries"
               exit 0
@@ -90,14 +88,14 @@ jobs:
               exit 1
             fi
           }
-          check http://localhost/
-          check http://localhost/admin/
-          check http://localhost/api/health
-          check http://localhost/api/banks
-          check http://localhost/api/banks/earth
-          curl -fsS http://localhost/api/health | grep -q '"ok":true'
-          curl -fsS http://localhost/ | grep -qi '<html'
-          curl -fsS http://localhost/admin/ | grep -qi '<html'
+          check http://localhost:18080/
+          check http://localhost:18080/admin/
+          check http://localhost:18080/api/health
+          check http://localhost:18080/api/banks
+          check http://localhost:18080/api/banks/earth
+          curl -fsS http://localhost:18080/api/health | grep -q '"ok":true'
+          curl -fsS http://localhost:18080/ | grep -qi '<html'
+          curl -fsS http://localhost:18080/admin/ | grep -qi '<html'
           echo "smoke ok"
 
       - name: Dump logs on failure

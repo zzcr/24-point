@@ -27,7 +27,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = resolve(ROOT, 'public/audio/narration');
+const WEB_ROOT = resolve(ROOT, 'packages/web');
+const OUT_DIR = resolve(WEB_ROOT, 'public/audio/narration');
 const MANIFEST_PATH = resolve(OUT_DIR, 'manifest.json');
 
 const PREVIEW_LINE = '我们先看小仓库，再看大仓库是它的 4 倍。想想看，多出的 3 份正好对应差值，一除就能算出答案。';
@@ -105,7 +106,7 @@ async function collectTexts(scope) {
   // 使用 Vite SSR/Node loader 或通过临时调用 vitest/tsx？更稳妥：直接用 vite 的 createServer + ssrLoadModule 读取 TS 题库
   const { createServer } = await import('vite');
   const server = await createServer({
-    root: ROOT,
+    root: WEB_ROOT,
     logLevel: 'silent',
     server: { middlewareMode: true },
     appType: 'custom',

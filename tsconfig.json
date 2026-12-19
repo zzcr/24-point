@@ -15,19 +15,14 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
-    "jsx": "preserve",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./packages/web/src/*"]
     }
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.d.ts",
-    "src/**/*.vue",
     "tests/integration/**/*.ts",
     "scripts/**/*.mjs",
     "scripts/tests/**/*.ts",
-    "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts"
   ]
