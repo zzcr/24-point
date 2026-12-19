@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { usePopoverDismiss } from '@/composables/usePopoverDismiss';
 import AvatarSvg from '@/components/common/AvatarSvg.vue';
 import BrandLogoSvg from '@/components/common/BrandLogoSvg.vue';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
@@ -15,6 +16,19 @@ const math24 = useMath24Store();
 
 const mobileMenuOpen = ref(false);
 const desktopMenuCollapsed = ref(false);
+const headerRef = ref<HTMLElement | null>(null);
+const mobileMenuBtnRef = ref<HTMLButtonElement | null>(null);
+
+usePopoverDismiss(
+  mobileMenuOpen,
+  () => {
+    mobileMenuOpen.value = false;
+  },
+  {
+    inside: headerRef,
+    returnFocusTo: mobileMenuBtnRef,
+  },
+);
 
 const isMathActive = computed(() => route.name === 'math24' || route.name === 'game' || route.name === 'summary');
 const isMeActive = computed(() => route.name === 'me' || route.name === 'archive');
@@ -59,6 +73,7 @@ function toggleDesktopMenu(): void {
 
 <template>
   <header
+    ref="headerRef"
     class="top-header"
     :class="{
       'is-in-game': route.name === 'game',
@@ -159,6 +174,7 @@ function toggleDesktopMenu(): void {
           ></span>
         </button>
         <button
+          ref="mobileMenuBtnRef"
           class="menu-toggle-btn mobile-menu-toggle"
           :class="{ open: mobileMenuOpen }"
           :aria-expanded="mobileMenuOpen"

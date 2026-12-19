@@ -2,6 +2,7 @@
 import '@/styles/puzzles.css';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue';
 import { useRouter } from 'vue-router';
+import { usePopoverDismiss } from '@/composables/usePopoverDismiss';
 import { contentCatalog } from '@/application/contentCatalog';
 const ShapeStage = defineAsyncComponent(() => import('@/views/puzzles/stages/ShapeStage.vue'));
 const ChickenStage = defineAsyncComponent(() => import('@/views/puzzles/stages/ChickenStage.vue'));
@@ -44,7 +45,14 @@ import PuzzleCaption from '@/views/puzzles/PuzzleCaption.vue';
 import PuzzleCheckpointCard from '@/views/puzzles/PuzzleCheckpoint.vue';
 import { attentionForCue } from '@/core/puzzles/attention';
 import { puzzleSpeedOption } from '@/core/puzzles/puzzleRhythm';
-import { cameraScale, completionStars, CONFETTI_COUNT, scrubStepIndex, swipeDirection, stepAccent } from '@/core/puzzles/choreography';
+import {
+  cameraScale,
+  completionStars,
+  CONFETTI_COUNT,
+  scrubStepIndex,
+  swipeDirection,
+  stepAccent,
+} from '@/core/puzzles/choreography';
 import StarMascot from '@/components/common/StarMascot.vue';
 import type { PuzzleSpeed } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
@@ -68,6 +76,33 @@ const scaffoldRequest = ref<MasteryScaffoldRequest | null>(null);
 const guided = ref(false);
 const moreMenuOpen = ref(false);
 const variantMenuOpen = ref(false);
+const moreWrapRef = ref<HTMLElement | null>(null);
+const moreBtnRef = ref<HTMLButtonElement | null>(null);
+const variantThinkingBtnRef = ref<HTMLButtonElement | null>(null);
+const variantGuidedBtnRef = ref<HTMLButtonElement | null>(null);
+const variantPopoverRef = ref<HTMLElement | null>(null);
+
+usePopoverDismiss(
+  moreMenuOpen,
+  () => {
+    moreMenuOpen.value = false;
+  },
+  {
+    inside: [moreWrapRef, variantGuidedBtnRef],
+    returnFocusTo: moreBtnRef,
+  },
+);
+
+usePopoverDismiss(
+  variantMenuOpen,
+  () => {
+    variantMenuOpen.value = false;
+  },
+  {
+    inside: [variantThinkingBtnRef, variantGuidedBtnRef, variantPopoverRef, moreBtnRef],
+    returnFocusTo: () => variantGuidedBtnRef.value ?? variantThinkingBtnRef.value,
+  },
+);
 const anchor = ref<GridCell | null>(null);
 const hover = ref<GridCell | null>(null);
 const foundKeys = ref<string[]>([]);
@@ -247,11 +282,17 @@ const companionMood = computed<'welcome' | 'thinking' | 'celebrate' | 'encourage
   if (player.stepIndex.value >= steps.value.length - 1) return 'celebrate';
   return current.value && stepAccent(current.value) === 'key' ? 'thinking' : 'welcome';
 });
-const stars = computed(() => completionStars({ mastered: mastered.value, seen: seen.value.includes(problem.value.id) }));
+const stars = computed(() =>
+  completionStars({ mastered: mastered.value, seen: seen.value.includes(problem.value.id) }),
+);
 const guessOpen = ref(false);
 const guessPicked = ref<string | null>(null);
-function pickGuess(id: string): void { guessPicked.value = id; }
-function closeCompanion(): void { void math24.updateSettings({ puzzleCompanionEnabled: false }); }
+function pickGuess(id: string): void {
+  guessPicked.value = id;
+}
+function closeCompanion(): void {
+  void math24.updateSettings({ puzzleCompanionEnabled: false });
+}
 
 // 减弱动效：舞台状态变化用 150ms 淡入替代补间/瞬跳。舞台实际显示步
 // （含单步重播的初态→目标步）每次变化都翻转淡入动画名，重新触发淡入。
@@ -490,7 +531,14 @@ function onScrubUp(): void {
   scrubMoved = false;
   if (target !== null && target !== player.stepIndex.value) jumpToStep(target);
 }
-let stagePointer: { x: number; y: number; at: number; longTimer: number; slowed: boolean; prevSpeed: PuzzleSpeed } | null = null;
+let stagePointer: {
+  x: number;
+  y: number;
+  at: number;
+  longTimer: number;
+  slowed: boolean;
+  prevSpeed: PuzzleSpeed;
+} | null = null;
 function onStagePointerDown(event: PointerEvent): void {
   if (!guided.value) return;
   const prevSpeed = player.speed.value;
@@ -522,8 +570,12 @@ function onStagePointerUp(event: PointerEvent): void {
   }
   // 轻点舞台（非按钮/输入）且播放中：暂停进入可摸状态。
   const targetEl = event.target as HTMLElement;
-  if (player.playing.value && Math.hypot(dx, dy) < 10 && Date.now() - state.at < 350
-      && !targetEl.closest('button, input, a')) {
+  if (
+    player.playing.value &&
+    Math.hypot(dx, dy) < 10 &&
+    Date.now() - state.at < 350 &&
+    !targetEl.closest('button, input, a')
+  ) {
     player.toggle();
   }
 }
@@ -986,7 +1038,14 @@ onBeforeUnmount(() => {
           </span>
           <strong>{{ problem.formula }}</strong>
           <div class="completion-stars" :data-stars="stars" aria-label="完成星级">
-            <span v-for="n in 3" :key="n" class="completion-star" :class="{ lit: n <= stars }" :style="{ '--star-i': n }">★</span>
+            <span
+              v-for="n in 3"
+              :key="n"
+              class="completion-star"
+              :class="{ lit: n <= stars }"
+              :style="{ '--star-i': n }"
+              >★</span
+            >
           </div>
           <div v-if="!reduced" class="completion-confetti" aria-hidden="true">
             <i v-for="n in CONFETTI_COUNT" :key="n" :style="{ '--conf-i': n }"></i>
@@ -1054,8 +1113,10 @@ onBeforeUnmount(() => {
         </div>
         <div class="focus-feedback-actions">
           <button
+            ref="variantThinkingBtnRef"
             class="btn-soft focus-step-btn focus-variant-btn"
             :class="{ active: variantMenuOpen }"
+            :aria-expanded="variantMenuOpen"
             title="举一反三：换个数字再练"
             aria-label="举一反三：换个数字再练"
             @click="toggleVariantMenu"
@@ -1093,10 +1154,16 @@ onBeforeUnmount(() => {
             class="btn-soft guess-option"
             :class="{ picked: guessPicked === option.id }"
             @click="pickGuess(option.id)"
-          >{{ option.label }}</button>
+          >
+            {{ option.label }}
+          </button>
         </div>
         <p v-if="guessPicked" aria-live="polite">
-          {{ checkpoint.options.find((o) => o.id === guessPicked)?.correct ? '猜对啦！带着这个想法看讲解。' : '好想法！看讲解验证一下。' }}
+          {{
+            checkpoint.options.find((o) => o.id === guessPicked)?.correct
+              ? '猜对啦！带着这个想法看讲解。'
+              : '好想法！看讲解验证一下。'
+          }}
         </p>
       </div>
 
@@ -1135,19 +1202,29 @@ onBeforeUnmount(() => {
         />
 
         <div class="caption-companion-row">
-          <span v-if="math24.settings.puzzleCompanionEnabled" class="companion-wrap" :key="`${problem.id}-${player.stepIndex.value}-${companionMood}`">
+          <span
+            v-if="math24.settings.puzzleCompanionEnabled"
+            class="companion-wrap"
+            :key="`${problem.id}-${player.stepIndex.value}-${companionMood}`"
+          >
             <StarMascot :mood="companionMood" :size="40" />
-            <button class="companion-close" aria-label="关闭星芽陪伴" title="关闭星芽陪伴" @click="closeCompanion">×</button>
+            <button class="companion-close" aria-label="关闭星芽陪伴" title="关闭星芽陪伴" @click="closeCompanion">
+              ×
+            </button>
           </span>
-        <PuzzleCaption
-          :key="`${problem.id}-${player.stepIndex.value}`"
-          :tag="scrubIndex !== null ? `${scrubIndex + 1}/${steps.length} ${steps[scrubIndex]?.title ?? ''}` : `${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`"
-          :text="current?.say ?? ''"
-          :kind="problem.kind"
-          :playing="player.playing.value"
-          :motion-ms="current?.motionMs ?? 600"
-          :reduced="reduced"
-        />
+          <PuzzleCaption
+            :key="`${problem.id}-${player.stepIndex.value}`"
+            :tag="
+              scrubIndex !== null
+                ? `${scrubIndex + 1}/${steps.length} ${steps[scrubIndex]?.title ?? ''}`
+                : `${player.stepIndex.value + 1}/${steps.length} ${current?.title ?? ''}`
+            "
+            :text="current?.say ?? ''"
+            :kind="problem.kind"
+            :playing="player.playing.value"
+            :motion-ms="current?.motionMs ?? 600"
+            :reduced="reduced"
+          />
         </div>
         <p v-if="voiceHint" class="dock-note">{{ voiceHint }}</p>
 
@@ -1213,10 +1290,12 @@ onBeforeUnmount(() => {
             </svg>
           </button>
 
-          <div class="mini-more-wrap">
+          <div ref="moreWrapRef" class="mini-more-wrap">
             <button
+              ref="moreBtnRef"
               class="mini-ctrl-btn"
               :class="{ active: moreMenuOpen }"
+              :aria-expanded="moreMenuOpen"
               title="步骤目录与语音设置"
               aria-label="更多设置"
               @click="toggleMoreMenu"
@@ -1281,8 +1360,10 @@ onBeforeUnmount(() => {
           </div>
 
           <button
+            ref="variantGuidedBtnRef"
             class="mini-ctrl-btn"
             :class="{ active: variantMenuOpen }"
+            :aria-expanded="variantMenuOpen"
             title="举一反三：换个数字再练"
             aria-label="举一反三：换个数字再练"
             @click="toggleVariantMenu"
@@ -1293,7 +1374,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- 举一反三：同一思路的固定变式与随机参数练习 -->
-      <div v-if="variantMenuOpen" class="mini-more-popover puzzle-variant-popover">
+      <div v-if="variantMenuOpen" ref="variantPopoverRef" class="mini-more-popover puzzle-variant-popover">
         <p class="puzzle-variant-hint">同一道例题，换个数字再练一遍。</p>
         <div class="mini-popover-row">
           <button v-if="problem.variantOf" class="btn-soft mini-pop-chip" @click="backToExample">
