@@ -14,8 +14,11 @@ if (process.env.CONTENT_SEED_ON_BOOT !== 'false') {
 }
 const app = createApp({
   db,
+  // 暂内置默认超级管理员账号 admin / admin，后续接入数据库管理账号表后再替换
+  adminUsername: process.env.ADMIN_USERNAME ?? 'admin',
+  adminPassword: process.env.ADMIN_PASSWORD ?? 'admin',
   adminPasswordHash: process.env.ADMIN_PASSWORD_HASH ?? '',
-  sessionSecret: process.env.SESSION_SECRET ?? '',
+  sessionSecret: process.env.SESSION_SECRET ?? 'starsprout-dev-session-secret-change-in-prod',
   secureCookies: process.env.NODE_ENV === 'production',
 });
 

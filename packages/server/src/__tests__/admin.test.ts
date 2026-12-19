@@ -13,11 +13,11 @@ function setup() {
   });
 }
 
-async function login(app: ReturnType<typeof setup>, password = 'correct-horse-battery') {
+async function login(app: ReturnType<typeof setup>, password = 'correct-horse-battery', username = 'admin') {
   return app.request('/api/admin/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ username, password }),
   });
 }
 
@@ -27,17 +27,33 @@ describe('admin auth + CRUD + audit', () => {
     expect((await app.request('/api/admin/me')).status).toBe(401);
     expect((await app.request('/api/admin/audit')).status).toBe(401);
     const create = await app.request('/api/admin/banks/earth/questions', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
     });
     expect(create.status).toBe(401);
   });
 
-  it('rejects wrong password and rate-limits after 5 failures', async () => {
+  it('rejects wrong credentials and rate-limits after 5 failures', async () => {
     const app = setup();
-    for (let i = 0; i < 5; i += 1) {
+    expect((await login(app, 'correct-horse-battery', 'other')).status).toBe(401);
+    for (let i = 0; i < 4; i += 1) {
       expect((await login(app, 'wrong-password')).status).toBe(401);
     }
     expect((await login(app)).status).toBe(429);
+  });
+
+  it('supports built-in super admin account admin/admin', async () => {
+    const { db } = openDb(':memory:');
+    seedIfEmpty(db);
+    const app = createApp({
+      db,
+      adminUsername: 'admin',
+      adminPassword: 'admin',
+      sessionSecret: 'test-secret-at-least-16-chars',
+    });
+    expect((await login(app as never, 'admin', 'admin')).status).toBe(200);
+    expect((await login(app as never, 'wrong', 'admin')).status).toBe(401);
   });
 
   it('full CRUD flow bumps version and writes audit', async () => {
@@ -49,11 +65,17 @@ describe('admin auth + CRUD + audit', () => {
 
     const before = await (await app.request('/api/banks/earth')).json();
     const created = await app.request('/api/admin/banks/earth/questions', {
-      method: 'POST', headers,
+      method: 'POST',
+      headers,
       body: JSON.stringify({
-        tier: 'starter', kind: 'daynight', prompt: '新题：地球自转一圈多久？',
-        options: ['12 小时', '24 小时', '30 天', '365 天'], correctIndex: 1,
-        hint: '想想一天', explanation: '约 24 小时', extra: { demoPreset: { mode: 'daynight' } },
+        tier: 'starter',
+        kind: 'daynight',
+        prompt: '新题：地球自转一圈多久？',
+        options: ['12 小时', '24 小时', '30 天', '365 天'],
+        correctIndex: 1,
+        hint: '想想一天',
+        explanation: '约 24 小时',
+        extra: { demoPreset: { mode: 'daynight' } },
       }),
     });
     expect(created.status).toBe(201);
@@ -61,21 +83,31 @@ describe('admin auth + CRUD + audit', () => {
     expect(version).toBe(before.version + 1);
 
     const updated = await app.request(`/api/admin/banks/earth/questions/${question.id}`, {
-      method: 'PUT', headers,
+      method: 'PUT',
+      headers,
       body: JSON.stringify({
-        tier: 'medium', kind: 'daynight', prompt: '改过的题干',
-        options: ['a', 'b', 'c', 'd'], correctIndex: 0, hint: 'h', explanation: 'e', extra: {},
+        tier: 'medium',
+        kind: 'daynight',
+        prompt: '改过的题干',
+        options: ['a', 'b', 'c', 'd'],
+        correctIndex: 0,
+        hint: 'h',
+        explanation: 'e',
+        extra: {},
       }),
     });
     expect(updated.status).toBe(200);
 
     const invalid = await app.request('/api/admin/banks/earth/questions', {
-      method: 'POST', headers, body: JSON.stringify({ prompt: '缺字段' }),
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ prompt: '缺字段' }),
     });
     expect(invalid.status).toBe(400);
 
     const removed = await app.request(`/api/admin/banks/earth/questions/${question.id}`, {
-      method: 'DELETE', headers,
+      method: 'DELETE',
+      headers,
     });
     expect(removed.status).toBe(200);
     const after = await (await app.request('/api/banks/earth')).json();
