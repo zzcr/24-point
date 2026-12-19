@@ -25,17 +25,31 @@ export const REVIEW_WRONG_DELAY_MS = DAY_MS;
 export const MASTER_CORRECT_REVIEWS = 2;
 
 export function isMistakeRecord(record: ReviewPuzzleRecord): boolean {
-  return record.reason !== 'bookmark';
+  return record.reason === 'skipped' || record.reason === 'timeout';
+}
+
+function isValidReviewPuzzle(record: ReviewPuzzleRecord): boolean {
+  return (
+    typeof record.key === 'string' &&
+    record.key.length > 0 &&
+    Array.isArray(record.numbers) &&
+    record.numbers.length === 4
+  );
 }
 
 /**
  * 老存档归一化（不改 IndexedDB 版本，只做字段加法）：
- * 缺 nextReviewAt 的错题按 addedAt + 1 天补（早已到期，当天即推复习）；
- * 缺 nextReviewAt 的收藏补 null（不参与间隔复习）；缺 correctReviews 补 0。
+ * 缺 nextReviewAt 的错题按 addedAt + 1 天补（仅当 addedAt 有效）；
+ * 缺 nextReviewAt 的收藏或无效时间戳补 null（不参与间隔复习）；缺 correctReviews 补 0。
  */
 export function normalizeReviewRecord(record: ReviewPuzzleRecord): ReviewPuzzleRecord {
+  const hasValidAddedAt = typeof record.addedAt === 'number' && Number.isFinite(record.addedAt) && record.addedAt > 0;
   const nextReviewAt =
-    record.nextReviewAt ?? (isMistakeRecord(record) ? record.addedAt + REVIEW_FIRST_DELAY_MS : null);
+    record.nextReviewAt !== undefined
+      ? record.nextReviewAt
+      : isMistakeRecord(record) && hasValidAddedAt
+        ? record.addedAt + REVIEW_FIRST_DELAY_MS
+        : null;
   const correctReviews = record.correctReviews ?? 0;
   if (record.nextReviewAt === nextReviewAt && record.correctReviews === correctReviews) {
     return record;
@@ -43,11 +57,16 @@ export function normalizeReviewRecord(record: ReviewPuzzleRecord): ReviewPuzzleR
   return { ...record, nextReviewAt, correctReviews };
 }
 
-/** 该错题今天是否到了复习时间：未掌握的错题且 nextReviewAt 已到。 */
+/** 该错题今天是否到了复习时间：合法未掌握的错题且 nextReviewAt 有效并已到。 */
 export function isReviewDue(record: ReviewPuzzleRecord, now = Date.now()): boolean {
-  if (!isMistakeRecord(record) || record.mastered) return false;
+  if (!isValidReviewPuzzle(record) || !isMistakeRecord(record) || record.mastered) return false;
   const normalized = normalizeReviewRecord(record);
-  return normalized.nextReviewAt !== null && normalized.nextReviewAt <= now;
+  return (
+    typeof normalized.nextReviewAt === 'number' &&
+    Number.isFinite(normalized.nextReviewAt) &&
+    normalized.nextReviewAt > 0 &&
+    normalized.nextReviewAt <= now
+  );
 }
 
 /** 到期未复习的错题数（首页主推卡与顶栏红点共用）。 */
@@ -61,10 +80,7 @@ export function dueReviewCount(records: readonly ReviewPuzzleRecord[], now = Dat
  * 最后是未掌握的收藏（保持原有“最近在前”的顺序）。
  * 已掌握的不进队列。
  */
-export function sortReviewQueue(
-  records: readonly ReviewPuzzleRecord[],
-  now = Date.now(),
-): ReviewPuzzleRecord[] {
+export function sortReviewQueue(records: readonly ReviewPuzzleRecord[], now = Date.now()): ReviewPuzzleRecord[] {
   const due: ReviewPuzzleRecord[] = [];
   const upcoming: ReviewPuzzleRecord[] = [];
   const favorites: ReviewPuzzleRecord[] = [];
@@ -90,10 +106,7 @@ export function sortReviewQueue(
 }
 
 /** 新错题入本：首次复习定在 +1 天。 */
-export function scheduleNewMistake(
-  record: ReviewPuzzleRecord,
-  now = Date.now(),
-): ReviewPuzzleRecord {
+export function scheduleNewMistake(record: ReviewPuzzleRecord, now = Date.now()): ReviewPuzzleRecord {
   return {
     ...record,
     nextReviewAt: now + REVIEW_FIRST_DELAY_MS,
@@ -107,10 +120,7 @@ export function scheduleNewMistake(
  * 复习答对：连续答对次数 +1；第 1 次答对后 3 天再复习一次，
  * 第 2 次答对才标记掌握（nextReviewAt 清空，不再排期）。
  */
-export function scheduleAfterCorrectReview(
-  record: ReviewPuzzleRecord,
-  now = Date.now(),
-): ReviewPuzzleRecord {
+export function scheduleAfterCorrectReview(record: ReviewPuzzleRecord, now = Date.now()): ReviewPuzzleRecord {
   const correctReviews = (record.correctReviews ?? 0) + 1;
   if (correctReviews >= MASTER_CORRECT_REVIEWS) {
     return { ...record, correctReviews, mastered: true, nextReviewAt: null, updatedAt: now };
@@ -125,10 +135,7 @@ export function scheduleAfterCorrectReview(
 }
 
 /** 复习答错（跳过/超时）：间隔重置为 +1 天，连续答对次数清零。 */
-export function scheduleAfterWrongReview(
-  record: ReviewPuzzleRecord,
-  now = Date.now(),
-): ReviewPuzzleRecord {
+export function scheduleAfterWrongReview(record: ReviewPuzzleRecord, now = Date.now()): ReviewPuzzleRecord {
   return {
     ...record,
     correctReviews: 0,

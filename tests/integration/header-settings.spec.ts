@@ -9,13 +9,11 @@ test.describe('header settings entry', () => {
     await page.goto('/#/');
     await expect(page.locator('.top-header')).toBeVisible();
     await expect(page.getByRole('button', { name: '切换音效' })).toHaveCount(0);
-    // 设置收进菜单：顶栏只剩品牌/我的/菜单，展开菜单后进设置。
-    await expect(page.locator('.mobile-top-right').getByRole('button', { name: '系统设置' })).toHaveCount(0);
-    await page.getByRole('button', { name: '展开或折叠导航菜单' }).click();
-    const settings = page.locator('.header-utility-row').getByRole('button', { name: '系统设置' });
+    // 系统设置齿轮常驻移动端顶栏，不再藏进下拉菜单。
+    const settings = page.locator('.mobile-top-right').getByRole('button', { name: '系统设置' });
     await expect(settings).toBeVisible();
     const box = await settings.boundingBox();
-    expect(Math.round(box!.width)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(box!.width)).toBe(44);
     expect(Math.round(box!.height)).toBe(44);
     await settings.click();
     const dialog = page.getByRole('dialog', { name: '系统设置' });
@@ -23,11 +21,7 @@ test.describe('header settings entry', () => {
     // 弹窗关闭钮与开关钮 44 高
     const closeBox = await dialog.getByRole('button', { name: '关闭', exact: true }).boundingBox();
     expect(Math.round(closeBox!.height)).toBe(44);
-    const toggleBox = await dialog
-      .locator('.toggle-row')
-      .nth(1)
-      .getByRole('button')
-      .boundingBox();
+    const toggleBox = await dialog.locator('.toggle-row').nth(1).getByRole('button').boundingBox();
     expect(Math.round(toggleBox!.height)).toBeGreaterThanOrEqual(44);
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -52,8 +46,6 @@ test.describe('header settings entry', () => {
     expect((await timerChip.textContent())?.trim()).toBe(pausedText);
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect
-      .poll(async () => (await timerChip.textContent())?.trim(), { timeout: 4000 })
-      .not.toBe(pausedText);
+    await expect.poll(async () => (await timerChip.textContent())?.trim(), { timeout: 4000 }).not.toBe(pausedText);
   });
 });

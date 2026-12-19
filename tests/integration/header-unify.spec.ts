@@ -34,11 +34,15 @@ for (const vp of [
     test('home top header buttons 44 and height budget', async ({ page }) => {
       await page.goto('/#/');
       await expect(page.locator('.top-header')).toBeVisible();
-      const m = await measure(page, '.top-header', '.mobile-top-right .icon-btn, .mobile-top-right .profile-chip, .mobile-menu-toggle, .brand-btn');
-      expect(m.sizes.length).toBe(3);
+      const m = await measure(
+        page,
+        '.top-header',
+        '.mobile-top-right .icon-btn, .mobile-top-right .profile-chip, .mobile-menu-toggle, .brand-btn',
+      );
+      expect(m.sizes.length).toBe(4);
       for (const s of m.sizes) expect(s.h).toBeGreaterThanOrEqual(44);
-      // icon-btn 宽 44（brand/chip/menu 宽按内容）
-      expect(m.sizes.filter((s) => s.w === 44).length).toBeGreaterThanOrEqual(1);
+      // 设置、头像、菜单 3 个图标钮宽 44（brand 宽按内容）
+      expect(m.sizes.filter((s) => s.w === 44).length).toBeGreaterThanOrEqual(3);
       expect(m.headerH).toBeLessThanOrEqual(68);
       expect(m.scrollW).toBeLessThanOrEqual(m.innerW);
       expect(m.scrollX).toBe(0);
