@@ -2,7 +2,7 @@ dist
 coverage
 node_modules
 package-lock.json
-AGENT.md
+AGENTS.md
 test-results
 playwright-report
 .agents
