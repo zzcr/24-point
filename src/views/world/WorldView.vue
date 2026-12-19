@@ -61,12 +61,8 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
 <template>
   <div class="glass-panel world-subtab-bar" :class="{ 'explore-mobile-hidden': world.subTab === 'explore' }">
     <div>
-      <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
-        <ControlIconSvg name="globe" :size="18" /> 世界之最 · 3D 地理探险与赛题集
-      </h2>
-      <p class="world-header-copy" style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
-        先在 3D 地球仪看实景学知识，再到地理赛题集训练比赛冲 S 级！
-      </p>
+      <h1 class="module-large-title">世界之最</h1>
+      <p class="module-subtitle world-header-copy">在 3D 地球仪看实景，再去地理赛题集冲 S 级。</p>
     </div>
     <div class="tab-bar world-subtab-tabs" role="tablist">
       <button class="nav-pill" :class="{ active: world.subTab === 'explore' }" @click="world.setSubTab('explore')">

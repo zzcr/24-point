@@ -200,7 +200,7 @@ function backHome(): void {
 <style scoped>
 .me-page {
   display: grid;
-  gap: var(--ss-space-4);
+  gap: var(--ss-space-5);
 }
 .me-identity {
   display: flex;
@@ -229,7 +229,7 @@ function backHome(): void {
 }
 .me-identity h1 {
   margin: 0;
-  font-size: var(--ss-font-size-2xl);
+  font-size: var(--ss-font-size-display);
   line-height: var(--ss-leading-tight);
 }
 .me-identity p:last-child {

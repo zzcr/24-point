@@ -199,7 +199,7 @@ function clearSearch(): void {
   <section class="puzzle-lab" data-testid="puzzle-direct-list">
     <header class="glass-panel puzzle-list-head">
       <div class="puzzle-list-title">
-        <h1>思维动画馆</h1>
+        <h1 class="module-large-title">思维动画馆</h1>
         <p data-testid="puzzle-grade-isolation">
           {{ accountGrade }} 年级 · {{ gradeProblems.length }} 题 · 已听 {{ heardCount }} 题
         </p>
@@ -352,7 +352,6 @@ function clearSearch(): void {
 }
 .puzzle-list-title h1 {
   margin: 0;
-  font-size: var(--ss-font-size-2xl);
   color: var(--text-primary);
 }
 .puzzle-list-title p {
@@ -728,13 +727,14 @@ function clearSearch(): void {
 @media (max-width: 640px) {
   .puzzle-lab { gap: var(--ss-space-1); }
   .puzzle-list-head { padding: var(--ss-space-2) var(--ss-space-3); }
-  .puzzle-list-title { display: flex; align-items: baseline; gap: var(--ss-space-2); min-width: 0; }
-  .puzzle-list-title h1 { font-size: var(--ss-font-size-xl); white-space: nowrap; }
+  .puzzle-list-title { display: grid; gap: var(--ss-space-hairline); min-width: 0; }
+  .puzzle-list-title h1 { white-space: nowrap; }
   .puzzle-list-title p { margin: 0; font-size: var(--ss-font-size-sm); white-space: nowrap; }
   .puzzle-continue { min-height: 56px; padding: var(--ss-space-1) var(--ss-space-3); }
-  .puzzle-toolbar { display: flex; overflow-x: auto; padding-bottom: var(--ss-space-hairline); }
-  .puzzle-search { min-height: 44px; flex: 1 0 190px; }
-  .puzzle-status-filter { overflow: visible; padding-bottom: 0; }
+  .puzzle-toolbar { display: flex; gap: var(--ss-space-2); overflow: visible; padding-bottom: 0; }
+  .puzzle-search { min-height: 44px; flex: 1 1 96px; min-width: 0; padding: 0 var(--ss-space-2); }
+  .puzzle-status-filter { flex: 2 1 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ss-space-1); overflow: visible; padding-bottom: 0; }
+  .puzzle-status-filter button { padding: 0 var(--ss-space-hairline); font-size: var(--ss-font-size-xs); white-space: nowrap; }
   .puzzle-list-head { padding-top: var(--ss-space-1); padding-bottom: var(--ss-space-1); }
   .puzzle-family-head { min-height: 44px; padding: var(--ss-space-1) var(--ss-space-3); }
   .puzzle-family-main small { display: none; }
