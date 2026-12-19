@@ -53,18 +53,55 @@ const routeContent: Partial<Record<PrefetchRouteKey, ContentModuleKey[]>> = {
 
 const prefetched = new Set<PrefetchRouteKey>();
 
+/** 路由 chunk/题库加载时限：弱网挂起超过此时限就停在原页给重试，不再骨架无限覆盖。 */
+export const ROUTE_LOAD_TIMEOUT_MS = 8000;
+
+/**
+ * 给路由加载 Promise 加超时兜底：弱网下 import() 可能既不成功也不失败地挂起，
+ * 守卫若无限 await，地球形骨架会一直盖住页面、重试条永不出现（2026-12-20 真机反馈）。
+ * 超时只拒绝等待方，后台下载继续；重试时多半已落缓存可直接进入。
+ */
+export function withRouteLoadTimeout<T>(promise: Promise<T>, timeoutMs: number = ROUTE_LOAD_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`路由加载超时（${timeoutMs}ms）`)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** 清除预取标记：超时/失败后重试要能重新发起 import，而不是命中挂起中的旧标记直接放行。 */
+export function forgetPrefetchedRoute(key: PrefetchRouteKey): void {
+  prefetched.delete(key);
+  prefetching.delete(key);
+}
+
+/**
+ * 进行中的预取 Promise：必须存下来给守卫 await。旧实现只记标记就 resolve，
+ * idle 预取在弱网挂起时守卫误以为已加载直接放行，导航卡在懒组件 import 内部，
+ * 骨架无限覆盖且超时兜底也罩不住（2026-12-20 真机反馈根因）。
+ */
+const prefetching = new Map<PrefetchRouteKey, Promise<void>>();
+
 export function prefetchRoute(key: PrefetchRouteKey): Promise<void> {
   if (prefetched.has(key)) return Promise.resolve();
-  prefetched.add(key);
+  const inFlight = prefetching.get(key);
+  if (inFlight) return inFlight;
   const modules = routeContent[key] ?? [];
-  return Promise.all([
+  const loading = Promise.all([
     routeLoaders[key](),
     ...modules.map((m) => ensureContentModule(m).catch(() => undefined)),
   ])
-    .then(() => undefined)
+    .then(() => {
+      prefetched.add(key);
+    })
     .catch(() => {
       prefetched.delete(key);
+    })
+    .finally(() => {
+      if (prefetching.get(key) === loading) prefetching.delete(key);
     });
+  prefetching.set(key, loading);
+  return loading;
 }
 
 interface ConnectionLike {
