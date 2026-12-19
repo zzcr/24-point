@@ -9,7 +9,7 @@
   padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-pill);
   background: var(--action-secondary-bg);
-  border: 1px solid var(--action-secondary-border);
+  border: 1px solid transparent;
   font-size: var(--ss-font-size-base);
   font-weight: var(--ss-weight-bold);
   color: var(--text-primary);
@@ -193,10 +193,10 @@
 .glass-panel {
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
-  border: 1px solid var(--border-soft);
+  border: 1px solid transparent;
   border-radius: var(--ss-radius-2xl);
-  box-shadow: var(--shadow-glass);
-  padding: var(--ss-space-4) var(--ss-space-4);
+  box-shadow: var(--ss-shadow-soft);
+  padding: var(--ss-space-5) var(--ss-space-4);
 }
 
 /* Resume Banner */
@@ -304,7 +304,7 @@
   padding: var(--ss-space-4) var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-2xl);
   background: var(--surface-card);
-  border: 2px solid var(--border-inverse-soft);
+  border: 2px solid transparent;
   overflow: hidden;
 }
 .planet-card:hover {
