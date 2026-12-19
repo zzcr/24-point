@@ -47,12 +47,8 @@ function handleInspect(payload: { questionId: string; targetId: string }): void 
     :class="{ 'lab-mobile-hidden': science.subTab === 'lab' }"
   >
     <div class="science-subtab-copy">
-      <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
-        <ControlIconSvg name="globe" :size="18" /> 地球课堂 · 3D 实验室与天文赛题集
-      </h2>
-      <p style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
-        先动手转 3D 地球做昼夜/四季实验，再到天文赛题集开启独立全屏答题冲 S 级！
-      </p>
+      <h1 class="module-large-title">地球课堂</h1>
+      <p class="module-subtitle">转 3D 地球做实验，再去天文赛题集冲 S 级。</p>
     </div>
     <div class="tab-bar science-subtab-tabs" role="tablist">
       <button class="nav-pill" :class="{ active: science.subTab === 'lab' }" @click="science.setSubTab('lab')">

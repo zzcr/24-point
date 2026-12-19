@@ -118,13 +118,8 @@ onMounted(() => {
   <section class="game-lobby">
     <header class="game-lobby-intro">
       <div class="game-lobby-copy">
-        <p class="game-kicker">{{ games.map((game) => game.name).join(' · ') }}</p>
-        <h1>益智游戏馆</h1>
-        <p>
-          {{ games.length }} 款规则轻、单局短的经典益智游戏。{{
-            games.map((game) => game.tagline).join('；')
-          }}，在玩的过程中练数感、逻辑、记忆与空间规划。
-        </p>
+        <h1 class="module-large-title">益智游戏馆</h1>
+        <p class="module-subtitle">{{ games.length }} 款短局益智游戏，练数感、逻辑与空间规划。</p>
       </div>
       <div class="game-lobby-progress">
         <b>{{ totalPlays }}</b>

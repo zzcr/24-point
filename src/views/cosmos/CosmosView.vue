@@ -80,12 +80,8 @@ function disclosureLabel(topic: DeepSpaceTopic): string {
     :class="{ 'explore-mobile-hidden': cosmos.subTab === 'explore' }"
   >
     <div>
-      <h2 class="section-title" style="font-size: var(--ss-font-size-xl)">
-        <ControlIconSvg name="galaxy" :size="18" /> 宇宙科普馆 · 八大行星、银河系与黑洞
-      </h2>
-      <p style="font-size: var(--ss-font-size-sm); color: var(--text-muted); margin-top: var(--ss-space-hairline)">
-        观察实时运行的 3D 太阳系八大行星，探索银河系与黑洞奥秘，再去「宇宙之最赛题集」赢取 S 级！
-      </p>
+      <h1 class="module-large-title">宇宙科普</h1>
+      <p class="module-subtitle">看八大行星运行，探索银河系与黑洞。</p>
     </div>
     <div class="tab-bar cosmos-subtab-tabs" role="tablist">
       <button class="nav-pill" :class="{ active: cosmos.subTab === 'explore' }" @click="cosmos.setSubTab('explore')">

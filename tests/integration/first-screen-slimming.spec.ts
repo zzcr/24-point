@@ -65,14 +65,14 @@ test('lazy modules load on entry: science / world / cosmos / puzzles', async ({ 
 
   await page.locator('.portal-tile', { hasText: '地球课堂' }).click();
   await expect(page).toHaveURL(/#\/science/);
-  await expect(page.getByRole('heading', { name: /地球课堂 · 3D 实验室与天文赛题集/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '地球课堂', exact: true })).toBeVisible();
   // 进赛题集后档位真实可见：题库进模块时已加载，不是空占位。
   await page.getByRole('button', { name: '天文赛题集（训练/比赛）', exact: true }).click();
   await expect(page.getByText('天文启蒙').first()).toBeVisible();
   await expect(page.getByText('天文大师').first()).toBeVisible();
 
   await page.goto('/#/world');
-  await expect(page.getByRole('heading', { name: /世界之最 · 3D 地理探险与赛题集/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '世界之最', exact: true })).toBeVisible();
   // 默认选中珠峰：聚光主图应为 WebP 800w 变体。
   const spotlight = page.locator('.world-spotlight-img');
   await expect(spotlight).toBeVisible();
@@ -83,7 +83,7 @@ test('lazy modules load on entry: science / world / cosmos / puzzles', async ({ 
   await expect(page.locator('.world-card-thumb').first()).toHaveAttribute('loading', 'lazy');
 
   await page.goto('/#/cosmos');
-  await expect(page.getByRole('heading', { name: /宇宙科普馆 · 八大行星、银河系与黑洞/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '宇宙科普', exact: true })).toBeVisible();
   await expect(page.getByText(/宇宙之最赛题集 · \d+ 道分级赛题/)).toBeVisible();
 
   await page.goto('/#/puzzles');
@@ -106,13 +106,13 @@ test('home load does not fetch lazy content chunks until a module is entered', a
 
   // 进地球课堂后科学题库分包才加载。
   await page.locator('.portal-tile', { hasText: '地球课堂' }).click();
-  await expect(page.getByRole('heading', { name: /地球课堂 · 3D 实验室与天文赛题集/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '地球课堂', exact: true })).toBeVisible();
   expect(fetchedJs.filter((url) => lazyChunk.test(url)).length).toBeGreaterThan(0);
 });
 
 test('world module lazy-loads its quiz bank when starting a quiz', async ({ page }) => {
   await page.goto('/#/world');
-  await expect(page.getByRole('heading', { name: /世界之最 · 3D 地理探险与赛题集/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '世界之最', exact: true })).toBeVisible();
   // 进赛题集再开始一局：题库必须在进 quiz 页时已就绪。
   // 三次点击都等真实状态：面板切换/入场动画结束、位置稳定后再点，
   // 触发导航的点击与到达状态竞速，避免 detached 重试把已成功的导航拖到超时。

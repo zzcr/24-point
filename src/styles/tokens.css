@@ -354,6 +354,7 @@
   --ss-font-size-xl: 18px;
   --ss-font-size-2xl: 20px;
   --ss-font-size-3xl: 24px;
+  --ss-font-size-display: 28px;
   --ss-font-size-4xl: 32px;
   --ss-font-size-5xl: 40px;
   --ss-font-size-6xl: 48px;
@@ -466,6 +467,7 @@
   --ss-font-size-xl: 16px;
   --ss-font-size-2xl: 18px;
   --ss-font-size-3xl: 21px;
+  --ss-font-size-display: 25px;
   --ss-font-size-4xl: 28px;
   --ss-font-size-5xl: 35px;
   --ss-font-size-6xl: 42px;
@@ -484,6 +486,7 @@
   --ss-font-size-xl: 20px;
   --ss-font-size-2xl: 23px;
   --ss-font-size-3xl: 27px;
+  --ss-font-size-display: 32px;
   --ss-font-size-4xl: 36px;
   --ss-font-size-5xl: 45px;
   --ss-font-size-6xl: 54px;

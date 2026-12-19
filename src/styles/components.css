@@ -5083,3 +5083,19 @@ body.reduced-motion .focus-options-grid .wq-option-btn.wrong {
     height: 52px;
   }
 }
+
+/* 模块大标题（苹果式层级）：28px 粗左对齐 + 一行副题，不做滚动收小。 */
+.module-large-title {
+  margin: 0;
+  font-size: var(--ss-font-size-display);
+  font-weight: var(--ss-weight-black);
+  line-height: var(--ss-leading-tight);
+  color: var(--text-primary);
+  letter-spacing: 0;
+}
+.module-subtitle {
+  margin: var(--ss-space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-base);
+  line-height: var(--ss-leading-snug);
+}
