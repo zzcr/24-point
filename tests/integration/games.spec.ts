@@ -735,7 +735,8 @@ test('first entry shows guide once and restart asks before discarding progress',
   // 走一步后点重开，应先弹防误触确认；取消后进度保留。
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowUp');
-  await page.getByRole('button', { name: '重新开始', exact: true }).click();
+  await page.getByRole('button', { name: '更多操作' }).click();
+  await page.getByRole('menuitem', { name: '重新开始' }).click();
   const confirm = page.getByRole('alertdialog', { name: '重新开始这一局？' });
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: '继续玩这局' }).click();

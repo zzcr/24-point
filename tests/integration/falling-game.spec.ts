@@ -576,7 +576,8 @@ test('星块下落影子默认关，设置打开后显示且刷新保留', async
   await expect(page.locator('.falling-cell.is-ghost')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('falling-no-ghost.png') });
 
-  await page.getByRole('button', { name: '系统设置' }).click();
+  await page.getByRole('button', { name: '更多操作' }).click();
+  await page.getByRole('menuitem', { name: '系统设置' }).click();
   const dialog = page.getByRole('dialog', { name: '系统设置' });
   await expect(dialog).toBeVisible();
   const toggle = dialog.locator('[data-falling-ghost-setting]');

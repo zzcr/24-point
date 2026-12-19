@@ -1724,8 +1724,16 @@ onBeforeUnmount(() => {
   :global(.game-play-shell:has(.falling-card) .game-play-topbar) {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: 'left center right';
-    padding: var(--ss-space-1) var(--ss-space-2);
+    padding: var(--ss-space-2) var(--ss-space-3);
     gap: var(--ss-space-2);
+  }
+  :global(.game-play-shell:has(.falling-card) .game-stat-row) {
+    grid-area: center;
+    justify-content: center;
+    min-width: 0;
+  }
+  :global(.game-play-shell:has(.falling-card) .game-stat-row .game-hud-chip:nth-child(2)) {
+    display: none;
   }
   :global(.game-play-shell:has(.falling-card) .focus-label-full),
   :global(.game-play-shell:has(.falling-card) .game-best-badge),

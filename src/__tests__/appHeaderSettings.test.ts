@@ -15,7 +15,9 @@ const focusHeaderSources = [
 describe('全局顶栏设置入口', () => {
   it('当顶栏提供主题设置时应该只保留系统设置一个入口', () => {
     expect(headerSource).not.toContain('切换护眼模式');
-    expect(headerSource.match(/aria-label="系统设置"/g)).toHaveLength(2);
+    // 桌面顶栏 1 处 aria-label；移动端设置收进菜单（文字按钮），顶栏只剩品牌/我的/菜单。
+    expect(headerSource.match(/aria-label="系统设置"/g)).toHaveLength(1);
+    expect(headerSource).toContain('header-utility-row');
   });
 
   it('当渲染设置图标时应该显示齿轮而不是太阳形光线', () => {

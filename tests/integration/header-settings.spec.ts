@@ -9,10 +9,13 @@ test.describe('header settings entry', () => {
     await page.goto('/#/');
     await expect(page.locator('.top-header')).toBeVisible();
     await expect(page.getByRole('button', { name: '切换音效' })).toHaveCount(0);
-    const settings = page.locator('.mobile-top-right').getByRole('button', { name: '系统设置' });
+    // 设置收进菜单：顶栏只剩品牌/我的/菜单，展开菜单后进设置。
+    await expect(page.locator('.mobile-top-right').getByRole('button', { name: '系统设置' })).toHaveCount(0);
+    await page.getByRole('button', { name: '展开或折叠导航菜单' }).click();
+    const settings = page.locator('.header-utility-row').getByRole('button', { name: '系统设置' });
     await expect(settings).toBeVisible();
     const box = await settings.boundingBox();
-    expect(Math.round(box!.width)).toBe(44);
+    expect(Math.round(box!.width)).toBeGreaterThanOrEqual(44);
     expect(Math.round(box!.height)).toBe(44);
     await settings.click();
     const dialog = page.getByRole('dialog', { name: '系统设置' });
@@ -40,7 +43,8 @@ test.describe('header settings entry', () => {
     await page.keyboard.press('ArrowLeft');
     const timerChip = page.locator('.game-hud-chip').nth(2);
     await expect(timerChip).toContainText(/0:0[1-9]/, { timeout: 5000 });
-    await page.getByRole('button', { name: '系统设置' }).click();
+    await page.getByRole('button', { name: '更多操作' }).click();
+    await page.getByRole('menuitem', { name: '系统设置' }).click();
     const dialog = page.getByRole('dialog', { name: '系统设置' });
     await expect(dialog).toBeVisible();
     const pausedText = (await timerChip.textContent())?.trim();

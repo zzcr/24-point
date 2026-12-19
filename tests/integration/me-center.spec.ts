@@ -24,7 +24,8 @@ test('菜单只留学习模块，顶栏我的直达个人中心', async ({ page 
   await expect(nav.getByRole('button')).toHaveCount(6);
   await expect(nav.getByRole('button', { name: /档案|注销/ })).toHaveCount(0);
   const headerHeight = await page.locator('.top-header').evaluate((el) => el.getBoundingClientRect().height);
-  expect(headerHeight).toBeLessThanOrEqual(170);
+  // 菜单展开含设置/玩法行，高度预算随之放宽。
+  expect(headerHeight).toBeLessThanOrEqual(240);
   await expect(page.locator('.mobile-only-profile')).toContainText('我的');
   await page.locator('.mobile-only-profile').click();
   await expect(page).toHaveURL(/#\/me$/);
