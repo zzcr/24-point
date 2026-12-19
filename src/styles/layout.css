@@ -253,7 +253,7 @@
 @media (max-width: 640px) {
   .app-shell {
     padding: var(--ss-space-4) var(--ss-space-4) var(--ss-space-6);
-    gap: var(--ss-space-4);
+    gap: var(--ss-space-3);
   }
 
   .main-stage {
@@ -265,7 +265,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--ss-space-3);
-    padding: var(--ss-space-2) 0;
+    padding: var(--ss-space-1) 0;
   }
 
   .top-header.is-in-game .header-actions {
