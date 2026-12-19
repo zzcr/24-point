@@ -16,23 +16,30 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('菜单只留学习模块，顶栏我的直达个人中心', async ({ page }) => {
+test('菜单含首页与学习模块，顶栏我的直达个人中心', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/');
   await page.locator('.mobile-menu-toggle').click();
   const nav = page.locator('.header-nav-tabs');
-  await expect(nav.getByRole('button')).toHaveCount(6);
+  await expect(nav.getByRole('button')).toHaveCount(7);
+  await expect(nav.getByRole('button', { name: '首页' })).toBeVisible();
   await expect(nav.getByRole('button', { name: /档案|注销/ })).toHaveCount(0);
   const headerHeight = await page.locator('.top-header').evaluate((el) => el.getBoundingClientRect().height);
-  // 菜单展开含设置/玩法行，高度预算随之放宽。
-  expect(headerHeight).toBeLessThanOrEqual(240);
-  await expect(page.locator('.mobile-only-profile')).toContainText('我的');
+  // 菜单展开含首页行、6 大模块与设置/玩法行，高度预算随之放宽。
+  expect(headerHeight).toBeLessThanOrEqual(300);
+  await expect(page.locator('.mobile-only-profile')).toHaveAttribute('aria-label', '打开个人中心');
+  await expect(page.locator('.mobile-only-profile .profile-chip-name')).toBeHidden();
   await page.locator('.mobile-only-profile').click();
   await expect(page).toHaveURL(/#\/me$/);
   await expect(page.getByTestId('me-center')).toContainText('个人中心');
   await expect(page.getByTestId('me-center')).toContainText('小星芽');
   await expect(page.locator('.me-entry', { hasText: '学习总览' })).toBeVisible();
   await expect(page.getByRole('button', { name: /家长报告与账号/ })).toBeVisible();
+  // 在子页展开下拉菜单点击「首页」应回到首页并自动收起菜单
+  await page.locator('.mobile-menu-toggle').click();
+  await nav.getByRole('button', { name: '首页' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.locator('.top-header')).not.toHaveClass(/mobile-menu-open/);
 });
 
 test('旧档案深链映射到个人中心对应分区', async ({ page }) => {

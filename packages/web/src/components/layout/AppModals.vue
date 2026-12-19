@@ -99,11 +99,18 @@ async function handleResetAll(): Promise<void> {
       :style="{ '--overlay-z-index': tutorialZIndex }"
       @click="closeModal"
     >
-      <div ref="tutorialDialogRef" class="modal-card" role="dialog" aria-modal="true" aria-label="玩法说明" @click.stop>
+      <div
+        ref="tutorialDialogRef"
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="探索与平台指南"
+        @click.stop
+      >
         <div style="display: flex; justify-content: space-between; align-items: center">
           <h2 class="modal-title">
-            <ControlIconSvg name="user" :size="18" />
-            星芽探知馆 · 探索与玩法指南
+            <ControlIconSvg name="compass" :size="18" />
+            星芽探知馆 · 探索与平台指南
           </h2>
           <button class="icon-btn" aria-label="关闭" @click="closeModal">
             <ControlIconSvg name="close" :size="18" />
@@ -121,40 +128,27 @@ async function handleResetAll(): Promise<void> {
           "
         >
           <div class="list-row" style="display: block">
-            <strong style="color: var(--accent-gold)">思维动画馆</strong>
+            <strong style="color: var(--accent-cyan)">数学思维 · 速算 24 点 & 思维动画</strong>
             <div>
-              顶部「思维动画」里有一到六年级的数图形、鸡兔同笼、植树、行程和工程题。点「播放讲解」会边画边讲，也可以自己圈长方形、拖滑块试腿数。
+              「速算 24 点」用 4 张数卡练心算与分数巧算；「思维动画」涵盖 1–6 年级 16
+              类经典应用题，边看交互动画边听讲解，还能做变式巩固。
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong style="color: var(--accent-cyan)">第 1 步：两卡合一</strong>
+            <strong style="color: var(--accent-emerald)">3D 互动科普 · 地球 / 世界之最 / 宇宙</strong>
+            <div>动手转动 3D 地球仪、太阳系与地理模型，边探索昼夜四季、世界奇观和八大行星，边挑战趣味科普问答。</div>
+          </div>
+          <div class="list-row" style="display: block">
+            <strong style="color: var(--accent-purple)">益智游戏馆 · 12 款轻量思维游戏</strong>
             <div>
-              每道题有 4 张数字能量卡，点击第 1 张卡片 → 点击运算符号（+ − × ÷）→ 点击第 2
-              张卡片，两张卡就会神奇融合成新的结果卡！
+              数独、2048、华容道、星块下落、倒水排序等 12 款无广告小游戏，每走一步自动存档，误刷新也不会丢失进度。
             </div>
           </div>
           <div class="list-row" style="display: block">
-            <strong style="color: var(--accent-gold-bright)">第 2 步：最终合成 24</strong>
+            <strong style="color: var(--accent-gold)">个人中心 & 全局设置</strong>
             <div>
-              每个数字必须且只能用一次，经过 3 次融合后，如果最后一张卡片刚好等于
-              <strong>24</strong>，就闯关成功啦！
-            </div>
-          </div>
-          <div class="list-row" style="display: block">
-            <strong style="color: var(--accent-purple)">第 3 步：专业级分数魔术</strong>
-            <div>
-              在「专业」黑洞星系中，有些经典名题（比如 3, 3, 8, 8）需要先算出分数
-              <strong>8/3</strong>，再用 <strong>8 ÷ (3 − 8/3) = 24</strong>！卡片会自动以漂亮的分数形式呈现哦~
-            </div>
-          </div>
-          <div class="list-row" style="display: block">
-            <strong class="modal-setting-title" style="color: var(--accent-emerald)">
-              <ControlIconSvg name="keyboard" :size="16" />
-              键盘快捷键 & 自动存档
-            </strong>
-            <div>
-              按 <code>1~4</code> 选卡片，按 <code>+ - * /</code> 选符号，<code>Z/Backspace</code> 撤回，<code>R</code>
-              重置，<code>H</code> 提示。所有操作都会自动保存， 刷新页面也不会丢失进度！
+              点顶栏头像查看学习总览、错题间隔复习、勋章与家长报告；点顶栏齿轮可随时切换 6
+              套护眼主题、三档字号与声音动效。各模块具体玩法会在进入页面后逐步引导，答错不扣分，放心探索！
             </div>
           </div>
         </div>
@@ -165,7 +159,6 @@ async function handleResetAll(): Promise<void> {
         </button>
       </div>
     </div>
-
 
     <div
       v-else-if="math24.modal === 'settings'"
@@ -191,7 +184,9 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="leaf" :size="16" />
                 界面主题
               </div>
-              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">深色专注探索，浅色柔和护眼，可随时切换</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                深色专注探索，浅色柔和护眼，可随时切换
+              </div>
             </div>
             <div class="theme-picker" role="group" aria-label="界面主题">
               <button
@@ -237,7 +232,9 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="volume-on" :size="16" />
                 讲解语音
               </div>
-              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">思维动画的分步讲解朗读，与星际音效独立开关</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                思维动画的分步讲解朗读，与星际音效独立开关
+              </div>
             </div>
             <button
               class="nav-pill"
@@ -256,7 +253,9 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="target" :size="16" />
                 星块下落影子
               </div>
-              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">显示落点影子更容易；关掉更挑战判断</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                显示落点影子更容易；关掉更挑战判断
+              </div>
             </div>
             <button
               class="nav-pill"
@@ -275,7 +274,9 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="sparkle" :size="16" />
                 消消乐称赞语音
               </div>
-              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">连锁时喊出称赞，默认关，与音效独立</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                连锁时喊出称赞，默认关，与音效独立
+              </div>
             </div>
             <div class="praise-voice-actions">
               <button type="button" class="nav-pill" data-praise-voice-preview @click="praiseVoice.preview()">
@@ -356,7 +357,9 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="card" :size="16" />
                 显示扑克角标 (A/J/Q/K)
               </div>
-              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">在 1、11、12、13 卡片右上角显示扑克字母</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                在 1、11、12、13 卡片右上角显示扑克字母
+              </div>
             </div>
             <button
               class="nav-pill"
@@ -373,7 +376,9 @@ async function handleResetAll(): Promise<void> {
                 <ControlIconSvg name="chevron-right" :size="16" />
                 答对后自动进入下一题
               </div>
-              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">关闭时可停留欣赏多种巧妙解法</div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                关闭时可停留欣赏多种巧妙解法
+              </div>
             </div>
             <button
               class="nav-pill"

@@ -85,6 +85,23 @@ describe('isReviewDue / dueReviewCount', () => {
     ];
     expect(dueReviewCount(records, NOW)).toBe(1);
   });
+
+  it('当记录缺少有效题目数据或 reason/时间戳非法时不应该算到期错题', () => {
+    const invalidRecords: ReviewPuzzleRecord[] = [
+      makeRecord({ key: 'bad-reason', reason: 'unknown' as never }),
+      makeRecord({ key: 'empty-reason', reason: undefined as never }),
+      makeRecord({ key: '', numbers: [1, 2, 3, 4] }),
+      makeRecord({ key: 'bad-nums', numbers: [] as never }),
+      makeRecord({ key: 'zero-ts', nextReviewAt: 0 }),
+      makeRecord({ key: 'neg-ts', nextReviewAt: -100 }),
+      makeRecord({ key: 'nan-ts', nextReviewAt: Number.NaN }),
+      makeRecord({ key: 'legacy-zero-added', addedAt: 0, nextReviewAt: undefined as never }),
+    ];
+    for (const rec of invalidRecords) {
+      expect(isReviewDue(rec, NOW), `记录 ${rec.key} 不应算到期`).toBe(false);
+    }
+    expect(dueReviewCount(invalidRecords, NOW)).toBe(0);
+  });
 });
 
 describe('scheduleNewMistake / scheduleAfterCorrectReview / scheduleAfterWrongReview', () => {
@@ -126,12 +143,7 @@ describe('sortReviewQueue', () => {
       makeRecord({ key: 'due-early', nextReviewAt: NOW - 2 * DAY_MS }),
       makeRecord({ key: 'mastered', mastered: true }),
     ];
-    expect(sortReviewQueue(records, NOW).map((r) => r.key)).toEqual([
-      'due-early',
-      'due-late',
-      'upcoming',
-      'fav',
-    ]);
+    expect(sortReviewQueue(records, NOW).map((r) => r.key)).toEqual(['due-early', 'due-late', 'upcoming', 'fav']);
   });
 });
 

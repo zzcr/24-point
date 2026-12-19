@@ -24,9 +24,7 @@ const plan = computed(() => loadPlan());
 const planPct = computed(() => (plan.value ? planProgress(plan.value, math24.profile.totalSolved) : 0));
 const section = computed<Section>(() => {
   const value = typeof route.query.section === 'string' ? route.query.section : 'home';
-  return (['overview', 'plan', 'review', 'records', 'parent', 'settings'].includes(value)
-    ? value
-    : 'home') as Section;
+  return (['overview', 'plan', 'review', 'records', 'parent', 'settings'].includes(value) ? value : 'home') as Section;
 });
 const sectionTitle = computed(
   () =>
@@ -61,7 +59,9 @@ const parentEntries: Entry[] = [
 const editing = ref(false);
 const draftNickname = ref(nickname.value);
 const draftAvatarId = ref<AvatarId>(math24.profile.avatarId);
-watch(nickname, (value) => { if (!editing.value) draftNickname.value = value; });
+watch(nickname, (value) => {
+  if (!editing.value) draftNickname.value = value;
+});
 async function saveProfile(): Promise<void> {
   const name = draftNickname.value.trim().slice(0, 12) || nickname.value;
   renameGuest(name);
@@ -120,10 +120,17 @@ function backHome(): void {
     </form>
 
     <template v-if="section === 'home'">
-      <button type="button" class="glass-panel me-continue" @click="openSection(plan ? 'plan' : 'overview')">
+      <button
+        type="button"
+        class="glass-panel me-continue"
+        @click="openSection(math24.dueReviewCount > 0 ? 'review' : plan ? 'plan' : 'overview')"
+      >
         <span>
-          <strong>继续学习</strong>
-          <small v-if="plan">学期计划已完成 {{ planPct }}% · 已破 {{ math24.profile.totalSolved }} 题</small>
+          <strong>{{ math24.dueReviewCount > 0 ? '今日错题复习' : '继续学习' }}</strong>
+          <small v-if="math24.dueReviewCount > 0">
+            有 {{ math24.dueReviewCount }} 道错题到了复习时间 · 点此去巩固
+          </small>
+          <small v-else-if="plan">学期计划已完成 {{ planPct }}% · 已破 {{ math24.profile.totalSolved }} 题</small>
           <small v-else>已破 {{ math24.profile.totalSolved }} 题 · 去看看学习总览</small>
         </span>
         <ControlIconSvg name="arrow-right" :size="18" />
@@ -139,7 +146,13 @@ function backHome(): void {
           @click="openSection(entry.section)"
         >
           <ControlIconSvg :name="entry.icon" :size="20" />
-          <span><strong>{{ entry.title }}</strong><small>{{ entry.desc }}</small></span>
+          <span class="me-entry-body"
+            ><strong>{{ entry.title }}</strong
+            ><small>{{ entry.desc }}</small></span
+          >
+          <em v-if="entry.section === 'review' && math24.dueReviewCount > 0" class="me-entry-badge">
+            待复习 {{ math24.dueReviewCount }}
+          </em>
           <ControlIconSvg name="chevron-right" :size="18" />
         </button>
       </div>
@@ -154,7 +167,10 @@ function backHome(): void {
           @click="openSection(entry.section)"
         >
           <ControlIconSvg :name="entry.icon" :size="20" />
-          <span><strong>{{ entry.title }}</strong><small>{{ entry.desc }}</small></span>
+          <span
+            ><strong>{{ entry.title }}</strong
+            ><small>{{ entry.desc }}</small></span
+          >
           <ControlIconSvg name="chevron-right" :size="18" />
         </button>
       </div>
@@ -171,17 +187,45 @@ function backHome(): void {
       <div v-if="section === 'settings'" class="glass-panel me-settings">
         <h3>主题</h3>
         <div class="me-option-row">
-          <button v-for="option in THEME_OPTIONS" :key="option.id" type="button" :class="{ active: math24.settings.themeId === option.id }" :aria-pressed="math24.settings.themeId === option.id" @click="math24.setTheme(option.id)">{{ option.label }}</button>
+          <button
+            v-for="option in THEME_OPTIONS"
+            :key="option.id"
+            type="button"
+            :class="{ active: math24.settings.themeId === option.id }"
+            :aria-pressed="math24.settings.themeId === option.id"
+            @click="math24.setTheme(option.id)"
+          >
+            {{ option.label }}
+          </button>
         </div>
         <h3>字号</h3>
         <div class="me-option-row">
-          <button v-for="option in FONT_SIZE_OPTIONS" :key="option.id" type="button" :class="{ active: math24.settings.fontSize === option.id }" :aria-pressed="math24.settings.fontSize === option.id" @click="math24.updateSettings({ fontSize: option.id })">{{ option.label }} · {{ option.hint }}</button>
+          <button
+            v-for="option in FONT_SIZE_OPTIONS"
+            :key="option.id"
+            type="button"
+            :class="{ active: math24.settings.fontSize === option.id }"
+            :aria-pressed="math24.settings.fontSize === option.id"
+            @click="math24.updateSettings({ fontSize: option.id })"
+          >
+            {{ option.label }} · {{ option.hint }}
+          </button>
         </div>
         <h3>声音与动效</h3>
         <div class="me-option-row">
-          <button type="button" :aria-pressed="math24.settings.soundEnabled" @click="toggleSetting('soundEnabled')">音效 {{ math24.settings.soundEnabled ? '已开启' : '已关闭' }}</button>
-          <button type="button" :aria-pressed="math24.settings.narrationEnabled" @click="toggleSetting('narrationEnabled')">朗读 {{ math24.settings.narrationEnabled ? '已开启' : '已关闭' }}</button>
-          <button type="button" :aria-pressed="math24.settings.reducedMotion" @click="toggleSetting('reducedMotion')">减弱动效 {{ math24.settings.reducedMotion ? '已开启' : '已关闭' }}</button>
+          <button type="button" :aria-pressed="math24.settings.soundEnabled" @click="toggleSetting('soundEnabled')">
+            音效 {{ math24.settings.soundEnabled ? '已开启' : '已关闭' }}
+          </button>
+          <button
+            type="button"
+            :aria-pressed="math24.settings.narrationEnabled"
+            @click="toggleSetting('narrationEnabled')"
+          >
+            朗读 {{ math24.settings.narrationEnabled ? '已开启' : '已关闭' }}
+          </button>
+          <button type="button" :aria-pressed="math24.settings.reducedMotion" @click="toggleSetting('reducedMotion')">
+            减弱动效 {{ math24.settings.reducedMotion ? '已开启' : '已关闭' }}
+          </button>
         </div>
         <div class="me-settings-actions">
           <button type="button" class="btn-soft" @click="math24.openModal('settings')">更多系统设置</button>
@@ -244,18 +288,76 @@ function backHome(): void {
   color: var(--accent-gold);
   font-weight: var(--ss-weight-black);
 }
-.me-edit-btn { min-height: 44px; flex: none; }
-.me-edit { display: grid; gap: var(--ss-space-3); color: var(--text-primary); }
-.me-edit label { display: grid; gap: var(--ss-space-2); font-weight: var(--ss-weight-bold); }
-.me-edit input { min-height: 48px; padding: 0 var(--ss-space-3); border-radius: var(--ss-radius-md); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--ss-font-size-base); }
-.me-edit p { margin: 0; color: var(--text-secondary); font-size: var(--ss-font-size-sm); }
-.me-avatar-options { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); }
-.me-avatar-options button { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border-soft); background: var(--surface-sunken); cursor: pointer; }
-.me-avatar-options button.active { border-color: var(--border-focus); background: var(--surface-selected); }
-.me-option-row { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); }
-.me-option-row button { min-height: 44px; padding: 0 var(--ss-space-4); border-radius: var(--ss-radius-pill); border: 1px solid var(--border-soft); background: var(--surface-sunken); color: var(--text-primary); font-weight: var(--ss-weight-bold); cursor: pointer; }
-.me-option-row button.active { background: var(--surface-selected); border-color: var(--border-focus); color: var(--text-link); }
-.me-settings h3 { margin: 0; }
+.me-edit-btn {
+  min-height: 44px;
+  flex: none;
+}
+.me-edit {
+  display: grid;
+  gap: var(--ss-space-3);
+  color: var(--text-primary);
+}
+.me-edit label {
+  display: grid;
+  gap: var(--ss-space-2);
+  font-weight: var(--ss-weight-bold);
+}
+.me-edit input {
+  min-height: 48px;
+  padding: 0 var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+}
+.me-edit p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+}
+.me-avatar-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+}
+.me-avatar-options button {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--border-soft);
+  background: var(--surface-sunken);
+  cursor: pointer;
+}
+.me-avatar-options button.active {
+  border-color: var(--border-focus);
+  background: var(--surface-selected);
+}
+.me-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+}
+.me-option-row button {
+  min-height: 44px;
+  padding: 0 var(--ss-space-4);
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-weight: var(--ss-weight-bold);
+  cursor: pointer;
+}
+.me-option-row button.active {
+  background: var(--surface-selected);
+  border-color: var(--border-focus);
+  color: var(--text-link);
+}
+.me-settings h3 {
+  margin: 0;
+}
 .me-continue {
   display: flex;
   align-items: center;
@@ -305,6 +407,21 @@ function backHome(): void {
   flex: 1;
   min-width: 0;
 }
+.me-entry-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-1) var(--ss-space-2);
+  border-radius: var(--ss-radius-pill);
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-text);
+  font-style: normal;
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-extrabold);
+  white-space: nowrap;
+}
 .me-section-head {
   display: flex;
   align-items: center;
@@ -349,7 +466,11 @@ function backHome(): void {
   .me-entry {
     min-height: 60px;
   }
-  .me-stars { display: none; }
-  .me-identity { gap: var(--ss-space-3); }
+  .me-stars {
+    display: none;
+  }
+  .me-identity {
+    gap: var(--ss-space-3);
+  }
 }
 </style>

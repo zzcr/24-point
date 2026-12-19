@@ -19,7 +19,7 @@ for (const width of [1280, 1024] as const) {
 
       const header = page.locator('.top-header');
       await expect(header).toBeVisible();
-      await expect(page.locator('.header-nav-tabs .nav-pill')).toHaveCount(6);
+      await expect(page.locator('.header-nav-tabs .nav-pill')).toHaveCount(7);
 
       const layout = await header.evaluate((element) => {
         const bounds = element.getBoundingClientRect();
