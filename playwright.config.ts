@@ -11,7 +11,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'pnpm run build && pnpm exec vite preview --host 127.0.0.1 --port 5174 --strictPort',
+    command:
+      'pnpm --filter @starsprout/web run build && pnpm --filter @starsprout/web exec vite preview --host 127.0.0.1 --port 5174 --strictPort',
     url: 'http://127.0.0.1:5174',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

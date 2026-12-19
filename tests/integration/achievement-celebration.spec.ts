@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { formatOperatorSymbol } from '../../src/core/math/fraction';
-import { solve24 } from '../../src/core/math/solver';
+import { formatOperatorSymbol } from '../../packages/web/src/core/math/fraction';
+import { solve24 } from '../../packages/web/src/core/math/solver';
 
 /**
  * 成就解锁庆祝（UX 升级第一批第 3 项）：
@@ -9,7 +9,10 @@ import { solve24 } from '../../src/core/math/solver';
  */
 
 async function clickCard(page: Page, value: string, occurrence = 0): Promise<void> {
-  await page.getByRole('button', { name: `数字卡片 ${value}` }).nth(occurrence).click();
+  await page
+    .getByRole('button', { name: `数字卡片 ${value}` })
+    .nth(occurrence)
+    .click();
 }
 
 async function clickOperator(page: Page, op: '+' | '-' | '*' | '/'): Promise<void> {
@@ -47,9 +50,7 @@ async function solvePuzzle(page: Page, numbers: [number, number, number, number]
   }
 }
 
-test('daily puzzle first solve pops the celebration and staggers the badge on the summary', async ({
-  page,
-}) => {
+test('daily puzzle first solve pops the celebration and staggers the badge on the summary', async ({ page }) => {
   // 并行满载的 CI/共享机上解锁是异步写库，庆祝出现可能晚于默认 5 秒轮询，单独放宽。
   test.setTimeout(60000);
   await page.goto('/#/');

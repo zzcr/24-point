@@ -4,7 +4,7 @@ services:
   server:
     build:
       context: .
-      dockerfile: apps/server/Dockerfile
+      dockerfile: packages/server/Dockerfile
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -23,8 +23,8 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-example.com}
     ports:
-      - "80:80"
-      - "443:443"
+      - '80:80'
+      - '443:443'
     volumes:
       - caddy-data:/data
       - caddy-config:/config

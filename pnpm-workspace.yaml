@@ -1,5 +1,4 @@
 packages:
-  - 'apps/*'
   - 'packages/*'
 
 # catalog 版本钉住与根包锁文件一致，避免 workspace 化时连带升级前端依赖（Pages 稳定优先）

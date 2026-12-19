@@ -38,11 +38,8 @@ jobs:
       - name: Sync project skills
         run: pnpm run skills:sync
 
-      - name: Run unit and harness tests
+      - name: Run unit, script and workspace tests
         run: pnpm test
-
-      - name: Run workspace package tests
-        run: pnpm -r --if-present run test
 
       - name: Typecheck workspace packages
         run: pnpm -r --if-present run typecheck

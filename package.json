@@ -3,20 +3,26 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "星际24点 — 面向小学生的卡通宇宙主题速算24点训练与比赛系统",
+  "description": "星芽探知馆 — pnpm monorepo 根工程",
   "engines": {
     "node": ">=22.20.0"
   },
   "packageManager": "pnpm@10.25.0",
   "scripts": {
-    "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:unit": "vitest run src/__tests__",
+    "dev": "pnpm --filter @starsprout/web run dev",
+    "dev:admin": "pnpm --filter @starsprout/admin run dev",
+    "dev:server": "pnpm --filter @starsprout/server run dev",
+    "build": "pnpm --filter @starsprout/web run build",
+    "build:admin": "pnpm --filter @starsprout/admin run build",
+    "build:all": "pnpm -r --if-present run build",
+    "preview": "pnpm --filter @starsprout/web run preview",
+    "test": "vitest run && pnpm -r --if-present run test",
+    "test:scripts": "vitest run",
+    "test:watch": "pnpm --filter @starsprout/web run test:watch",
+    "test:unit": "pnpm --filter @starsprout/web run test",
     "test:integration": "playwright test",
     "test:all": "pnpm test && pnpm run test:integration",
+    "typecheck": "pnpm -r --if-present run typecheck",
     "check:visual-tokens": "node scripts/check-visual-tokens.mjs",
     "preinstall": "node scripts/verify-package-manager.mjs",
     "skills:sync": "node scripts/sync-agent-skills.mjs",
@@ -28,28 +34,15 @@
   "devDependencies": {
     "@playwright/test": "1.65.2",
     "@types/node": "^26.6.11",
-    "@vitejs/plugin-vue": "^6.1.1",
-    "fake-indexeddb": "^6.2.5",
     "husky": "9.1.7",
     "lint-staged": "17.6.3",
     "prettier": "3.10.2",
     "skills": "1.10.1",
-    "typescript": "^6.0.3",
-    "vite": "8.4.1",
-    "vitest": "5.1.2",
-    "vue-tsc": "^3.3.14"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "overrides": {
     "tar": "^8.0.2"
-  },
-  "dependencies": {
-    "@starsprout/content": "workspace:*",
-    "@starsprout/mock": "workspace:*",
-    "@starsprout/shared": "workspace:*",
-    "animejs": "^4.2.2",
-    "ofetch": "^1.5.1",
-    "pinia": "^4.1.0",
-    "vue": "^3.5.47",
-    "vue-router": "^5.6.1"
   }
 }

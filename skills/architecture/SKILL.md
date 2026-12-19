@@ -14,21 +14,21 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 
 ## 模块地图（数量以代码为准，改动同步更新）
 
-| 模块 | 路由 | 内容 |
-| --- | --- | --- |
-| 速算 24 点 | `/math24` → `/math24/play` | 5 档难度、训练/比赛、每日一题、错题间隔复习、新手引导 |
-| 思维动画馆 | `/puzzles` → `/puzzles/:id` | 136 题 / 16 种题型 / 21 专题，动画讲解 + 语音 + 检查点 + 掌握度 |
-| 地球课堂 | `/science` → `/science/quiz` | 3D 昼夜四季实验室 + 48 题、引导路线、点亮图鉴、先猜后看实验 |
-| 世界之最 | `/world` → `/world/quiz` | 3D 地球仪地标图鉴 + 52 题、引导路线、点亮图鉴 |
-| 宇宙科普 | `/cosmos` → `/cosmos/quiz` | 3D 太阳系/深空 + 48 题、引导路线、点亮图鉴 |
-| 益智游戏馆 | `/games` → `/games/:gameId` | 12 款：2048、华容道、数独、记忆翻牌、数字华容道、颜色排序、星芽方块、彩虹连线、星芽三图消、数织涂画、星块下落、星芽消消乐 |
-| 成长档案/家长报告 | `/archive`（含 `?tab=report`） | 统计、收藏、错题、战绩、勋章、本地家长报告（纯本地，无上报） |
+| 模块              | 路由                           | 内容                                                                                                                      |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| 速算 24 点        | `/math24` → `/math24/play`     | 5 档难度、训练/比赛、每日一题、错题间隔复习、新手引导                                                                     |
+| 思维动画馆        | `/puzzles` → `/puzzles/:id`    | 136 题 / 16 种题型 / 21 专题，动画讲解 + 语音 + 检查点 + 掌握度                                                           |
+| 地球课堂          | `/science` → `/science/quiz`   | 3D 昼夜四季实验室 + 48 题、引导路线、点亮图鉴、先猜后看实验                                                               |
+| 世界之最          | `/world` → `/world/quiz`       | 3D 地球仪地标图鉴 + 52 题、引导路线、点亮图鉴                                                                             |
+| 宇宙科普          | `/cosmos` → `/cosmos/quiz`     | 3D 太阳系/深空 + 48 题、引导路线、点亮图鉴                                                                                |
+| 益智游戏馆        | `/games` → `/games/:gameId`    | 12 款：2048、华容道、数独、记忆翻牌、数字华容道、颜色排序、星芽方块、彩虹连线、星芽三图消、数织涂画、星块下落、星芽消消乐 |
+| 成长档案/家长报告 | `/archive`（含 `?tab=report`） | 统计、收藏、错题、战绩、勋章、本地家长报告（纯本地，无上报）                                                              |
 
 ## 服务后台与双模式（第一期）
 
-- pnpm monorepo：`apps/server`（Hono + Drizzle + SQLite，题库只读 API + 管理员鉴权 CRUD + 审计）、`apps/admin`（管理后台独立 app，Naive UI 组件库；内部分层 api/stores/views/components/theme，主题单一源头 `theme/tokens.ts` 与主站色板对齐，NConfigProvider 深浅色+品牌色可定制、偏好本地持久化）、`packages/shared`（Zod API 契约单一源头）、`packages/content`（三套科普赛题单一数据源，题干答案只搬运不改字）、`packages/mock`（浏览器内 mock 适配器，与 server 同路由同契约，契约测试双跑防漂移）。
+- pnpm monorepo（统一收口在 `packages/*`）：`packages/web`（`@starsprout/web` 主前端应用）、`packages/server`（Hono + Drizzle + SQLite，题库只读 API + 管理员鉴权 CRUD + 审计）、`packages/admin`（管理后台独立 app，Naive UI 组件库；内部分层 api/stores/views/components/theme，主题单一源头 `theme/tokens.ts` 与主站色板对齐，NConfigProvider 深浅色+品牌色可定制、偏好本地持久化）、`packages/shared`（Zod API 契约单一源头）、`packages/content`（三套科普赛题单一数据源，题干答案只搬运不改字）、`packages/mock`（浏览器内 mock 适配器，与 server 同路由同契约，契约测试双跑防漂移）。
 - 双模式：`VITE_DATA_MODE=mock` 为 GitHub Pages 构建（工作流写死，永不联网、打包题库、体验不变）；`api` 为自部署（拉同源 `/api/banks/:bank` 契约校验，失败回退打包题库）。进度双模式都留本地，IndexedDB v4 不动；儿童不注册；家长账号仅 api 模式，mock 只有本地游客（localStorage `starsprout.account.guest.v1`）永不联网；api 仅同步档案/计划/聚合，单局进度只存本机；管理员与家长用户会话隔离。
-- 依赖方向：`apps/* → packages/*`，`packages/*` 不得依赖 `apps/*`，`shared` 不依赖业务包；内部依赖 `workspace:*`，公共版本走 pnpm catalog（钉住与根锁文件一致，防连带升级前端依赖）。
+- 依赖方向：应用包（`packages/web`、`packages/admin`、`packages/server`）→ 基础包（`packages/shared`、`packages/content`、`packages/mock`），基础包不得反向依赖应用包，`shared` 不依赖业务包；内部依赖 `workspace:*`，公共版本走 pnpm catalog（钉住与根锁文件一致，防连带升级前端依赖）。
 - 自部署：根目录 `docker-compose.yml`（Caddy 同源托管 `/`、`/admin`、`/api/*` + server + SQLite 卷），运维见 `docs/backend-operations.md`。密钥只走环境变量（`.env.example` 占位）。
 - 每 PR 合并后核实 Pages 部署成功且线上可用；Pages 构建永远走 mock，不依赖后端可用性。
 
@@ -42,17 +42,17 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 
 ### localStorage key 清单（以代码为准，新增 key 必须登记到这里）
 
-| Key | 用途 |
-| --- | --- |
-| `starsprout.arcade.progress.v1` | 益智游戏单局进度，每游戏一槽位，严格校验、损坏静默丢弃 |
-| `starsprout.arcade.guideSeen.v1` | 益智游戏首次引导已看标记 |
-| `starsprout.science.explore.v1` | 科普三模块探索进度：引导路线、点亮图鉴、每日盖章、行为徽章 |
-| `starsprout.puzzle.seen.v1` | 思维动画馆听过标记 |
-| `starsprout.puzzle.mastery.v1` | 思维动画馆掌握标记（与听过分开统计） |
-| `starsprout.puzzle.stats.v1` | 思维动画馆学习统计（次数/时长/分布） |
-| `starsprout.landscape-hint.dismissed.v1` | 横屏提示已读标记，重置全部数据时一并清空 |
-| `starsprout.account.guest.v1` | 本地游客档案+年级+学期计划，mock 永不联网，退出保留、删除数据独立操作 |
-| `starsprout.admin.theme.v1` | 管理后台主题偏好（深浅色 + 品牌色），仅 admin app 读写，不进儿童端 |
+| Key                                      | 用途                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `starsprout.arcade.progress.v1`          | 益智游戏单局进度，每游戏一槽位，严格校验、损坏静默丢弃                |
+| `starsprout.arcade.guideSeen.v1`         | 益智游戏首次引导已看标记                                              |
+| `starsprout.science.explore.v1`          | 科普三模块探索进度：引导路线、点亮图鉴、每日盖章、行为徽章            |
+| `starsprout.puzzle.seen.v1`              | 思维动画馆听过标记                                                    |
+| `starsprout.puzzle.mastery.v1`           | 思维动画馆掌握标记（与听过分开统计）                                  |
+| `starsprout.puzzle.stats.v1`             | 思维动画馆学习统计（次数/时长/分布）                                  |
+| `starsprout.landscape-hint.dismissed.v1` | 横屏提示已读标记，重置全部数据时一并清空                              |
+| `starsprout.account.guest.v1`            | 本地游客档案+年级+学期计划，mock 永不联网，退出保留、删除数据独立操作 |
+| `starsprout.admin.theme.v1`              | 管理后台主题偏好（深浅色 + 品牌色），仅 admin app 读写，不进儿童端    |
 
 约定：key 用 `starsprout.<域>.<名>.v<N>`；读档一律校验 + normalize，存储不可用静默降级不白屏；「重置全部数据」必须清掉所有 key 与 IndexedDB 数据。
 

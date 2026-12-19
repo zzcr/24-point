@@ -9,8 +9,6 @@ on:
     paths:
       - 'docker-compose.yml'
       - 'deploy/**'
-      - 'apps/server/**'
-      - 'apps/admin/**'
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -23,8 +21,6 @@ on:
     paths:
       - 'docker-compose.yml'
       - 'deploy/**'
-      - 'apps/server/**'
-      - 'apps/admin/**'
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'

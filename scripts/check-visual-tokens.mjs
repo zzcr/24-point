@@ -29,7 +29,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 export const ALLOW_COMMENT = 'visual-tokens-allow';
-export const ALLOWLIST_FILES = new Set(['src/styles/tokens.css', 'src/styles/theme.css']);
+export const WEB_SRC_PREFIX = 'packages/web/src/';
+export const ALLOWLIST_FILES = new Set(['packages/web/src/styles/tokens.css', 'packages/web/src/styles/theme.css']);
 const STYLE_FILE = /\.(vue|css)$/;
 const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
 const RGB_FUNCTION = /\brgba?\(/;
@@ -37,7 +38,8 @@ const FONT_SIZE_LITERAL = /font-size\s*:\s*[^;{}]*?\d+(?:\.\d+)?\s*(?:px|r?em)\b
 const INLINE_STYLE_ATTR = /(?:^|\s):?style\s*=\s*"([^"]*)"/;
 // 间距网格（2026-12-19 苹果间距统一）：padding/margin/gap 只走 --ss-space-* token
 // （8 为主、4 为辅、12 紧凑、2 发丝）；0 与 env() 的 0px 兜底放行，物理例外用 allow 注释。
-const SPACING_DECL = /(?:^|[;{\s"'])((?:padding|margin)(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|row-gap|column-gap|gap)\s*:\s*([^;{}"']+)/g;
+const SPACING_DECL =
+  /(?:^|[;{\s"'])((?:padding|margin)(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|row-gap|column-gap|gap)\s*:\s*([^;{}"']+)/g;
 const PX_VALUE = /(-?\d+(?:\.\d+)?)px/g;
 
 export function spacingViolations(text) {
@@ -56,7 +58,7 @@ export function spacingViolations(text) {
 }
 
 export function isCheckedFile(file) {
-  return STYLE_FILE.test(file) && !ALLOWLIST_FILES.has(file);
+  return file.startsWith(WEB_SRC_PREFIX) && STYLE_FILE.test(file) && !ALLOWLIST_FILES.has(file);
 }
 
 /** 计算 .vue 文件中 <style> 块的行号区间（1-based，含首尾行）。 */
@@ -87,7 +89,10 @@ export function checkAddedLine(file, lineNo, text, ranges) {
   const isCss = file.endsWith('.css');
   const inStyle = isCss || inRanges(ranges, lineNo);
   if (inStyle) {
-    if (HEX_COLOR.test(text)) reasons.push('硬编码十六进制色值，请改用语义变量（--accent-* / --surface-* / --text-*）或 color-mix + --ss-color-*');
+    if (HEX_COLOR.test(text))
+      reasons.push(
+        '硬编码十六进制色值，请改用语义变量（--accent-* / --surface-* / --text-*）或 color-mix + --ss-color-*',
+      );
     if (RGB_FUNCTION.test(text)) reasons.push('硬编码 rgb()/rgba()，请改用 color-mix + token 或语义变量');
     if (FONT_SIZE_LITERAL.test(text)) reasons.push('硬编码字号（px/rem/em），请改用 --ss-font-size-* token');
     reasons.push(...spacingViolations(text));
@@ -155,13 +160,14 @@ export function parseUnifiedZeroDiff(diff) {
 }
 
 function collectAddedLines({ base, staged }) {
+  // 使用 -M 开启重命名检测且不限 pathspec，避免跨目录重构（如 src -> packages/web/src）将纯移动文件误判为新增行
   if (staged) {
-    const diff = runGit(['diff', '--cached', '--unified=0', '--', 'src']);
+    const diff = runGit(['diff', '-M', '--cached', '--unified=0']);
     return diff === null ? null : parseUnifiedZeroDiff(diff);
   }
   const baseRef = runGit(['rev-parse', '--verify', '--quiet', base]);
   if (baseRef === null) return 'no-base';
-  const diff = runGit(['diff', '--unified=0', `${base}...HEAD`, '--', 'src']);
+  const diff = runGit(['diff', '-M', '--unified=0', `${base}...HEAD`]);
   return diff === null ? null : parseUnifiedZeroDiff(diff);
 }
 
