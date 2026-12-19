@@ -92,6 +92,8 @@ function readGuideSeen(): string[] {
   }
 }
 const guideOpen = ref(false);
+const moreOpen = ref(false);
+watch(gameId, () => { moreOpen.value = false; });
 watch(
   game,
   (value) => {
@@ -219,6 +221,7 @@ function onNewGame(): void {
 }
 
 function restartGame(): void {
+  moreOpen.value = false;
   // 有进度时先确认，防误触丢局；顶栏与棋盘 dock 重开语义一致（都是重开本局）。
   confirm.ask(
     { title: '重新开始这一局？', text: '现在的进度会清掉，从头开始这一局。', confirmLabel: '重新开始' },
@@ -236,10 +239,12 @@ function backToLobby(): void {
 }
 
 function goHome(): void {
+  moreOpen.value = false;
   void router.push({ name: 'home' });
 }
 
 function openSettings(): void {
+  moreOpen.value = false;
   math24.openModal('settings');
 }
 
@@ -272,7 +277,8 @@ onBeforeUnmount(() => {
           </span>
           <span class="focus-goal-text">{{ goalText }}</span>
         </div>
-        <div class="game-stat-row">
+        </div>
+      <div class="game-stat-row">
           <span
             class="game-hud-chip is-score"
             :class="{ 'is-bumping': scoreBumping }"
@@ -291,25 +297,30 @@ onBeforeUnmount(() => {
             <ControlIconSvg name="timer" :size="12" />
             {{ timeText }}
           </span>
-        </div>
       </div>
 
-      <div class="focus-topbar-right">
-        <button class="focus-topbar-btn focus-util-btn" title="重新开始" aria-label="重新开始" @click="restartGame">
-          <ControlIconSvg name="refresh" :size="16" />
+      <div class="focus-topbar-right game-more-wrap">
+        <button
+          class="focus-topbar-btn focus-util-btn"
+          title="更多操作"
+          aria-label="更多操作"
+          aria-haspopup="menu"
+          :aria-expanded="moreOpen"
+          @click="moreOpen = !moreOpen"
+        >
+          <ControlIconSvg name="more" :size="20" />
         </button>
-        <button class="focus-topbar-btn focus-util-btn" title="返回首页" aria-label="返回首页" @click="goHome">
-          <ControlIconSvg name="home" :size="16" />
-        </button>
-        <button class="focus-topbar-btn focus-util-btn" title="系统设置" aria-label="系统设置" @click="openSettings">
-          <ControlIconSvg name="settings" :size="16" />
-        </button>
+        <div v-if="moreOpen" class="game-more-menu" role="menu">
+          <button role="menuitem" @click="restartGame"><ControlIconSvg name="refresh" :size="16" />重新开始</button>
+          <button role="menuitem" @click="goHome"><ControlIconSvg name="home" :size="16" />返回首页</button>
+          <button role="menuitem" @click="openSettings"><ControlIconSvg name="settings" :size="16" />系统设置</button>
+        </div>
       </div>
     </header>
 
     <p v-if="restoredHint" class="game-restored-hint" role="status">
       <ControlIconSvg name="refresh" :size="12" />
-      已恢复上次进度，不想继续可点右上角重开
+      已恢复上次进度，不想继续可点右上角「···」重开
     </p>
 
     <ArcadeGuideOverlay v-if="guideOpen && game" :game="game" @close="closeGuide" />

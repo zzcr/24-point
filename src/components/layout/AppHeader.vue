@@ -111,9 +111,6 @@ function toggleDesktopMenu(): void {
       </div>
 
       <div class="mobile-top-right">
-        <button class="icon-btn" title="系统设置" aria-label="系统设置" @click="math24.openModal('settings')">
-          <ControlIconSvg name="settings" :size="18" />
-        </button>
         <button
           class="profile-chip mobile-only-profile"
           title="打开个人中心"
@@ -198,6 +195,14 @@ function toggleDesktopMenu(): void {
         >
           <ModuleIconSvg name="games" :size="16" /><span class="nav-label-full">益智游戏</span
           ><span class="nav-label-short">益智</span>
+        </button>
+      </div>
+      <div class="header-utility-row">
+        <button class="header-utility-btn" @click="math24.openModal('settings')">
+          <ControlIconSvg name="settings" :size="18" /><span>系统设置</span>
+        </button>
+        <button class="header-utility-btn" @click="math24.openModal('tutorial')">
+          <ControlIconSvg name="help" :size="18" /><span>玩法说明</span>
         </button>
       </div>
     </nav>

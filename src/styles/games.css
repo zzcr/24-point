@@ -3406,3 +3406,60 @@
   --gem-ring: var(--accent-gold-bright);
   --gem-shine: var(--text-on-brand);
 }
+
+/* 头部减负（PR A）：导航行只留返回+标题+···，得分行独立第二行，互不重叠。 */
+.game-play-topbar {
+  grid-template-areas:
+    'left center right'
+    'stats stats stats';
+  row-gap: var(--ss-space-2);
+  padding-top: var(--ss-space-3);
+  padding-bottom: var(--ss-space-3);
+  overflow: visible;
+}
+.game-play-topbar .focus-topbar-left { grid-area: left; }
+.game-play-topbar .focus-topbar-center { grid-area: center; }
+.game-play-topbar .focus-topbar-right { grid-area: right; }
+.game-play-topbar .game-stat-row {
+  grid-area: stats;
+  justify-content: center;
+  margin-top: 0;
+}
+.game-more-wrap { position: relative; }
+.game-more-menu {
+  position: absolute;
+  top: calc(100% + var(--ss-space-2));
+  right: 0;
+  z-index: var(--ss-z-header);
+  display: flex;
+  flex-direction: column;
+  min-width: 176px;
+  padding: var(--ss-space-2);
+  border-radius: var(--ss-radius-lg);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--ss-shadow-pop);
+}
+.game-more-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  min-height: 44px;
+  padding: 0 var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-bold);
+  text-align: left;
+}
+.game-more-menu button:hover { background: var(--surface-hover); }
+@media (max-width: 780px) {
+  .game-play-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: var(--ss-space-3) var(--ss-space-4);
+  }
+  .game-play-topbar .focus-progress-meta { justify-content: center; }
+}
+
+/* 棋盘卡内标题与顶栏重复，隐藏标题只留状态/操作。 */
+.game-board-head h2 { display: none; }

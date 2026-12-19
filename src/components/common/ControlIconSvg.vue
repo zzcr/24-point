@@ -6,6 +6,7 @@ export type ControlIconId =
   | 'chevron-up'
   | 'chevron-down'
   | 'menu'
+  | 'more'
   | 'home'
   | 'leaf'
   | 'volume-on'
@@ -109,6 +110,9 @@ withDefaults(
     <path v-else-if="name === 'chevron-down'" d="M6 9l6 6 6-6" />
     <g v-else-if="name === 'menu'">
       <path d="M4 7h16M4 12h16M4 17h16" />
+    </g>
+    <g v-else-if="name === 'more'" fill="currentColor" stroke="none">
+      <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
     </g>
     <g v-else-if="name === 'home'">
       <path d="M3.5 10.5 12 3.5l8.5 7" />

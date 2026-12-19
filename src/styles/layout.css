@@ -3,10 +3,10 @@
   max-width: min(1220px, 100%);
   overflow-x: clip;
   margin: 0 auto;
-  padding: var(--ss-space-3) var(--ss-space-4) var(--ss-space-8);
+  padding: var(--ss-space-5) var(--ss-space-4) var(--ss-space-8);
   display: flex;
   flex-direction: column;
-  gap: var(--ss-space-4);
+  gap: var(--ss-space-5);
   min-height: 100vh;
 }
 
@@ -19,13 +19,11 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  padding: var(--ss-space-2) var(--ss-space-4);
-  background: var(--surface-glass);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--ss-radius-2xl);
-  box-shadow: var(--shadow-glass);
-  overflow: hidden;
+  padding: var(--ss-space-3) var(--ss-space-2);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .header-top-row {
@@ -71,10 +69,7 @@
   font-weight: var(--ss-weight-black);
   letter-spacing: 0.4px;
   white-space: nowrap;
-  background: var(--brand-title-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-primary);
 }
 
 .brand-sub {
@@ -257,8 +252,8 @@
 
 @media (max-width: 640px) {
   .app-shell {
-    padding: var(--ss-space-2) var(--ss-space-2) var(--ss-space-6);
-    gap: var(--ss-space-2);
+    padding: var(--ss-space-4) var(--ss-space-4) var(--ss-space-6);
+    gap: var(--ss-space-4);
   }
 
   .main-stage {
@@ -269,9 +264,8 @@
   .top-header {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--ss-space-2);
-    padding: var(--ss-space-1) var(--ss-space-3);
-    border-radius: var(--ss-radius-lg);
+    gap: var(--ss-space-3);
+    padding: var(--ss-space-2) 0;
   }
 
   .top-header.is-in-game .header-actions {
@@ -304,9 +298,12 @@
   .mobile-top-right {
     display: flex;
     align-items: center;
-    gap: var(--ss-space-1);
+    gap: var(--ss-space-3);
     flex-shrink: 0;
   }
+  .mobile-only-profile .profile-chip-stars { display: none; }
+  .mobile-menu-toggle { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .mobile-menu-toggle span { display: none; }
 
   .mobile-top-right .icon-btn {
     width: 44px;
@@ -327,15 +324,17 @@
 
   .header-actions {
     width: 100%;
-    padding-top: var(--ss-space-2);
-    border-top: 1px solid var(--border-faint);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ss-space-3);
+    padding-top: var(--ss-space-3);
   }
 
   .header-nav-tabs {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--ss-space-1);
+    gap: var(--ss-space-2);
   }
 
   .header-nav-tabs .nav-pill {
@@ -572,7 +571,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ss-space-3);
-  padding: var(--ss-space-2) var(--ss-space-6);
+  padding: var(--ss-space-3) var(--ss-space-6);
   background: var(--surface-glass);
   backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-soft);
@@ -636,15 +635,15 @@
   min-width: var(--focus-control-size);
   padding: 0 var(--ss-space-2);
   border-radius: var(--ss-radius-md);
-  background: var(--topbar-btn-bg);
-  border: 1px solid var(--topbar-btn-border);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--topbar-btn-text);
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-weight-extrabold);
   line-height: var(--ss-leading-none);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--topbar-btn-inset);
+  box-shadow: none;
   transition:
     background 160ms ease,
     border-color 160ms ease,
@@ -1227,11 +1226,11 @@
 /* 桌面页眉压缩（≥1024px）：收紧外壳间距与顶栏，3D 舞台上移进首屏。 */
 @media (min-width: 1024px) {
   .app-shell {
-    padding-top: var(--ss-space-2);
-    gap: var(--ss-space-3);
+    padding-top: var(--ss-space-4);
+    gap: var(--ss-space-4);
   }
   .top-header {
-    padding: var(--ss-space-2) var(--ss-space-4);
+    padding: var(--ss-space-2);
     gap: var(--ss-space-1);
   }
   .brand-logo {
@@ -1278,4 +1277,25 @@
   border-radius: var(--ss-radius-pill); border: 1px solid var(--border-soft);
   background: var(--surface-inset); color: var(--text-primary);
   font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-bold); cursor: pointer;
+}
+
+/* 头部减负：设置/玩法收进菜单，裸图标无边框。 */
+.header-utility-row { display: none; }
+@media (max-width: 640px) {
+  .header-utility-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--ss-space-2);
+    width: 100%;
+  }
+  .header-utility-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--ss-space-2);
+    min-height: 44px; border-radius: var(--ss-radius-pill);
+    background: var(--surface-hover); color: var(--text-primary);
+    font-size: var(--ss-font-size-sm); font-weight: var(--ss-weight-extrabold);
+  }
+  .top-header .icon-btn, .top-header .profile-chip, .top-header .menu-toggle-btn {
+    background: transparent; border-color: transparent; box-shadow: none;
+  }
+  .top-header .nav-pill { border-color: transparent; }
 }
