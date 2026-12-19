@@ -143,6 +143,9 @@ test('讲解语音开关与全局音效解绑且各自持久化', async ({ page 
   await expect(narrationToggle).toContainText('讲解语音开');
   await expect(narrationToggle).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: testInfo.outputPath('narration-toggle-on.png') });
+  // 先收起「更多设置」气泡，再操作顶栏「系统设置」
+  await page.keyboard.press('Escape');
+  await expect(narrationToggle).toBeHidden();
 
   // 关全局音效（经顶栏系统设置弹窗）：讲解语音保持开，落盘互不影响。
   const toggleSoundInSettings = async () => {
@@ -155,12 +158,16 @@ test('讲解语音开关与全局音效解绑且各自持久化', async ({ page 
   };
   await toggleSoundInSettings();
   await expect.poll(async () => (await readSettings(page)).soundEnabled).toBe(false);
+  await page.getByRole('button', { name: '更多设置' }).click();
   await expect(narrationToggle).toContainText('讲解语音开');
   expect((await readSettings(page)).narrationEnabled).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(narrationToggle).toBeHidden();
 
   // 音效开回来，再关讲解语音：音效保持开。
   await toggleSoundInSettings();
   await expect.poll(async () => (await readSettings(page)).soundEnabled).toBe(true);
+  await page.getByRole('button', { name: '更多设置' }).click();
   await narrationToggle.click();
   await expect(narrationToggle).toContainText('讲解语音关');
   await expect(narrationToggle).toHaveAttribute('aria-pressed', 'false');

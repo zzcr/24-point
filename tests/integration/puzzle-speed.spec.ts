@@ -131,11 +131,7 @@ test('减弱动效下舞台保留 150ms 淡入，步进时重新触发', async (
   await page.waitForFunction(() => {
     const shellEl = document.querySelector('.puzzle-stage-shell') as HTMLElement | null;
     const animation = shellEl?.getAnimations()[0];
-    return (
-      animation != null &&
-      animation.startTime != null &&
-      performance.now() - Number(animation.startTime) < 500
-    );
+    return animation != null && animation.startTime != null && performance.now() - Number(animation.startTime) < 500;
   });
   const second = await page.evaluate(() => {
     const shellEl = document.querySelector('.puzzle-stage-shell') as HTMLElement;
@@ -166,6 +162,10 @@ test('播放中切换速度档不跳步不停播，暂停后仍停在当前步',
   await expect(page.locator('.mini-step-tag')).toContainText('1/');
   await expect(page.getByRole('button', { name: /暂停/ })).toBeVisible();
   await expect(page.locator('.puzzle-stage-shell')).toHaveAttribute('data-speed', 'slowest');
+
+  // 先收起「更多设置」气泡，再点击底栏暂停按钮。
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeHidden();
 
   await page.getByRole('button', { name: /暂停/ }).click();
   await expect(page.getByRole('button', { name: /播放讲解/ })).toBeVisible();
