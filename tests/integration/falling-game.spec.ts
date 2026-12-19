@@ -399,14 +399,23 @@ test('星块下落手机按键：按住左移连发、按住加速软降', async
         const els = [...document.querySelectorAll('.falling-cell.is-active')];
         if (els.length !== 4) return false;
         const value = Math.min(
-          ...els.map((el) =>
-            axis === 'x' ? el.getBoundingClientRect().x : el.getBoundingClientRect().y,
-          ),
+          ...els.map((el) => (axis === 'x' ? el.getBoundingClientRect().x : el.getBoundingClientRect().y)),
         );
         return direction === 'atMost' ? value <= target : value >= target;
       },
       { axis, target, direction },
       { timeout: 4000 },
+    );
+
+  const waitActiveSettled = () =>
+    page.waitForFunction(
+      () => {
+        const els = [...document.querySelectorAll('.falling-cell.is-active')];
+        if (els.length !== 4) return false;
+        return els.every((el) => el.getAnimations().every((a) => a.playState !== 'running'));
+      },
+      undefined,
+      { timeout: 2000 },
     );
 
   // 按住左移：首次按下移 1 格，DAS 150ms 后每 60ms 连发；轮询到左移满 2 格才松开，
@@ -415,11 +424,12 @@ test('星块下落手机按键：按住左移连发、按住加速软降', async
   await pressDown('左移');
   await waitActiveMin('x', x0 - 2 * cell + 1, 'atMost');
   await page.mouse.up();
-  // 等 70ms FLIP 落定后采样，并确认松开后不再继续左移（容差 1px 抗亚像素）。
-  await page.waitForTimeout(150);
+  // 等 FLIP 动画真正落定后采样，并确认松开后不再继续左移（容差 1px 抗亚像素）。
+  await waitActiveSettled();
   const xSettled = await minX();
   expect(Math.round((x0 - xSettled) / cell)).toBeGreaterThanOrEqual(2);
   await page.waitForTimeout(200);
+  await waitActiveSettled();
   expect(Math.abs((await minX()) - xSettled)).toBeLessThanOrEqual(1);
 
   // 落底换新块：先等旧块进入落底/锁死序列，再等新块出生在棋盘顶部，
@@ -442,7 +452,7 @@ test('星块下落手机按键：按住左移连发、按住加速软降', async
   await pressDown('加速下落');
   await waitActiveMin('y', y0 + 2 * cell - 1, 'atLeast');
   await page.mouse.up();
-  await page.waitForTimeout(150);
+  await waitActiveSettled();
   const ySettled = await minY();
   expect(Math.round((ySettled - y0) / cell)).toBeGreaterThanOrEqual(2);
 
@@ -664,8 +674,7 @@ test('星块下落硬降拖影短促收敛不拖长尾', async ({ page }) => {
   await page.waitForTimeout(250);
   const trail = await page.evaluate(
     () =>
-      (window as unknown as { __trailMax: { count: number; rowSpan: number; transitionDuration: string } })
-        .__trailMax,
+      (window as unknown as { __trailMax: { count: number; rowSpan: number; transitionDuration: string } }).__trailMax,
   );
   expect(trail.count).toBeGreaterThan(0);
   // 改前整条路径 54 格 / 19 行；改后只剩落点上方数格。

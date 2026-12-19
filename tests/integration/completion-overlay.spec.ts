@@ -6,7 +6,18 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(
       'starsprout.arcade.guideSeen.v1',
-      JSON.stringify(['2048', 'sudoku', 'klotski', 'memory', 'slide', 'watersort', 'block', 'rainbow', 'triple', 'nonogram']),
+      JSON.stringify([
+        '2048',
+        'sudoku',
+        'klotski',
+        'memory',
+        'slide',
+        'watersort',
+        'block',
+        'rainbow',
+        'triple',
+        'nonogram',
+      ]),
     );
   });
 });
@@ -49,6 +60,10 @@ test('数字华容道完成弹窗可关闭看棋盘，小条可重开结算', as
 
   const closeBtn = page.getByRole('button', { name: '关闭结算弹窗，查看棋盘' });
   await expect(closeBtn).toBeVisible();
+  // 等结算弹窗入场缩放动画落定，避免动画尾帧出现 43.99997px 亚像素抖动
+  await page
+    .locator('.game-overlay-card')
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
   const box = await closeBtn.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.width).toBeGreaterThanOrEqual(44);
