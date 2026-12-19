@@ -601,10 +601,14 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--ss-space-1);
-  padding: var(--ss-space-2);
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
-  background: var(--surface-card);
+  /* 统计区与页面底色拉开（2026-12-19 真机反馈太接近）：强底+强边框+柔影，
+     双主题都一眼区别；内项再用 inset 底分组。 */
+  background: var(--surface-selected);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--ss-shadow-soft);
 }
 
 .portal-mini-stat {
@@ -614,8 +618,8 @@ function openArchiveTab(tab: ArchiveTab): void {
   line-height: var(--ss-leading-none);
   padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-pill);
-  background: transparent;
-  border: 1px solid transparent;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-soft);
   color: var(--text-primary);
   font-size: var(--ss-font-size-sm);
   transition:
@@ -627,6 +631,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-mini-stat:hover {
   transform: translateY(-2px);
   background: var(--surface-hover);
+  border-color: var(--border-strong);
 }
 
 .mini-stat-svg {

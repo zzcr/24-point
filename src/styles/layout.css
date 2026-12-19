@@ -19,10 +19,13 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  padding: var(--ss-space-3) var(--ss-space-2);
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  padding: var(--ss-space-3) var(--ss-space-4);
+  /* 头部界限（2026-12-19 真机反馈太稀疏）：单层玻璃底+轻边框与内容区
+     分开，按钮仍裸图标不套娃，不回到三层边框拥挤。 */
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--ss-radius-2xl);
+  box-shadow: var(--ss-shadow-soft);
   overflow: visible;
 }
 
@@ -1230,7 +1233,7 @@
     gap: var(--ss-space-4);
   }
   .top-header {
-    padding: var(--ss-space-2);
+    padding: var(--ss-space-2) var(--ss-space-4);
     gap: var(--ss-space-1);
   }
   .brand-logo {
