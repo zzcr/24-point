@@ -6,24 +6,26 @@ import { useSessionStore } from '../stores/session';
 
 const session = useSessionStore();
 const message = useMessage();
+const username = ref('admin');
 const password = ref('');
 const submitting = ref(false);
 
 async function login() {
-  if (!password.value) {
-    message.warning('请输入管理口令');
+  const account = username.value.trim();
+  if (!account || !password.value) {
+    message.warning('请输入管理员账号和密码');
     return;
   }
   submitting.value = true;
   try {
-    await session.login(password.value);
+    await session.login(account, password.value);
     password.value = '';
     message.success('登录成功');
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
       message.error('尝试过多，请稍后再试');
     } else {
-      message.error('口令不正确');
+      message.error('账号或密码不正确');
     }
   } finally {
     submitting.value = false;
@@ -35,13 +37,16 @@ async function login() {
   <NCard title="管理员登录" class="login">
     <NText depth="3">仅运营者本人使用。儿童端无账号、进度只存本机。</NText>
     <NForm class="form" @submit.prevent="login">
-      <NFormItem label="管理口令" path="password">
+      <NFormItem label="账号" path="username">
+        <NInput v-model:value="username" autocomplete="username" placeholder="请输入管理员账号" @keyup.enter="login" />
+      </NFormItem>
+      <NFormItem label="密码" path="password">
         <NInput
           v-model:value="password"
           type="password"
           show-password-on="click"
           autocomplete="current-password"
-          placeholder="请输入管理口令"
+          placeholder="请输入管理员密码"
           @keyup.enter="login"
         />
       </NFormItem>

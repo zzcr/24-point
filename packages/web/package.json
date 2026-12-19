@@ -6,6 +6,7 @@
   "description": "星芽探知馆主前端应用（面向小学生的卡通宇宙主题交互式科普与数学思维训练平台）",
   "scripts": {
     "dev": "vite",
+    "dev:api": "VITE_DATA_MODE=api vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

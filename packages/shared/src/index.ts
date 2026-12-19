@@ -47,9 +47,7 @@ export const BankMetaSchema = z.object({
   id: BankIdSchema,
   label: z.string(),
   questionCount: z.number().int().nonnegative(),
-  tiers: z.array(
-    z.object({ tier: QuizTierSchema, questionCount: z.number().int().nonnegative() }),
-  ),
+  tiers: z.array(z.object({ tier: QuizTierSchema, questionCount: z.number().int().nonnegative() })),
 });
 export type BankMeta = z.infer<typeof BankMetaSchema>;
 
@@ -82,6 +80,7 @@ export const ApiErrorSchema = z.object({
 export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 export const AdminLoginInputSchema = z.object({
+  username: z.string().trim().min(1).max(64),
   password: z.string().min(1).max(256),
 });
 export type AdminLoginInput = z.infer<typeof AdminLoginInputSchema>;
@@ -95,7 +94,6 @@ export const AuditEntrySchema = z.object({
   createdAt: z.string(),
 });
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
-
 
 /* ---- 用户账号 / 孩子档案 / 学期计划契约（2026-12-18 红线变更后） ----
  * 儿童不注册；家长账号仅 api 模式；mock 只有本地游客。最小化收集：
@@ -155,11 +153,15 @@ export const SemesterPlanSchema = z.object({
   termLabel: z.string().min(1).max(24),
   startDate: z.string(),
   endDate: z.string(),
-  goals: z.array(z.object({
-    module: z.string().min(1).max(32),
-    targetCount: z.number().int().nonnegative(),
-    targetMastered: z.number().int().nonnegative().default(0),
-  })).max(8),
+  goals: z
+    .array(
+      z.object({
+        module: z.string().min(1).max(32),
+        targetCount: z.number().int().nonnegative(),
+        targetMastered: z.number().int().nonnegative().default(0),
+      }),
+    )
+    .max(8),
   weekly: z.object({
     sessionsPerWeek: z.number().int().min(1).max(7),
     minutesPerSession: z.number().int().min(5).max(120),

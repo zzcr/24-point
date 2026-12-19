@@ -9,7 +9,7 @@ import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { isArcadeGameId } from '@/core/games/types';
-import { isSignedIn } from '@/core/account/guest';
+import { currentDataMode, ensureApiSession, isSignedIn } from '@/core/account/guest';
 
 /** 全局路由加载状态（驱动顶部细线进度条，消除懒加载等待焦虑） */
 export const isRouteLoading = ref(false);
@@ -126,8 +126,7 @@ export const router = createRouter({
       name: 'archive',
       redirect: (to) => {
         const tab = typeof to.query.tab === 'string' ? to.query.tab : 'overview';
-        const section =
-          tab === 'report' ? 'parent' : tab === 'history' || tab === 'badges' ? 'records' : tab;
+        const section = tab === 'report' ? 'parent' : tab === 'history' || tab === 'badges' ? 'records' : tab;
         return { name: 'me', query: { ...to.query, section } };
       },
     },
@@ -153,9 +152,12 @@ const routeContentModules: Record<string, ContentModuleKey[]> = {
 };
 
 router.beforeEach(async (to, from) => {
-  // 登录门：未登录首入先到登录门（游客一键进），深链回跳；已登录不拦任何点击。
-  if (to.name !== 'login' && to.name !== 'privacy' && !isSignedIn()) {
-    return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+  // 登录门：mock 走本地游客态；api 校验服务端会话（或本模式主动选择的游客试用），未登录先到登录门。
+  if (to.name !== 'login' && to.name !== 'privacy') {
+    const authed = currentDataMode() === 'api' ? await ensureApiSession() : isSignedIn();
+    if (!authed) {
+      return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+    }
   }
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
