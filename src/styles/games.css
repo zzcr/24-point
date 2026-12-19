@@ -5,7 +5,7 @@
 .game-lobby {
   display: flex;
   flex-direction: column;
-  gap: var(--ss-space-5);
+  gap: var(--ss-space-6);
 }
 
 .game-lobby-intro {
@@ -99,8 +99,8 @@
   overflow: hidden;
   border-radius: var(--ss-radius-2xl);
   background: var(--surface-glass);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-glass);
+  border: 1px solid transparent;
+  box-shadow: var(--ss-shadow-soft);
   transition:
     transform 180ms ease,
     border-color 180ms ease,

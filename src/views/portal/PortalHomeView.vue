@@ -359,7 +359,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 <template>
   <div class="portal-home" :class="{ 'portal-entrance-done': !playEntrance }">
     <!-- 1. 简洁欢迎与核心进度条 -->
-    <section class="glass-panel portal-welcome-strip portal-entrance-item" style="--enter-delay: 0ms">
+    <section class="portal-welcome-strip portal-entrance-item" style="--enter-delay: 0ms">
       <div class="portal-welcome-copy">
         <h1>嗨，{{ math24.profile.nickname }}</h1>
         <p>选择一个探索模块开始，详细玩法与分级挑战都在二级页面中</p>
@@ -533,7 +533,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 .portal-home {
   display: flex;
   flex-direction: column;
-  gap: var(--ss-space-4);
+  gap: var(--ss-space-5);
 }
 
 /* 首页入场：欢迎条 → 主推卡 → 续玩行 → 6 张卡片 stagger 上滑，
@@ -582,12 +582,12 @@ function openArchiveTab(tab: ArchiveTab): void {
   justify-content: space-between;
   gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding: var(--ss-space-4) var(--ss-space-4);
+  padding: var(--ss-space-2) var(--ss-space-2);
 }
 
 .portal-welcome-copy h1 {
   margin: 0;
-  font-size: var(--ss-font-size-2xl);
+  font-size: var(--ss-font-size-display);
   font-weight: 900;
 }
 
@@ -601,7 +601,10 @@ function openArchiveTab(tab: ArchiveTab): void {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--ss-space-2);
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-2);
+  border-radius: var(--ss-radius-lg);
+  background: var(--surface-card);
 }
 
 .portal-mini-stat {
@@ -611,8 +614,8 @@ function openArchiveTab(tab: ArchiveTab): void {
   line-height: var(--ss-leading-none);
   padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-pill);
-  background: var(--surface-option);
-  border: 1px solid var(--surface-option-border);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text-primary);
   font-size: var(--ss-font-size-sm);
   transition:
@@ -623,8 +626,7 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 .portal-mini-stat:hover {
   transform: translateY(-2px);
-  border-color: var(--accent-gold);
-  background: var(--surface-option-hover);
+  background: var(--surface-hover);
 }
 
 .mini-stat-svg {
@@ -674,8 +676,8 @@ function openArchiveTab(tab: ArchiveTab): void {
   justify-content: space-between;
   gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding: var(--ss-space-4) var(--ss-space-4);
-  border-radius: var(--ss-radius-lg);
+  padding: var(--ss-space-5) var(--ss-space-5);
+  border-radius: var(--ss-radius-2xl);
   background: var(--surface-banner);
   border: 1.5px solid var(--accent-gold);
   box-shadow: var(--shadow-glass);
@@ -723,7 +725,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   min-width: 104px;
   padding: var(--ss-space-2) var(--ss-space-3);
   border-radius: var(--ss-radius-lg);
-  background: var(--accent-gold-soft);
+  background: transparent;
   flex-shrink: 0;
 }
 
@@ -1003,16 +1005,16 @@ function openArchiveTab(tab: ArchiveTab): void {
 
 @media (max-width: 640px) {
   .portal-home {
-    gap: var(--ss-space-3);
+    gap: var(--ss-space-4);
   }
 
   .portal-welcome-strip {
-    padding: var(--ss-space-3) var(--ss-space-3);
+    padding: var(--ss-space-2) var(--ss-space-1);
     gap: var(--ss-space-2);
   }
 
   .portal-welcome-copy h1 {
-    font-size: var(--ss-font-size-xl);
+    font-size: var(--ss-font-size-display);
   }
 
   .portal-welcome-copy p {
@@ -1043,7 +1045,7 @@ function openArchiveTab(tab: ArchiveTab): void {
   }
 
   .portal-today-hero {
-    padding: var(--ss-space-3);
+    padding: var(--ss-space-4);
     gap: var(--ss-space-3);
   }
 
