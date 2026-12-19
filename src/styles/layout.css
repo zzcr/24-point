@@ -269,8 +269,8 @@
     align-items: stretch;
     gap: var(--ss-space-3);
     /* 菜单外边距（2026-12-19 真机反馈贴边太丑）：横向内距 16 让展开菜单
-       与边框拉开，纵向 8 保持头部紧凑；外壳已有 16 页边距。 */
-    padding: var(--ss-space-2) var(--ss-space-4);
+       与边框拉开，纵向 4 保持头部高度；外壳已有 16 页边距。 */
+    padding: var(--ss-space-1) var(--ss-space-4);
   }
 
   .top-header.is-in-game .header-actions {
@@ -1306,5 +1306,4 @@
   .top-header .nav-pill { border-color: transparent; }
   /* 菜单/关闭图标放大（真机反馈太小）：15px 压制解除，热区仍 44px */
   .mobile-menu-toggle svg { width: 22px; height: 22px; }
-  .header-nav-tabs .nav-pill { min-height: 48px; }
 }
