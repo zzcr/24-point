@@ -34,7 +34,7 @@ export { BIOLOGY_QUESTION_BANK } from './biology';
 export { HISTORY_QUESTION_BANK } from './history';
 
 /** 打包内容版本：mock 模式与 server 种子基线；admin 改题后数据库版本在此之上递增 */
-export const CONTENT_VERSION = 4;
+export const CONTENT_VERSION = 5;
 
 /** 年级学段派生：starter→低+中，medium→中+高，master→高+初中。题干答案不变。 */
 export function gradeBandsForTier(tier: string): GradeBand[] {

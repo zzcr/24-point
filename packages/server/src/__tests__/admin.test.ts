@@ -161,7 +161,7 @@ describe('admin auth + CRUD + taxonomy + dashboard + audit', () => {
 
     // Dashboard
     const dashboard = AdminDashboardSchema.parse(await (await app.request('/api/admin/dashboard', { headers })).json());
-    expect(dashboard.totalQuestions).toBe(148 + 48 + 72 + 96 + 1);
+    expect(dashboard.totalQuestions).toBe(148 + 48 + 72 + 96 + 72 + 1);
     expect(dashboard.subjectStats).toHaveLength(7);
 
     const audit = await (await app.request('/api/admin/audit', { headers })).json();

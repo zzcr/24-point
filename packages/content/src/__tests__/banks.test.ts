@@ -25,8 +25,8 @@ describe('content banks', () => {
     expect(COSMOS_QUESTION_BANK).toHaveLength(48);
     expect(CHINESE_QUESTION_BANK).toHaveLength(60);
     expect(ENGLISH_QUESTION_BANK).toHaveLength(60);
-    expect(CHEMISTRY_QUESTION_BANK).toHaveLength(12);
-    expect(BIOLOGY_QUESTION_BANK).toHaveLength(12);
+    expect(CHEMISTRY_QUESTION_BANK).toHaveLength(48);
+    expect(BIOLOGY_QUESTION_BANK).toHaveLength(48);
     expect(HISTORY_QUESTION_BANK).toHaveLength(72);
   });
 
@@ -41,8 +41,8 @@ describe('content banks', () => {
     expect(counts).toEqual({ low: 8, mid: 12, high: 16, junior: 36 });
   });
 
-  it('chinese/english banks reach 60 with every band covered and unique options', () => {
-    for (const bank of [CHINESE_QUESTION_BANK, ENGLISH_QUESTION_BANK]) {
+  it('chinese/english/biology/chemistry banks expanded with every band covered and unique options', () => {
+    for (const bank of [CHINESE_QUESTION_BANK, ENGLISH_QUESTION_BANK, BIOLOGY_QUESTION_BANK, CHEMISTRY_QUESTION_BANK]) {
       const bands = new Set<string>();
       for (const q of bank) {
         expect(new Set(q.options).size).toBe(4);
