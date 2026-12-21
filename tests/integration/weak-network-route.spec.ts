@@ -31,19 +31,19 @@ test('当弱网切换路由挂起时应该超时出重试条且恢复后重试�
     await route.continue().catch(() => undefined);
   });
 
-  await page.goto('/#/');
-  await expect(page.locator('.portal-tile').first()).toBeVisible();
+  await page.goto('/#/subjects/geography');
+  await expect(page.getByRole('button', { name: /地球课堂/ })).toBeVisible();
 
   // 点进地球课堂：骨架出现（即时反馈不回退）。
-  await page.locator('.portal-tile', { hasText: '地球课堂' }).first().click();
+  await page.getByRole('button', { name: /地球课堂/ }).click();
   await expect(page.locator('.science-module-skeleton')).toBeVisible({ timeout: 5000 });
   await page.screenshot({ path: testInfo.outputPath('weak-network-skeleton-390.png') });
 
-  // 超时兜底：骨架消失、停在首页、重试条出现（不再卡住）。
+  // 超时兜底：骨架消失、停在地理学科页、重试条出现（不再卡住）。
   const retryBar = page.locator('.route-load-error');
   await expect(retryBar).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.science-module-skeleton')).toHaveCount(0);
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL(/#\/subjects\/geography$/);
   const retryBox = await page.locator('.route-load-retry').boundingBox();
   expect(retryBox!.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: testInfo.outputPath('weak-network-retry-bar-390.png') });
@@ -56,10 +56,10 @@ test('当弱网切换路由挂起时应该超时出重试条且恢复后重试�
   await expect(page.locator('.science-module-skeleton')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('weak-network-recovered-390.png') });
 
-  // 已缓存路由弱网可进：回首页再进地球课堂应直接到达、无重试条。
-  await page.goto('/#/');
-  await expect(page.locator('.portal-tile').first()).toBeVisible();
-  await page.locator('.portal-tile', { hasText: '地球课堂' }).first().click();
+  // 已缓存路由弱网可进：回地理学科页再进地球课堂应直接到达、无重试条。
+  await page.goto('/#/subjects/geography');
+  await expect(page.getByRole('button', { name: /地球课堂/ })).toBeVisible();
+  await page.getByRole('button', { name: /地球课堂/ }).click();
   await expect(page).toHaveURL(/#\/science/, { timeout: 10_000 });
   await expect(page.locator('.route-load-error')).toHaveCount(0);
 });

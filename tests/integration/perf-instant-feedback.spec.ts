@@ -11,7 +11,7 @@ test('portal tile shows entering state on pointerdown and navigates', async ({ p
   await expect(tile).toHaveAttribute('aria-busy', 'true');
   await page.screenshot({ path: testInfo.outputPath('portal-entering-390.png') });
   await tile.click();
-  await expect(page).toHaveURL(/#\/puzzles/);
+  await expect(page).toHaveURL(/#\/subjects\/chinese/);
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
@@ -23,7 +23,9 @@ test('portal tile shows entering state on pointerdown and navigates', async ({ p
 
 test('home idle prefetches portal modules', async ({ page }) => {
   const fetched: string[] = [];
-  page.on('response', (r) => { if (r.url().endsWith('.js')) fetched.push(r.url()); });
+  page.on('response', (r) => {
+    if (r.url().endsWith('.js')) fetched.push(r.url());
+  });
   await page.goto('/#/');
   await expect(page.locator('.portal-tile').first()).toBeVisible();
   await expect
@@ -39,7 +41,9 @@ test('saveData disables idle prefetch', async ({ page }) => {
     });
   });
   const fetched: string[] = [];
-  page.on('response', (r) => { if (r.url().endsWith('.js')) fetched.push(r.url()); });
+  page.on('response', (r) => {
+    if (r.url().endsWith('.js')) fetched.push(r.url());
+  });
   await page.goto('/#/');
   await expect(page.locator('.portal-tile').first()).toBeVisible();
   await page.waitForTimeout(3500);
