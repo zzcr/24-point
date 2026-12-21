@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createMockApp } from '@starsprout/mock';
-import { BankPayloadSchema, ContentVersionSchema, HealthSchema } from '@starsprout/shared';
+import {
+  BANK_IDS,
+  BankPayloadSchema,
+  ContentVersionSchema,
+  HealthSchema,
+  TaxonomyPayloadSchema,
+} from '@starsprout/shared';
 import { createApp } from '../app';
 import { openDb, seedIfEmpty } from '../db';
 
@@ -16,13 +22,20 @@ function contractSuite(name: string, request: (path: string) => Promise<Response
       expect(HealthSchema.parse(await res.json()).ok).toBe(true);
     });
 
-    it('version reports 48/52/48', async () => {
+    it('version reports all 7 banks', async () => {
       const version = ContentVersionSchema.parse(await (await request('/api/content/version')).json());
-      expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48]);
+      expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 12, 12, 12, 12]);
+    });
+
+    it('taxonomy groups subjects and modules', async () => {
+      const taxonomy = TaxonomyPayloadSchema.parse(await (await request('/api/taxonomy')).json());
+      expect(taxonomy.subjects).toHaveLength(6);
+      const geo = taxonomy.subjects.find((s) => s.code === 'geography');
+      expect(geo?.modules.map((m) => m.code)).toEqual(['earth', 'world', 'cosmos']);
     });
 
     it('each bank payload matches contract', async () => {
-      for (const bank of ['earth', 'world', 'cosmos'] as const) {
+      for (const bank of BANK_IDS) {
         const payload = BankPayloadSchema.parse(await (await request(`/api/banks/${bank}`)).json());
         expect(payload.bank).toBe(bank);
         expect(payload.questions.length).toBeGreaterThan(0);

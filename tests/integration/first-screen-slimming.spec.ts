@@ -25,9 +25,7 @@ async function waitForStableClickTarget(page: Page, selector: string): Promise<v
         return target instanceof Element && (el.contains(target) || target.contains(el));
       });
       const rect = el.getBoundingClientRect();
-      const signature = [rect.x, rect.y, rect.width, rect.height]
-        .map((value) => Math.round(value * 10) / 10)
-        .join('/');
+      const signature = [rect.x, rect.y, rect.width, rect.height].map((value) => Math.round(value * 10) / 10).join('/');
       const w = window as unknown as { __stableClickSignature?: string; __stableClickFrames?: number };
       if (!running && w.__stableClickSignature === signature) {
         w.__stableClickFrames = (w.__stableClickFrames ?? 0) + 1;
@@ -49,10 +47,7 @@ async function waitForStableClickTarget(page: Page, selector: string): Promise<v
  * 任一先到即继续，后续仍用原断言核对最终状态，点击没真正落地时断言照样红。
  */
 async function clickAndWaitForState(clickTarget: Locator, arrived: () => Promise<unknown>): Promise<void> {
-  await Promise.race([
-    clickTarget.click({ timeout: 15000 }).catch(() => undefined),
-    arrived().catch(() => undefined),
-  ]);
+  await Promise.race([clickTarget.click({ timeout: 15000 }).catch(() => undefined), arrived().catch(() => undefined)]);
 }
 
 /**
@@ -63,7 +58,9 @@ async function clickAndWaitForState(clickTarget: Locator, arrived: () => Promise
 test('lazy modules load on entry: science / world / cosmos / puzzles', async ({ page }) => {
   await page.goto('/#/');
 
-  await page.locator('.portal-tile', { hasText: '地球课堂' }).click();
+  await page.locator('.portal-tile', { hasText: '地理' }).click();
+  await expect(page).toHaveURL(/#\/subjects\/geography/);
+  await page.getByRole('button', { name: /地球课堂/ }).click();
   await expect(page).toHaveURL(/#\/science/);
   await expect(page.getByRole('heading', { name: '地球课堂', exact: true })).toBeVisible();
   // 进赛题集后档位真实可见：题库进模块时已加载，不是空占位。
@@ -100,12 +97,15 @@ test('home load does not fetch lazy content chunks until a module is entered', a
   });
 
   await page.goto('/#/');
-  await expect(page.getByRole('button', { name: '速算 24 点' })).toBeVisible();
-  // 首屏阶段（idle 预取 900ms 后才开始）懒分包不应出现；idle 后预热六栏目是新策略。
+  await expect(page.locator('.portal-tile', { hasText: '数学' })).toBeVisible();
+  // 首屏阶段（idle 预取 900ms 后才开始）懒分包不应出现；idle 后预热栏目是新策略。
   expect(fetchedJs.filter((url) => lazyChunk.test(url))).toEqual([]);
 
-  // 进地球课堂后科学题库分包才加载。
-  await page.locator('.portal-tile', { hasText: '地球课堂' }).click();
+  // 进地理 → 地球课堂后科学题库分包才加载。
+  await page.locator('.portal-tile', { hasText: '地理' }).click();
+  await expect(page).toHaveURL(/#\/subjects\/geography/);
+  await page.getByRole('button', { name: /地球课堂/ }).click();
+  await expect(page).toHaveURL(/#\/science/);
   await expect(page.getByRole('heading', { name: '地球课堂', exact: true })).toBeVisible();
   expect(fetchedJs.filter((url) => lazyChunk.test(url)).length).toBeGreaterThan(0);
 });

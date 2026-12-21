@@ -6,27 +6,165 @@ import { z } from 'zod';
  * 改契约时各处同时类型报错，防 mock 与真服务漂移。
  */
 
-export const BankIdSchema = z.enum(['earth', 'world', 'cosmos']);
-export type BankId = z.infer<typeof BankIdSchema>;
+/* ---- 年级与学段契约（1-9 年级：小学 1-6 + 初中 7-9） ---- */
+export const GradeSchema = z.number().int().min(1).max(9);
+export type Grade = z.infer<typeof GradeSchema>;
 
-export const BANK_IDS: readonly BankId[] = ['earth', 'world', 'cosmos'];
+export const GRADE_BANDS = ['low', 'mid', 'high', 'junior'] as const;
+export const GradeBandSchema = z.enum(GRADE_BANDS);
+export type GradeBand = z.infer<typeof GradeBandSchema>;
+
+export const GRADE_BAND_LABELS: Record<GradeBand, string> = {
+  low: '小学低段（1-2年级）',
+  mid: '小学中段（3-4年级）',
+  high: '小学高段（5-6年级）',
+  junior: '初中段（7-9年级）',
+};
+
+export function gradeBandOf(grade: number): GradeBand {
+  if (grade <= 2) return 'low';
+  if (grade <= 4) return 'mid';
+  if (grade <= 6) return 'high';
+  return 'junior';
+}
+
+export function gradeLabel(grade: number): string {
+  if (grade <= 6) return `${grade} 年级`;
+  const names = ['初一', '初二', '初三'];
+  return `${names[grade - 7] ?? `${grade} 年级`}（${grade}年级）`;
+}
+
+export function gradeShortLabel(grade: number): string {
+  if (grade <= 6) return `${grade}年级`;
+  const names = ['初一', '初二', '初三'];
+  return names[grade - 7] ?? `${grade}年级`;
+}
+
+/* ---- 学科与题库契约（Subject → Module → Bank） ---- */
+export const SUBJECT_CODES = ['chinese', 'math', 'english', 'geography', 'chemistry', 'biology'] as const;
+export const SubjectCodeSchema = z.enum(SUBJECT_CODES);
+export type SubjectCode = z.infer<typeof SubjectCodeSchema>;
+
+export const SUBJECT_LABELS: Record<SubjectCode, string> = {
+  chinese: '语文',
+  math: '数学',
+  english: '英语',
+  geography: '地理',
+  chemistry: '化学',
+  biology: '生物',
+};
+
+export const BANK_IDS = ['earth', 'world', 'cosmos', 'chinese', 'english', 'chemistry', 'biology'] as const;
+export const BankIdSchema = z.enum(BANK_IDS);
+export type BankId = z.infer<typeof BankIdSchema>;
 
 export const BANK_LABELS: Record<BankId, string> = {
   earth: '地球课堂',
   world: '世界之最',
   cosmos: '宇宙科普',
+  chinese: '语文精练',
+  english: '英语词句',
+  chemistry: '化学探秘',
+  biology: '生物探索',
+};
+
+export const BANK_TO_SUBJECT: Record<BankId, SubjectCode> = {
+  earth: 'geography',
+  world: 'geography',
+  cosmos: 'geography',
+  chinese: 'chinese',
+  english: 'english',
+  chemistry: 'chemistry',
+  biology: 'biology',
 };
 
 export const QuizTierSchema = z.enum(['starter', 'medium', 'master']);
 export type QuizTier = z.infer<typeof QuizTierSchema>;
 
+export const QuestionStatusSchema = z.enum(['published', 'draft']);
+export type QuestionStatus = z.infer<typeof QuestionStatusSchema>;
+
+export const ModuleKindSchema = z.enum(['quiz_bank', 'interactive_app', 'arcade']);
+export type ModuleKind = z.infer<typeof ModuleKindSchema>;
+
 /**
- * 三套科普赛题的公共字段。题型专有字段（地球 demoPreset、世界 landmarkId/image、
- * 宇宙 focusBodyId）原样保留在 extra 中，迁移与 CRUD 不丢字段、不改题干答案。
+ * 学科元数据（数据库 subjects 表映射）。
+ */
+export const SubjectMetaSchema = z.object({
+  id: z.string().min(1).max(64),
+  code: SubjectCodeSchema,
+  name: z.string().min(1).max(32),
+  description: z.string().min(1).max(200),
+  icon: z.string().min(1).max(32),
+  colorToken: z.string().min(1).max(64),
+  sortOrder: z.number().int().nonnegative(),
+  enabled: z.boolean(),
+  gradeMin: GradeSchema,
+  gradeMax: GradeSchema,
+  updatedAt: z.string().optional(),
+});
+export type SubjectMeta = z.infer<typeof SubjectMetaSchema>;
+
+export const SubjectUpdateInputSchema = z.object({
+  name: z.string().trim().min(1).max(32).optional(),
+  description: z.string().trim().min(1).max(200).optional(),
+  sortOrder: z.number().int().nonnegative().optional(),
+  enabled: z.boolean().optional(),
+  gradeMin: GradeSchema.optional(),
+  gradeMax: GradeSchema.optional(),
+});
+export type SubjectUpdateInput = z.infer<typeof SubjectUpdateInputSchema>;
+
+/**
+ * 学科下属功能模块元数据（数据库 modules 表映射）。
+ */
+export const ModuleMetaSchema = z.object({
+  id: z.string().min(1).max(64),
+  subjectCode: SubjectCodeSchema,
+  code: z.string().min(1).max(64),
+  name: z.string().min(1).max(40),
+  kind: ModuleKindSchema,
+  bankId: BankIdSchema.nullable().default(null),
+  routePath: z.string().min(1).max(120),
+  description: z.string().min(1).max(200),
+  sortOrder: z.number().int().nonnegative(),
+  enabled: z.boolean(),
+  gradeBands: z.array(GradeBandSchema).default(['low', 'mid', 'high', 'junior']),
+  questionCount: z.number().int().nonnegative().optional(),
+  updatedAt: z.string().optional(),
+});
+export type ModuleMeta = z.infer<typeof ModuleMetaSchema>;
+
+export const ModuleUpdateInputSchema = z.object({
+  name: z.string().trim().min(1).max(40).optional(),
+  description: z.string().trim().min(1).max(200).optional(),
+  sortOrder: z.number().int().nonnegative().optional(),
+  enabled: z.boolean().optional(),
+  gradeBands: z.array(GradeBandSchema).min(1).optional(),
+});
+export type ModuleUpdateInput = z.infer<typeof ModuleUpdateInputSchema>;
+
+export const SubjectWithModulesSchema = SubjectMetaSchema.extend({
+  modules: z.array(ModuleMetaSchema),
+  questionCount: z.number().int().nonnegative().default(0),
+});
+export type SubjectWithModules = z.infer<typeof SubjectWithModulesSchema>;
+
+export const TaxonomyPayloadSchema = z.object({
+  version: z.number().int().nonnegative(),
+  subjects: z.array(SubjectWithModulesSchema),
+});
+export type TaxonomyPayload = z.infer<typeof TaxonomyPayloadSchema>;
+
+/**
+ * 赛题公共字段。原三套科普题专有字段（demoPreset / landmarkId / image / focusBodyId）
+ * 原样保留在 extra 中，迁移与 CRUD 不丢字段、不改题干答案。
  */
 export const QuizQuestionSchema = z.object({
   id: z.string().min(1).max(64),
   bank: BankIdSchema,
+  subjectCode: SubjectCodeSchema.optional(),
+  moduleCode: z.string().min(1).max(64).optional(),
   tier: QuizTierSchema,
   kind: z.string().min(1).max(64),
   prompt: z.string().min(1).max(500),
@@ -35,7 +173,8 @@ export const QuizQuestionSchema = z.object({
   hint: z.string().min(1).max(500),
   explanation: z.string().min(1).max(1000),
   extra: z.record(z.string(), z.unknown()).default({}),
-  gradeBands: z.array(z.enum(['low', 'mid', 'high'])).optional(),
+  gradeBands: z.array(GradeBandSchema).optional(),
+  status: QuestionStatusSchema.default('published'),
 });
 export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 
@@ -43,16 +182,25 @@ export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 export const QuizQuestionInputSchema = QuizQuestionSchema.omit({ id: true, bank: true });
 export type QuizQuestionInput = z.infer<typeof QuizQuestionInputSchema>;
 
+export const BatchImportQuestionsInputSchema = z.object({
+  questions: z.array(QuizQuestionInputSchema).min(1).max(200),
+});
+export type BatchImportQuestionsInput = z.infer<typeof BatchImportQuestionsInputSchema>;
+
 export const BankMetaSchema = z.object({
   id: BankIdSchema,
+  subjectCode: SubjectCodeSchema.optional(),
   label: z.string(),
   questionCount: z.number().int().nonnegative(),
+  publishedCount: z.number().int().nonnegative().optional(),
+  draftCount: z.number().int().nonnegative().optional(),
   tiers: z.array(z.object({ tier: QuizTierSchema, questionCount: z.number().int().nonnegative() })),
 });
 export type BankMeta = z.infer<typeof BankMetaSchema>;
 
 export const BankPayloadSchema = z.object({
   bank: BankIdSchema,
+  subjectCode: SubjectCodeSchema.optional(),
   version: z.number().int().nonnegative(),
   questions: z.array(QuizQuestionSchema),
 });
@@ -85,9 +233,21 @@ export const AdminLoginInputSchema = z.object({
 });
 export type AdminLoginInput = z.infer<typeof AdminLoginInputSchema>;
 
+export const AuditActionSchema = z.enum([
+  'create',
+  'update',
+  'delete',
+  'login',
+  'seed',
+  'subject_update',
+  'module_update',
+  'batch_import',
+]);
+export type AuditAction = z.infer<typeof AuditActionSchema>;
+
 export const AuditEntrySchema = z.object({
   id: z.number().int(),
-  action: z.enum(['create', 'update', 'delete', 'login', 'seed']),
+  action: AuditActionSchema,
   bank: BankIdSchema.nullable(),
   questionId: z.string().nullable(),
   detail: z.string(),
@@ -95,16 +255,49 @@ export const AuditEntrySchema = z.object({
 });
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 
+/** 管理后台总览统计（严格遵循隐私红线：只返回脱敏聚合指标，不返回个人明细） */
+export const AdminDashboardSchema = z.object({
+  contentVersion: z.number().int().nonnegative(),
+  totalQuestions: z.number().int().nonnegative(),
+  publishedQuestions: z.number().int().nonnegative(),
+  draftQuestions: z.number().int().nonnegative(),
+  subjectStats: z.array(
+    z.object({
+      code: SubjectCodeSchema,
+      name: z.string(),
+      enabled: z.boolean(),
+      moduleCount: z.number().int().nonnegative(),
+      questionCount: z.number().int().nonnegative(),
+      publishedCount: z.number().int().nonnegative(),
+      draftCount: z.number().int().nonnegative(),
+    }),
+  ),
+  gradeBandStats: z.array(
+    z.object({
+      band: GradeBandSchema,
+      label: z.string(),
+      questionCount: z.number().int().nonnegative(),
+    }),
+  ),
+  userStats: z.object({
+    parentAccountCount: z.number().int().nonnegative(),
+    studentProfileCount: z.number().int().nonnegative(),
+    gradeDistribution: z.array(
+      z.object({
+        grade: GradeSchema,
+        count: z.number().int().nonnegative(),
+      }),
+    ),
+    totalCompleted: z.number().int().nonnegative(),
+    totalMinutes: z.number().int().nonnegative(),
+  }),
+  recentAudit: z.array(AuditEntrySchema),
+});
+export type AdminDashboard = z.infer<typeof AdminDashboardSchema>;
+
 /* ---- 用户账号 / 孩子档案 / 学期计划契约（2026-12-18 红线变更后） ----
  * 儿童不注册；家长账号仅 api 模式；mock 只有本地游客。最小化收集：
  * 不收真名/学校/生日/手机号。 */
-export const GradeSchema = z.number().int().min(1).max(6);
-export type Grade = z.infer<typeof GradeSchema>;
-export const GradeBandSchema = z.enum(['low', 'mid', 'high']);
-export type GradeBand = z.infer<typeof GradeBandSchema>;
-export function gradeBandOf(grade: number): GradeBand {
-  return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high';
-}
 export const CONSENT_VERSION = '2026-12-18-v1';
 export const StudentProfileSchema = z.object({
   id: z.string().min(1).max(64),

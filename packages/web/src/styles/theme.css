@@ -379,6 +379,14 @@
   --module-cosmos-accent: var(--ss-color-mauve-400);
   --module-games-bg: var(--ss-color-pink-600);
   --module-games-accent: var(--ss-color-pink-300);
+  --module-chinese-bg: var(--ss-color-gold-700);
+  --module-chinese-accent: var(--ss-color-gold-400);
+  --module-english-bg: var(--ss-color-indigo-700);
+  --module-english-accent: var(--ss-color-blue-300);
+  --module-chemistry-bg: var(--ss-color-purple-700);
+  --module-chemistry-accent: var(--ss-color-mauve-400);
+  --module-biology-bg: var(--ss-color-emerald-700);
+  --module-biology-accent: var(--ss-color-emerald-400);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-space-900) 50%, transparent);
@@ -798,6 +806,14 @@
   --module-cosmos-accent: var(--ss-color-plum-500);
   --module-games-bg: var(--ss-color-pink-600);
   --module-games-accent: var(--ss-color-crimson-500);
+  --module-chinese-bg: var(--ss-color-clay-600);
+  --module-chinese-accent: var(--ss-color-clay-700);
+  --module-english-bg: var(--ss-color-sea-600);
+  --module-english-accent: var(--ss-color-sea-600);
+  --module-chemistry-bg: var(--ss-color-plum-600);
+  --module-chemistry-accent: var(--ss-color-plum-500);
+  --module-biology-bg: var(--ss-color-pine-600);
+  --module-biology-accent: var(--ss-color-pine-600);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-sage-500) 30%, transparent);

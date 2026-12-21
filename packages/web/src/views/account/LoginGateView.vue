@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { AccountSessionSchema } from '@starsprout/shared';
+import { AccountSessionSchema, gradeShortLabel } from '@starsprout/shared';
 import { loadGuest, signInGuest, signInParentSession } from '@/core/account/guest';
 import { useMath24Store } from '@/stores/useMath24Store';
 
@@ -154,7 +154,7 @@ async function submitParentAuth(): Promise<void> {
             </label>
             <div class="grades" role="radiogroup" aria-label="选择年级">
               <button
-                v-for="g in 6"
+                v-for="g in 9"
                 :key="g"
                 type="button"
                 role="radio"
@@ -162,7 +162,7 @@ async function submitParentAuth(): Promise<void> {
                 :class="{ active: grade === g }"
                 @click="grade = g"
               >
-                {{ g }} 年级
+                {{ g <= 6 ? `${g} 年级` : gradeShortLabel(g) }}
               </button>
             </div>
             <label class="consent">
@@ -191,7 +191,7 @@ async function submitParentAuth(): Promise<void> {
         <label>昵称<input v-model="nickname" maxlength="12" autocomplete="off" /></label>
         <div class="grades" role="radiogroup" aria-label="选择年级">
           <button
-            v-for="g in 6"
+            v-for="g in 9"
             :key="g"
             type="button"
             role="radio"
@@ -199,7 +199,7 @@ async function submitParentAuth(): Promise<void> {
             :class="{ active: grade === g }"
             @click="grade = g"
           >
-            {{ g }} 年级
+            {{ g <= 6 ? `${g} 年级` : gradeShortLabel(g) }}
           </button>
         </div>
         <button type="button" class="primary" @click="enterGuest">游客进入</button>

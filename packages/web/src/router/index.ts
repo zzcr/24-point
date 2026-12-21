@@ -38,6 +38,11 @@ export const router = createRouter({
       component: routeLoaders.home,
     },
     {
+      path: '/subjects/:subject',
+      name: 'subject',
+      component: routeLoaders.subject,
+    },
+    {
       path: '/math24',
       name: 'math24',
       component: routeLoaders.math24,

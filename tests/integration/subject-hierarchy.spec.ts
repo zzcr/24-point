@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('subject hierarchy & grade flow', () => {
+  test('desktop 1280: grade switch, 6 subjects, geography grouping, and chemistry quiz', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/#/');
+
+    // 首页展示 6 大学科 + 独立课间益智专区
+    const subjectTiles = page.locator('.portal-launcher-grid .portal-tile');
+    await expect(subjectTiles).toHaveCount(6);
+    await expect(page.locator('.portal-arcade-section')).toBeVisible();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: testInfo.outputPath('desktop-home-subjects.png'), fullPage: true });
+
+    // 切换为初一（7年级）
+    await page.locator('.portal-grade-badge').click();
+    await page.getByRole('radio', { name: '初一' }).click();
+    await expect(page.locator('.portal-grade-badge')).toContainText('初一');
+
+    // 进入地理学科大厅，确认地球课堂/世界之最/宇宙科普归属地理
+    await page.locator('.portal-launcher-grid .portal-tile', { hasText: '地理' }).click();
+    await expect(page).toHaveURL(/#\/subjects\/geography/);
+    await expect(page.getByRole('button', { name: /地球课堂/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /世界之最/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /宇宙科普/ })).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: testInfo.outputPath('desktop-subject-geography.png'), fullPage: true });
+
+    // 进入化学学科，启动初中段交互答题
+    await page.getByRole('button', { name: '化学' }).first().click();
+    await expect(page).toHaveURL(/#\/subjects\/chemistry/);
+    await expect(page.getByRole('heading', { name: '化学', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /开始本轮练习/ }).click();
+    await expect(page.locator('.arena-prompt')).toBeVisible();
+    await page.locator('.arena-option-btn').first().click();
+    await expect(page.locator('.arena-feedback')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('desktop-subject-chemistry-quiz.png'), fullPage: true });
+  });
+
+  test('mobile 390: no horizontal overflow on home and subject hub', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/');
+    await expect(page.locator('.portal-launcher-grid .portal-tile')).toHaveCount(6);
+    const homeOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(homeOverflow).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: testInfo.outputPath('mobile-390-home.png'), fullPage: true });
+
+    await page.locator('.portal-launcher-grid .portal-tile', { hasText: '地理' }).click();
+    await expect(page).toHaveURL(/#\/subjects\/geography/);
+    const subOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(subOverflow).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath('mobile-390-geography.png'), fullPage: true });
+  });
+});

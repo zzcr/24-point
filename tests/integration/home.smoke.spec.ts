@@ -3,8 +3,11 @@ import { expect, test } from '@playwright/test';
 test('home renders and opens a learning module', async ({ page }) => {
   await page.goto('/#/');
 
-  await expect(page.getByRole('button', { name: '速算 24 点' })).toBeVisible();
-  await page.getByRole('button', { name: '速算 24 点' }).click();
+  await expect(page.locator('.portal-tile', { hasText: '数学' })).toBeVisible();
+  await page.locator('.portal-tile', { hasText: '数学' }).click();
+
+  await expect(page).toHaveURL(/#\/subjects\/math/);
+  await page.getByRole('button', { name: /速算 24 点/ }).click();
 
   await expect(page).toHaveURL(/#\/math24/);
   await expect(page.getByRole('heading', { name: '选择难度星球 · 点击即刻出征' })).toBeVisible();
@@ -19,7 +22,7 @@ for (const width of [1280, 1024] as const) {
 
       const header = page.locator('.top-header');
       await expect(header).toBeVisible();
-      await expect(page.locator('.header-nav-tabs .nav-pill')).toHaveCount(7);
+      await expect(page.locator('.header-nav-tabs .nav-pill')).toHaveCount(8);
 
       const layout = await header.evaluate((element) => {
         const bounds = element.getBoundingClientRect();

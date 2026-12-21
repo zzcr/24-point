@@ -30,16 +30,36 @@ usePopoverDismiss(
   },
 );
 
-const isMathActive = computed(() => route.name === 'math24' || route.name === 'game' || route.name === 'summary');
+const activeSubject = computed(() => (route.name === 'subject' ? String(route.params.subject ?? '') : ''));
+const isMathActive = computed(
+  () =>
+    route.name === 'math24' ||
+    route.name === 'game' ||
+    route.name === 'summary' ||
+    route.name === 'puzzles' ||
+    route.name === 'puzzle-play' ||
+    activeSubject.value === 'math',
+);
+const isGeographyActive = computed(
+  () =>
+    route.name === 'science' ||
+    route.name === 'science-quiz' ||
+    route.name === 'world' ||
+    route.name === 'world-quiz' ||
+    route.name === 'cosmos' ||
+    route.name === 'cosmos-quiz' ||
+    activeSubject.value === 'geography',
+);
 const isMeActive = computed(() => route.name === 'me' || route.name === 'archive');
 
 const currentNavLabel = computed(() => {
   if (route.name === 'home') return '首页';
-  if (isMathActive.value) return '24点';
-  if (route.name === 'puzzles' || route.name === 'puzzle-play') return '思维';
-  if (route.name === 'science' || route.name === 'science-quiz') return '地球';
-  if (route.name === 'world' || route.name === 'world-quiz') return '世界';
-  if (route.name === 'cosmos' || route.name === 'cosmos-quiz') return '宇宙';
+  if (isMathActive.value) return '数学';
+  if (activeSubject.value === 'chinese') return '语文';
+  if (activeSubject.value === 'english') return '英语';
+  if (isGeographyActive.value) return '地理';
+  if (activeSubject.value === 'chemistry') return '化学';
+  if (activeSubject.value === 'biology') return '生物';
   if (route.name === 'games' || route.name === 'arcade-play') return '益智';
   if (route.name === 'me' || route.name === 'archive') return '我的';
   return '菜单';
@@ -58,6 +78,12 @@ function go(name: string, playAudio = true): void {
   if (playAudio) soundEngine.playSelect();
   mobileMenuOpen.value = false;
   void router.push({ name });
+}
+
+function goSubject(subject: string): void {
+  soundEngine.playSelect();
+  mobileMenuOpen.value = false;
+  void router.push({ name: 'subject', params: { subject } });
 }
 
 function toggleMobileMenu(): void {
@@ -208,52 +234,62 @@ function toggleDesktopMenu(): void {
           <button
             class="nav-pill"
             :class="{ active: isMathActive }"
-            @pointerenter="prefetchRoute('math24')"
-            @pointerdown="prefetchRoute('math24')"
-            @click="go('math24')"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('math')"
           >
-            <ModuleIconSvg name="math24" :size="16" /><span class="nav-label-full">速算24点</span
-            ><span class="nav-label-short">24点</span>
+            <ModuleIconSvg name="math24" :size="16" /><span class="nav-label-full">数学</span
+            ><span class="nav-label-short">数学</span>
           </button>
           <button
             class="nav-pill"
-            :class="{ active: route.name === 'puzzles' }"
-            @pointerenter="prefetchRoute('puzzles')"
-            @pointerdown="prefetchRoute('puzzles')"
-            @click="go('puzzles')"
+            :class="{ active: activeSubject === 'chinese' }"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('chinese')"
           >
-            <ModuleIconSvg name="puzzles" :size="16" /><span class="nav-label-full">思维动画</span
-            ><span class="nav-label-short">思维</span>
+            <ModuleIconSvg name="chinese" :size="16" /><span class="nav-label-full">语文</span
+            ><span class="nav-label-short">语文</span>
           </button>
           <button
             class="nav-pill"
-            :class="{ active: route.name === 'science' }"
-            @pointerenter="prefetchRoute('science')"
-            @pointerdown="prefetchRoute('science')"
-            @click="go('science')"
+            :class="{ active: activeSubject === 'english' }"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('english')"
           >
-            <ModuleIconSvg name="science" :size="16" /><span class="nav-label-full">地球课堂</span
-            ><span class="nav-label-short">地球</span>
+            <ModuleIconSvg name="english" :size="16" /><span class="nav-label-full">英语</span
+            ><span class="nav-label-short">英语</span>
           </button>
           <button
             class="nav-pill"
-            :class="{ active: route.name === 'world' }"
-            @pointerenter="prefetchRoute('world')"
-            @pointerdown="prefetchRoute('world')"
-            @click="go('world')"
+            :class="{ active: isGeographyActive }"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('geography')"
           >
-            <ModuleIconSvg name="world" :size="16" /><span class="nav-label-full">世界之最</span
-            ><span class="nav-label-short">世界</span>
+            <ModuleIconSvg name="science" :size="16" /><span class="nav-label-full">地理</span
+            ><span class="nav-label-short">地理</span>
           </button>
           <button
             class="nav-pill"
-            :class="{ active: route.name === 'cosmos' }"
-            @pointerenter="prefetchRoute('cosmos')"
-            @pointerdown="prefetchRoute('cosmos')"
-            @click="go('cosmos')"
+            :class="{ active: activeSubject === 'chemistry' }"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('chemistry')"
           >
-            <ModuleIconSvg name="cosmos" :size="16" /><span class="nav-label-full">宇宙科普</span
-            ><span class="nav-label-short">宇宙</span>
+            <ModuleIconSvg name="chemistry" :size="16" /><span class="nav-label-full">化学</span
+            ><span class="nav-label-short">化学</span>
+          </button>
+          <button
+            class="nav-pill"
+            :class="{ active: activeSubject === 'biology' }"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('biology')"
+          >
+            <ModuleIconSvg name="biology" :size="16" /><span class="nav-label-full">生物</span
+            ><span class="nav-label-short">生物</span>
           </button>
           <button
             class="nav-pill"
@@ -262,7 +298,7 @@ function toggleDesktopMenu(): void {
             @pointerdown="prefetchRoute('games')"
             @click="go('games')"
           >
-            <ModuleIconSvg name="games" :size="16" /><span class="nav-label-full">益智游戏</span
+            <ModuleIconSvg name="games" :size="16" /><span class="nav-label-full">课间益智</span
             ><span class="nav-label-short">益智</span>
           </button>
         </div>
