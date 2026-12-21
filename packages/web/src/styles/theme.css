@@ -387,6 +387,8 @@
   --module-chemistry-accent: var(--ss-color-mauve-400);
   --module-biology-bg: var(--ss-color-emerald-700);
   --module-biology-accent: var(--ss-color-emerald-400);
+  --module-history-bg: var(--ss-color-clay-700);
+  --module-history-accent: var(--ss-color-apricot-400);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-space-900) 50%, transparent);
@@ -814,6 +816,8 @@
   --module-chemistry-accent: var(--ss-color-plum-500);
   --module-biology-bg: var(--ss-color-pine-600);
   --module-biology-accent: var(--ss-color-pine-600);
+  --module-history-bg: var(--ss-color-clay-600);
+  --module-history-accent: var(--ss-color-clay-700);
 
   /* ========== 全局壳：滚动条、焦点、舞台提示 ========== */
   --scrollbar-track: color-mix(in srgb, var(--ss-color-sage-500) 30%, transparent);

@@ -14,6 +14,7 @@ import { CHINESE_QUESTION_BANK } from './chinese';
 import { ENGLISH_QUESTION_BANK } from './english';
 import { CHEMISTRY_QUESTION_BANK } from './chemistry';
 import { BIOLOGY_QUESTION_BANK } from './biology';
+import { HISTORY_QUESTION_BANK } from './history';
 import type { CosmosQuestion, EarthQuestion, WorldQuestion } from './types';
 
 export * from './types';
@@ -30,9 +31,10 @@ export { CHINESE_QUESTION_BANK } from './chinese';
 export { ENGLISH_QUESTION_BANK } from './english';
 export { CHEMISTRY_QUESTION_BANK } from './chemistry';
 export { BIOLOGY_QUESTION_BANK } from './biology';
+export { HISTORY_QUESTION_BANK } from './history';
 
 /** 打包内容版本：mock 模式与 server 种子基线；admin 改题后数据库版本在此之上递增 */
-export const CONTENT_VERSION = 2;
+export const CONTENT_VERSION = 3;
 
 /** 年级学段派生：starter→低+中，medium→中+高，master→高+初中。题干答案不变。 */
 export function gradeBandsForTier(tier: string): GradeBand[] {
@@ -149,6 +151,7 @@ export const QUIZ_BANKS: Record<BankId, readonly QuizQuestion[]> = {
   cosmos: COSMOS_QUESTION_BANK.map(cosmosToQuiz),
   chinese: CHINESE_QUESTION_BANK,
   english: ENGLISH_QUESTION_BANK,
+  history: HISTORY_QUESTION_BANK,
   chemistry: CHEMISTRY_QUESTION_BANK,
   biology: BIOLOGY_QUESTION_BANK,
 };

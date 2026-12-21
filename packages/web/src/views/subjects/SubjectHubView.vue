@@ -38,8 +38,10 @@ const currentGradeText = computed(
   () => `${gradeShortLabel(currentGrade.value)} · ${GRADE_BAND_LABELS[currentBand.value]}`,
 );
 
-/** 通用赛题学科（语文/英语/化学/生物）内置轻量刷题引擎状态 */
-const isGenericQuizSubject = computed(() => ['chinese', 'english', 'chemistry', 'biology'].includes(subjectCode.value));
+/** 通用赛题学科（语文/英语/历史/化学/生物）内置轻量刷题引擎状态 */
+const isGenericQuizSubject = computed(() =>
+  ['chinese', 'english', 'history', 'chemistry', 'biology'].includes(subjectCode.value),
+);
 
 const rawQuestions = ref<readonly QuizQuestion[]>([]);
 const loadingQuestions = ref(false);
@@ -84,6 +86,7 @@ function iconFor(icon: string): ModuleIconId {
     'games',
     'chinese',
     'english',
+    'history',
     'chemistry',
     'biology',
   ];
@@ -101,6 +104,7 @@ function accentKeyFor(icon: string): string {
     games: 'games',
     chinese: 'chinese',
     english: 'english',
+    history: 'history',
     chemistry: 'chemistry',
     biology: 'biology',
   };

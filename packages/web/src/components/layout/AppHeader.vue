@@ -58,6 +58,7 @@ const currentNavLabel = computed(() => {
   if (activeSubject.value === 'chinese') return '语文';
   if (activeSubject.value === 'english') return '英语';
   if (isGeographyActive.value) return '地理';
+  if (activeSubject.value === 'history') return '历史';
   if (activeSubject.value === 'chemistry') return '化学';
   if (activeSubject.value === 'biology') return '生物';
   if (route.name === 'games' || route.name === 'arcade-play') return '益智';
@@ -270,6 +271,16 @@ function toggleDesktopMenu(): void {
           >
             <ModuleIconSvg name="science" :size="16" /><span class="nav-label-full">地理</span
             ><span class="nav-label-short">地理</span>
+          </button>
+          <button
+            class="nav-pill"
+            :class="{ active: activeSubject === 'history' }"
+            @pointerenter="prefetchRoute('subject')"
+            @pointerdown="prefetchRoute('subject')"
+            @click="goSubject('history')"
+          >
+            <ModuleIconSvg name="history" :size="16" /><span class="nav-label-full">历史</span
+            ><span class="nav-label-short">历史</span>
           </button>
           <button
             class="nav-pill"

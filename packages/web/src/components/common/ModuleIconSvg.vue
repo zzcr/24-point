@@ -10,6 +10,7 @@ export type ModuleIconId =
   | 'english'
   | 'chemistry'
   | 'biology'
+  | 'history'
   | 'home'
   | 'archive';
 
@@ -189,6 +190,25 @@ withDefaults(
       d="M9.5 31.5L25 16M16.5 24.5v-5M21 20h5"
       stroke="currentColor"
       stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+
+  <!-- 历史：卷轴与时光沙漏 -->
+  <svg v-else-if="name === 'history'" :width="size" :height="size" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M11 7h18a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z"
+      fill="currentColor"
+      fill-opacity="0.2"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M14 12h12M14 28h12M15.5 12l4.5 6 4.5-6M15.5 28l4.5-6 4.5 6"
+      stroke="currentColor"
+      stroke-width="2.1"
       stroke-linecap="round"
       stroke-linejoin="round"
     />

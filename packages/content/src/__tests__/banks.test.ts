@@ -9,6 +9,7 @@ import {
   DEFAULT_SUBJECTS,
   EARTH_QUESTION_BANK,
   ENGLISH_QUESTION_BANK,
+  HISTORY_QUESTION_BANK,
   QUIZ_BANKS,
   WORLD_QUESTION_BANK,
   bankMetas,
@@ -26,6 +27,18 @@ describe('content banks', () => {
     expect(ENGLISH_QUESTION_BANK).toHaveLength(12);
     expect(CHEMISTRY_QUESTION_BANK).toHaveLength(12);
     expect(BIOLOGY_QUESTION_BANK).toHaveLength(12);
+    expect(HISTORY_QUESTION_BANK).toHaveLength(72);
+  });
+
+  it('history bank covers low/mid/high/junior bands 8/12/16/36 with unique options', () => {
+    const counts = { low: 0, mid: 0, high: 0, junior: 0 };
+    for (const q of HISTORY_QUESTION_BANK) {
+      expect(new Set(q.options).size).toBe(4);
+      expect(q.hint.length).toBeGreaterThan(0);
+      expect(q.explanation.length).toBeGreaterThan(0);
+      counts[q.gradeBands![0] as keyof typeof counts] += 1;
+    }
+    expect(counts).toEqual({ low: 8, mid: 12, high: 16, junior: 36 });
   });
 
   it('every question passes the shared contract with globally unique ids', () => {
@@ -55,7 +68,15 @@ describe('content banks', () => {
 
   it('builds taxonomy tree grouping earth/world/cosmos under geography', () => {
     const tree = buildTaxonomyTree(DEFAULT_SUBJECTS, DEFAULT_MODULES, QUIZ_BANKS);
-    expect(tree.map((s) => s.code)).toEqual(['math', 'chinese', 'english', 'geography', 'chemistry', 'biology']);
+    expect(tree.map((s) => s.code)).toEqual([
+      'math',
+      'chinese',
+      'english',
+      'geography',
+      'history',
+      'chemistry',
+      'biology',
+    ]);
     const geo = tree.find((s) => s.code === 'geography');
     expect(geo?.modules.map((m) => m.code)).toEqual(['earth', 'world', 'cosmos']);
     expect(geo?.questionCount).toBe(48 + 52 + 48);
