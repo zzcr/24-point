@@ -23,8 +23,8 @@ describe('content banks', () => {
     expect(EARTH_QUESTION_BANK).toHaveLength(48);
     expect(WORLD_QUESTION_BANK).toHaveLength(52);
     expect(COSMOS_QUESTION_BANK).toHaveLength(48);
-    expect(CHINESE_QUESTION_BANK).toHaveLength(12);
-    expect(ENGLISH_QUESTION_BANK).toHaveLength(12);
+    expect(CHINESE_QUESTION_BANK).toHaveLength(60);
+    expect(ENGLISH_QUESTION_BANK).toHaveLength(60);
     expect(CHEMISTRY_QUESTION_BANK).toHaveLength(12);
     expect(BIOLOGY_QUESTION_BANK).toHaveLength(12);
     expect(HISTORY_QUESTION_BANK).toHaveLength(72);
@@ -39,6 +39,17 @@ describe('content banks', () => {
       counts[q.gradeBands![0] as keyof typeof counts] += 1;
     }
     expect(counts).toEqual({ low: 8, mid: 12, high: 16, junior: 36 });
+  });
+
+  it('chinese/english banks reach 60 with every band covered and unique options', () => {
+    for (const bank of [CHINESE_QUESTION_BANK, ENGLISH_QUESTION_BANK]) {
+      const bands = new Set<string>();
+      for (const q of bank) {
+        expect(new Set(q.options).size).toBe(4);
+        for (const b of q.gradeBands ?? []) bands.add(b);
+      }
+      expect([...bands].sort()).toEqual(['high', 'junior', 'low', 'mid']);
+    }
   });
 
   it('every question passes the shared contract with globally unique ids', () => {
