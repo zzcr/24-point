@@ -52,4 +52,39 @@ test.describe('subject hierarchy & grade flow', () => {
     expect(subOverflow).toBeLessThanOrEqual(1);
     await page.screenshot({ path: testInfo.outputPath('mobile-390-geography.png'), fullPage: true });
   });
+
+  test('mobile 390: chemistry next button is fixed at bottom and does not cover explanation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/chemistry');
+    await page.getByRole('button', { name: /开始本轮练习/ }).click();
+    await expect(page.locator('.arena-prompt')).toBeVisible();
+    await page.locator('.arena-option-btn').first().click();
+    const nextBtn = page.locator('.arena-next-btn');
+    await expect(nextBtn).toBeVisible();
+
+    const dock = await page.evaluate(() => {
+      const btn = document.querySelector('.arena-next-btn')!.getBoundingClientRect();
+      return { bottomGap: window.innerHeight - btn.bottom, height: btn.height, top: btn.top };
+    });
+    // 悬浮贴底（safe-area 内距量级）、触控高度 ≥44、不用滚动即可见
+    expect(dock.bottomGap).toBeLessThanOrEqual(24);
+    expect(dock.height).toBeGreaterThanOrEqual(44);
+    expect(dock.top).toBeLessThan(844);
+
+    // 滚动到底：解析完整可见，不被悬浮条遮住
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const overlap = await page.evaluate(() => {
+      const explain = document.querySelector('.feedback-explanation')!.getBoundingClientRect();
+      const dockEl = document.querySelector('.arena-next-dock')!.getBoundingClientRect();
+      return explain.bottom - dockEl.top;
+    });
+    expect(overlap).toBeLessThanOrEqual(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+
+    // 点悬浮下一题真能进下一题
+    await nextBtn.click();
+    await expect(page.locator('.arena-progress')).toContainText('2');
+  });
 });
