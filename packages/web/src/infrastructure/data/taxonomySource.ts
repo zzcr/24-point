@@ -207,7 +207,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
     enabled: true,
     gradeMin: 1,
     gradeMax: 9,
-    questionCount: 12,
+    questionCount: 48,
     modules: [
       {
         id: 'mod_chemistry_quiz',
@@ -221,7 +221,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 1,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 12,
+        questionCount: 48,
       },
     ],
   },
@@ -236,7 +236,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
     enabled: true,
     gradeMin: 1,
     gradeMax: 9,
-    questionCount: 12,
+    questionCount: 48,
     modules: [
       {
         id: 'mod_biology_quiz',
@@ -250,7 +250,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 1,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 12,
+        questionCount: 48,
       },
     ],
   },
