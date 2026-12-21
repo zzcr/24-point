@@ -19,10 +19,10 @@ import {
 } from '../index';
 
 describe('content banks', () => {
-  it('keeps original question counts 48/52/48 and adds new subject banks', () => {
-    expect(EARTH_QUESTION_BANK).toHaveLength(48);
-    expect(WORLD_QUESTION_BANK).toHaveLength(52);
-    expect(COSMOS_QUESTION_BANK).toHaveLength(48);
+  it('keeps geography counts 56/60/56 and adds new subject banks', () => {
+    expect(EARTH_QUESTION_BANK).toHaveLength(56);
+    expect(WORLD_QUESTION_BANK).toHaveLength(60);
+    expect(COSMOS_QUESTION_BANK).toHaveLength(56);
     expect(CHINESE_QUESTION_BANK).toHaveLength(60);
     expect(ENGLISH_QUESTION_BANK).toHaveLength(60);
     expect(CHEMISTRY_QUESTION_BANK).toHaveLength(48);
@@ -50,6 +50,12 @@ describe('content banks', () => {
       }
       expect([...bands].sort()).toEqual(['high', 'junior', 'low', 'mid']);
     }
+  });
+
+  it('geography junior depth questions are junior-only', () => {
+    const junior = [...QUIZ_BANKS.earth, ...QUIZ_BANKS.world, ...QUIZ_BANKS.cosmos].filter((q) => q.id.includes('_j'));
+    expect(junior).toHaveLength(24);
+    for (const q of junior) expect(q.gradeBands).toEqual(['junior']);
   });
 
   it('every question passes the shared contract with globally unique ids', () => {
@@ -90,6 +96,6 @@ describe('content banks', () => {
     ]);
     const geo = tree.find((s) => s.code === 'geography');
     expect(geo?.modules.map((m) => m.code)).toEqual(['earth', 'world', 'cosmos']);
-    expect(geo?.questionCount).toBe(48 + 52 + 48);
+    expect(geo?.questionCount).toBe(56 + 60 + 56);
   });
 });

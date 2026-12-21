@@ -15,10 +15,10 @@ const TIERS = [
 ];
 
 describe('cosmos quiz bank expansion', () => {
-  it('has 48 questions, 16 per tier', () => {
-    expect(COSMOS_QUESTION_BANK).toHaveLength(48);
-    for (const { questions } of TIERS) {
-      expect(questions).toHaveLength(16);
+  it('has 56 questions, master tier expanded with junior depth questions', () => {
+    expect(COSMOS_QUESTION_BANK).toHaveLength(56);
+    for (const { tier, questions } of TIERS) {
+      expect(questions).toHaveLength(tier === 'master' ? 24 : 16);
     }
   });
 

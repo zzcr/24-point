@@ -34,11 +34,16 @@ export { BIOLOGY_QUESTION_BANK } from './biology';
 export { HISTORY_QUESTION_BANK } from './history';
 
 /** 打包内容版本：mock 模式与 server 种子基线；admin 改题后数据库版本在此之上递增 */
-export const CONTENT_VERSION = 5;
+export const CONTENT_VERSION = 6;
 
 /** 年级学段派生：starter→低+中，medium→中+高，master→高+初中。题干答案不变。 */
 export function gradeBandsForTier(tier: string): GradeBand[] {
   return tier === 'starter' ? ['low', 'mid'] : tier === 'medium' ? ['mid', 'high'] : ['high', 'junior'];
+}
+
+/** 初中深度题（id 含 _j）只对初中段开放，其余按 tier 派生。 */
+export function gradeBandsForQuestion(id: string, tier: string): GradeBand[] {
+  return id.includes('_j') ? ['junior'] : gradeBandsForTier(tier);
 }
 
 const TIERS = ['starter', 'medium', 'master'] as const;
@@ -56,7 +61,7 @@ export function earthToQuiz(q: EarthQuestion): QuizQuestion {
     correctIndex: q.correctIndex,
     hint: q.hint,
     explanation: q.explanation,
-    gradeBands: gradeBandsForTier(q.tier),
+    gradeBands: gradeBandsForQuestion(q.id, q.tier),
     status: 'published',
     extra: { demoPreset: q.demoPreset },
   });
@@ -75,7 +80,7 @@ export function worldToQuiz(q: WorldQuestion): QuizQuestion {
     correctIndex: q.correctIndex,
     hint: q.hint,
     explanation: q.explanation,
-    gradeBands: gradeBandsForTier(q.tier),
+    gradeBands: gradeBandsForQuestion(q.id, q.tier),
     status: 'published',
     extra: { landmarkId: q.landmarkId, ...(q.image ? { image: q.image } : {}) },
   });
@@ -94,7 +99,7 @@ export function cosmosToQuiz(q: CosmosQuestion): QuizQuestion {
     correctIndex: q.correctIndex,
     hint: q.hint,
     explanation: q.explanation,
-    gradeBands: gradeBandsForTier(q.tier),
+    gradeBands: gradeBandsForQuestion(q.id, q.tier),
     status: 'published',
     extra: { ...(q.focusBodyId ? { focusBodyId: q.focusBodyId } : {}) },
   });
