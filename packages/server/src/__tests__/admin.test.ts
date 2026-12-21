@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AdminDashboardSchema, TaxonomyPayloadSchema } from '@starsprout/shared';
 import { createApp } from '../app';
 import { hashPassword } from '../auth';
 import { openDb, seedIfEmpty } from '../db';
@@ -21,11 +22,13 @@ async function login(app: ReturnType<typeof setup>, password = 'correct-horse-ba
   });
 }
 
-describe('admin auth + CRUD + audit', () => {
+describe('admin auth + CRUD + taxonomy + dashboard + audit', () => {
   it('rejects unauthenticated admin calls', async () => {
     const app = setup();
     expect((await app.request('/api/admin/me')).status).toBe(401);
     expect((await app.request('/api/admin/audit')).status).toBe(401);
+    expect((await app.request('/api/admin/dashboard')).status).toBe(401);
+    expect((await app.request('/api/admin/taxonomy')).status).toBe(401);
     const create = await app.request('/api/admin/banks/earth/questions', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -56,7 +59,7 @@ describe('admin auth + CRUD + audit', () => {
     expect((await login(app as never, 'wrong', 'admin')).status).toBe(401);
   });
 
-  it('full CRUD flow bumps version and writes audit', async () => {
+  it('full CRUD, draft filtering, batch import, taxonomy edit and dashboard', async () => {
     const app = setup();
     const loginRes = await login(app);
     expect(loginRes.status).toBe(200);
@@ -75,12 +78,20 @@ describe('admin auth + CRUD + audit', () => {
         correctIndex: 1,
         hint: '想想一天',
         explanation: '约 24 小时',
+        gradeBands: ['low', 'mid'],
+        status: 'draft',
         extra: { demoPreset: { mode: 'daynight' } },
       }),
     });
     expect(created.status).toBe(201);
     const { question, version } = await created.json();
     expect(version).toBe(before.version + 1);
+
+    // 草稿不出现在公共题库接口，但出现在管理后台接口
+    const pubAfterDraft = await (await app.request('/api/banks/earth')).json();
+    expect(pubAfterDraft.questions).toHaveLength(before.questions.length);
+    const adminAfterDraft = await (await app.request('/api/admin/banks/earth/questions', { headers })).json();
+    expect(adminAfterDraft.questions).toHaveLength(before.questions.length + 1);
 
     const updated = await app.request(`/api/admin/banks/earth/questions/${question.id}`, {
       method: 'PUT',
@@ -93,6 +104,8 @@ describe('admin auth + CRUD + audit', () => {
         correctIndex: 0,
         hint: 'h',
         explanation: 'e',
+        gradeBands: ['mid', 'high'],
+        status: 'published',
         extra: {},
       }),
     });
@@ -114,12 +127,51 @@ describe('admin auth + CRUD + audit', () => {
     expect(after.questions).toHaveLength(before.questions.length);
     expect(after.version).toBe(before.version + 3);
 
+    // 批量导入到新学科题库
+    const imported = await app.request('/api/admin/banks/chemistry/import', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        questions: [
+          {
+            tier: 'starter',
+            kind: 'life',
+            prompt: '导入测试题',
+            options: ['A', 'B', 'C', 'D'],
+            correctIndex: 0,
+            hint: '提示',
+            explanation: '解析',
+            gradeBands: ['junior'],
+            status: 'published',
+          },
+        ],
+      }),
+    });
+    expect(imported.status).toBe(201);
+
+    // 学科与模块更新
+    const subUpdate = await app.request('/api/admin/subjects/chemistry', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ description: '更新后的化学学科简介', gradeMin: 3, gradeMax: 9 }),
+    });
+    expect(subUpdate.status).toBe(200);
+    const tax = TaxonomyPayloadSchema.parse(await (await app.request('/api/admin/taxonomy', { headers })).json());
+    expect(tax.subjects.find((s) => s.code === 'chemistry')?.gradeMin).toBe(3);
+
+    // Dashboard
+    const dashboard = AdminDashboardSchema.parse(await (await app.request('/api/admin/dashboard', { headers })).json());
+    expect(dashboard.totalQuestions).toBe(148 + 48 + 1);
+    expect(dashboard.subjectStats).toHaveLength(6);
+
     const audit = await (await app.request('/api/admin/audit', { headers })).json();
     const actions = audit.map((entry: { action: string }) => entry.action);
     expect(actions).toContain('login');
     expect(actions).toContain('create');
     expect(actions).toContain('update');
     expect(actions).toContain('delete');
+    expect(actions).toContain('batch_import');
+    expect(actions).toContain('subject_update');
   });
 
   it('unconfigured admin returns 503, public API still works', async () => {

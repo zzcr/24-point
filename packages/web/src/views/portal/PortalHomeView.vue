@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { GRADE_BAND_LABELS, gradeBandOf, gradeShortLabel, type SubjectWithModules } from '@starsprout/shared';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
-import { contentCatalog, ensureContentModule, isContentModuleLoaded } from '@/application/contentCatalog';
+import { contentCatalog, ensureContentModule } from '@/application/contentCatalog';
+import { activeGrade, setGuestGrade } from '@/core/account/guest';
+import { loadTaxonomy } from '@/infrastructure/data/taxonomySource';
 import type { ContentModuleKey } from '@/core/ports/contentRepository';
 import { useCountUp } from '@/composables/useCountUp';
 import { todayProgress } from '@/core/game/dailyGoal';
@@ -42,9 +45,27 @@ const arcade = useArcadeStore();
  * 入场动画会话内只播一次：首次打开首页播放，之后再次挂载
  * （含从 focusMode 页切回首页）直接呈现终态，不重复播。
  */
+const currentGrade = ref(activeGrade());
+const currentBandLabel = computed(() => GRADE_BAND_LABELS[gradeBandOf(currentGrade.value)]);
+const taxonomy = ref<SubjectWithModules[]>([]);
+const gradePickerOpen = ref(false);
+
+async function refreshTaxonomy(): Promise<void> {
+  taxonomy.value = await loadTaxonomy(currentGrade.value);
+}
+
+function selectGrade(g: number): void {
+  soundEngine.playSelect();
+  currentGrade.value = g;
+  setGuestGrade(g);
+  gradePickerOpen.value = false;
+  void refreshTaxonomy();
+}
+
 const playEntrance = shouldPlayHomeEntrance();
 onMounted(() => {
   markHomeEntrancePlayed();
+  void refreshTaxonomy();
 });
 
 /** 欢迎条统计数字 count-up：只在首次入场时滚动一次，减弱动效下直接显示终值。 */
@@ -104,9 +125,7 @@ const dailyLabel = computed(() => {
 const daily = computed(() => todayProgress(math24.profile));
 /** 进度环周长：r=20 → 2πr ≈ 125.7。 */
 const RING_CIRCUMFERENCE = 2 * Math.PI * 20;
-const ringOffset = computed(
-  () => RING_CIRCUMFERENCE * (1 - Math.min(1, daily.value.solved / daily.value.goal)),
-);
+const ringOffset = computed(() => RING_CIRCUMFERENCE * (1 - Math.min(1, daily.value.solved / daily.value.goal)));
 
 async function handleMakeup(): Promise<void> {
   const ok = await math24.useStreakMakeup();
@@ -274,77 +293,116 @@ function moduleTileVars(id: ModuleIconId): Record<string, string> {
   };
 }
 
-const modules = computed<ModuleTile[]>(() => [
-  {
-    id: 'math24',
-    prefetchKey: 'math24',
-    title: '速算 24 点',
-    subtitle: '5 档难度星球 · 能量合成 24',
-    statText: `已破 ${math24.profile.totalSolved} 题`,
-    onOpen: () => {
-      soundEngine.playSelect();
-      void router.push({ name: 'math24' });
+const modules = computed<ModuleTile[]>(() => {
+  const iconMap: Record<string, ModuleIconId> = {
+    math: 'math24',
+    chinese: 'chinese',
+    english: 'english',
+    geography: 'science',
+    chemistry: 'chemistry',
+    biology: 'biology',
+  };
+  if (taxonomy.value.length > 0) {
+    return taxonomy.value.map((sub) => {
+      const icon = iconMap[sub.code] ?? 'math24';
+      const moduleNames = sub.modules.map((m) => m.name).join(' · ');
+      const statText =
+        sub.code === 'math'
+          ? `${sub.modules.length} 个思维模块`
+          : sub.questionCount > 0
+            ? `${sub.questionCount} 道赛题`
+            : `${sub.modules.length} 个模块`;
+      return {
+        id: icon,
+        prefetchKey: 'subject',
+        title: sub.name,
+        subtitle: moduleNames || sub.description,
+        statText,
+        onOpen: () => {
+          soundEngine.playSelect();
+          void router.push({ name: 'subject', params: { subject: sub.code } });
+        },
+      };
+    });
+  }
+  return [
+    {
+      id: 'math24',
+      prefetchKey: 'subject',
+      title: '数学',
+      subtitle: '速算 24 点 · 思维动画馆',
+      statText: `已破 ${math24.profile.totalSolved} 题`,
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'math' } });
+      },
     },
-  },
-  {
-    id: 'puzzles',
-    prefetchKey: 'puzzles',
-    title: '思维动画馆',
-    subtitle: '1~6 年级《举一反三》互动讲解',
-    statText: isContentModuleLoaded('puzzles') ? `共 ${contentCatalog.puzzles.bank.length} 题` : null,
-    onOpen: () => {
-      soundEngine.playSelect();
-      void router.push({ name: 'puzzles' });
+    {
+      id: 'chinese',
+      prefetchKey: 'subject',
+      title: '语文',
+      subtitle: '语文精练 · 字词古诗与阅读',
+      statText: '分学段题库',
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'chinese' } });
+      },
     },
-  },
-  {
-    id: 'science',
-    prefetchKey: 'science',
-    title: '地球课堂',
-    subtitle: '3D 昼夜四季实验 · 天文赛题',
-    statText: isContentModuleLoaded('science') ? `${contentCatalog.science.questionBank.length} 道赛题` : null,
-    onOpen: () => {
-      soundEngine.playSelect();
-      science.setSubTab('lab');
-      void router.push({ name: 'science' });
+    {
+      id: 'english',
+      prefetchKey: 'subject',
+      title: '英语',
+      subtitle: '英语词句 · 高频词汇与情景对话',
+      statText: '分学段题库',
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'english' } });
+      },
     },
-  },
-  {
-    id: 'world',
-    prefetchKey: 'world',
-    title: '世界之最',
-    subtitle: '3D 地球仪 · 12 大奇观与赛题',
-    statText: isContentModuleLoaded('world') ? `${contentCatalog.world.questionBank.length} 道赛题` : null,
-    onOpen: () => {
-      soundEngine.playSelect();
-      world.setSubTab('explore');
-      void router.push({ name: 'world' });
+    {
+      id: 'science',
+      prefetchKey: 'subject',
+      title: '地理',
+      subtitle: '地球课堂 · 世界之最 · 宇宙科普',
+      statText: '3D 探索 + 148 题',
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'geography' } });
+      },
     },
-  },
-  {
-    id: 'cosmos',
-    prefetchKey: 'cosmos',
-    title: '宇宙科普',
-    subtitle: '3D 太阳系 · 银河黑洞与赛题',
-    statText: isContentModuleLoaded('cosmos') ? `${contentCatalog.cosmos.questionBank.length} 道赛题` : null,
-    onOpen: () => {
-      soundEngine.playSelect();
-      cosmos.setSubTab('explore');
-      void router.push({ name: 'cosmos' });
+    {
+      id: 'chemistry',
+      prefetchKey: 'subject',
+      title: '化学',
+      subtitle: '化学探秘 · 生活化学与元素反应',
+      statText: '分学段题库',
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'chemistry' } });
+      },
     },
-  },
-  {
-    id: 'games',
-    prefetchKey: 'games',
-    title: '益智游戏馆',
-    subtitle: `${contentCatalog.arcade.games.length} 款经典 · 随时来一局`,
-    statText: `已玩 ${Object.values(arcade.stats.games).reduce((total, game) => total + game.plays, 0)} 局`,
-    onOpen: () => {
-      soundEngine.playSelect();
-      void router.push({ name: 'games' });
+    {
+      id: 'biology',
+      prefetchKey: 'subject',
+      title: '生物',
+      subtitle: '生物探索 · 动植物与细胞生态',
+      statText: '分学段题库',
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'biology' } });
+      },
     },
-  },
-]);
+  ];
+});
+
+const arcadePlayCount = computed(() =>
+  Object.values(arcade.stats.games).reduce((total, game) => total + game.plays, 0),
+);
+
+function openArcadeLobby(): void {
+  soundEngine.playSelect();
+  void router.push({ name: 'games' });
+}
 
 type ArchiveTab = 'overview' | 'review' | 'history' | 'badges' | 'report';
 
@@ -361,8 +419,33 @@ function openArchiveTab(tab: ArchiveTab): void {
     <!-- 1. 简洁欢迎与核心进度条 -->
     <section class="portal-welcome-strip portal-entrance-item" style="--enter-delay: 0ms">
       <div class="portal-welcome-copy">
-        <h1>嗨，{{ math24.profile.nickname }}</h1>
-        <p>选择一个探索模块开始，详细玩法与分级挑战都在二级页面中</p>
+        <div class="portal-welcome-title-row">
+          <h1>嗨，{{ math24.profile.nickname }}</h1>
+          <button
+            type="button"
+            class="portal-grade-badge"
+            :aria-expanded="gradePickerOpen"
+            title="点击切换当前年级"
+            @click="gradePickerOpen = !gradePickerOpen"
+          >
+            {{ gradeShortLabel(currentGrade) }} · {{ currentBandLabel }} ▾
+          </button>
+        </div>
+        <p>已按「年级 → 学科 → 专题模块」为你整理好学习路径</p>
+        <div v-if="gradePickerOpen" class="portal-grade-drawer" role="radiogroup" aria-label="切换年级">
+          <button
+            v-for="g in 9"
+            :key="g"
+            type="button"
+            role="radio"
+            class="portal-grade-opt"
+            :aria-checked="currentGrade === g"
+            :class="{ active: currentGrade === g }"
+            @click="selectGrade(g)"
+          >
+            {{ gradeShortLabel(g) }}
+          </button>
+        </div>
       </div>
 
       <div class="portal-welcome-stats">
@@ -487,12 +570,16 @@ function openArchiveTab(tab: ArchiveTab): void {
       </div>
     </section>
 
-    <!-- 4. 极简六大模块启动器（手机一屏全览，PC 精致卡片） -->
-    <section class="portal-launcher-section" aria-label="选择探索模块">
+    <!-- 4. 学科探索大厅（按当前年级呈现 6 大学科） -->
+    <section class="portal-launcher-section" aria-label="学科探索">
+      <div class="portal-section-head">
+        <h2>学科探索</h2>
+        <span>{{ gradeShortLabel(currentGrade) }} 推荐路径 · 点击学科进入下属专题</span>
+      </div>
       <div class="portal-launcher-grid">
         <button
           v-for="(mod, index) in modules"
-          :key="mod.id"
+          :key="mod.title"
           class="portal-tile portal-entrance-item"
           :class="{ 'is-entering': enteringId === mod.id }"
           :aria-busy="enteringId === mod.id"
@@ -525,6 +612,46 @@ function openArchiveTab(tab: ArchiveTab): void {
           </svg>
         </button>
       </div>
+    </section>
+
+    <!-- 5. 独立课间益智专区（与学科区并列） -->
+    <section class="portal-arcade-section" aria-label="课间益智专区">
+      <div class="portal-section-head">
+        <h2>课间益智</h2>
+        <span>学习间隙放松大脑 · 12 款轻量逻辑与空间益智游戏</span>
+      </div>
+      <button
+        type="button"
+        class="portal-tile portal-arcade-banner"
+        :style="moduleTileVars('games')"
+        @pointerenter="prefetchRoute('games')"
+        @click="openArcadeLobby"
+      >
+        <div class="portal-tile-icon">
+          <ModuleIconSvg name="games" :size="28" />
+        </div>
+        <div class="portal-tile-body">
+          <div class="portal-tile-head">
+            <h2>益智游戏馆</h2>
+            <span class="portal-tile-stat">已玩 {{ arcadePlayCount }} 局</span>
+          </div>
+          <p class="portal-tile-sub">
+            {{ contentCatalog.arcade.games.length }} 款经典（2048、华容道、数独、彩虹连线等）· 自动存档随时续玩
+          </p>
+        </div>
+        <svg
+          class="portal-tile-arrow"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
     </section>
   </div>
 </template>
@@ -589,6 +716,75 @@ function openArchiveTab(tab: ArchiveTab): void {
   margin: 0;
   font-size: var(--ss-font-size-display);
   font-weight: 900;
+}
+
+.portal-welcome-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  flex-wrap: wrap;
+}
+
+.portal-grade-badge {
+  min-height: 44px;
+  padding: 0 var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  cursor: pointer;
+}
+
+.portal-grade-drawer {
+  margin-top: var(--ss-space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+}
+
+.portal-grade-opt {
+  min-height: 44px;
+  padding: 0 var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-semibold);
+  cursor: pointer;
+}
+
+.portal-grade-opt.active {
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+  border-color: var(--border-focus);
+}
+
+.portal-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ss-space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--ss-space-3);
+}
+
+.portal-section-head h2 {
+  margin: 0;
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-weight-bold);
+  color: var(--text-primary);
+}
+
+.portal-section-head span {
+  font-size: var(--ss-font-size-sm);
+  color: var(--text-muted);
+}
+
+.portal-arcade-banner {
+  width: 100%;
 }
 
 .portal-welcome-copy p {

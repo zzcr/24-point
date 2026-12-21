@@ -21,7 +21,7 @@ test('菜单含首页与学习模块，顶栏我的直达个人中心', async ({
   await page.goto('/#/');
   await page.locator('.mobile-menu-toggle').click();
   const nav = page.locator('.header-nav-tabs');
-  await expect(nav.getByRole('button')).toHaveCount(7);
+  await expect(nav.getByRole('button')).toHaveCount(8);
   await expect(nav.getByRole('button', { name: '首页' })).toBeVisible();
   await expect(nav.getByRole('button', { name: /档案|注销/ })).toHaveCount(0);
   const headerHeight = await page.locator('.top-header').evaluate((el) => el.getBoundingClientRect().height);

@@ -1,7 +1,14 @@
 import { Hono } from 'hono';
 import { bankMetas } from '@starsprout/content';
-import { BankIdSchema, BankPayloadSchema, ContentVersionSchema, HealthSchema } from '@starsprout/shared';
-import { allBanks, contentVersion, listQuestions, type Db } from './db';
+import {
+  BANK_TO_SUBJECT,
+  BankIdSchema,
+  BankPayloadSchema,
+  ContentVersionSchema,
+  HealthSchema,
+  TaxonomyPayloadSchema,
+} from '@starsprout/shared';
+import { allBanks, contentVersion, getTaxonomy, listQuestions, type Db } from './db';
 import { createAdminApp } from './admin';
 import { createUsersApp } from './users';
 
@@ -32,6 +39,17 @@ export function createApp(deps: ServerDeps) {
     c.json(ContentVersionSchema.parse({ version: contentVersion(db), banks: bankMetas(allBanks(db)) })),
   );
 
+  app.get('/api/taxonomy', (c) => {
+    const gradeParam = Number(c.req.query('grade'));
+    const grade = Number.isInteger(gradeParam) && gradeParam >= 1 && gradeParam <= 9 ? gradeParam : undefined;
+    return c.json(
+      TaxonomyPayloadSchema.parse({
+        version: contentVersion(db),
+        subjects: getTaxonomy(db, { includeDisabled: false, includeDrafts: false, grade }),
+      }),
+    );
+  });
+
   app.get('/api/banks', (c) => c.json(bankMetas(allBanks(db))));
 
   app.get('/api/banks/:bank', (c) => {
@@ -39,17 +57,15 @@ export function createApp(deps: ServerDeps) {
     if (!parsed.success) {
       return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
     }
+    const band = c.req.query('gradeBand');
+    const all = listQuestions(db, parsed.data, { includeDrafts: false });
+    const questions = band ? all.filter((q) => (q.gradeBands ?? []).includes(band as never)) : all;
     return c.json(
       BankPayloadSchema.parse({
         bank: parsed.data,
+        subjectCode: BANK_TO_SUBJECT[parsed.data],
         version: contentVersion(db),
-        questions: (() => {
-          const band = c.req.query('gradeBand');
-          const all = listQuestions(db, parsed.data);
-          if (!band) return all;
-          const inBand = all.filter((q) => (q.gradeBands ?? []).includes(band as never));
-          return inBand;
-        })(),
+        questions,
       }),
     );
   });

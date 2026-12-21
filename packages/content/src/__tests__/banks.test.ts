@@ -1,20 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { QuizQuestionSchema } from '@starsprout/shared';
 import {
-  COSMOS_QUESTION_BANK, EARTH_QUESTION_BANK, QUIZ_BANKS, WORLD_QUESTION_BANK,
-  bankMetas, quizToEarth, quizToWorld,
+  BIOLOGY_QUESTION_BANK,
+  CHEMISTRY_QUESTION_BANK,
+  CHINESE_QUESTION_BANK,
+  COSMOS_QUESTION_BANK,
+  DEFAULT_MODULES,
+  DEFAULT_SUBJECTS,
+  EARTH_QUESTION_BANK,
+  ENGLISH_QUESTION_BANK,
+  QUIZ_BANKS,
+  WORLD_QUESTION_BANK,
+  bankMetas,
+  buildTaxonomyTree,
+  quizToEarth,
+  quizToWorld,
 } from '../index';
 
 describe('content banks', () => {
-  it('keeps original question counts 48/52/48', () => {
+  it('keeps original question counts 48/52/48 and adds new subject banks', () => {
     expect(EARTH_QUESTION_BANK).toHaveLength(48);
     expect(WORLD_QUESTION_BANK).toHaveLength(52);
     expect(COSMOS_QUESTION_BANK).toHaveLength(48);
+    expect(CHINESE_QUESTION_BANK).toHaveLength(12);
+    expect(ENGLISH_QUESTION_BANK).toHaveLength(12);
+    expect(CHEMISTRY_QUESTION_BANK).toHaveLength(12);
+    expect(BIOLOGY_QUESTION_BANK).toHaveLength(12);
   });
 
-  it('every question passes the shared contract with unique ids', () => {
+  it('every question passes the shared contract with globally unique ids', () => {
+    const ids = new Set<string>();
     for (const bank of Object.values(QUIZ_BANKS)) {
-      const ids = new Set<string>();
       for (const q of bank) {
         expect(QuizQuestionSchema.safeParse(q).success).toBe(true);
         expect(ids.has(q.id)).toBe(false);
@@ -35,5 +51,13 @@ describe('content banks', () => {
     for (const meta of bankMetas()) {
       expect(meta.tiers.reduce((n, t) => n + t.questionCount, 0)).toBe(meta.questionCount);
     }
+  });
+
+  it('builds taxonomy tree grouping earth/world/cosmos under geography', () => {
+    const tree = buildTaxonomyTree(DEFAULT_SUBJECTS, DEFAULT_MODULES, QUIZ_BANKS);
+    expect(tree.map((s) => s.code)).toEqual(['math', 'chinese', 'english', 'geography', 'chemistry', 'biology']);
+    const geo = tree.find((s) => s.code === 'geography');
+    expect(geo?.modules.map((m) => m.code)).toEqual(['earth', 'world', 'cosmos']);
+    expect(geo?.questionCount).toBe(48 + 52 + 48);
   });
 });

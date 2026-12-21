@@ -1,5 +1,17 @@
 <script setup lang="ts">
-export type ModuleIconId = 'math24' | 'puzzles' | 'science' | 'world' | 'cosmos' | 'games' | 'home' | 'archive';
+export type ModuleIconId =
+  | 'math24'
+  | 'puzzles'
+  | 'science'
+  | 'world'
+  | 'cosmos'
+  | 'games'
+  | 'chinese'
+  | 'english'
+  | 'chemistry'
+  | 'biology'
+  | 'home'
+  | 'archive';
 
 withDefaults(
   defineProps<{
@@ -100,6 +112,86 @@ withDefaults(
     <path d="M13 15.5v6M10 18.5h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
     <circle cx="26.5" cy="16.5" r="1.9" fill="currentColor" />
     <circle cx="30" cy="20.5" r="1.9" fill="currentColor" />
+  </svg>
+
+  <!-- 语文：书卷与毛笔折页 -->
+  <svg v-else-if="name === 'chinese'" :width="size" :height="size" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M7 9.5C7 8.1 8.1 7 9.5 7H19c2.2 0 4 1.8 4 4v21c-1.4-1.3-3.2-2-5.2-2H9.5A2.5 2.5 0 0 1 7 27.5v-18Z"
+      fill="currentColor"
+      fill-opacity="0.24"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M33 9.5C33 8.1 31.9 7 30.5 7H21c-2.2 0-4 1.8-4 4v21c1.4-1.3 3.2-2 5.2-2h8.3A2.5 2.5 0 0 0 33 27.5v-18Z"
+      fill="currentColor"
+      fill-opacity="0.14"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M11.5 14h5M11.5 19h4.5M23.5 14h5M23.5 19h4.5"
+      stroke="currentColor"
+      stroke-width="2.1"
+      stroke-linecap="round"
+    />
+  </svg>
+
+  <!-- 英语：对话气泡与字母 A -->
+  <svg v-else-if="name === 'english'" :width="size" :height="size" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M7 10.5A4.5 4.5 0 0 1 11.5 6h17A4.5 4.5 0 0 1 33 10.5v13A4.5 4.5 0 0 1 28.5 28H17l-6.5 5v-5h-1A2.5 2.5 0 0 1 7 25.5v-15Z"
+      fill="currentColor"
+      fill-opacity="0.22"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M15.5 22L20 11.5L24.5 22M17 19h6"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+
+  <!-- 化学：锥形烧瓶与气泡 -->
+  <svg v-else-if="name === 'chemistry'" :width="size" :height="size" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M15.5 7h9M17 7v7.5L9.5 28.5A3.2 3.2 0 0 0 12.3 33h15.4a3.2 3.2 0 0 0 2.8-4.5L23 14.5V7"
+      fill="currentColor"
+      fill-opacity="0.2"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path d="M12.8 24.5h14.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    <circle cx="17.5" cy="28.5" r="1.6" fill="currentColor" />
+    <circle cx="22.8" cy="27.2" r="1.3" fill="currentColor" />
+  </svg>
+
+  <!-- 生物：舒展绿叶与叶脉 -->
+  <svg v-else-if="name === 'biology'" :width="size" :height="size" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M31.5 8.5C20 8.5 10.5 14 9.5 26.5c-.2 2.2 1.6 4 3.8 3.8C26 29.3 31.5 20 31.5 8.5Z"
+      fill="currentColor"
+      fill-opacity="0.24"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M9.5 31.5L25 16M16.5 24.5v-5M21 20h5"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </svg>
 
   <!-- 首页 -->

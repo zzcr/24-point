@@ -1,10 +1,17 @@
 import {
+  AdminDashboardSchema,
   AuditEntrySchema,
   BankPayloadSchema,
+  TaxonomyPayloadSchema,
+  type AdminDashboard,
   type AuditEntry,
   type BankId,
   type BankPayload,
+  type ModuleUpdateInput,
   type QuizQuestionInput,
+  type SubjectCode,
+  type SubjectUpdateInput,
+  type TaxonomyPayload,
 } from '@starsprout/shared';
 import { z } from 'zod';
 import { request } from './client';
@@ -31,13 +38,37 @@ export const adminApi = {
   logout() {
     return request('/api/admin/logout', { method: 'POST' });
   },
+  async loadDashboard(): Promise<AdminDashboard> {
+    return AdminDashboardSchema.parse(await request('/api/admin/dashboard'));
+  },
+  async loadTaxonomy(): Promise<TaxonomyPayload> {
+    return TaxonomyPayloadSchema.parse(await request('/api/admin/taxonomy'));
+  },
+  updateSubject(code: SubjectCode, input: SubjectUpdateInput) {
+    return request(`/api/admin/subjects/${code}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+  },
+  updateModule(code: string, input: ModuleUpdateInput) {
+    return request(`/api/admin/modules/${code}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+  },
   async loadBank(bank: BankId): Promise<BankPayload> {
-    return BankPayloadSchema.parse(await request(`/api/banks/${bank}`));
+    return BankPayloadSchema.parse(await request(`/api/admin/banks/${bank}/questions`));
   },
   createQuestion(bank: BankId, input: QuizQuestionInput) {
     return request(`/api/admin/banks/${bank}/questions`, {
       method: 'POST',
       body: JSON.stringify(input),
+    });
+  },
+  batchImportQuestions(bank: BankId, questions: QuizQuestionInput[]) {
+    return request(`/api/admin/banks/${bank}/import`, {
+      method: 'POST',
+      body: JSON.stringify({ questions }),
     });
   },
   updateQuestion(bank: BankId, id: string, input: QuizQuestionInput) {

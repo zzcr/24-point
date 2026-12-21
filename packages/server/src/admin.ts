@@ -2,14 +2,36 @@ import { Hono, type Context, type Next } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import {
+  AdminDashboardSchema,
   AdminLoginInputSchema,
   AuditEntrySchema,
+  BANK_TO_SUBJECT,
   BankIdSchema,
+  BankPayloadSchema,
+  BatchImportQuestionsInputSchema,
+  ModuleUpdateInputSchema,
   QuizQuestionInputSchema,
   QuizQuestionSchema,
+  SubjectCodeSchema,
+  SubjectUpdateInputSchema,
+  TaxonomyPayloadSchema,
 } from '@starsprout/shared';
 import { LoginRateLimiter, createSessionToken, verifyPassword, verifySessionToken } from './auth';
-import { bumpContentVersion, deleteQuestion, getQuestion, listAudit, upsertQuestion, writeAudit, type Db } from './db';
+import {
+  bumpContentVersion,
+  contentVersion,
+  deleteQuestion,
+  getAdminDashboard,
+  getQuestion,
+  getTaxonomy,
+  listAudit,
+  listQuestions,
+  updateModule,
+  updateSubject,
+  upsertQuestion,
+  writeAudit,
+  type Db,
+} from './db';
 
 export interface AdminDeps {
   db: Db;
@@ -88,6 +110,64 @@ export function createAdminApp(deps: AdminDeps) {
 
   app.get('/api/admin/me', requireAdmin, (c) => c.json({ ok: true, role: 'admin' }));
 
+  /* ---- 数据总览（Dashboard） ---- */
+  app.get('/api/admin/dashboard', requireAdmin, (c) => c.json(AdminDashboardSchema.parse(getAdminDashboard(deps.db))));
+
+  /* ---- 学科与模块管理 ---- */
+  app.get('/api/admin/taxonomy', requireAdmin, (c) =>
+    c.json(
+      TaxonomyPayloadSchema.parse({
+        version: contentVersion(deps.db),
+        subjects: getTaxonomy(deps.db, { includeDisabled: true, includeDrafts: true }),
+      }),
+    ),
+  );
+
+  app.put('/api/admin/subjects/:code', requireAdmin, async (c) => {
+    const code = SubjectCodeSchema.safeParse(c.req.param('code'));
+    if (!code.success) return c.json({ error: { code: 'subject_not_found', message: '学科不存在' } }, 404);
+    const input = SubjectUpdateInputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) {
+      return c.json({ error: { code: 'invalid_subject', message: '学科字段不合法' } }, 400);
+    }
+    try {
+      const subject = updateSubject(deps.db, code.data, input.data);
+      if (!subject) return c.json({ error: { code: 'subject_not_found', message: '学科不存在' } }, 404);
+      const version = bumpContentVersion(deps.db);
+      writeAudit(deps.db, 'subject_update', null, code.data, `更新学科「${subject.name}」配置`);
+      return c.json({ subject, version });
+    } catch (err) {
+      return c.json({ error: { code: 'invalid_subject', message: (err as Error).message } }, 400);
+    }
+  });
+
+  app.put('/api/admin/modules/:code', requireAdmin, async (c) => {
+    const code = c.req.param('code') ?? '';
+    const input = ModuleUpdateInputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) {
+      return c.json({ error: { code: 'invalid_module', message: '模块字段不合法' } }, 400);
+    }
+    const mod = updateModule(deps.db, code, input.data);
+    if (!mod) return c.json({ error: { code: 'module_not_found', message: '模块不存在' } }, 404);
+    const version = bumpContentVersion(deps.db);
+    writeAudit(deps.db, 'module_update', mod.bankId, code, `更新模块「${mod.name}」配置`);
+    return c.json({ module: mod, version });
+  });
+
+  /* ---- 题库管理（含草稿） ---- */
+  app.get('/api/admin/banks/:bank/questions', requireAdmin, (c) => {
+    const bank = BankIdSchema.safeParse(c.req.param('bank'));
+    if (!bank.success) return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
+    return c.json(
+      BankPayloadSchema.parse({
+        bank: bank.data,
+        subjectCode: BANK_TO_SUBJECT[bank.data],
+        version: contentVersion(deps.db),
+        questions: listQuestions(deps.db, bank.data, { includeDrafts: true }),
+      }),
+    );
+  });
+
   app.post('/api/admin/banks/:bank/questions', requireAdmin, async (c) => {
     const bank = BankIdSchema.safeParse(c.req.param('bank'));
     if (!bank.success) return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
@@ -99,11 +179,37 @@ export function createAdminApp(deps: AdminDeps) {
       ...input.data,
       id: `${bank.data}_${randomUUID().slice(0, 8)}`,
       bank: bank.data,
+      subjectCode: BANK_TO_SUBJECT[bank.data],
+      moduleCode: input.data.moduleCode ?? bank.data,
     });
     upsertQuestion(deps.db, question);
     const version = bumpContentVersion(deps.db);
     writeAudit(deps.db, 'create', bank.data, question.id, `新建题目「${question.prompt.slice(0, 40)}」`);
     return c.json({ question, version }, 201);
+  });
+
+  app.post('/api/admin/banks/:bank/import', requireAdmin, async (c) => {
+    const bank = BankIdSchema.safeParse(c.req.param('bank'));
+    if (!bank.success) return c.json({ error: { code: 'bank_not_found', message: '题库不存在' } }, 404);
+    const input = BatchImportQuestionsInputSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) {
+      return c.json({ error: { code: 'invalid_import', message: '批量导入数据格式不合法' } }, 400);
+    }
+    const created: ReturnType<typeof QuizQuestionSchema.parse>[] = [];
+    for (const item of input.data.questions) {
+      const q = QuizQuestionSchema.parse({
+        ...item,
+        id: `${bank.data}_${randomUUID().slice(0, 8)}`,
+        bank: bank.data,
+        subjectCode: BANK_TO_SUBJECT[bank.data],
+        moduleCode: item.moduleCode ?? bank.data,
+      });
+      upsertQuestion(deps.db, q);
+      created.push(q);
+    }
+    const version = bumpContentVersion(deps.db);
+    writeAudit(deps.db, 'batch_import', bank.data, null, `批量导入 ${created.length} 道题目`);
+    return c.json({ imported: created.length, version }, 201);
   });
 
   app.put('/api/admin/banks/:bank/questions/:id', requireAdmin, async (c) => {
@@ -118,7 +224,13 @@ export function createAdminApp(deps: AdminDeps) {
     if (!input.success) {
       return c.json({ error: { code: 'invalid_question', message: '题目字段不合法' } }, 400);
     }
-    const question = QuizQuestionSchema.parse({ ...input.data, id, bank: bank.data });
+    const question = QuizQuestionSchema.parse({
+      ...input.data,
+      id,
+      bank: bank.data,
+      subjectCode: BANK_TO_SUBJECT[bank.data],
+      moduleCode: input.data.moduleCode ?? bank.data,
+    });
     upsertQuestion(deps.db, question);
     const version = bumpContentVersion(deps.db);
     writeAudit(deps.db, 'update', bank.data, id, `修改题目「${question.prompt.slice(0, 40)}」`);

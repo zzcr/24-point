@@ -1,4 +1,4 @@
-import { AccountSessionSchema, type AccountSession } from '@starsprout/shared';
+import { AccountSessionSchema, gradeBandOf, type AccountSession, type GradeBand } from '@starsprout/shared';
 
 /** 本地游客档案（mock/Pages）：数据只存本机，永不联网。老进度原地承接，不清档。 */
 export const GUEST_KEY = 'starsprout.account.guest.v1';
@@ -45,7 +45,7 @@ export function loadGuest(mode: DataMode = currentDataMode()): GuestState | null
     const raw = localStorage.getItem(accountStorageKey(mode));
     if (!raw) return null;
     const p = JSON.parse(raw) as GuestState;
-    if (!p?.profile?.id || !(p.profile.grade >= 1 && p.profile.grade <= 6)) return null;
+    if (!p?.profile?.id || !(p.profile.grade >= 1 && p.profile.grade <= 9)) return null;
     return p;
   } catch {
     return null;
@@ -186,7 +186,7 @@ export function signOutGuest(mode: DataMode = currentDataMode()): void {
 
 export function setGuestGrade(grade: number, mode: DataMode = currentDataMode()): void {
   const s = loadGuest(mode);
-  if (!s || grade < 1 || grade > 6) return;
+  if (!s || grade < 1 || grade > 9) return;
   saveGuest({ ...s, profile: { ...s.profile, grade, updatedAt: new Date().toISOString() } }, mode);
 }
 
@@ -194,6 +194,6 @@ export function activeGrade(mode: DataMode = currentDataMode()): number {
   return loadGuest(mode)?.profile.grade ?? 3;
 }
 
-export function gradeBand(grade: number): 'low' | 'mid' | 'high' {
-  return grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high';
+export function gradeBand(grade: number): GradeBand {
+  return gradeBandOf(grade);
 }
