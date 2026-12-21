@@ -15,7 +15,7 @@ describe('mock adapter', () => {
     const health = HealthSchema.parse(await (await app.request('/api/health')).json());
     expect(health.service).toBe('starsprout-mock');
     const version = ContentVersionSchema.parse(await (await app.request('/api/content/version')).json());
-    expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 12, 12, 72, 12, 12]);
+    expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 60, 60, 72, 12, 12]);
     const taxonomy = TaxonomyPayloadSchema.parse(await (await app.request('/api/taxonomy')).json());
     expect(taxonomy.subjects).toHaveLength(7);
     expect(taxonomy.subjects.find((s) => s.code === 'geography')?.modules.map((m) => m.code)).toEqual([

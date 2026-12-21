@@ -63,7 +63,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
     enabled: true,
     gradeMin: 1,
     gradeMax: 9,
-    questionCount: 12,
+    questionCount: 60,
     modules: [
       {
         id: 'mod_chinese_quiz',
@@ -77,7 +77,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 1,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 12,
+        questionCount: 60,
       },
     ],
   },
@@ -92,7 +92,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
     enabled: true,
     gradeMin: 1,
     gradeMax: 9,
-    questionCount: 12,
+    questionCount: 60,
     modules: [
       {
         id: 'mod_english_quiz',
@@ -106,7 +106,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 1,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 12,
+        questionCount: 60,
       },
     ],
   },

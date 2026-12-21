@@ -24,7 +24,7 @@ function contractSuite(name: string, request: (path: string) => Promise<Response
 
     it('version reports all 7 banks', async () => {
       const version = ContentVersionSchema.parse(await (await request('/api/content/version')).json());
-      expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 12, 12, 72, 12, 12]);
+      expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 60, 60, 72, 12, 12]);
     });
 
     it('taxonomy groups subjects and modules', async () => {

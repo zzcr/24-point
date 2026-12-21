@@ -345,7 +345,7 @@ export function updateModule(db: Db, code: string, patch: ModuleUpdateInput): Mo
  * 种子导入与老库平滑补齐：
  * 1. subjects / modules 按 code 幂等补齐（不覆盖管理员修改）；
  * 2. questions 按 bank 幂等补齐：老库已有的 earth/world/cosmos 不被覆盖，
- *    新增学科题库（chinese/english/chemistry/biology）若库里尚无题目则自动导入。
+ *    新增学科题库自动导入；已有题库按题目 ID 补齐扩充的新题，不覆盖管理员修改。
  */
 export function seedIfEmpty(db: Db): boolean {
   const now = new Date().toISOString();
@@ -408,7 +408,6 @@ export function seedIfEmpty(db: Db): boolean {
     }
 
     const existingRows = tx.select().from(questions).all();
-    const existingBanks = new Set(existingRows.map((r) => r.bank));
     const seen = new Set(existingRows.map((r) => r.id));
 
     // 老库既有题目回填 subject_code / module_code，保证索引一致
@@ -425,8 +424,9 @@ export function seedIfEmpty(db: Db): boolean {
 
     let insertedQuestions = 0;
     for (const bank of BANK_IDS) {
-      if (existingBanks.has(bank)) continue;
+      // 已有题库也按 ID 补齐新增题目（扩题），不覆盖管理员已修改的题目。
       for (const q of QUIZ_BANKS[bank]) {
+        if (seen.has(q.id)) continue;
         const parsed = QuizQuestionSchema.parse(q);
         if (seen.has(parsed.id)) throw new Error(`种子题 ID 重复: ${parsed.id}`);
         seen.add(parsed.id);
