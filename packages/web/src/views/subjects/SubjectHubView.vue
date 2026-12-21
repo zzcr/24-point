@@ -365,7 +365,11 @@ onMounted(() => {
       </div>
 
       <!-- 答题进行中 -->
-      <div v-else-if="!finished && activeQuestion" class="quiz-arena-card">
+      <div
+        v-else-if="!finished && activeQuestion"
+        class="quiz-arena-card"
+        :class="{ 'has-next-dock': selectedIndex !== null }"
+      >
         <div class="arena-top-bar">
           <span class="arena-progress">
             第 <strong>{{ currentIndex + 1 }}</strong> / {{ sessionQuestions.length }} 题 ·
@@ -413,6 +417,10 @@ onMounted(() => {
             }}
           </p>
           <p class="feedback-explanation">{{ activeQuestion.explanation }}</p>
+        </div>
+
+        <!-- 下一题固定悬浮底部：答完无需滚动找按钮；内容底部留白防遮解析 -->
+        <div v-if="selectedIndex !== null" class="arena-next-dock">
           <button type="button" class="btn-cosmic btn-gold arena-next-btn" @click="nextQuestion">
             {{ currentIndex + 1 >= sessionQuestions.length ? '查看本轮小结' : '下一题' }}
           </button>
@@ -845,9 +853,38 @@ onMounted(() => {
   line-height: var(--ss-leading-relaxed);
 }
 
+/* 答完后给卡片底部留出悬浮条高度，滚动到底解析完整可见、不被遮 */
+.quiz-arena-card.has-next-dock {
+  padding-bottom: calc(var(--ss-space-12) + var(--ss-space-10) + env(safe-area-inset-bottom, 0px));
+}
+
+.arena-next-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--ss-z-dock);
+  display: flex;
+  justify-content: center;
+  padding: var(--ss-space-3) var(--ss-inset-page)
+    calc(var(--ss-space-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border-soft);
+}
+
 .arena-next-btn {
-  justify-self: start;
-  min-height: 44px;
+  width: min(420px, 100%);
+  min-height: 52px;
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-extrabold);
+}
+
+@media (max-width: 640px) {
+  /* 右侧给回到顶部按钮留位，避免悬浮条与它重叠 */
+  .arena-next-dock {
+    padding-right: calc(var(--ss-space-12) + var(--ss-space-4));
+  }
 }
 
 .quiz-summary-card {
