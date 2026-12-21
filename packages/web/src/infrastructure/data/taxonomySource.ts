@@ -121,7 +121,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
     enabled: true,
     gradeMin: 1,
     gradeMax: 9,
-    questionCount: 148,
+    questionCount: 172,
     modules: [
       {
         id: 'mod_earth',
@@ -135,7 +135,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 1,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 48,
+        questionCount: 56,
       },
       {
         id: 'mod_world',
@@ -149,7 +149,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 2,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 52,
+        questionCount: 60,
       },
       {
         id: 'mod_cosmos',
@@ -163,7 +163,7 @@ const STATIC_TAXONOMY: readonly SubjectWithModules[] = [
         sortOrder: 3,
         enabled: true,
         gradeBands: ['low', 'mid', 'high', 'junior'],
-        questionCount: 48,
+        questionCount: 56,
       },
     ],
   },

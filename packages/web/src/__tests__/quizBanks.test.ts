@@ -22,13 +22,13 @@ describe('earth and world quiz banks', () => {
   it('keeps enough questions in every tier for randomized sessions', () => {
     expect(EARTH_STARTER_QUESTIONS).toHaveLength(16);
     expect(EARTH_MEDIUM_QUESTIONS).toHaveLength(16);
-    expect(EARTH_MASTER_QUESTIONS).toHaveLength(16);
-    expect(EARTH_QUESTION_BANK).toHaveLength(48);
+    expect(EARTH_MASTER_QUESTIONS).toHaveLength(24);
+    expect(EARTH_QUESTION_BANK).toHaveLength(56);
 
     expect(WORLD_STARTER_QUESTIONS).toHaveLength(18);
     expect(WORLD_MEDIUM_QUESTIONS).toHaveLength(18);
-    expect(WORLD_MASTER_QUESTIONS).toHaveLength(16);
-    expect(WORLD_QUESTION_BANK).toHaveLength(52);
+    expect(WORLD_MASTER_QUESTIONS).toHaveLength(24);
+    expect(WORLD_QUESTION_BANK).toHaveLength(60);
   });
 
   it('keeps question ids, options, and correct answers valid', () => {

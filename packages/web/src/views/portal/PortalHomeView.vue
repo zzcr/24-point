@@ -365,7 +365,7 @@ const modules = computed<ModuleTile[]>(() => {
       prefetchKey: 'subject',
       title: '地理',
       subtitle: '地球课堂 · 世界之最 · 宇宙科普',
-      statText: '3D 探索 + 148 题',
+      statText: '3D 探索 + 172 题',
       onOpen: () => {
         soundEngine.playSelect();
         void router.push({ name: 'subject', params: { subject: 'geography' } });
