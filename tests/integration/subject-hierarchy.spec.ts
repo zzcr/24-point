@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('subject hierarchy & grade flow', () => {
-  test('desktop 1280: grade switch, 6 subjects, geography grouping, and chemistry quiz', async ({ page }, testInfo) => {
+  test('desktop 1280: grade switch, 7 subjects, geography grouping, and chemistry quiz', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/#/');
 
-    // 首页展示 6 大学科 + 独立课间益智专区
+    // 首页展示 7 大学科 + 独立课间益智专区
     const subjectTiles = page.locator('.portal-launcher-grid .portal-tile');
-    await expect(subjectTiles).toHaveCount(6);
+    await expect(subjectTiles).toHaveCount(7);
     await expect(page.locator('.portal-arcade-section')).toBeVisible();
     await page.waitForTimeout(600);
     await page.screenshot({ path: testInfo.outputPath('desktop-home-subjects.png'), fullPage: true });
@@ -40,7 +40,7 @@ test.describe('subject hierarchy & grade flow', () => {
   test('mobile 390: no horizontal overflow on home and subject hub', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/');
-    await expect(page.locator('.portal-launcher-grid .portal-tile')).toHaveCount(6);
+    await expect(page.locator('.portal-launcher-grid .portal-tile')).toHaveCount(7);
     const homeOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(homeOverflow).toBeLessThanOrEqual(1);
     await page.waitForTimeout(600);

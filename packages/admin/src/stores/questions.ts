@@ -18,6 +18,7 @@ export const SUBJECT_BANKS: Record<Exclude<SubjectCode, 'math'>, readonly BankId
   geography: ['earth', 'world', 'cosmos'],
   chinese: ['chinese'],
   english: ['english'],
+  history: ['history'],
   chemistry: ['chemistry'],
   biology: ['biology'],
 };

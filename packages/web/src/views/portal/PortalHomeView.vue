@@ -299,6 +299,7 @@ const modules = computed<ModuleTile[]>(() => {
     chinese: 'chinese',
     english: 'english',
     geography: 'science',
+    history: 'history',
     chemistry: 'chemistry',
     biology: 'biology',
   };
@@ -368,6 +369,17 @@ const modules = computed<ModuleTile[]>(() => {
       onOpen: () => {
         soundEngine.playSelect();
         void router.push({ name: 'subject', params: { subject: 'geography' } });
+      },
+    },
+    {
+      id: 'history',
+      prefetchKey: 'subject',
+      title: '历史',
+      subtitle: '历史长河 · 人物故事与朝代脉络',
+      statText: '72 道赛题',
+      onOpen: () => {
+        soundEngine.playSelect();
+        void router.push({ name: 'subject', params: { subject: 'history' } });
       },
     },
     {
@@ -570,7 +582,7 @@ function openArchiveTab(tab: ArchiveTab): void {
       </div>
     </section>
 
-    <!-- 4. 学科探索大厅（按当前年级呈现 6 大学科） -->
+    <!-- 4. 学科探索大厅（按当前年级呈现 7 大学科） -->
     <section class="portal-launcher-section" aria-label="学科探索">
       <div class="portal-section-head">
         <h2>学科探索</h2>

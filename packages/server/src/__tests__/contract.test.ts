@@ -24,12 +24,12 @@ function contractSuite(name: string, request: (path: string) => Promise<Response
 
     it('version reports all 7 banks', async () => {
       const version = ContentVersionSchema.parse(await (await request('/api/content/version')).json());
-      expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 12, 12, 12, 12]);
+      expect(version.banks.map((b) => b.questionCount)).toEqual([48, 52, 48, 12, 12, 72, 12, 12]);
     });
 
     it('taxonomy groups subjects and modules', async () => {
       const taxonomy = TaxonomyPayloadSchema.parse(await (await request('/api/taxonomy')).json());
-      expect(taxonomy.subjects).toHaveLength(6);
+      expect(taxonomy.subjects).toHaveLength(7);
       const geo = taxonomy.subjects.find((s) => s.code === 'geography');
       expect(geo?.modules.map((m) => m.code)).toEqual(['earth', 'world', 'cosmos']);
     });

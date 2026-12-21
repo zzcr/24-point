@@ -22,7 +22,7 @@ for (const width of [1280, 1024] as const) {
 
       const header = page.locator('.top-header');
       await expect(header).toBeVisible();
-      await expect(page.locator('.header-nav-tabs .nav-pill')).toHaveCount(8);
+      await expect(page.locator('.header-nav-tabs .nav-pill')).toHaveCount(9);
 
       const layout = await header.evaluate((element) => {
         const bounds = element.getBoundingClientRect();
@@ -98,11 +98,11 @@ test.describe('mobile home resume card', () => {
 test.describe('mobile home module launcher', () => {
   test.use({ viewport: { width: 375, height: 740 } });
 
-  test('当首页有六个模块时应该保持等宽双列', async ({ page }) => {
+  test('当首页有七个模块时应该保持等宽双列', async ({ page }) => {
     await page.goto('/#/');
 
     const tiles = page.locator('.portal-launcher-grid .portal-tile');
-    await expect(tiles).toHaveCount(6);
+    await expect(tiles).toHaveCount(7);
 
     const widths = await tiles.evaluateAll((elements) =>
       elements.map((element) => Math.round(element.getBoundingClientRect().width)),

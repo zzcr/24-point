@@ -41,7 +41,7 @@ export function gradeShortLabel(grade: number): string {
 }
 
 /* ---- 学科与题库契约（Subject → Module → Bank） ---- */
-export const SUBJECT_CODES = ['chinese', 'math', 'english', 'geography', 'chemistry', 'biology'] as const;
+export const SUBJECT_CODES = ['chinese', 'math', 'english', 'geography', 'history', 'chemistry', 'biology'] as const;
 export const SubjectCodeSchema = z.enum(SUBJECT_CODES);
 export type SubjectCode = z.infer<typeof SubjectCodeSchema>;
 
@@ -50,11 +50,12 @@ export const SUBJECT_LABELS: Record<SubjectCode, string> = {
   math: '数学',
   english: '英语',
   geography: '地理',
+  history: '历史',
   chemistry: '化学',
   biology: '生物',
 };
 
-export const BANK_IDS = ['earth', 'world', 'cosmos', 'chinese', 'english', 'chemistry', 'biology'] as const;
+export const BANK_IDS = ['earth', 'world', 'cosmos', 'chinese', 'english', 'history', 'chemistry', 'biology'] as const;
 export const BankIdSchema = z.enum(BANK_IDS);
 export type BankId = z.infer<typeof BankIdSchema>;
 
@@ -64,6 +65,7 @@ export const BANK_LABELS: Record<BankId, string> = {
   cosmos: '宇宙科普',
   chinese: '语文精练',
   english: '英语词句',
+  history: '历史长河',
   chemistry: '化学探秘',
   biology: '生物探索',
 };
@@ -74,6 +76,7 @@ export const BANK_TO_SUBJECT: Record<BankId, SubjectCode> = {
   cosmos: 'geography',
   chinese: 'chinese',
   english: 'english',
+  history: 'history',
   chemistry: 'chemistry',
   biology: 'biology',
 };

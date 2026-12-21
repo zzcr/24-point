@@ -43,7 +43,14 @@ const editing = ref<QuizQuestion | null>(null);
 const importShow = ref(false);
 const importJsonText = ref('');
 
-const QUIZ_SUBJECTS: Exclude<SubjectCode, 'math'>[] = ['geography', 'chinese', 'english', 'chemistry', 'biology'];
+const QUIZ_SUBJECTS: Exclude<SubjectCode, 'math'>[] = [
+  'geography',
+  'chinese',
+  'english',
+  'history',
+  'chemistry',
+  'biology',
+];
 
 const currentSubjectBanks = computed(() => SUBJECT_BANKS[store.subject.value]);
 
