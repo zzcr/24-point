@@ -60,7 +60,7 @@ test('lazy modules load on entry: science / world / cosmos / puzzles', async ({ 
 
   await page.locator('.portal-tile', { hasText: '地理' }).click();
   await expect(page).toHaveURL(/#\/subjects\/geography/);
-  await page.getByRole('button', { name: /地球课堂/ }).click();
+  await page.locator('.subject-module-card', { hasText: '地球课堂' }).click();
   await expect(page).toHaveURL(/#\/science/);
   await expect(page.getByRole('heading', { name: '地球课堂', exact: true })).toBeVisible();
   // 进赛题集后档位真实可见：题库进模块时已加载，不是空占位。
@@ -104,7 +104,7 @@ test('home load does not fetch lazy content chunks until a module is entered', a
   // 进地理 → 地球课堂后科学题库分包才加载。
   await page.locator('.portal-tile', { hasText: '地理' }).click();
   await expect(page).toHaveURL(/#\/subjects\/geography/);
-  await page.getByRole('button', { name: /地球课堂/ }).click();
+  await page.locator('.subject-module-card', { hasText: '地球课堂' }).click();
   await expect(page).toHaveURL(/#\/science/);
   await expect(page.getByRole('heading', { name: '地球课堂', exact: true })).toBeVisible();
   expect(fetchedJs.filter((url) => lazyChunk.test(url)).length).toBeGreaterThan(0);
