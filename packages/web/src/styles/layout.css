@@ -521,7 +521,7 @@
   }
 
   .header-nav-tabs .nav-pill-home {
-    grid-column: 1 / -1;
+    /* 7 大学科后共 9 项，首页不再独占一行，3×3 网格保持菜单高度预算。 */
     font-size: var(--ss-font-size-sm);
     gap: var(--ss-space-2);
   }
