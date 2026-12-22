@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('history map', () => {
+  test('mobile 390: timeline switching, disclaimer, no overflow', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/history');
+    await page.getByRole('button', { name: /历史地图/ }).click();
+    await expect(page).toHaveURL(/#\/subjects\/history\/map/);
+    await expect(page.getByRole('heading', { name: /朝代疆域/ })).toBeVisible();
+    await expect(page.getByText(/教学简化示意，不作为精确边界/)).toBeVisible();
+    await expect(page.locator('.hm-chip')).toHaveCount(10);
+
+    const chip = page.getByRole('button', { name: '唐', exact: false }).first();
+    await page.getByRole('button', { name: '隋唐' }).click();
+    await expect(page.locator('.hm-detail h2')).toContainText('隋唐');
+    await expect(page.locator('.hm-events li')).toHaveCount(3);
+    void chip;
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    const chipHeight = await page
+      .locator('.hm-chip')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height);
+    expect(chipHeight).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: testInfo.outputPath('history-map-390.png'), fullPage: true });
+  });
+});
