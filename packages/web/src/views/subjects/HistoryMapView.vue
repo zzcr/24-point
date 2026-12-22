@@ -197,7 +197,7 @@ function select(id: string) {
 .tone-far { fill: var(--accent-purple); }
 .hm-region-label {
   fill: var(--text-on-accent);
-  font-size: 3.4px;
+  font-size: 3.4px; /* visual-tokens-allow: SVG viewBox 坐标单位，非 CSS 字号 */
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
@@ -205,7 +205,7 @@ function select(id: string) {
 }
 .hm-star {
   fill: var(--text-primary);
-  font-size: 5px;
+  font-size: 5px; /* visual-tokens-allow: SVG viewBox 坐标单位，非 CSS 字号 */
   text-anchor: middle;
   dominant-baseline: central;
 }
