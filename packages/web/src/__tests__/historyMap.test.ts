@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DYNASTIES } from '@/core/history/historyMap';
+import { DYNASTIES, dynastyArea } from '@/core/history/historyMap';
 
 describe('history map dynasties', () => {
   it('has 10 nodes in chronological order with unique ids', () => {
@@ -27,6 +27,12 @@ describe('history map dynasties', () => {
         }
       }
     }
+  });
+
+  it('area comparison: Yuan larger than Song, Qin larger than Xia-Shang-Zhou', () => {
+    const byId = (id: string) => DYNASTIES.find((d) => d.id === id)!;
+    expect(dynastyArea(byId('yuan'))).toBeGreaterThan(dynastyArea(byId('song')));
+    expect(dynastyArea(byId('qin'))).toBeGreaterThan(dynastyArea(byId('xia-shang-zhou')));
   });
 
   it('multi-regime nodes show rival regimes with labels', () => {
