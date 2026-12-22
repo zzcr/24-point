@@ -25,6 +25,7 @@ export const routeLoaders = {
   games: () => import('@/views/games/GameLobbyView.vue'),
   'arcade-play': () => import('@/views/games/GamePlayView.vue'),
   subject: () => import('@/views/subjects/SubjectHubView.vue'),
+  'history-map': () => import('@/views/subjects/HistoryMapView.vue'),
 } as const;
 
 export type PrefetchRouteKey = keyof typeof routeLoaders;

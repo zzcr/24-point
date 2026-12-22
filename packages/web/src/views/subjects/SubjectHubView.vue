@@ -253,6 +253,16 @@ onMounted(() => {
       </div>
     </header>
 
+    <button
+      v-if="subjectCode === 'history'"
+      type="button"
+      class="history-map-entry"
+      @click="openRoute('/subjects/history/map')"
+    >
+      <span class="history-map-entry-title">🗺 历史地图 · 朝代疆域</span>
+      <span class="history-map-entry-sub">点时间轴看夏商周到清的疆域、都城与大事 →</span>
+    </button>
+
     <!-- 复合学科（数学 / 地理）：展示学科下属的多个交互模块卡片 -->
     <section v-if="!isGenericQuizSubject" class="subject-modules-section" aria-label="学科功能模块">
       <div class="section-heading">
@@ -902,5 +912,25 @@ onMounted(() => {
   display: flex;
   gap: var(--ss-space-3);
   flex-wrap: wrap;
+}
+.history-map-entry {
+  min-height: 64px;
+  text-align: left;
+  background: var(--surface-card);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--ss-radius-xl);
+  padding: var(--ss-inset-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: grid;
+  gap: var(--ss-space-1);
+}
+.history-map-entry-title {
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-weight-bold);
+}
+.history-map-entry-sub {
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-base);
 }
 </style>
