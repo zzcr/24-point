@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import type { QuizQuestion } from '@starsprout/shared';
+import { activeGrade } from '@/core/account/guest';
+import { loadSubjectQuizBank } from '@/infrastructure/data/taxonomySource';
 import { useRouter } from 'vue-router';
 import {
   CHINA_BASE_LAND,
   DYNASTIES,
   MODERN_REFERENCE,
+  dynastyArea,
   loadLitDynasties,
   saveLitDynasties,
 } from '@/core/history/historyMap';
@@ -25,12 +29,70 @@ function centroid(points: string): { x: number; y: number } {
   };
 }
 
-function select(id: string) {
-  selectedId.value = id;
+function lightUp(id: string) {
   if (!lit.value.includes(id)) {
     lit.value = [...lit.value, id];
     saveLitDynasties(lit.value);
   }
+}
+
+function select(id: string) {
+  selectedId.value = id;
+  lightUp(id);
+}
+
+/* 年级分层：低段故事模式，中高段大事，初中对比与四至 */
+const grade = activeGrade();
+const isLow = grade <= 2;
+const isJunior = grade >= 7;
+
+/* 双朝代对比 */
+const compareId = ref<string | null>(null);
+const compare = computed(
+  () => DYNASTIES.find((d) => d.id === compareId.value) ?? null,
+);
+const compareVerdict = computed(() => {
+  if (!compare.value) return '';
+  const a = dynastyArea(selected.value);
+  const b = dynastyArea(compare.value);
+  if (Math.abs(a - b) / Math.max(a, b) < 0.08) return '两个朝代的疆域大小差不多。';
+  const bigger = a > b ? selected.value.name : compare.value.name;
+  return `${bigger}的疆域示意范围更大。`;
+});
+
+/* 答题闭环：按朝代关键词从历史题库抽题，答对点亮 */
+const bank = ref<readonly QuizQuestion[]>([]);
+const quizIndex = ref(0);
+const answered = ref<number | null>(null);
+const quizPool = computed(() => {
+  const kw = selected.value.quizKeywords;
+  const matched = bank.value.filter((q) =>
+    kw.some((k) => q.prompt.includes(k) || q.explanation.includes(k)),
+  );
+  return matched.length > 0 ? matched : bank.value;
+});
+const quiz = computed<QuizQuestion | null>(
+  () => quizPool.value[quizIndex.value % Math.max(quizPool.value.length, 1)] ?? null,
+);
+watch(selectedId, () => {
+  quizIndex.value = 0;
+  answered.value = null;
+});
+onMounted(async () => {
+  try {
+    bank.value = await loadSubjectQuizBank('history');
+  } catch {
+    bank.value = [];
+  }
+});
+function answer(i: number) {
+  if (answered.value !== null || !quiz.value) return;
+  answered.value = i;
+  if (i === quiz.value.correctIndex) lightUp(selected.value.id);
+}
+function nextQuiz() {
+  quizIndex.value += 1;
+  answered.value = null;
 }
 </script>
 
@@ -58,6 +120,35 @@ function select(id: string) {
       </button>
     </nav>
 
+    <div v-if="!isLow" class="hm-compare-bar">
+      <button
+        type="button"
+        class="btn-soft hm-compare-toggle"
+        :aria-pressed="compare !== null"
+        @click="compareId = compare ? null : (DYNASTIES.find((d) => d.id !== selectedId)?.id ?? null)"
+      >
+        {{ compare ? '关闭对比' : '双朝代对比' }}
+      </button>
+      <template v-if="compare">
+        <span class="hm-legend"><i class="hm-dot dot-main"></i>{{ selected.name }}</span>
+        <span class="hm-legend"><i class="hm-dot dot-compare"></i>{{ compare.name }}</span>
+      </template>
+    </div>
+    <nav v-if="compare" class="hm-timeline" aria-label="选择对比朝代">
+      <button
+        v-for="d in DYNASTIES.filter((x) => x.id !== selectedId)"
+        :key="d.id"
+        type="button"
+        class="hm-chip"
+        :class="{ active: d.id === compareId }"
+        :aria-pressed="d.id === compareId"
+        @click="compareId = d.id"
+      >
+        {{ d.name }}
+      </button>
+    </nav>
+    <p v-if="compare" class="hm-verdict" aria-live="polite">{{ compareVerdict }}</p>
+
     <div class="hm-card">
       <svg
         class="hm-svg"
@@ -80,6 +171,14 @@ function select(id: string) {
             >{{ r.label }}</text>
           </template>
         </g>
+        <g v-if="compare" class="hm-compare">
+          <polygon
+            v-for="r in compare.regions"
+            :key="r.label"
+            class="hm-compare-region"
+            :points="r.points"
+          />
+        </g>
         <g class="hm-capital">
           <text :x="selected.capital.x" :y="selected.capital.y" class="hm-star">★</text>
         </g>
@@ -88,18 +187,47 @@ function select(id: string) {
     </div>
 
     <article class="hm-card hm-detail" aria-live="polite">
-      <h2>{{ selected.name }} <span class="hm-years">{{ selected.years }}</span></h2>
+      <h2>{{ selected.name }} <span v-if="!isLow" class="hm-years">{{ selected.years }}</span></h2>
       <p class="hm-story">{{ selected.story }}</p>
       <dl class="hm-facts">
         <div><dt>都城</dt><dd>{{ selected.capital.name }}</dd></div>
         <div><dt>疆域</dt><dd>{{ selected.extent }}</dd></div>
       </dl>
+      <template v-if="!isLow">
       <h3>三件大事</h3>
       <ul class="hm-events">
         <li v-for="e in selected.events" :key="e">{{ e }}</li>
       </ul>
+      </template>
+      <p v-if="isJunior" class="hm-junior">初中进阶：用双朝代对比观察疆域涨缩与对峙格局，再答题点亮。</p>
+      <div v-if="quiz" class="hm-quiz-box">
+        <h3>答一题，点亮{{ selected.name }}</h3>
+        <p class="hm-quiz-prompt">{{ quiz.prompt }}</p>
+        <div class="hm-quiz-options">
+          <button
+            v-for="(opt, i) in quiz.options"
+            :key="opt"
+            type="button"
+            class="hm-quiz-option"
+            :class="{
+              correct: answered !== null && i === quiz.correctIndex,
+              wrong: answered === i && i !== quiz.correctIndex,
+            }"
+            :disabled="answered !== null"
+            @click="answer(i)"
+          >
+            {{ opt }}
+          </button>
+        </div>
+        <p v-if="answered !== null" class="hm-quiz-feedback" aria-live="polite">
+          {{ answered === quiz.correctIndex ? '答对啦，已点亮！' : '再想想，看看解析。' }}{{ quiz.explanation }}
+        </p>
+        <button v-if="answered !== null" type="button" class="btn-soft hm-quiz-next" @click="nextQuiz">
+          换一题
+        </button>
+      </div>
       <button type="button" class="btn-cosmic btn-gold hm-quiz" @click="router.push('/subjects/history')">
-        去答历史题，点亮{{ selected.name }}
+        去历史学科答更多题
       </button>
     </article>
   </section>
@@ -257,6 +385,84 @@ function select(id: string) {
   min-height: 48px;
   width: 100%;
 }
+.hm-compare-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-gap-inline);
+  flex-wrap: wrap;
+}
+.hm-compare-toggle { min-height: 44px; }
+.hm-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-1);
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+}
+.hm-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ss-radius-pill);
+  display: inline-block;
+}
+.dot-main { background: var(--accent-gold); }
+.dot-compare { background: var(--accent-cyan); }
+.hm-verdict {
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  margin: 0;
+}
+.hm-compare-region {
+  fill: var(--accent-cyan);
+  fill-opacity: 0.45;
+  stroke: var(--accent-cyan);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.2;
+}
+.hm-junior {
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+}
+.hm-quiz-box {
+  margin-top: var(--ss-space-4);
+  display: grid;
+  gap: var(--ss-space-3);
+}
+.hm-quiz-prompt {
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  line-height: 1.6;
+  margin: 0;
+}
+.hm-quiz-options {
+  display: grid;
+  gap: var(--ss-space-2);
+}
+.hm-quiz-option {
+  min-height: 48px;
+  text-align: left;
+  padding: var(--ss-space-2) var(--ss-space-4);
+  border-radius: var(--ss-radius-md);
+  border: 1px solid var(--surface-chip-border);
+  background: var(--surface-chip);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  cursor: pointer;
+}
+.hm-quiz-option.correct {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-soft);
+}
+.hm-quiz-option.wrong {
+  border-color: var(--accent-orange);
+  background: var(--accent-orange-soft);
+}
+.hm-quiz-feedback {
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+.hm-quiz-next { min-height: 44px; }
 @keyframes hm-fade {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -27,4 +27,26 @@ test.describe('history map', () => {
     expect(chipHeight).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath('history-map-390.png'), fullPage: true });
   });
+
+  test('mobile 390: compare overlay and quiz closed loop', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/history/map');
+    await expect(page.getByRole('heading', { name: /朝代疆域/ })).toBeVisible();
+    await page.getByRole('button', { name: '双朝代对比' }).click();
+    await expect(page.locator('.hm-compare-region').first()).toBeVisible();
+    await expect(page.locator('.hm-verdict')).toContainText('疆域');
+    await page.getByRole('button', { name: '元', exact: true }).last().click();
+    await expect(page.locator('.hm-verdict')).toContainText('元');
+    await page.screenshot({ path: testInfo.outputPath('history-map-compare-390.png'), fullPage: true });
+
+    await expect(page.locator('.hm-quiz-prompt')).toBeVisible();
+    await page.locator('.hm-quiz-option').first().click();
+    await expect(page.locator('.hm-quiz-feedback')).toBeVisible();
+    await page.getByRole('button', { name: '换一题' }).click();
+    await expect(page.locator('.hm-quiz-feedback')).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
 });

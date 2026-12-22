@@ -200,3 +200,19 @@ export function saveLitDynasties(ids: string[]): void {
     /* 存储不可用时静默降级 */
   }
 }
+
+/** 多边形面积（鞋带公式，示意坐标单位），用于双朝代疆域大小对比 */
+export function regionArea(points: string): number {
+  const pts = points.trim().split(/\s+/).map((p) => p.split(',').map(Number));
+  let sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % pts.length]!;
+    sum += (a[0] ?? 0) * (b[1] ?? 0) - (b[0] ?? 0) * (a[1] ?? 0);
+  }
+  return Math.abs(sum / 2);
+}
+
+export function dynastyArea(d: DynastyNode): number {
+  return d.regions.reduce((acc, r) => acc + regionArea(r.points), 0);
+}
