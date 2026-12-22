@@ -216,3 +216,79 @@ export function regionArea(points: string): number {
 export function dynastyArea(d: DynastyNode): number {
   return d.regions.reduce((acc, r) => acc + regionArea(r.points), 0);
 }
+
+/* 世界历史：古代文明区域（自绘简化示意，坐标 viewBox 0 0 100 60） */
+export const WORLD_BASE_LAND: string[] = [
+  // 北美
+  '4,16 14,8 26,10 28,18 22,26 16,30 10,26 5,22',
+  // 南美
+  '20,34 28,34 30,44 25,56 20,50 18,40',
+  // 欧洲
+  '44,14 52,10 58,14 56,20 48,22 43,19',
+  // 非洲
+  '44,26 56,24 60,32 55,48 48,50 43,38',
+  // 亚洲
+  '56,12 76,8 90,14 92,24 82,30 74,26 68,34 62,28 56,22',
+  // 大洋洲
+  '80,42 90,42 92,50 84,52 79,48',
+];
+
+export interface CivilizationNode {
+  id: string;
+  name: string;
+  years: string;
+  center: { name: string; x: number; y: number };
+  story: string;
+  events: [string, string, string];
+  regions: MapRegion[];
+}
+
+export const CIVILIZATIONS: CivilizationNode[] = [
+  {
+    id: 'egypt',
+    name: '古埃及',
+    years: '约前3100—前30',
+    center: { name: '尼罗河畔', x: 53, y: 29 },
+    story: '尼罗河每年泛滥带来肥沃泥土，古埃及人在河畔建起金字塔，发明象形文字。',
+    events: ['金字塔建成', '象形文字出现', '太阳历用于农业'],
+    regions: [{ label: '古埃及', points: '50,25 57,25 57,34 51,35 49,30', tone: 'main' }],
+  },
+  {
+    id: 'mesopotamia',
+    name: '两河流域',
+    years: '约前3500—前539',
+    center: { name: '底格里斯河与幼发拉底河之间', x: 59, y: 24 },
+    story: '两河流域的苏美尔人发明楔形文字，汉谟拉比颁布了著名的法典。',
+    events: ['楔形文字出现', '《汉谟拉比法典》颁布', '空中花园传说'],
+    regions: [{ label: '两河流域', points: '56,20 63,20 63,27 57,28 55,24', tone: 'rival' }],
+  },
+  {
+    id: 'india',
+    name: '古印度',
+    years: '约前2600—前600',
+    center: { name: '印度河流域', x: 68, y: 30 },
+    story: '印度河流域出现早期城市，古印度人发明了包括 0 在内的数字符号。',
+    events: ['摩亨佐达罗古城', '数字 0 的概念出现', '佛教兴起'],
+    regions: [{ label: '古印度', points: '64,26 72,26 71,36 66,40 63,32', tone: 'ally' }],
+  },
+  {
+    id: 'greece',
+    name: '古希腊',
+    years: '约前800—前146',
+    center: { name: '雅典', x: 50, y: 20 },
+    story: '古希腊城邦林立，雅典发展民主政治，奥林匹克运动会从这里起源。',
+    events: ['第一届古代奥运会', '雅典民主政治', '亚历山大东征'],
+    regions: [{ label: '古希腊', points: '47,17 54,17 54,23 48,23', tone: 'far' }],
+  },
+  {
+    id: 'rome',
+    name: '罗马帝国',
+    years: '前27—476',
+    center: { name: '罗马', x: 48, y: 19 },
+    story: '罗马从小城邦成长为横跨欧亚非的帝国，修建道路、引水渠和斗兽场。',
+    events: ['屋大维建立帝国', '罗马法影响深远', '帝国分裂为东西两部分'],
+    regions: [
+      { label: '罗马帝国', points: '42,15 58,14 62,20 56,27 46,27 41,21', tone: 'main' },
+    ],
+  },
+];

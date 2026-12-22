@@ -8,7 +8,7 @@ test.describe('history map', () => {
     await expect(page).toHaveURL(/#\/subjects\/history\/map/);
     await expect(page.getByRole('heading', { name: /朝代疆域/ })).toBeVisible();
     await expect(page.getByText(/教学简化示意，不作为精确边界/)).toBeVisible();
-    await expect(page.locator('.hm-chip')).toHaveCount(10);
+    await expect(page.locator('nav[aria-label="朝代时间轴"] .hm-chip')).toHaveCount(10);
 
     const chip = page.getByRole('button', { name: '唐', exact: false }).first();
     await page.getByRole('button', { name: '隋唐' }).click();
@@ -48,5 +48,20 @@ test.describe('history map', () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test('mobile 390: world civilizations tab', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/history/map');
+    await page.getByRole('tab', { name: '世界文明' }).click();
+    await expect(page.getByRole('button', { name: '古埃及' })).toBeVisible();
+    await page.getByRole('button', { name: '罗马帝国' }).click();
+    await expect(page.locator('.hm-detail h2')).toContainText('罗马帝国');
+    await expect(page.getByText(/教学简化示意/)).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath('history-map-world-390.png'), fullPage: true });
   });
 });
