@@ -6,7 +6,9 @@ import { loadSubjectQuizBank } from '@/infrastructure/data/taxonomySource';
 import { useRouter } from 'vue-router';
 import {
   CHINA_BASE_LAND,
+  CIVILIZATIONS,
   DYNASTIES,
+  WORLD_BASE_LAND,
   MODERN_REFERENCE,
   dynastyArea,
   loadLitDynasties,
@@ -42,6 +44,12 @@ function select(id: string) {
 }
 
 /* 年级分层：低段故事模式，中高段大事，初中对比与四至 */
+const mode = ref<'china' | 'world'>('china');
+const civId = ref(CIVILIZATIONS[0]!.id);
+const civ = computed(
+  () => CIVILIZATIONS.find((c) => c.id === civId.value) ?? CIVILIZATIONS[0]!,
+);
+
 const grade = activeGrade();
 const isLow = grade <= 2;
 const isJunior = grade >= 7;
@@ -106,6 +114,47 @@ function nextQuiz() {
       <p>点一点时间轴，看每个朝代的疆域、都城和大事。已点亮 {{ lit.length }}/{{ DYNASTIES.length }} 个朝代</p>
     </header>
 
+    <div class="hm-mode" role="tablist" aria-label="地图范围">
+      <button type="button" role="tab" class="hm-chip" :class="{ active: mode === 'china' }" :aria-selected="mode === 'china'" @click="mode = 'china'">中国朝代</button>
+      <button type="button" role="tab" class="hm-chip" :class="{ active: mode === 'world' }" :aria-selected="mode === 'world'" @click="mode = 'world'">世界文明</button>
+    </div>
+
+    <template v-if="mode === 'world'">
+      <nav class="hm-timeline" aria-label="古代文明">
+        <button
+          v-for="c in CIVILIZATIONS"
+          :key="c.id"
+          type="button"
+          class="hm-chip"
+          :class="{ active: c.id === civId }"
+          :aria-pressed="c.id === civId"
+          @click="civId = c.id"
+        >{{ c.name }}</button>
+      </nav>
+      <div class="hm-card">
+        <svg class="hm-svg" viewBox="0 0 100 60" role="img" :aria-label="`${civ.name}区域示意图`">
+          <polygon v-for="(land, i) in WORLD_BASE_LAND" :key="i" class="hm-land" :points="land" />
+          <g :key="civ.id" class="hm-regions">
+            <polygon v-for="r in civ.regions" :key="r.label" class="hm-region" :class="`tone-${r.tone}`" :points="r.points">
+              <title>{{ r.label }}</title>
+            </polygon>
+          </g>
+          <text :x="civ.center.x" :y="civ.center.y" class="hm-star">★</text>
+        </svg>
+        <p class="hm-note">文明区域为教学简化示意，不作为精确边界；底图为自绘简化轮廓。</p>
+      </div>
+      <article class="hm-card hm-detail" aria-live="polite">
+        <h2>{{ civ.name }} <span v-if="!isLow" class="hm-years">{{ civ.years }}</span></h2>
+        <p class="hm-story">{{ civ.story }}</p>
+        <dl class="hm-facts"><div><dt>中心</dt><dd>{{ civ.center.name }}</dd></div></dl>
+        <template v-if="!isLow">
+          <h3>三件大事</h3>
+          <ul class="hm-events"><li v-for="e in civ.events" :key="e">{{ e }}</li></ul>
+        </template>
+      </article>
+    </template>
+
+    <template v-else>
     <nav class="hm-timeline" aria-label="朝代时间轴">
       <button
         v-for="d in DYNASTIES"
@@ -230,6 +279,7 @@ function nextQuiz() {
         去历史学科答更多题
       </button>
     </article>
+    </template>
   </section>
 </template>
 
@@ -300,7 +350,7 @@ function nextQuiz() {
   display: block;
 }
 .hm-land {
-  fill: var(--surface-sunken);
+  fill: var(--surface-hover);
   stroke: var(--border-soft);
   stroke-width: 0.4;
 }
@@ -384,6 +434,10 @@ function nextQuiz() {
 .hm-quiz {
   min-height: 48px;
   width: 100%;
+}
+.hm-mode {
+  display: flex;
+  gap: var(--ss-gap-inline);
 }
 .hm-compare-bar {
   display: flex;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DYNASTIES, dynastyArea } from '@/core/history/historyMap';
+import { CIVILIZATIONS, DYNASTIES, dynastyArea } from '@/core/history/historyMap';
 
 describe('history map dynasties', () => {
   it('has 10 nodes in chronological order with unique ids', () => {
@@ -33,6 +33,17 @@ describe('history map dynasties', () => {
     const byId = (id: string) => DYNASTIES.find((d) => d.id === id)!;
     expect(dynastyArea(byId('yuan'))).toBeGreaterThan(dynastyArea(byId('song')));
     expect(dynastyArea(byId('qin'))).toBeGreaterThan(dynastyArea(byId('xia-shang-zhou')));
+  });
+
+  it('world civilizations: five ancient civs with regions and events', () => {
+    expect(CIVILIZATIONS.map((c) => c.name)).toEqual([
+      '古埃及', '两河流域', '古印度', '古希腊', '罗马帝国',
+    ]);
+    for (const c of CIVILIZATIONS) {
+      expect(c.regions.length).toBeGreaterThan(0);
+      expect(c.events).toHaveLength(3);
+      expect(c.story.length).toBeGreaterThan(10);
+    }
   });
 
   it('multi-regime nodes show rival regimes with labels', () => {
