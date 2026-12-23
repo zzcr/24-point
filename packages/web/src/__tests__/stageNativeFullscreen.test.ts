@@ -7,7 +7,11 @@ type EventListenerRecord = {
   listener: EventListener;
 };
 
-function createBrowser(options?: { withOrientationLock?: boolean; withRequestFullscreen?: boolean }) {
+function createBrowser(options?: {
+  withOrientationLock?: boolean;
+  withRequestFullscreen?: boolean;
+  rejectRequestFullscreen?: boolean;
+}) {
   const documentListeners: EventListenerRecord[] = [];
   const windowListeners: EventListenerRecord[] = [];
   let fullscreenElement: HTMLElement | null = null;
@@ -17,12 +21,16 @@ function createBrowser(options?: { withOrientationLock?: boolean; withRequestFul
     requestFullscreen:
       options?.withRequestFullscreen === false
         ? undefined
-        : vi.fn(async () => {
-            fullscreenElement = target;
-            for (const record of documentListeners) {
-              if (record.type === 'fullscreenchange') record.listener({} as Event);
-            }
-          }),
+        : options?.rejectRequestFullscreen
+          ? vi.fn(async () => {
+              throw new Error('fullscreen rejected');
+            })
+          : vi.fn(async () => {
+              fullscreenElement = target;
+              for (const record of documentListeners) {
+                if (record.type === 'fullscreenchange') record.listener({} as Event);
+              }
+            }),
   } as unknown as HTMLElement;
 
   const unlock = vi.fn(async () => undefined);
@@ -181,6 +189,34 @@ describe('3D 舞台原生全屏方向能力', () => {
     await nextTick();
     await vi.waitFor(() => expect(onFullscreenSettled).toHaveBeenCalled());
 
+    expect(fullscreen.value).toBe(true);
+
+    scope.stop();
+  });
+
+  it('原生全屏被拒绝且开启兜底时，保持全屏状态走沉浸覆盖层', async () => {
+    const browser = createBrowser({ rejectRequestFullscreen: true });
+    const fullscreen = ref(false);
+    const onFullscreenSettled = vi.fn();
+
+    const scope = effectScope();
+    scope.run(() =>
+      useStageNativeFullscreen({
+        fullscreen,
+        setFullscreen: (next) => {
+          fullscreen.value = next;
+        },
+        getTarget: () => browser.target,
+        onFullscreenSettled,
+        fallbackOnReject: true,
+      }),
+    );
+
+    fullscreen.value = true;
+    await nextTick();
+    await vi.waitFor(() => expect(onFullscreenSettled).toHaveBeenCalled());
+
+    expect(browser.target.requestFullscreen).toHaveBeenCalledTimes(1);
     expect(fullscreen.value).toBe(true);
 
     scope.stop();

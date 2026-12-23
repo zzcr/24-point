@@ -14,6 +14,7 @@ import { CHINA_GEO } from '@/core/history/chinaGeo';
 import { WORLD_GEO } from '@/core/history/worldGeo';
 import { regionsArea, type GeoDataset } from '@/core/history/geoMap';
 import HistoryGeoMap, { type MapPlace } from '@/components/subjects/HistoryGeoMap.vue';
+import { useStageNativeFullscreen } from '@/composables/useStageNativeFullscreen';
 import chinaTerrain from '@/assets/history/china-terrain.webp';
 import worldTerrain from '@/assets/history/world-terrain.webp';
 
@@ -107,6 +108,29 @@ const civ = computed(
   () => CIVILIZATIONS.find((c) => c.id === civId.value) ?? CIVILIZATIONS[0]!,
 );
 
+/* 全屏查看：原生 Fullscreen API 优先，不支持/被拒绝时沉浸式覆盖层兜底
+   （iOS Safari 无元素全屏）。舞台含模式页签、时间轴与地图卡，组件不重挂，
+   退出后缩放/拖动位置原样保留。 */
+const stageRef = ref<HTMLElement | null>(null);
+const isFullscreen = ref(false);
+useStageNativeFullscreen({
+  fullscreen: () => isFullscreen.value,
+  setFullscreen: (next) => { isFullscreen.value = next; },
+  getTarget: () => stageRef.value,
+  fallbackOnReject: true,
+});
+function onFullscreenKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isFullscreen.value) isFullscreen.value = false;
+}
+watch(isFullscreen, (next) => {
+  document.body.style.overflow = next ? 'hidden' : '';
+});
+onMounted(() => document.addEventListener('keydown', onFullscreenKeydown));
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onFullscreenKeydown);
+  document.body.style.overflow = '';
+});
+
 const grade = activeGrade();
 const isLow = grade <= 2;
 const isJunior = grade >= 7;
@@ -171,9 +195,17 @@ function nextQuiz() {
       <p>点一点时间轴，看每个朝代的疆域、都城和大事。已点亮 {{ lit.length }}/{{ DYNASTIES.length }} 个朝代</p>
     </header>
 
+    <div ref="stageRef" class="hm-stage" :class="{ 'is-fullscreen': isFullscreen }">
     <div class="hm-mode" role="tablist" aria-label="地图范围">
       <button type="button" role="tab" class="hm-chip" :class="{ active: mode === 'china' }" :aria-selected="mode === 'china'" @click="mode = 'china'">中国朝代</button>
       <button type="button" role="tab" class="hm-chip" :class="{ active: mode === 'world' }" :aria-selected="mode === 'world'" @click="mode = 'world'">世界文明</button>
+      <button
+        type="button"
+        class="btn-soft hm-fullscreen-btn"
+        :aria-pressed="isFullscreen"
+        :aria-label="isFullscreen ? '退出全屏 (Esc)' : '全屏查看历史地图'"
+        @click="isFullscreen = !isFullscreen"
+      >{{ isFullscreen ? '退出全屏' : '全屏查看' }}</button>
     </div>
 
     <template v-if="mode === 'world'">
@@ -346,6 +378,7 @@ function nextQuiz() {
       </button>
     </article>
     </template>
+    </div>
   </section>
 </template>
 
@@ -503,7 +536,64 @@ function nextQuiz() {
 }
 .hm-mode {
   display: flex;
+  align-items: center;
   gap: var(--ss-gap-inline);
+}
+.hm-fullscreen-btn {
+  margin-left: auto;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+.hm-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap-section);
+  min-width: 0;
+}
+/* 全屏舞台：原生全屏与沉浸兜底共用同一覆盖层样式，内部可滚动看详情/答题 */
+.hm-stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-page);
+  padding:
+    calc(var(--ss-space-3) + env(safe-area-inset-top, 0px))
+    calc(var(--ss-space-4) + env(safe-area-inset-right, 0px))
+    calc(var(--ss-space-4) + env(safe-area-inset-bottom, 0px))
+    calc(var(--ss-space-4) + env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+}
+.hm-stage.is-fullscreen > * {
+  flex: 0 0 auto;
+}
+.hm-stage.is-fullscreen .hm-mode {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-page);
+  padding: var(--ss-space-2) 0;
+}
+.hm-stage.is-fullscreen .hm-hint {
+  display: none;
+}
+.hm-stage.is-fullscreen :deep(.history-map-canvas) {
+  height: calc(100dvh - 320px);
+  min-height: 320px;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hm-stage.is-fullscreen {
+    gap: var(--ss-space-2);
+  }
+  .hm-stage.is-fullscreen .hm-compare-bar,
+  .hm-stage.is-fullscreen .hm-map-tools {
+    display: none;
+  }
+  .hm-stage.is-fullscreen :deep(.history-map-canvas) {
+    height: calc(100dvh - 190px);
+    min-height: 0;
+  }
 }
 .hm-compare-bar {
   display: flex;

@@ -79,6 +79,69 @@ test.describe('history map', () => {
     await page.getByRole('button', { name: '暂停巡游' }).click();
   });
 
+  test('fullscreen: timeline and zoom usable, Esc and button exit, view preserved', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/history/map');
+    const canvas = page.locator('.history-map-canvas');
+    await expect(canvas).toBeVisible();
+    await page.getByRole('button', { name: '放大地图' }).click();
+    await expect(canvas).toHaveAttribute('data-scale', '1.50');
+
+    const fsBtn = page.getByRole('button', { name: '全屏查看历史地图' });
+    const fsBtnHeight = await fsBtn.evaluate((el) => el.getBoundingClientRect().height);
+    expect(fsBtnHeight).toBeGreaterThanOrEqual(44);
+    await fsBtn.click();
+    await expect(page.locator('.hm-stage.is-fullscreen')).toBeVisible();
+    const exitBtn = page.getByRole('button', { name: /退出全屏/ });
+    await expect(exitBtn).toBeVisible();
+    expect(await exitBtn.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    // 全屏内画布明显变高，时间轴可点选，缩放保留
+    const fsBox = await canvas.boundingBox();
+    expect(fsBox!.height).toBeGreaterThanOrEqual(500);
+    await page.getByRole('button', { name: '隋唐' }).click();
+    await expect(page.locator('.hm-detail h2')).toContainText('隋唐');
+    await expect(canvas).toHaveAttribute('data-scale', '1.50');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath('history-map-fullscreen-390.png') });
+
+    // Esc 退出，缩放位置保留
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.hm-stage.is-fullscreen')).toHaveCount(0);
+    await expect(canvas).toHaveAttribute('data-scale', '1.50');
+
+    // 再次进入，按钮退出
+    await page.getByRole('button', { name: '全屏查看历史地图' }).click();
+    await expect(page.locator('.hm-stage.is-fullscreen')).toBeVisible();
+    await page.getByRole('button', { name: /退出全屏/ }).click();
+    await expect(page.locator('.hm-stage.is-fullscreen')).toHaveCount(0);
+    await expect(canvas).toHaveAttribute('data-scale', '1.50');
+  });
+
+  test('fullscreen: landscape phone and desktop adapt', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto('/#/subjects/history/map');
+    await page.getByRole('button', { name: '全屏查看历史地图' }).click();
+    await expect(page.locator('.hm-stage.is-fullscreen')).toBeVisible();
+    const canvas = page.locator('.history-map-canvas');
+    const box = await canvas.boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(390);
+    expect(box!.width).toBeGreaterThan(600);
+    await page.screenshot({ path: testInfo.outputPath('history-map-fullscreen-landscape.png') });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.hm-stage.is-fullscreen')).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole('button', { name: '全屏查看历史地图' }).click();
+    await expect(page.locator('.hm-stage.is-fullscreen')).toBeVisible();
+    await expect(page.getByRole('button', { name: '隋唐' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('history-map-fullscreen-desktop.png') });
+    await page.getByRole('button', { name: /退出全屏/ }).click();
+    await expect(page.locator('.hm-stage.is-fullscreen')).toHaveCount(0);
+  });
+
   test('mobile 390: world civilizations tab', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/subjects/history/map');
