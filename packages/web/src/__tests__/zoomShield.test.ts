@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isDoubleTap, isZoomShieldExempt } from '../utils/zoomShield';
 
 describe('全站双击放大屏蔽判定', () => {
@@ -11,11 +11,17 @@ describe('全站双击放大屏蔽判定', () => {
   });
 
   it('历史地图画布豁免，普通区域不豁免', () => {
-    const canvas = document.createElement('canvas');
-    canvas.className = 'history-map-canvas';
-    const plain = document.createElement('div');
-    document.body.append(canvas, plain);
-    expect(isZoomShieldExempt(canvas)).toBe(true);
-    expect(isZoomShieldExempt(plain)).toBe(false);
+    class FakeElement {
+      constructor(private cls: string) {}
+      closest(selector: string) {
+        return selector.includes(this.cls) ? this : null;
+      }
+    }
+    vi.stubGlobal('Element', FakeElement);
+    const canvas = new FakeElement('.history-map-canvas');
+    const plain = new FakeElement('.plain');
+    expect(isZoomShieldExempt(canvas as unknown as EventTarget)).toBe(true);
+    expect(isZoomShieldExempt(plain as unknown as EventTarget)).toBe(false);
+    vi.unstubAllGlobals();
   });
 });
