@@ -24,8 +24,8 @@ export const DOUBLE_TAP_MAX_DISTANCE_PX = 48;
 
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, label, [role="button"], [contenteditable="true"], .image-viewer-canvas';
-// 捏合手势只豁免图片查看器（产品功能）；在按钮上捏合也要挡。
-const GESTURE_EXEMPT_SELECTOR = '.image-viewer-canvas';
+// 捏合手势只豁免图片查看器与历史地图画布（产品功能，地图内缩放不放开页面）；在按钮上捏合也要挡。
+const GESTURE_EXEMPT_SELECTOR = '.image-viewer-canvas, .history-map-canvas';
 
 export interface TapPoint {
   time: number;

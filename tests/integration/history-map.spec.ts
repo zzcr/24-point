@@ -50,6 +50,35 @@ test.describe('history map', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  test('mobile 390: drag zoom inside map only, page stays unzoomed', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/history/map');
+    const canvas = page.locator('.history-map-canvas');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(await canvas.getAttribute('data-scale')).toBe('1.00');
+    await page.getByRole('button', { name: '放大地图' }).click();
+    await expect(canvas).toHaveAttribute('data-scale', '1.50');
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box!.x + 180, box!.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + 110, box!.y + 90, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole('button', { name: '复位地图' }).click();
+    await expect(canvas).toHaveAttribute('data-scale', '1.00');
+    const state = await page.evaluate(() => ({
+      scrollX: window.scrollX,
+      scale: window.visualViewport?.scale ?? 1,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    expect(state.scrollX).toBe(0);
+    expect(state.scale).toBe(1);
+    expect(state.overflow).toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: '播放朝代巡游' }).click();
+    await expect(page.getByRole('button', { name: '暂停巡游' })).toBeVisible();
+    await page.getByRole('button', { name: '暂停巡游' }).click();
+  });
+
   test('mobile 390: world civilizations tab', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/subjects/history/map');

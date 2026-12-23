@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { QuizQuestion } from '@starsprout/shared';
 import { activeGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank } from '@/infrastructure/data/taxonomySource';
@@ -21,14 +21,49 @@ const chinaRegions = computed(() => chinaGeo.regions[selected.value.id] ?? []);
 const compareRegions = computed(() =>
   compare.value ? (chinaGeo.regions[compare.value.id] ?? []) : [],
 );
+const GEO_PLACES: MapPlace[] = [
+  { name: '黄河', lon: 110.5, lat: 37.5, kind: 'river', story: '黄河是中华文明的母亲河，早期王朝多在黄河中下游活动。' },
+  { name: '长江', lon: 112.2, lat: 30.6, kind: 'river', story: '长江是中国最长的河流，流经四川、湖北、江苏等地注入东海。' },
+  { name: '珠江', lon: 113.3, lat: 23.1, kind: 'river', story: '珠江流经广东，广州是古代海上丝绸之路的重要港口。' },
+  { name: '秦岭', lon: 108.0, lat: 33.8, kind: 'mountain', story: '秦岭是中国南北地理分界线的重要一段。' },
+  { name: '太行山', lon: 113.6, lat: 37.8, kind: 'mountain', story: '太行山纵贯华北，山路险峻，古代关隘众多。' },
+  { name: '昆仑山', lon: 85.0, lat: 36.2, kind: 'mountain', story: '昆仑山横贯西部，被称为“万山之祖”。' },
+  { name: '天山', lon: 83.0, lat: 42.5, kind: 'mountain', story: '天山横贯新疆，丝绸之路沿天山南北通行。' },
+  { name: '大兴安岭', lon: 122.0, lat: 48.5, kind: 'mountain', story: '大兴安岭是东北地区的重要山脉与森林。' },
+  { name: '洛阳', lon: 112.45, lat: 34.62, kind: 'city', story: '洛阳是十三朝古都，位于黄河中游南岸。' },
+  { name: '南京', lon: 118.8, lat: 32.06, kind: 'city', story: '南京是六朝古都，位于长江下游。' },
+  { name: '成都', lon: 104.07, lat: 30.57, kind: 'city', story: '成都位于四川盆地，三国时是蜀汉都城。' },
+  { name: '广州', lon: 113.26, lat: 23.13, kind: 'city', story: '广州是古代海上丝绸之路的起点之一。' },
+];
 const capitalPlaces = computed<MapPlace[]>(() => [
   {
     name: selected.value.capital.name.split('（')[0]!.split(' / ')[0]!,
     lon: selected.value.capital.lon,
     lat: selected.value.capital.lat,
     kind: 'capital',
+    story: `${selected.value.name}都城：${selected.value.capital.name}`,
   },
+  ...GEO_PLACES,
 ]);
+const picked = ref<MapPlace | null>(null);
+const pickedRegion = ref('');
+const showModern = ref(true);
+const playing = ref(false);
+let playTimer: ReturnType<typeof setInterval> | null = null;
+function stopPlay() {
+  playing.value = false;
+  if (playTimer) clearInterval(playTimer);
+  playTimer = null;
+}
+function togglePlay() {
+  if (playing.value) { stopPlay(); return; }
+  playing.value = true;
+  playTimer = setInterval(() => {
+    const i = DYNASTIES.findIndex((d) => d.id === selectedId.value);
+    select(DYNASTIES[(i + 1) % DYNASTIES.length]!.id);
+  }, 2600);
+}
+onBeforeUnmount(stopPlay);
 
 const router = useRouter();
 const selectedId = ref(DYNASTIES[2]!.id);
@@ -205,6 +240,23 @@ function nextQuiz() {
     </nav>
     <p v-if="compare" class="hm-verdict" aria-live="polite">{{ compareVerdict }}</p>
 
+    <div class="hm-map-tools">
+      <button type="button" class="btn-soft hm-tool" :aria-pressed="playing" @click="togglePlay">
+        {{ playing ? '暂停巡游' : '播放朝代巡游' }}
+      </button>
+      <button type="button" class="btn-soft hm-tool" :aria-pressed="showModern" @click="showModern = !showModern">
+        {{ showModern ? '隐藏现代参照' : '显示现代参照' }}
+      </button>
+      <span class="hm-hint">单指拖动 · 双指缩放 · 双击放大 · 点地点看故事</span>
+    </div>
+    <p v-if="picked" class="hm-picked" aria-live="polite">
+      <strong>{{ picked.name }}</strong>：{{ picked.story }}
+      <button type="button" class="hm-picked-close" aria-label="关闭地点卡" @click="picked = null">×</button>
+    </p>
+    <p v-else-if="pickedRegion" class="hm-picked" aria-live="polite">
+      你点的是<strong>{{ pickedRegion }}</strong>的疆域范围。
+      <button type="button" class="hm-picked-close" aria-label="关闭地点卡" @click="pickedRegion = ''">×</button>
+    </p>
     <div class="hm-card">
       <HistoryGeoMap
         :dataset="chinaGeo"
@@ -212,6 +264,10 @@ function nextQuiz() {
         :regions="chinaRegions"
         :compare-regions="compareRegions"
         :places="capitalPlaces"
+        interactive
+        :show-modern="showModern"
+        @pick-place="(place) => { picked = place; pickedRegion = ''; }"
+        @pick-region="(label) => { pickedRegion = label; picked = null; }"
         :label="`${selected.name}疆域地图：${selected.extent}`"
       />
       <p class="hm-note">
@@ -503,6 +559,18 @@ function nextQuiz() {
   margin: 0;
 }
 .hm-quiz-next { min-height: 44px; }
+.hm-map-tools { display: flex; align-items: center; gap: var(--ss-gap-inline); flex-wrap: wrap; }
+.hm-tool { min-height: 44px; }
+.hm-hint { color: var(--text-muted); font-size: var(--ss-font-size-sm); }
+.hm-picked {
+  margin: 0; padding: var(--ss-space-3) var(--ss-space-4);
+  border-radius: var(--ss-radius-md); background: var(--surface-selected);
+  color: var(--text-primary); line-height: 1.6; position: relative;
+}
+.hm-picked-close {
+  min-width: 44px; min-height: 44px; border: 0; background: transparent;
+  color: var(--text-secondary); font-size: var(--ss-font-size-lg); cursor: pointer;
+}
 @keyframes hm-fade {
   from { opacity: 0; }
   to { opacity: 1; }
