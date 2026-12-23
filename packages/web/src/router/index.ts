@@ -43,6 +43,11 @@ export const router = createRouter({
       component: routeLoaders['history-map'],
     },
     {
+      path: '/subjects/:subject/life',
+      name: 'life-theatre',
+      component: routeLoaders['life-theatre'],
+    },
+    {
       path: '/subjects/:subject',
       name: 'subject',
       component: routeLoaders.subject,

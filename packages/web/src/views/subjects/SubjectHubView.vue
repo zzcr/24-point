@@ -17,6 +17,8 @@ import { activeGrade, setGuestGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonomySource';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { loadLitDynasties } from '@/core/history/historyMap';
+import { CHINESE_SCENES } from '@/core/life/chineseScenes';
+import { loadLifeState } from '@/core/life/lifeTheatre';
 import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf, recordRound, saveSubjectProgress } from '@/core/subjects/subjectProgress';
 
 const route = useRoute();
@@ -28,6 +30,9 @@ const loadingTaxonomy = ref(true);
 const gradeDrawerOpen = ref(false);
 const progressMap = ref(loadSubjectProgress());
 const litDynastyCount = ref(loadLitDynasties().length);
+const lifeCompletedCount = ref(
+  CHINESE_SCENES.filter((sc) => loadLifeState().completed.includes(sc.id)).length,
+);
 
 const subjectCode = computed<SubjectCode>(() => {
   const param = String(route.params.subject ?? '');
@@ -388,6 +393,22 @@ onMounted(() => {
         <span class="history-map-entry-title">历史地图 · 朝代疆域</span>
         <span class="history-map-entry-sub">
           已点亮 {{ litDynastyCount }}/10 个朝代 · 拖动缩放看疆域、都城与大事
+        </span>
+      </span>
+      <span class="history-map-entry-arrow" aria-hidden="true">›</span>
+    </button>
+
+    <button
+      v-if="subjectCode === 'chinese' && !sessionActive"
+      type="button"
+      class="history-map-entry"
+      @click="openRoute('/subjects/chinese/life')"
+    >
+      <span class="history-map-entry-icon"><ModuleIconSvg name="chinese" :size="26" /></span>
+      <span class="history-map-entry-copy">
+        <span class="history-map-entry-title">生活小剧场 · 生活语文</span>
+        <span class="history-map-entry-sub">
+          已完成 {{ lifeCompletedCount }}/{{ CHINESE_SCENES.length }} 个情景 · 走进生活对话，选一句你想说的话
         </span>
       </span>
       <span class="history-map-entry-arrow" aria-hidden="true">›</span>
