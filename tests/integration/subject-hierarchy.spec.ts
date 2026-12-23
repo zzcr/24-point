@@ -53,6 +53,27 @@ test.describe('subject hierarchy & grade flow', () => {
     await page.screenshot({ path: testInfo.outputPath('mobile-390-geography.png'), fullPage: true });
   });
 
+  test('mobile 390: subject skeleton hero, segmented, topics, grade drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/chemistry');
+    await expect(page.locator('.topic-row').first()).toBeVisible();
+    const m = await page.evaluate(() => {
+      const hero = document.querySelector('.subject-hero')!.getBoundingClientRect();
+      const cta = document.querySelector('.quiz-start-btn')!.getBoundingClientRect();
+      const seg = [...document.querySelectorAll('.segmented')].map((e) => e.getBoundingClientRect().height);
+      return { heroH: hero.height, ctaTop: cta.top, seg, overflow: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    expect(m.heroH).toBeLessThanOrEqual(180);
+    expect(m.ctaTop).toBeLessThanOrEqual(480);
+    expect(m.seg.every((h) => h <= 52)).toBe(true);
+    expect(m.overflow).toBeLessThanOrEqual(1);
+    await expect(page.locator('.question-preview-list')).toHaveCount(0);
+    await page.locator('.subject-grade-pill').click();
+    await expect(page.locator('.grade-drawer')).toBeVisible();
+    await page.locator('.grade-drawer .grade-chip', { hasText: '5年级' }).click();
+    await expect(page.locator('.subject-grade-pill')).toContainText('5年级');
+  });
+
   test('mobile 390: chemistry next button is fixed at bottom and does not cover explanation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/subjects/chemistry');

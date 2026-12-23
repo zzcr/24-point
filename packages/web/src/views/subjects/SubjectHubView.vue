@@ -16,6 +16,8 @@ import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIcon
 import { activeGrade, setGuestGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonomySource';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
+import { loadLitDynasties } from '@/core/history/historyMap';
+import { groupTopics, loadSubjectProgress, progressOf } from '@/core/subjects/subjectProgress';
 
 const route = useRoute();
 const router = useRouter();
@@ -23,6 +25,9 @@ const router = useRouter();
 const currentGrade = ref(activeGrade());
 const taxonomy = ref<SubjectWithModules[]>([]);
 const loadingTaxonomy = ref(true);
+const gradeDrawerOpen = ref(false);
+const progressMap = ref(loadSubjectProgress());
+const litDynastyCount = ref(loadLitDynasties().length);
 
 const subjectCode = computed<SubjectCode>(() => {
   const param = String(route.params.subject ?? '');
@@ -58,6 +63,14 @@ const filteredQuestions = computed(() => {
     return true;
   });
 });
+
+const subjectProgress = computed(() => progressOf(progressMap.value, subjectCode.value));
+const topicGroups = computed(() => groupTopics(filteredQuestions.value, subjectProgress.value.correctIds));
+const masteredPct = computed(() =>
+  rawQuestions.value.length === 0
+    ? 0
+    : Math.round((subjectProgress.value.correctIds.length / rawQuestions.value.length) * 100),
+);
 
 // 刷题会话状态
 const sessionActive = ref(false);
@@ -194,6 +207,7 @@ function handleGradeChange(g: number): void {
   soundEngine.playSelect();
   currentGrade.value = g;
   setGuestGrade(g);
+  gradeDrawerOpen.value = false;
 }
 
 function openRoute(path: string): void {
@@ -215,28 +229,45 @@ onMounted(() => {
 
 <template>
   <section class="subject-hub" :style="moduleVars(subject?.icon ?? subjectCode)">
-    <header class="subject-hero">
+    <header class="subject-hero" :data-subject="subjectCode">
       <div class="subject-hero-top">
         <button type="button" class="btn-soft subject-back-btn" @click="openRoute('/')">
           <ControlIconSvg name="arrow-left" :size="16" />
-          <span>返回学科首页</span>
+          <span>学科首页</span>
         </button>
-        <span class="subject-grade-pill">{{ currentGradeText }}</span>
+        <button
+          type="button"
+          class="subject-grade-pill"
+          aria-haspopup="dialog"
+          :aria-expanded="gradeDrawerOpen"
+          @click="gradeDrawerOpen = true"
+        >
+          {{ gradeShortLabel(currentGrade) }} · 切换年级
+        </button>
       </div>
-
       <div class="subject-hero-main">
         <div class="subject-hero-icon">
-          <ModuleIconSvg :name="iconFor(subject?.icon ?? subjectCode)" :size="32" />
+          <ModuleIconSvg :name="iconFor(subject?.icon ?? subjectCode)" :size="30" />
         </div>
         <div class="subject-hero-copy">
-          <h1>{{ subject?.name ?? '学科探索' }}</h1>
-          <p>{{ subject?.description ?? '按年级与知识专题循序渐进探索学习' }}</p>
+          <h1 class="module-large-title">{{ subject?.name ?? '学科探索' }}</h1>
+          <p class="module-subtitle">
+            {{ subject?.description ?? '按年级与知识专题循序渐进探索学习' }}
+            <span v-if="isGenericQuizSubject && rawQuestions.length > 0" class="subject-hero-meta">
+              · {{ rawQuestions.length }} 题 · 已掌握 {{ masteredPct }}%
+            </span>
+          </p>
         </div>
       </div>
+    </header>
 
-      <div class="subject-grade-bar" role="radiogroup" aria-label="快速切换年级">
-        <span class="grade-bar-label">切换年级：</span>
-        <div class="grade-chips">
+    <div v-if="gradeDrawerOpen" class="grade-drawer-backdrop" @click.self="gradeDrawerOpen = false">
+      <div class="grade-drawer" role="dialog" aria-modal="true" aria-label="切换年级">
+        <div class="grade-drawer-head">
+          <h2>切换年级 · {{ currentGradeText }}</h2>
+          <button type="button" class="btn-soft grade-drawer-close" @click="gradeDrawerOpen = false">关闭</button>
+        </div>
+        <div class="grade-chips" role="radiogroup" aria-label="快速切换年级">
           <button
             v-for="g in 9"
             :key="g"
@@ -251,7 +282,7 @@ onMounted(() => {
           </button>
         </div>
       </div>
-    </header>
+    </div>
 
     <button
       v-if="subjectCode === 'history'"
@@ -259,8 +290,14 @@ onMounted(() => {
       class="history-map-entry"
       @click="openRoute('/subjects/history/map')"
     >
-      <span class="history-map-entry-title">🗺 历史地图 · 朝代疆域</span>
-      <span class="history-map-entry-sub">点时间轴看夏商周到清的疆域、都城与大事 →</span>
+      <span class="history-map-entry-icon"><ModuleIconSvg name="history" :size="26" /></span>
+      <span class="history-map-entry-copy">
+        <span class="history-map-entry-title">历史地图 · 朝代疆域</span>
+        <span class="history-map-entry-sub">
+          已点亮 {{ litDynastyCount }}/10 个朝代 · 拖动缩放看疆域、都城与大事
+        </span>
+      </span>
+      <span class="history-map-entry-arrow" aria-hidden="true">›</span>
     </button>
 
     <!-- 复合学科（数学 / 地理）：展示学科下属的多个交互模块卡片 -->
@@ -298,12 +335,15 @@ onMounted(() => {
     <!-- 通用赛题学科（语文 / 英语 / 化学 / 生物）：按学段筛选 + 交互式答题 -->
     <section v-else class="subject-quiz-section" aria-label="学科知识挑战">
       <!-- 未开始答题：题库筛选与启动面板 -->
-      <div v-if="!sessionActive" class="quiz-lobby-card">
-        <div class="quiz-lobby-head">
-          <div>
-            <h2>{{ subject?.name }}知识精练</h2>
-            <p class="quiz-lobby-sub">
-              当前筛选共 <strong>{{ filteredQuestions.length }}</strong> 题（题库总计 {{ rawQuestions.length }} 题）
+      <div v-if="!sessionActive" class="quiz-lobby">
+        <div class="quiz-main-card">
+          <div class="quiz-main-copy">
+            <h2>{{ subjectProgress.rounds > 0 ? '继续练习' : '开始练习' }}</h2>
+            <p>
+              本学段 {{ filteredQuestions.length }} 题可选 · 每轮 8 题 · 约 3 分钟
+              <span v-if="subjectProgress.rounds > 0">
+                · 已练 {{ subjectProgress.rounds }} 轮，答对 {{ subjectProgress.correct }} 题
+              </span>
             </p>
           </div>
           <button
@@ -317,61 +357,51 @@ onMounted(() => {
           </button>
         </div>
 
-        <div class="quiz-filter-row">
-          <div class="filter-group" role="tablist" aria-label="学段范围">
-            <button
-              type="button"
-              role="tab"
-              class="filter-pill"
-              :aria-selected="scopeMode === 'grade'"
-              :class="{ active: scopeMode === 'grade' }"
-              @click="scopeMode = 'grade'"
-            >
-              仅看本学段（{{ gradeShortLabel(currentGrade) }}）
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="filter-pill"
-              :aria-selected="scopeMode === 'all'"
-              :class="{ active: scopeMode === 'all' }"
-              @click="scopeMode = 'all'"
-            >
-              查看全部年级
-            </button>
-          </div>
-
-          <div class="filter-group" role="tablist" aria-label="难度筛选">
-            <button
-              v-for="item in [
-                { key: 'all', label: '全部难度' },
-                { key: 'starter', label: '启蒙入门' },
-                { key: 'medium', label: '能力进阶' },
-                { key: 'master', label: '挑战拓展' },
-              ] as const"
-              :key="item.key"
-              type="button"
-              role="tab"
-              class="filter-pill"
-              :aria-selected="tierFilter === item.key"
-              :class="{ active: tierFilter === item.key }"
-              @click="tierFilter = item.key"
-            >
-              {{ item.label }}
-            </button>
-          </div>
+        <div class="segmented" role="tablist" aria-label="学段范围">
+          <button type="button" role="tab" class="segmented-item" :aria-selected="scopeMode === 'grade'" :class="{ active: scopeMode === 'grade' }" @click="scopeMode = 'grade'">本学段</button>
+          <button type="button" role="tab" class="segmented-item" :aria-selected="scopeMode === 'all'" :class="{ active: scopeMode === 'all' }" @click="scopeMode = 'all'">全部年级</button>
+        </div>
+        <div class="segmented" role="tablist" aria-label="难度筛选">
+          <button
+            v-for="item in [
+              { key: 'all', label: '全部' },
+              { key: 'starter', label: '启蒙' },
+              { key: 'medium', label: '进阶' },
+              { key: 'master', label: '挑战' },
+            ] as const"
+            :key="item.key"
+            type="button"
+            role="tab"
+            class="segmented-item"
+            :aria-selected="tierFilter === item.key"
+            :class="{ active: tierFilter === item.key }"
+            @click="tierFilter = item.key"
+          >
+            {{ item.label }}
+          </button>
         </div>
 
         <div v-if="loadingQuestions" class="quiz-empty-note">正在加载最新题库…</div>
         <div v-else-if="filteredQuestions.length === 0" class="quiz-empty-note">
-          当前学段与难度组合暂无题目，点击「查看全部年级」或切换难度即可练习。
+          当前学段与难度组合暂无题目，切换到「全部年级」或换个难度即可练习。
         </div>
-        <div v-else class="question-preview-list">
-          <article v-for="(q, i) in filteredQuestions.slice(0, 6)" :key="q.id" class="preview-item">
-            <span class="preview-tier">{{ TIER_LABELS[q.tier] }}</span>
-            <span class="preview-prompt">{{ i + 1 }}. {{ q.prompt }}</span>
-          </article>
-        </div>
+        <section v-else class="topic-section" aria-label="知识专题">
+          <div class="section-heading">
+            <h2>知识专题</h2>
+            <span class="section-meta">掌握环 = 已答对 / 专题题数</span>
+          </div>
+          <ul class="topic-list">
+            <li v-for="topic in topicGroups" :key="topic.kind" class="topic-row">
+              <span
+                class="topic-ring"
+                :style="{ '--ring-pct': `${topic.total === 0 ? 0 : Math.round((topic.mastered / topic.total) * 100)}%` }"
+                aria-hidden="true"
+              ></span>
+              <span class="topic-name">{{ topic.label }}</span>
+              <span class="topic-count">{{ topic.mastered }}/{{ topic.total }} 题</span>
+            </li>
+          </ul>
+        </section>
       </div>
 
       <!-- 答题进行中 -->
@@ -932,5 +962,148 @@ onMounted(() => {
 .history-map-entry-sub {
   color: var(--text-secondary);
   font-size: var(--ss-font-size-base);
+}
+
+/* PR A：无框大标题 + 学科识别（覆盖旧 Hero 卡套娃） */
+.subject-hero {
+  position: relative;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: var(--ss-space-2) var(--ss-space-1) 0;
+  gap: var(--ss-space-3);
+  overflow: hidden;
+}
+.subject-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto -10% -70% 45%;
+  height: 180px;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sub-accent) 16%, transparent) 0 2px, transparent 2px 14px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.subject-hero[data-subject='biology']::after { background: repeating-radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--sub-accent) 18%, transparent) 0 2px, transparent 2px 16px); }
+.subject-hero[data-subject='history']::after { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--sub-accent) 18%, transparent) 0 2px, transparent 2px 18px); }
+.subject-hero[data-subject='chinese']::after { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--sub-accent) 16%, transparent) 0 2px, transparent 2px 16px); }
+.subject-hero[data-subject='english']::after { background: repeating-radial-gradient(circle at 70% 40%, color-mix(in srgb, var(--sub-accent) 16%, transparent) 0 3px, transparent 3px 20px); }
+.subject-hero-icon { width: 52px; height: 52px; border-radius: var(--ss-radius-md); }
+.subject-grade-pill {
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--sub-accent) 55%, var(--border-soft));
+}
+.subject-hero-meta { color: var(--sub-accent); font-weight: var(--ss-weight-bold); }
+.grade-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ss-z-confetti);
+  background: var(--surface-backdrop);
+  display: grid;
+  align-items: end;
+}
+.grade-drawer {
+  background: var(--surface-overlay);
+  border-radius: var(--ss-radius-xl) var(--ss-radius-xl) 0 0;
+  padding: var(--ss-inset-card) var(--ss-inset-card) calc(var(--ss-inset-card) + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: var(--ss-space-4);
+}
+.grade-drawer-head { display: flex; align-items: center; justify-content: space-between; }
+.grade-drawer-head h2 { margin: 0; font-size: var(--ss-font-size-lg); color: var(--text-primary); }
+.grade-drawer-close { min-height: 44px; }
+.grade-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ss-space-2); }
+.grade-chip.active { background: var(--sub-accent); border-color: var(--sub-accent); }
+.quiz-lobby { display: grid; gap: var(--ss-space-3); }
+.quiz-main-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  border-left: var(--ss-space-1) solid var(--sub-accent);
+  border-radius: var(--ss-radius-lg);
+  padding: var(--ss-inset-card);
+  display: grid;
+  gap: var(--ss-space-3);
+}
+.quiz-main-copy h2 { margin: 0; font-size: var(--ss-font-size-2xl); color: var(--text-primary); }
+.quiz-main-copy p { margin: var(--ss-space-1) 0 0; color: var(--text-secondary); font-size: var(--ss-font-size-sm); line-height: var(--ss-leading-snug); }
+.quiz-start-btn { width: 100%; min-height: 52px; justify-content: center; font-size: var(--ss-font-size-lg); font-weight: var(--ss-weight-extrabold); }
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--ss-space-hairline);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--ss-radius-md);
+  padding: var(--ss-space-hairline);
+}
+.segmented-item {
+  min-height: 44px;
+  border: none;
+  border-radius: var(--ss-radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmented-item.active {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sub-accent) 65%, var(--border-soft));
+}
+.topic-section { display: grid; gap: var(--ss-space-2); }
+.topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--ss-radius-lg);
+  overflow: hidden;
+}
+.topic-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  min-height: 52px;
+  padding: var(--ss-space-2) var(--ss-space-4);
+}
+.topic-row + .topic-row { border-top: 1px solid var(--border-soft); }
+.topic-ring {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--ss-radius-pill);
+  background: conic-gradient(var(--sub-accent) var(--ring-pct, 0%), var(--surface-sunken) 0);
+  mask: radial-gradient(circle, transparent 58%, black 60%);
+  flex-shrink: 0;
+}
+.topic-name { flex: 1; color: var(--text-primary); font-weight: var(--ss-weight-semibold); }
+.topic-count { color: var(--text-secondary); font-size: var(--ss-font-size-sm); }
+.history-map-entry {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--ss-space-3);
+  border-color: var(--border-soft);
+  border-left: var(--ss-space-1) solid var(--sub-accent);
+  border-radius: var(--ss-radius-lg);
+}
+.history-map-entry-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--ss-radius-md);
+  background: var(--sub-icon-bg);
+  color: var(--text-on-brand);
+  display: grid;
+  place-items: center;
+}
+.history-map-entry-copy { display: grid; gap: var(--ss-space-hairline); }
+.history-map-entry-arrow { font-size: var(--ss-font-size-2xl); color: var(--text-secondary); }
+@media (min-width: 720px) {
+  .quiz-main-card { grid-template-columns: 1fr auto; align-items: center; }
+  .quiz-start-btn { width: auto; padding-inline: var(--ss-space-6); }
+  .grade-drawer { max-width: 560px; margin: 0 auto; width: 100%; }
 }
 </style>
