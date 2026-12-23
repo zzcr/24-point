@@ -38,4 +38,22 @@ test.describe('life theatre', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   });
+  test('mobile 390: 对话英语对照与生活任务卡完成', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/english');
+    await page.getByRole('button', { name: /生活小剧场/ }).click();
+    await expect(page.locator('.life-card')).toHaveCount(10);
+    await page.locator('.life-card', { hasText: 'Say Hello' }).click();
+    await page.getByRole('button', { name: '中文对照' }).click();
+    await expect(page.locator('.life-alt-note')).toContainText('你叫什么名字');
+    await page.locator('.life-choice', { hasText: 'Nice to meet you' }).click();
+    await expect(page.locator('.life-bubble', { hasText: 'Nice to meet you too' })).toBeVisible();
+
+    await page.goto('/#/subjects/biology/life');
+    await expect(page.locator('.life-task-card')).toHaveCount(6);
+    await page.locator('.life-task-card', { hasText: '数叶脉' }).getByRole('button', { name: '1 条主脉' }).click();
+    await expect(page.locator('.life-tasks-meta')).toContainText('已完成 1/6');
+    await page.reload();
+    await expect(page.locator('.life-tasks-meta')).toContainText('已完成 1/6');
+  });
 });

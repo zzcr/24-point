@@ -13,6 +13,8 @@ import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { loadSubjectProgress } from '@/core/subjects/subjectProgress';
+import { loadLifeState } from '@/core/life/lifeTheatre';
+import { LIFE_TASKS } from '@/core/life/lifeTasks';
 
 const math24 = useMath24Store();
 const science = useScienceStore();
@@ -32,6 +34,10 @@ const arcade = useArcadeStore();
  */
 const puzzleStats = ref(loadPuzzleStats());
 const subjectProgress = ref(loadSubjectProgress());
+const lifeState = ref(loadLifeState());
+const lifeFamilyDone = computed(
+  () => LIFE_TASKS.filter((t) => t.family && lifeState.value.tasksDone.includes(t.id)).length,
+);
 const SUBJECT_NAMES: Record<string, string> = { chinese: '语文', english: '英语', history: '历史', chemistry: '化学', biology: '生物' };
 const subjectRows = computed(() =>
   Object.entries(subjectProgress.value)
@@ -44,6 +50,7 @@ const seenPuzzleIds = ref<string[]>([]);
 onMounted(() => {
   puzzleStats.value = loadPuzzleStats();
   subjectProgress.value = loadSubjectProgress();
+  lifeState.value = loadLifeState();
   puzzleMastery.value = loadMastery();
   void sharedActivityCache.loadSeenPuzzleIds().then((ids) => {
     seenPuzzleIds.value = ids;
@@ -365,6 +372,25 @@ function formatUnlockDate(ts: number): string {
         </li>
       </ul>
       <p class="report-footnote">口径：已掌握 = 曾答对的去重题数；待巩固 = 历史错题中尚未答对的题数，可在学科页重练错题。</p>
+    </section>
+
+    <!-- 生活小剧场聚合（本地） -->
+    <section
+      v-if="lifeState.completed.length > 0 || lifeState.tasksDone.length > 0"
+      class="report-section"
+      data-testid="report-life"
+      aria-label="生活小剧场"
+    >
+      <h3 class="section-title">
+        <ControlIconSvg name="book" :size="18" />
+        生活小剧场
+      </h3>
+      <p class="report-line">
+        已完成生活情景 <strong>{{ lifeState.completed.length }}</strong> 个 · 生活任务
+        <strong>{{ lifeState.tasksDone.length }}</strong> 张 · 亲子小任务完成
+        <strong>{{ lifeFamilyDone }}</strong> 张
+      </p>
+      <p class="report-footnote">口径：生活情景与任务只记录完成与否，存于本机；亲子任务可选，不强制、不打卡。</p>
     </section>
 
     <!-- 6. 成就 -->

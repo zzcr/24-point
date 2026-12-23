@@ -18,6 +18,8 @@ import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonom
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { loadLitDynasties } from '@/core/history/historyMap';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
+import { ENGLISH_SCENES } from '@/core/life/englishScenes';
+import { LIFE_TASKS } from '@/core/life/lifeTasks';
 import { loadLifeState } from '@/core/life/lifeTheatre';
 import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf, recordRound, saveSubjectProgress } from '@/core/subjects/subjectProgress';
 
@@ -30,9 +32,20 @@ const loadingTaxonomy = ref(true);
 const gradeDrawerOpen = ref(false);
 const progressMap = ref(loadSubjectProgress());
 const litDynastyCount = ref(loadLitDynasties().length);
-const lifeCompletedCount = ref(
-  CHINESE_SCENES.filter((sc) => loadLifeState().completed.includes(sc.id)).length,
-);
+const lifeStateSnapshot = loadLifeState();
+const lifeEntry = computed(() => {
+  const code = subjectCode.value;
+  const scenes = code === 'chinese' ? CHINESE_SCENES : code === 'english' ? ENGLISH_SCENES : [];
+  const tasks = LIFE_TASKS.filter((t) => t.subject === code);
+  if (scenes.length === 0 && tasks.length === 0) return null;
+  const doneScenes = scenes.filter((sc) => lifeStateSnapshot.completed.includes(sc.id)).length;
+  const doneTasks = tasks.filter((t) => lifeStateSnapshot.tasksDone.includes(t.id)).length;
+  const label = code === 'chinese' ? '生活语文' : code === 'english' ? '对话英语' : '生活任务卡';
+  const parts: string[] = [];
+  if (scenes.length) parts.push(`已完成 ${doneScenes}/${scenes.length} 个情景`);
+  if (tasks.length) parts.push(`任务 ${doneTasks}/${tasks.length}`);
+  return { label, sub: `${parts.join(' · ')} · 走进生活对话与任务` };
+});
 
 const subjectCode = computed<SubjectCode>(() => {
   const param = String(route.params.subject ?? '');
@@ -399,17 +412,15 @@ onMounted(() => {
     </button>
 
     <button
-      v-if="subjectCode === 'chinese' && !sessionActive"
+      v-if="lifeEntry && !sessionActive"
       type="button"
       class="history-map-entry"
-      @click="openRoute('/subjects/chinese/life')"
+      @click="openRoute(`/subjects/${subjectCode}/life`)"
     >
-      <span class="history-map-entry-icon"><ModuleIconSvg name="chinese" :size="26" /></span>
+      <span class="history-map-entry-icon"><ModuleIconSvg :name="iconFor(subject?.icon ?? subjectCode)" :size="26" /></span>
       <span class="history-map-entry-copy">
-        <span class="history-map-entry-title">生活小剧场 · 生活语文</span>
-        <span class="history-map-entry-sub">
-          已完成 {{ lifeCompletedCount }}/{{ CHINESE_SCENES.length }} 个情景 · 走进生活对话，选一句你想说的话
-        </span>
+        <span class="history-map-entry-title">生活小剧场 · {{ lifeEntry.label }}</span>
+        <span class="history-map-entry-sub">{{ lifeEntry.sub }}</span>
       </span>
       <span class="history-map-entry-arrow" aria-hidden="true">›</span>
     </button>
