@@ -86,6 +86,9 @@ test.describe('history map', () => {
     await expect(page.getByRole('button', { name: '古埃及' })).toBeVisible();
     await page.getByRole('button', { name: '罗马帝国' }).click();
     await expect(page.locator('.hm-detail h2')).toContainText('罗马帝国');
+    await expect(page.locator('.history-map-canvas')).toBeVisible();
+    await page.getByRole('button', { name: '放大地图' }).click();
+    await expect(page.locator('.history-map-canvas')).toHaveAttribute('data-scale', '1.50');
     await expect(page.getByText(/教学简化示意/)).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

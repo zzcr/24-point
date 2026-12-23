@@ -7,16 +7,31 @@ import { useRouter } from 'vue-router';
 import {
   CIVILIZATIONS,
   DYNASTIES,
-  WORLD_BASE_LAND,
   loadLitDynasties,
   saveLitDynasties,
 } from '@/core/history/historyMap';
 import { CHINA_GEO } from '@/core/history/chinaGeo';
+import { WORLD_GEO } from '@/core/history/worldGeo';
 import { regionsArea, type GeoDataset } from '@/core/history/geoMap';
 import HistoryGeoMap, { type MapPlace } from '@/components/subjects/HistoryGeoMap.vue';
 import chinaTerrain from '@/assets/history/china-terrain.webp';
+import worldTerrain from '@/assets/history/world-terrain.webp';
 
 const chinaGeo = CHINA_GEO as unknown as GeoDataset;
+const worldGeo = WORLD_GEO as unknown as GeoDataset;
+const worldRegions = computed(() => worldGeo.regions[civ.value.id] ?? []);
+const WORLD_PLACES: MapPlace[] = [
+  { name: '尼罗河', lon: 31.0, lat: 26.5, kind: 'river', story: '尼罗河每年泛滥带来肥沃泥土，古埃及文明在河畔兴起。' },
+  { name: '幼发拉底河', lon: 44.0, lat: 33.5, kind: 'river', story: '两河流域的河流灌溉了美索不达米亚平原。' },
+  { name: '印度河', lon: 70.0, lat: 28.0, kind: 'river', story: '印度河流域出现摩亨佐达罗等早期城市。' },
+  { name: '地中海', lon: 18.0, lat: 36.0, kind: 'river', story: '地中海连接欧亚非，希腊与罗马靠海贸易。' },
+  { name: '雅典', lon: 23.7, lat: 38.0, kind: 'city', story: '雅典是古希腊民主政治与哲学的中心。' },
+  { name: '罗马', lon: 12.5, lat: 41.9, kind: 'city', story: '罗马从城邦成长为横跨欧亚非的帝国。' },
+];
+const civPlaces = computed<MapPlace[]>(() => [
+  { name: civ.value.center.name, lon: civ.value.center.lon, lat: civ.value.center.lat, kind: 'capital', story: civ.value.story },
+  ...WORLD_PLACES,
+]);
 const chinaRegions = computed(() => chinaGeo.regions[selected.value.id] ?? []);
 const compareRegions = computed(() =>
   compare.value ? (chinaGeo.regions[compare.value.id] ?? []) : [],
@@ -173,17 +188,26 @@ function nextQuiz() {
           @click="civId = c.id"
         >{{ c.name }}</button>
       </nav>
+      <p v-if="picked" class="hm-picked" aria-live="polite">
+        <strong>{{ picked.name }}</strong>：{{ picked.story }}
+        <button type="button" class="hm-picked-close" aria-label="关闭地点卡" @click="picked = null">×</button>
+      </p>
       <div class="hm-card">
-        <svg class="hm-svg" viewBox="0 0 100 60" role="img" :aria-label="`${civ.name}区域示意图`">
-          <polygon v-for="(land, i) in WORLD_BASE_LAND" :key="i" class="hm-land" :points="land" />
-          <g :key="civ.id" class="hm-regions">
-            <polygon v-for="r in civ.regions" :key="r.label" class="hm-region" :class="`tone-${r.tone}`" :points="r.points">
-              <title>{{ r.label }}</title>
-            </polygon>
-          </g>
-          <text :x="civ.center.x" :y="civ.center.y" class="hm-star">★</text>
-        </svg>
-        <p class="hm-note">文明区域为教学简化示意，不作为精确边界；底图为自绘简化轮廓。</p>
+        <HistoryGeoMap
+          :dataset="worldGeo"
+          :terrain-src="worldTerrain"
+          :regions="worldRegions"
+          :places="civPlaces"
+          interactive
+          :show-modern="false"
+          @pick-place="(place) => { picked = place; }"
+          @pick-region="(label) => { pickedRegion = label; }"
+          :label="`${civ.name}区域地图`"
+        />
+        <p class="hm-note">
+          文明区域为教学简化示意，不作为精确边界。单指拖动、双指缩放查看。
+          底图 Made with Natural Earth（公有领域），疆域数据 Cliopatria（CC BY 4.0）筛选简化。
+        </p>
       </div>
       <article class="hm-card hm-detail" aria-live="polite">
         <h2>{{ civ.name }} <span v-if="!isLow" class="hm-years">{{ civ.years }}</span></h2>

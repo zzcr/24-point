@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHINA_GEO } from '../core/history/chinaGeo';
+import { WORLD_GEO } from '../core/history/worldGeo';
 import {
   clampView,
   hitRegion,
@@ -7,7 +8,7 @@ import {
   regionsArea,
   type GeoDataset,
 } from '../core/history/geoMap';
-import { DYNASTIES } from '../core/history/historyMap';
+import { CIVILIZATIONS, DYNASTIES } from '../core/history/historyMap';
 
 const china = CHINA_GEO as unknown as GeoDataset;
 
@@ -44,6 +45,18 @@ describe('history geo map data', () => {
     expect(pointInRing(15, 5, ring)).toBe(false);
     expect(clampView({ scale: 9, tx: 9999, ty: -9999 }, china).scale).toBe(4);
     expect(clampView({ scale: 0.2, tx: 0, ty: 0 }, china).scale).toBe(1);
+  });
+
+  it('covers all 5 civilizations with detailed rings', () => {
+    const world = WORLD_GEO as unknown as GeoDataset;
+    for (const c of CIVILIZATIONS) {
+      const regions = world.regions[c.id];
+      expect(regions, c.id).toBeTruthy();
+      const pts = regions!.reduce(
+        (acc, r) => acc + r.rings.reduce((a, ring) => a + ring.length / 2, 0), 0);
+      expect(pts, c.id).toBeGreaterThan(80);
+    }
+    expect(world.rivers.length).toBeGreaterThan(20);
   });
 
   it('base layers present', () => {
