@@ -17,7 +17,7 @@ import { activeGrade, setGuestGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonomySource';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { loadLitDynasties } from '@/core/history/historyMap';
-import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf } from '@/core/subjects/subjectProgress';
+import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf, recordRound, saveSubjectProgress } from '@/core/subjects/subjectProgress';
 
 const route = useRoute();
 const router = useRouter();
@@ -141,6 +141,24 @@ function restoreSession(): boolean {
 }
 
 const activeQuestion = computed(() => sessionQuestions.value[currentIndex.value] ?? null);
+const wrongQuestions = computed(() => {
+  const wrong = new Set(results.value.filter((r) => !r.correct).map((r) => r.id));
+  return sessionQuestions.value.filter((q) => wrong.has(q.id));
+});
+const summaryStars = computed(() => {
+  if (sessionQuestions.value.length === 0) return 0;
+  const rate = correctCount.value / sessionQuestions.value.length;
+  return rate >= 0.875 ? 3 : rate >= 0.625 ? 2 : rate >= 0.375 ? 1 : 0;
+});
+const summaryMessage = computed(() =>
+  summaryStars.value === 3
+    ? '太棒了，这一轮掌握得很扎实'
+    : summaryStars.value === 2
+      ? '很好的进步，再巩固错题就更稳了'
+      : summaryStars.value === 1
+        ? '已经迈出重要一步，看看错题解析'
+        : '没关系，错题正是学会的入口，慢慢来',
+);
 
 const TIER_LABELS: Record<QuizQuestion['tier'], string> = {
   starter: '启蒙入门',
@@ -259,6 +277,8 @@ function nextQuestion(): void {
   if (currentIndex.value + 1 >= sessionQuestions.value.length) {
     finished.value = true;
     persistSession();
+    progressMap.value = recordRound(progressMap.value, subjectCode.value, results.value);
+    saveSubjectProgress(progressMap.value);
     return;
   }
   currentIndex.value += 1;
@@ -557,12 +577,39 @@ onMounted(() => {
 
       <!-- 本轮小结 -->
       <div v-else class="quiz-summary-card">
-        <h2>本轮{{ subject?.name }}练习完成</h2>
+        <div class="summary-stars" :aria-label="`本轮获得 ${summaryStars} 颗星`">
+          <span v-for="i in 3" :key="i" class="summary-star" :class="{ lit: i <= summaryStars }">
+            <ControlIconSvg name="star" :size="34" />
+          </span>
+        </div>
+        <h2>{{ summaryMessage }}</h2>
         <p class="summary-stat">
           共完成 <strong>{{ sessionQuestions.length }}</strong> 题，答对 <strong>{{ correctCount }}</strong> 题
+          · 已掌握本学科 {{ masteredPct }}%
         </p>
+        <section v-if="wrongQuestions.length > 0" class="summary-wrong" aria-label="本轮错题">
+          <h3>本轮错题 {{ wrongQuestions.length }} 道</h3>
+          <details v-for="q in wrongQuestions" :key="q.id" class="summary-wrong-item">
+            <summary>{{ q.prompt }}</summary>
+            <p class="summary-wrong-answer">正确答案：{{ q.options[q.correctIndex] }}</p>
+            <p class="summary-wrong-explain">{{ q.explanation }}</p>
+          </details>
+        </section>
         <div class="summary-actions">
-          <button type="button" class="btn-cosmic btn-gold" @click="startQuiz()">再来一轮</button>
+          <button v-if="wrongQuestions.length > 0" type="button" class="btn-cosmic btn-gold" @click="startQuiz(wrongQuestions)">
+            只重练错题
+          </button>
+          <button type="button" class="btn-cosmic" :class="{ 'btn-gold': wrongQuestions.length === 0 }" @click="startQuiz()">
+            再来一轮
+          </button>
+          <button
+            v-if="subjectCode === 'history' && wrongQuestions.length > 0"
+            type="button"
+            class="btn-soft"
+            @click="openRoute('/subjects/history/map')"
+          >
+            去地图看看这个朝代
+          </button>
           <button type="button" class="btn-soft" @click="exitQuiz">返回学科页</button>
         </div>
       </div>
@@ -1260,4 +1307,35 @@ onMounted(() => {
   .arena-options { grid-template-columns: 1fr 1fr; }
   .arena-prompt { font-size: var(--ss-font-size-2xl); }
 }
+
+/* PR C：结算激励与错题回流 */
+.quiz-summary-card { border-radius: var(--ss-radius-lg); text-align: left; justify-items: stretch; }
+.summary-stars { display: flex; gap: var(--ss-space-2); justify-content: center; }
+.summary-star { color: var(--text-muted); opacity: 0.45; }
+.summary-star.lit { color: var(--accent-gold); opacity: 1; animation: arena-pop 420ms var(--ss-easing-standard); }
+.quiz-summary-card h2 { margin: 0; text-align: center; font-size: var(--ss-font-size-2xl); color: var(--text-primary); }
+.summary-stat { text-align: center; }
+.summary-wrong { display: grid; gap: var(--ss-space-2); }
+.summary-wrong h3 { margin: 0; font-size: var(--ss-font-size-lg); color: var(--text-primary); }
+.summary-wrong-item {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+  border-left: var(--ss-space-1) solid var(--sub-accent);
+  border-radius: var(--ss-radius-md);
+  padding: var(--ss-space-3) var(--ss-space-4);
+}
+.summary-wrong-item summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: var(--ss-weight-semibold);
+  line-height: var(--ss-leading-snug);
+}
+.summary-wrong-answer { margin: var(--ss-space-2) 0 0; color: var(--status-success-text); font-weight: var(--ss-weight-bold); }
+.summary-wrong-explain { margin: var(--ss-space-1) 0 0; color: var(--text-secondary); line-height: var(--ss-leading-relaxed); }
+.summary-actions { display: grid; gap: var(--ss-space-2); }
+.summary-actions button { min-height: 52px; width: 100%; }
+@media (prefers-reduced-motion: reduce) { .summary-star.lit { animation: arena-fade 150ms linear; } }
 </style>
