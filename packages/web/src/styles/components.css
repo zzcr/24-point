@@ -1732,7 +1732,9 @@
 
 .toast-float {
   position: fixed;
-  bottom: 22px;
+  /* 抬到悬浮底栏上方：底栏高 52 按钮 + 上下各 space-3 内距，再留 space-3 间距，
+     避免 toast 压住「下一题」等底栏按钮文字（提示不遮操作区域） */
+  bottom: calc(var(--ss-space-12) + var(--ss-space-10) + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--ss-z-toast);

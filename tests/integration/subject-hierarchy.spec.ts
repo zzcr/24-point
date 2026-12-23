@@ -147,6 +147,23 @@ test.describe('subject hierarchy & grade flow', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
 
+    // 全局 toast 必须抬到悬浮底栏上方，不压住「下一题」按钮（提示不遮操作区域）
+    const toastGap = await page.evaluate(async () => {
+      const toast = document.createElement('div');
+      toast.className = 'toast-float';
+      toast.textContent = '已收藏';
+      document.body.appendChild(toast);
+      // 等入场动画（slideUpFade 200ms）结束再量落位
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      const toastRect = toast.getBoundingClientRect();
+      const dockRect = document.querySelector('.arena-next-dock')!.getBoundingClientRect();
+      const pointerEvents = getComputedStyle(toast).pointerEvents;
+      toast.remove();
+      return { gap: dockRect.top - toastRect.bottom, pointerEvents };
+    });
+    expect(toastGap.gap).toBeGreaterThanOrEqual(8);
+    expect(toastGap.pointerEvents).toBe('none');
+
     // 点悬浮下一题真能进下一题
     await nextBtn.click();
     await expect(page.locator('.arena-progress')).toContainText('2');
