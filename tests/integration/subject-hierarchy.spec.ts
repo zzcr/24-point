@@ -74,6 +74,29 @@ test.describe('subject hierarchy & grade flow', () => {
     await expect(page.locator('.subject-grade-pill')).toContainText('5年级');
   });
 
+  test('mobile 390: quiz field one-screen options, refresh restore, exit confirm', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/chemistry');
+    await page.getByRole('button', { name: /开始本轮练习/ }).click();
+    await expect(page.locator('.arena-progress-track')).toBeVisible();
+    const m = await page.evaluate(() => {
+      const prompt = document.querySelector('.arena-prompt')!.getBoundingClientRect();
+      const opts = [...document.querySelectorAll('.arena-option-btn')].map((e) => e.getBoundingClientRect().bottom);
+      return { promptTop: prompt.top, lastOpt: Math.max(...opts) };
+    });
+    expect(m.promptTop).toBeLessThanOrEqual(300);
+    expect(m.lastOpt).toBeLessThanOrEqual(844);
+    const promptText = await page.locator('.arena-prompt').innerText();
+    await page.locator('.arena-option-btn').first().click();
+    await expect(page.locator('.arena-feedback')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.arena-prompt')).toHaveText(promptText);
+    await expect(page.locator('.arena-feedback')).toBeVisible();
+    await page.getByRole('button', { name: '退出', exact: true }).click();
+    await page.getByRole('button', { name: '保存并退出' }).click();
+    await expect(page.getByRole('button', { name: /继续本轮练习/ })).toBeVisible();
+  });
+
   test('mobile 390: chemistry next button is fixed at bottom and does not cover explanation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/subjects/chemistry');

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   GRADE_BAND_LABELS,
@@ -17,7 +17,7 @@ import { activeGrade, setGuestGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonomySource';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { loadLitDynasties } from '@/core/history/historyMap';
-import { groupTopics, loadSubjectProgress, progressOf } from '@/core/subjects/subjectProgress';
+import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf } from '@/core/subjects/subjectProgress';
 
 const route = useRoute();
 const router = useRouter();
@@ -80,6 +80,65 @@ const selectedIndex = ref<number | null>(null);
 const showHint = ref(false);
 const correctCount = ref(0);
 const finished = ref(false);
+const results = ref<{ id: string; correct: boolean }[]>([]);
+const exitConfirmOpen = ref(false);
+const feedbackRef = ref<HTMLElement | null>(null);
+const hasSavedSession = ref(false);
+
+interface SavedSession {
+  subject: string;
+  questions: QuizQuestion[];
+  currentIndex: number;
+  selectedIndex: number | null;
+  correctCount: number;
+  results: { id: string; correct: boolean }[];
+}
+
+function persistSession(): void {
+  try {
+    if (!sessionActive.value || finished.value) {
+      localStorage.removeItem(SUBJECT_SESSION_KEY);
+      hasSavedSession.value = false;
+      return;
+    }
+    const data: SavedSession = {
+      subject: subjectCode.value,
+      questions: sessionQuestions.value,
+      currentIndex: currentIndex.value,
+      selectedIndex: selectedIndex.value,
+      correctCount: correctCount.value,
+      results: results.value,
+    };
+    localStorage.setItem(SUBJECT_SESSION_KEY, JSON.stringify(data));
+    hasSavedSession.value = true;
+  } catch { /* 静默降级 */ }
+}
+
+function readSavedSession(): SavedSession | null {
+  try {
+    const raw = localStorage.getItem(SUBJECT_SESSION_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as SavedSession;
+    if (!d || d.subject !== subjectCode.value || !Array.isArray(d.questions) || d.questions.length === 0) return null;
+    if (typeof d.currentIndex !== 'number' || d.currentIndex < 0 || d.currentIndex >= d.questions.length) return null;
+    return d;
+  } catch { return null; }
+}
+
+function restoreSession(): boolean {
+  const d = readSavedSession();
+  if (!d) { hasSavedSession.value = false; return false; }
+  sessionQuestions.value = d.questions;
+  currentIndex.value = d.currentIndex;
+  selectedIndex.value = d.selectedIndex;
+  correctCount.value = d.correctCount;
+  results.value = Array.isArray(d.results) ? d.results : [];
+  showHint.value = false;
+  finished.value = false;
+  sessionActive.value = true;
+  hasSavedSession.value = true;
+  return true;
+}
 
 const activeQuestion = computed(() => sessionQuestions.value[currentIndex.value] ?? null);
 
@@ -148,10 +207,12 @@ async function refreshQuestions(): Promise<void> {
   loadingQuestions.value = true;
   rawQuestions.value = await loadSubjectQuizBank(subjectCode.value as BankId);
   loadingQuestions.value = false;
+  // 误刷新恢复本轮（只在本学科页主动进入时）
+  restoreSession();
 }
 
-function startQuiz(): void {
-  const pool = filteredQuestions.value.length > 0 ? filteredQuestions.value : rawQuestions.value;
+function startQuiz(customPool?: readonly QuizQuestion[]): void {
+  const pool = customPool ?? (filteredQuestions.value.length > 0 ? filteredQuestions.value : rawQuestions.value);
   if (pool.length === 0) return;
   soundEngine.playSelect();
   // 洗牌并同时打乱每题选项顺序，避免答案位置偏置
@@ -173,34 +234,46 @@ function startQuiz(): void {
   selectedIndex.value = null;
   showHint.value = false;
   correctCount.value = 0;
+  results.value = [];
   finished.value = false;
   sessionActive.value = true;
+  persistSession();
 }
 
 function pickOption(idx: number): void {
   if (selectedIndex.value !== null || !activeQuestion.value) return;
   selectedIndex.value = idx;
-  if (idx === activeQuestion.value.correctIndex) {
+  const correct = idx === activeQuestion.value.correctIndex;
+  results.value = [...results.value, { id: activeQuestion.value.id, correct }];
+  if (correct) {
     correctCount.value += 1;
     soundEngine.playMerge();
   } else {
     soundEngine.playSelect();
   }
+  persistSession();
+  void nextTick(() => feedbackRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 }
 
 function nextQuestion(): void {
   if (currentIndex.value + 1 >= sessionQuestions.value.length) {
     finished.value = true;
+    persistSession();
     return;
   }
   currentIndex.value += 1;
   selectedIndex.value = null;
   showHint.value = false;
+  persistSession();
 }
 
 function exitQuiz(): void {
+  // 进度已同步落盘，退出后大厅可继续本轮
+  persistSession();
   sessionActive.value = false;
   finished.value = false;
+  exitConfirmOpen.value = false;
+  hasSavedSession.value = readSavedSession() !== null;
 }
 
 function handleGradeChange(g: number): void {
@@ -229,7 +302,7 @@ onMounted(() => {
 
 <template>
   <section class="subject-hub" :style="moduleVars(subject?.icon ?? subjectCode)">
-    <header class="subject-hero" :data-subject="subjectCode">
+    <header v-show="!sessionActive" class="subject-hero" :data-subject="subjectCode">
       <div class="subject-hero-top">
         <button type="button" class="btn-soft subject-back-btn" @click="openRoute('/')">
           <ControlIconSvg name="arrow-left" :size="16" />
@@ -285,7 +358,7 @@ onMounted(() => {
     </div>
 
     <button
-      v-if="subjectCode === 'history'"
+      v-if="subjectCode === 'history' && !sessionActive"
       type="button"
       class="history-map-entry"
       @click="openRoute('/subjects/history/map')"
@@ -347,10 +420,20 @@ onMounted(() => {
             </p>
           </div>
           <button
+            v-if="hasSavedSession"
+            type="button"
+            class="btn-cosmic btn-gold quiz-start-btn"
+            @click="restoreSession"
+          >
+            <ControlIconSvg name="play" :size="16" />
+            <span>继续本轮练习</span>
+          </button>
+          <button
+            v-else
             type="button"
             class="btn-cosmic btn-gold quiz-start-btn"
             :disabled="loadingQuestions || rawQuestions.length === 0"
-            @click="startQuiz"
+            @click="startQuiz()"
           >
             <ControlIconSvg name="play" :size="16" />
             <span>{{ filteredQuestions.length > 0 ? '开始本轮练习' : '使用全部题目练习' }}</span>
@@ -411,19 +494,20 @@ onMounted(() => {
         :class="{ 'has-next-dock': selectedIndex !== null }"
       >
         <div class="arena-top-bar">
+          <span class="arena-subject">{{ subject?.name }} · {{ TIER_LABELS[activeQuestion.tier] }}</span>
           <span class="arena-progress">
-            第 <strong>{{ currentIndex + 1 }}</strong> / {{ sessionQuestions.length }} 题 ·
-            {{ TIER_LABELS[activeQuestion.tier] }}
+            第 <strong>{{ currentIndex + 1 }}</strong> / {{ sessionQuestions.length }} 题 · 已答对
+            <strong>{{ correctCount }}</strong>
           </span>
-          <span class="arena-score"
-            >已答对 <strong>{{ correctCount }}</strong> 题</span
-          >
-          <button type="button" class="btn-soft arena-exit-btn" @click="exitQuiz">返回目录</button>
+          <button type="button" class="btn-soft arena-exit-btn" @click="exitConfirmOpen = true">退出</button>
+        </div>
+        <div class="arena-progress-track" role="progressbar" :aria-valuenow="currentIndex + 1" :aria-valuemax="sessionQuestions.length">
+          <span class="arena-progress-fill" :style="{ width: `${((currentIndex + (selectedIndex !== null ? 1 : 0)) / sessionQuestions.length) * 100}%` }"></span>
         </div>
 
-        <h2 class="arena-prompt">{{ activeQuestion.prompt }}</h2>
+        <h2 :key="currentIndex" class="arena-prompt arena-slide-in">{{ activeQuestion.prompt }}</h2>
 
-        <div class="arena-options">
+        <div :key="`opt-${currentIndex}`" class="arena-options arena-slide-in">
           <button
             v-for="(opt, idx) in activeQuestion.options"
             :key="idx"
@@ -438,6 +522,10 @@ onMounted(() => {
           >
             <span class="option-letter">{{ 'ABCD'[idx] }}</span>
             <span class="option-text">{{ opt }}</span>
+            <span v-if="selectedIndex !== null && idx === activeQuestion.correctIndex" class="option-mark is-ok">
+              <ControlIconSvg name="check" :size="16" /> 答对了
+            </span>
+            <span v-else-if="selectedIndex === idx" class="option-mark">看看解析</span>
           </button>
         </div>
 
@@ -448,7 +536,7 @@ onMounted(() => {
           <p v-if="showHint && selectedIndex === null" class="arena-hint">提示：{{ activeQuestion.hint }}</p>
         </div>
 
-        <div v-if="selectedIndex !== null" class="arena-feedback">
+        <div v-if="selectedIndex !== null" ref="feedbackRef" class="arena-feedback arena-slide-in">
           <p class="feedback-title" :class="selectedIndex === activeQuestion.correctIndex ? 'ok' : 'encourage'">
             {{
               selectedIndex === activeQuestion.correctIndex
@@ -474,11 +562,22 @@ onMounted(() => {
           共完成 <strong>{{ sessionQuestions.length }}</strong> 题，答对 <strong>{{ correctCount }}</strong> 题
         </p>
         <div class="summary-actions">
-          <button type="button" class="btn-cosmic btn-gold" @click="startQuiz">再来一轮</button>
+          <button type="button" class="btn-cosmic btn-gold" @click="startQuiz()">再来一轮</button>
           <button type="button" class="btn-soft" @click="exitQuiz">返回学科页</button>
         </div>
       </div>
     </section>
+
+    <div v-if="exitConfirmOpen" class="grade-drawer-backdrop" @click.self="exitConfirmOpen = false">
+      <div class="grade-drawer" role="dialog" aria-modal="true" aria-label="退出本轮练习">
+        <div class="grade-drawer-head"><h2>先休息一下？</h2></div>
+        <p class="exit-confirm-text">本轮进度已经保存，回来点「继续本轮练习」就能接着答。</p>
+        <div class="exit-confirm-actions">
+          <button type="button" class="btn-cosmic btn-gold quiz-start-btn" @click="exitConfirmOpen = false">继续答题</button>
+          <button type="button" class="btn-soft arena-exit-btn" @click="exitQuiz">保存并退出</button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -1105,5 +1204,60 @@ onMounted(() => {
   .quiz-main-card { grid-template-columns: 1fr auto; align-items: center; }
   .quiz-start-btn { width: auto; padding-inline: var(--ss-space-6); }
   .grade-drawer { max-width: 560px; margin: 0 auto; width: 100%; }
+}
+
+/* PR B：答题场反馈与动效 */
+.quiz-arena-card { border-radius: var(--ss-radius-lg); gap: var(--ss-space-3); }
+.arena-subject { font-weight: var(--ss-weight-bold); color: var(--sub-accent); }
+.arena-progress-track {
+  height: var(--ss-space-2);
+  border-radius: var(--ss-radius-pill);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.arena-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--ss-radius-pill);
+  background: var(--sub-accent);
+  transition: width var(--ss-duration-base) var(--ss-easing-standard);
+}
+.arena-prompt { font-size: var(--ss-font-size-lg); line-height: var(--ss-leading-relaxed); }
+.arena-options { grid-template-columns: 1fr; gap: var(--ss-space-2); }
+.arena-option-btn {
+  min-height: 52px;
+  border-radius: var(--ss-radius-md);
+  transition: transform var(--ss-duration-fast) var(--ss-easing-standard), border-color var(--ss-duration-fast) var(--ss-easing-standard), background var(--ss-duration-fast) var(--ss-easing-standard);
+}
+.arena-option-btn:active:not(:disabled) { transform: scale(0.98); border-color: var(--sub-accent); }
+.arena-option-btn:disabled { opacity: 1; color: var(--text-primary); cursor: default; }
+.arena-option-btn.is-correct { animation: arena-pop 320ms var(--ss-easing-standard); }
+.arena-option-btn.is-wrong { animation: arena-nudge 320ms var(--ss-easing-standard); }
+.option-letter { background: color-mix(in srgb, var(--sub-accent) 18%, var(--surface-card)); color: var(--text-primary); }
+.option-text { flex: 1; }
+.option-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-hairline);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-weight-bold);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.option-mark.is-ok { color: var(--status-success-text); }
+.arena-slide-in { animation: arena-slide 220ms var(--ss-easing-standard); }
+@keyframes arena-slide { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes arena-pop { 0% { transform: scale(1); } 40% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@keyframes arena-nudge { 0%, 100% { transform: none; } 30% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
+.exit-confirm-text { margin: 0; color: var(--text-secondary); line-height: var(--ss-leading-snug); }
+.exit-confirm-actions { display: grid; gap: var(--ss-space-2); }
+@media (prefers-reduced-motion: reduce) {
+  .arena-slide-in, .arena-option-btn.is-correct, .arena-option-btn.is-wrong { animation: arena-fade 150ms linear; }
+  .arena-progress-fill { transition: none; }
+}
+@keyframes arena-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 720px) {
+  .arena-options { grid-template-columns: 1fr 1fr; }
+  .arena-prompt { font-size: var(--ss-font-size-2xl); }
 }
 </style>
