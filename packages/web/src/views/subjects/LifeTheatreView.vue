@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { GRADE_BAND_LABELS, gradeBandOf, type GradeBand } from '@starsprout/shared';
 import { activeGrade } from '@/core/account/guest';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
+import { ENGLISH_SCENES } from '@/core/life/englishScenes';
+import { LIFE_TASKS } from '@/core/life/lifeTasks';
 import {
   loadLifeState,
   nodeOf,
@@ -16,8 +18,14 @@ import {
 const route = useRoute();
 const router = useRouter();
 const subject = computed(() => String(route.params.subject ?? 'chinese'));
-const scenes = computed<LifeScene[]>(() => (subject.value === 'chinese' ? CHINESE_SCENES : []));
-const subjectName = computed(() => (subject.value === 'chinese' ? '生活语文' : '生活小剧场'));
+const scenes = computed<LifeScene[]>(() =>
+  subject.value === 'chinese' ? CHINESE_SCENES : subject.value === 'english' ? ENGLISH_SCENES : [],
+);
+const subjectName = computed(() =>
+  subject.value === 'chinese' ? '生活语文' : subject.value === 'english' ? '对话英语' : '生活任务卡',
+);
+const tasks = computed(() => LIFE_TASKS.filter((t) => t.subject === subject.value));
+const tasksDoneCount = computed(() => tasks.value.filter((t) => state.value.tasksDone.includes(t.id)).length);
 const myBand = gradeBandOf(activeGrade());
 
 const state = ref<LifeState>(loadLifeState());
@@ -100,6 +108,13 @@ function choose(choice: LifeChoice): void {
   });
 }
 
+function completeTask(id: string): void {
+  if (!state.value.tasksDone.includes(id)) {
+    state.value = { ...state.value, tasksDone: [...state.value.tasksDone, id] };
+    persist();
+  }
+}
+
 function backToList(): void {
   activeScene.value = null;
   if (finished.value) {
@@ -131,7 +146,7 @@ function speak(text: string): void {
       </button>
       <h1 class="module-large-title">生活小剧场 · {{ subjectName }}</h1>
       <p class="module-subtitle">
-        走进生活情景，选一句你想说的话 · 已完成 {{ completedCount }}/{{ scenes.length }} 个情景
+        走进生活情景，选一句你想说的话<span v-if="scenes.length"> · 已完成 {{ completedCount }}/{{ scenes.length }} 个情景</span>
       </p>
     </header>
 
@@ -168,13 +183,62 @@ function speak(text: string): void {
       </div>
     </section>
 
-    <section v-else ref="listRef" class="life-stage" aria-label="情景对话">
+    <section v-if="!activeScene && tasks.length > 0" class="life-tasks" aria-label="生活任务卡">
+      <h2>生活任务卡 <span class="life-tasks-meta">已完成 {{ tasksDoneCount }}/{{ tasks.length }} · 去生活中做一做</span></h2>
+      <div class="life-grid">
+        <article v-for="task in tasks" :key="task.id" class="life-task-card">
+          <span class="life-card-title">
+            {{ task.title }}
+            <span v-if="task.family" class="life-family-badge">和大人一起</span>
+          </span>
+          <span class="life-card-intro">{{ task.task }}</span>
+          <span class="life-card-goal">{{ task.tip }}</span>
+          <span class="life-task-actions">
+            <template v-if="task.options">
+              <button
+                v-for="opt in task.options"
+                :key="opt"
+                type="button"
+                class="life-task-btn"
+                :class="{ done: state.tasksDone.includes(task.id) }"
+                @click="completeTask(task.id)"
+              >
+                {{ opt }}
+              </button>
+            </template>
+            <button
+              v-else
+              type="button"
+              class="life-task-btn"
+              :class="{ done: state.tasksDone.includes(task.id) }"
+              @click="completeTask(task.id)"
+            >
+              {{ state.tasksDone.includes(task.id) ? '✓ 已完成' : '我做到了' }}
+            </button>
+          </span>
+        </article>
+      </div>
+      <p class="life-choices-note">任务只记录完成与否，不拍照、不录音、不定位；亲子任务可选，不强制。</p>
+    </section>
+
+    <section v-else-if="activeScene" ref="listRef" class="life-stage" aria-label="情景对话">
       <div class="life-stage-head">
         <div>
           <h2>{{ activeScene.title }}</h2>
           <p>{{ activeScene.place }} · {{ activeScene.intro }}</p>
         </div>
-        <button type="button" class="btn-soft life-exit" @click="backToList">情景列表</button>
+        <span class="life-stage-actions">
+          <button
+            v-if="subject === 'english'"
+            type="button"
+            class="btn-soft life-exit"
+            :aria-pressed="showAlt"
+            @click="showAlt = !showAlt"
+          >
+            {{ showAlt ? '隐藏对照' : '中文对照' }}
+          </button>
+          <button type="button" class="btn-soft life-exit" @click="backToList">情景列表</button>
+        </span>
       </div>
 
       <div class="life-transcript" aria-live="polite">
@@ -199,6 +263,7 @@ function speak(text: string): void {
 
       <div v-if="!finished && currentNode?.choices" class="life-choices">
         <p class="life-choices-title">轮到你了，你会怎么说？</p>
+        <p v-if="showAlt && currentNode.alt" class="life-alt-note">对照：{{ currentNode.alt }}</p>
         <button
           v-for="choice in currentNode.choices"
           :key="choice.text"
@@ -352,6 +417,39 @@ function speak(text: string): void {
 .life-summary { color: var(--text-secondary); }
 .life-ending-actions { display: flex; gap: var(--ss-space-3); flex-wrap: wrap; }
 .life-ending-actions button { min-height: 44px; }
+.life-stage-actions { display: flex; gap: var(--ss-space-2); flex: none; }
+.life-alt-note { font-size: var(--ss-font-size-sm); color: var(--text-secondary); margin: 0; }
+.life-tasks h2 { font-size: var(--ss-font-size-lg); color: var(--text-primary); display: flex; flex-wrap: wrap; gap: var(--ss-space-2); align-items: baseline; }
+.life-tasks-meta { font-size: var(--ss-font-size-sm); color: var(--text-secondary); font-weight: var(--ss-weight-regular); }
+.life-task-card {
+  display: grid; gap: var(--ss-space-2);
+  padding: var(--ss-inset-card-compact);
+  border-radius: var(--ss-radius-lg);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+.life-family-badge {
+  font-size: var(--ss-font-size-xs);
+  color: var(--text-on-bright);
+  background: var(--accent-emerald);
+  border-radius: var(--ss-radius-pill);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
+  vertical-align: middle;
+}
+.life-task-actions { display: flex; flex-wrap: wrap; gap: var(--ss-space-2); }
+.life-task-btn {
+  min-height: 44px;
+  padding: 0 var(--ss-space-4);
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-glass);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-semibold);
+  cursor: pointer;
+}
+.life-task-btn.done { background: var(--surface-selected); border-color: var(--accent-emerald); }
 @media (prefers-reduced-motion: reduce) {
   .life-choice:active { transform: none; }
 }

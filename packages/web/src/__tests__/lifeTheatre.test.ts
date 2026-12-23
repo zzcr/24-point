@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
+import { ENGLISH_SCENES } from '@/core/life/englishScenes';
+import { LIFE_TASKS } from '@/core/life/lifeTasks';
 import { LIFE_THEATRE_KEY, loadLifeState, saveLifeState, validateScene } from '@/core/life/lifeTheatre';
 
 describe('life theatre', () => {
@@ -24,6 +26,18 @@ describe('life theatre', () => {
         expect(node.choices?.map((c) => c.tier).sort()).toEqual(['best', 'ok', 'retry']);
       }
     }
+  });
+
+  it('对话英语 10 情景合法且带中文对照；任务卡三科各 6', () => {
+    expect(ENGLISH_SCENES).toHaveLength(10);
+    for (const scene of ENGLISH_SCENES) {
+      expect(validateScene(scene), scene.id).toEqual([]);
+      expect(scene.nodes.filter((n) => n.choices).every((n) => n.alt)).toBe(true);
+    }
+    for (const code of ['chinese', 'math', 'biology']) {
+      expect(LIFE_TASKS.filter((t) => t.subject === code)).toHaveLength(6);
+    }
+    expect(LIFE_TASKS.some((t) => t.family)).toBe(true);
   });
 
   it('进度存储 normalize：损坏数据静默降级', () => {
