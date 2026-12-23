@@ -6,7 +6,7 @@ test.describe('life theatre', () => {
     await page.goto('/#/subjects/chinese');
     await page.getByRole('button', { name: /生活小剧场/ }).click();
     await expect(page).toHaveURL(/#\/subjects\/chinese\/life/);
-    await expect(page.locator('.life-card')).toHaveCount(12);
+    await expect(page.locator('.life-card')).toHaveCount(14);
 
     await page.locator('.life-card', { hasText: '早上打招呼' }).click();
     await expect(page.locator('.life-bubble').first()).toContainText('早上好呀');
@@ -55,5 +55,20 @@ test.describe('life theatre', () => {
     await expect(page.locator('.life-tasks-meta')).toContainText('已完成 1/6');
     await page.reload();
     await expect(page.locator('.life-tasks-meta')).toContainText('已完成 1/6');
+  });
+  test('mobile 390: 历史穿越分支双结局与地图推荐', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/history/life');
+    await expect(page.locator('.life-card')).toHaveCount(6);
+    await page.locator('.life-card', { hasText: '造纸作坊' }).click();
+    await page.locator('.life-choice', { hasText: '树皮、麻头' }).click();
+    await page.locator('.life-choice', { hasText: '原来如此' }).click();
+    await expect(page.locator('.life-ending')).toContainText('材料之路');
+    await expect(page.getByRole('button', { name: '去历史地图看看' })).toBeVisible();
+    // 重玩换一条路
+    await page.getByRole('button', { name: '再玩一次' }).click();
+    await page.locator('.life-choice', { hasText: '很多步骤' }).click();
+    await page.locator('.life-choice', { hasText: '原来如此' }).click();
+    await expect(page.locator('.life-ending')).toContainText('工艺之路');
   });
 });

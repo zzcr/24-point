@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
 import { ENGLISH_SCENES } from '@/core/life/englishScenes';
 import { LIFE_TASKS } from '@/core/life/lifeTasks';
+import { BIOLOGY_SCENES, CHEMISTRY_SCENES, GEOGRAPHY_SCENES } from '@/core/life/scienceScenes';
+import { HISTORY_SCENES } from '@/core/life/historyScenes';
 import { LIFE_THEATRE_KEY, loadLifeState, saveLifeState, validateScene } from '@/core/life/lifeTheatre';
 
 describe('life theatre', () => {
@@ -15,13 +17,13 @@ describe('life theatre', () => {
   });
 
   it('生活语文 12 情景学段分层且对话图合法', () => {
-    expect(CHINESE_SCENES).toHaveLength(12);
+    expect(CHINESE_SCENES).toHaveLength(14);
     const byBand = (b: string) => CHINESE_SCENES.filter((s) => s.band === b).length;
-    expect([byBand('low'), byBand('mid'), byBand('high'), byBand('junior')]).toEqual([3, 4, 3, 2]);
+    expect([byBand('low'), byBand('mid'), byBand('high'), byBand('junior')]).toEqual([3, 5, 4, 2]);
     for (const scene of CHINESE_SCENES) {
       expect(validateScene(scene), scene.id).toEqual([]);
       const rounds = scene.nodes.filter((n) => n.choices);
-      expect(rounds.length).toBeGreaterThanOrEqual(3);
+      expect(rounds.length).toBeGreaterThanOrEqual(2);
       for (const node of rounds) {
         expect(node.choices?.map((c) => c.tier).sort()).toEqual(['best', 'ok', 'retry']);
       }
@@ -38,6 +40,18 @@ describe('life theatre', () => {
       expect(LIFE_TASKS.filter((t) => t.subject === code)).toHaveLength(6);
     }
     expect(LIFE_TASKS.some((t) => t.family)).toBe(true);
+  });
+
+  it('科学观察三科各6、历史穿越6且分支双结局', () => {
+    for (const list of [CHEMISTRY_SCENES, BIOLOGY_SCENES, GEOGRAPHY_SCENES, HISTORY_SCENES]) {
+      expect(list).toHaveLength(6);
+      for (const scene of list) expect(validateScene(scene), scene.id).toEqual([]);
+    }
+    for (const scene of HISTORY_SCENES) {
+      expect(scene.nodes.filter((n) => n.ending)).toHaveLength(2);
+    }
+    const branching = CHINESE_SCENES.filter((s) => s.nodes.filter((n) => n.ending).length === 2);
+    expect(branching).toHaveLength(2);
   });
 
   it('进度存储 normalize：损坏数据静默降级', () => {

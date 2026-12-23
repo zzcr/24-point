@@ -255,3 +255,55 @@ export const CHINESE_SCENES: LifeScene[] = [
     '尊重、依据、开放，表达不同意见也能赢得掌声。',
   ),
 ];
+
+/** 分支多结局回填 2 情景（PR C）：不同选择走向不同温和结局，可重玩换一条路。 */
+CHINESE_SCENES.push(
+  {
+    id: 'cn-market', subject: 'chinese', title: '逛菜市场（分支）', band: 'mid', place: '菜市场',
+    intro: '帮妈妈买菜，你想先买什么？', goal: '购物表达与选择', summary: '购物时说清数量和需求，两种买法都很好。',
+    start: 'n0',
+    nodes: [
+      { id: 'n0', speaker: '妈妈', text: '今天的菜你来挑，先买什么？', choices: [
+        { tier: 'best', text: '先买青菜，再买鸡蛋。', reaction: '妈妈说：安排得有条理。', next: 'na' },
+        { tier: 'ok', text: '先看看什么新鲜买什么。', reaction: '妈妈说：也好，新鲜最重要。', next: 'nb' },
+        { tier: 'retry', text: '随便买点就行。', reaction: '妈妈说：想想家里缺什么再决定。' },
+      ] },
+      { id: 'na', speaker: '摊主', text: '青菜很新鲜，要多少？', choices: [
+        { tier: 'best', text: '请给我一斤青菜，谢谢。', reaction: '摊主称好递给你。', next: 'enda' },
+        { tier: 'ok', text: '一斤。', reaction: '摊主称好了。', next: 'enda' },
+        { tier: 'retry', text: '（抓一把就走）', reaction: '摊主喊：还没称重付钱呢！' },
+      ] },
+      { id: 'nb', speaker: '摊主', text: '今天的西红柿特别好，看看吗？', choices: [
+        { tier: 'best', text: '好呀，请给我四个西红柿。', reaction: '摊主挑了四个红的。', next: 'endb' },
+        { tier: 'ok', text: '来四个。', reaction: '摊主装好了。', next: 'endb' },
+        { tier: 'retry', text: '不要不要，别推销。', reaction: '摊主有点尴尬，妈妈小声提醒你礼貌一点。' },
+      ] },
+      { id: 'enda', speaker: '星芽', text: '你按计划买齐了菜，妈妈夸你会当家。', ending: '你按计划买齐了菜，妈妈夸你会当家。' },
+      { id: 'endb', speaker: '星芽', text: '你挑到了新鲜的西红柿，晚餐有新菜啦。', ending: '你挑到了新鲜的西红柿，晚餐有新菜啦。' },
+    ],
+  },
+  {
+    id: 'cn-library', subject: 'chinese', title: '图书馆选书（分支）', band: 'high', place: '图书馆',
+    intro: '周末在图书馆，你想借一本书。', goal: '选书与求助表达', summary: '选书可以按兴趣，也可以请馆员推荐，两种方法都好。',
+    start: 'n0',
+    nodes: [
+      { id: 'n0', speaker: '你自己', text: '书架好多书，从哪开始呢？', choices: [
+        { tier: 'best', text: '先找我喜欢的科普区。', reaction: '你找到了科普书架。', next: 'na' },
+        { tier: 'ok', text: '请馆员阿姨推荐一本。', reaction: '馆员阿姨笑着走过来。', next: 'nb' },
+        { tier: 'retry', text: '随便抽一本最厚的。', reaction: '太厚的书可能读不完哦。' },
+      ] },
+      { id: 'na', speaker: '你自己', text: '找到一本讲星空的书！', choices: [
+        { tier: 'best', text: '就借这本，回家慢慢读。', reaction: '你办好了借阅。', next: 'enda' },
+        { tier: 'ok', text: '这本不错。', reaction: '你拿着书去登记。', next: 'enda' },
+        { tier: 'retry', text: '在书上画个记号。', reaction: '图书馆的书要爱护，不能涂画。' },
+      ] },
+      { id: 'nb', speaker: '馆员', text: '这本故事书很多小朋友喜欢，你看看？', choices: [
+        { tier: 'best', text: '谢谢推荐，我就借这本。', reaction: '馆员帮你办好借阅。', next: 'endb' },
+        { tier: 'ok', text: '好，试试这本。', reaction: '你接过书。', next: 'endb' },
+        { tier: 'retry', text: '不好看，我不要。', reaction: '馆员说：那我们再看看别的。' },
+      ] },
+      { id: 'enda', speaker: '星芽', text: '你按兴趣选到了星空书，读得津津有味。', ending: '你按兴趣选到了星空书，读得津津有味。' },
+      { id: 'endb', speaker: '星芽', text: '馆员推荐的故事书意外地好看，你爱不释手。', ending: '馆员推荐的故事书意外地好看，你爱不释手。' },
+    ],
+  },
+);

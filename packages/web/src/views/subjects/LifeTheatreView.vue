@@ -6,6 +6,8 @@ import { activeGrade } from '@/core/account/guest';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
 import { ENGLISH_SCENES } from '@/core/life/englishScenes';
 import { LIFE_TASKS } from '@/core/life/lifeTasks';
+import { BIOLOGY_SCENES, CHEMISTRY_SCENES, GEOGRAPHY_SCENES } from '@/core/life/scienceScenes';
+import { HISTORY_SCENES } from '@/core/life/historyScenes';
 import {
   loadLifeState,
   nodeOf,
@@ -18,11 +20,17 @@ import {
 const route = useRoute();
 const router = useRouter();
 const subject = computed(() => String(route.params.subject ?? 'chinese'));
-const scenes = computed<LifeScene[]>(() =>
-  subject.value === 'chinese' ? CHINESE_SCENES : subject.value === 'english' ? ENGLISH_SCENES : [],
-);
+const SCENE_REGISTRY: Record<string, LifeScene[]> = {
+  chinese: CHINESE_SCENES,
+  english: ENGLISH_SCENES,
+  chemistry: CHEMISTRY_SCENES,
+  biology: BIOLOGY_SCENES,
+  geography: GEOGRAPHY_SCENES,
+  history: HISTORY_SCENES,
+};
+const scenes = computed<LifeScene[]>(() => SCENE_REGISTRY[subject.value] ?? []);
 const subjectName = computed(() =>
-  subject.value === 'chinese' ? '生活语文' : subject.value === 'english' ? '对话英语' : '生活任务卡',
+  subject.value === 'chinese' ? '生活语文' : subject.value === 'english' ? '对话英语' : subject.value === 'history' ? '历史穿越对话' : ['chemistry', 'biology', 'geography'].includes(subject.value) ? '生活科学观察' : '生活任务卡',
 );
 const tasks = computed(() => LIFE_TASKS.filter((t) => t.subject === subject.value));
 const tasksDoneCount = computed(() => tasks.value.filter((t) => state.value.tasksDone.includes(t.id)).length);
@@ -285,6 +293,14 @@ function speak(text: string): void {
         <div class="life-ending-actions">
           <button type="button" class="btn-cosmic btn-gold" @click="startScene(activeScene)">再玩一次</button>
           <button type="button" class="btn-soft" @click="backToList">选其他情景</button>
+          <button
+            v-if="subject === 'history'"
+            type="button"
+            class="btn-soft"
+            @click="router.push('/subjects/history/map')"
+          >
+            去历史地图看看
+          </button>
         </div>
       </div>
     </section>
