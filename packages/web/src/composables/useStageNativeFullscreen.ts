@@ -10,6 +10,11 @@ interface UseStageNativeFullscreenOptions {
   setFullscreen: (next: boolean) => void;
   getTarget: () => HTMLElement | null;
   onFullscreenSettled?: () => void;
+  /**
+   * 原生全屏被拒绝（如 iOS Safari 无元素全屏、权限策略拦截）时保持
+   * fullscreen 状态，由调用方用沉浸式覆盖层兜底，而不是直接退出。
+   */
+  fallbackOnReject?: boolean;
 }
 
 /**
@@ -75,7 +80,7 @@ export function useStageNativeFullscreen(options: UseStageNativeFullscreenOption
         await unlockOrientation();
       }
     } catch {
-      if (next) options.setFullscreen(false);
+      if (next && !options.fallbackOnReject) options.setFullscreen(false);
       return;
     } finally {
       if (token === operationToken) options.onFullscreenSettled?.();
