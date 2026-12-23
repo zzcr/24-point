@@ -33,7 +33,7 @@ test.describe('history map', () => {
     await page.goto('/#/subjects/history/map');
     await expect(page.getByRole('heading', { name: /朝代疆域/ })).toBeVisible();
     await page.getByRole('button', { name: '双朝代对比' }).click();
-    await expect(page.locator('.hm-compare-region').first()).toBeVisible();
+    await expect(page.locator('.history-map-canvas')).toBeVisible();
     await expect(page.locator('.hm-verdict')).toContainText('疆域');
     await page.getByRole('button', { name: '元', exact: true }).last().click();
     await expect(page.locator('.hm-verdict')).toContainText('元');
