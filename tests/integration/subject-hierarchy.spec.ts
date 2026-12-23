@@ -97,6 +97,26 @@ test.describe('subject hierarchy & grade flow', () => {
     await expect(page.getByRole('button', { name: /继续本轮练习/ })).toBeVisible();
   });
 
+  test('mobile 390: summary stars, wrong list, retry wrong only, progress saved', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/chemistry');
+    await page.getByRole('button', { name: /开始本轮练习/ }).click();
+    for (let i = 0; i < 8; i++) {
+      await page.locator('.arena-option-btn').first().click();
+      await page.locator('.arena-next-btn').click();
+      await page.waitForTimeout(120);
+    }
+    await expect(page.locator('.summary-stars')).toBeVisible();
+    await expect(page.locator('.summary-stat')).toContainText('共完成');
+    const saved = await page.evaluate(() => localStorage.getItem('starsprout.subjects.progress.v1'));
+    expect(saved).toContain('chemistry');
+    const wrongCount = await page.locator('.summary-wrong-item').count();
+    if (wrongCount > 0) {
+      await page.getByRole('button', { name: '只重练错题' }).click();
+      await expect(page.locator('.arena-progress')).toContainText(`/ ${wrongCount} 题`);
+    }
+  });
+
   test('mobile 390: chemistry next button is fixed at bottom and does not cover explanation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/subjects/chemistry');

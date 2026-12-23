@@ -12,6 +12,7 @@ import { useCosmosStore } from '@/stores/useCosmosStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { loadSubjectProgress } from '@/core/subjects/subjectProgress';
 
 const math24 = useMath24Store();
 const science = useScienceStore();
@@ -30,11 +31,19 @@ const arcade = useArcadeStore();
  * 题库分片在档案路由未预加载，挂载时补齐，补齐前总数暂按 0、随后自动重算。
  */
 const puzzleStats = ref(loadPuzzleStats());
+const subjectProgress = ref(loadSubjectProgress());
+const SUBJECT_NAMES: Record<string, string> = { chinese: '语文', english: '英语', history: '历史', chemistry: '化学', biology: '生物' };
+const subjectRows = computed(() =>
+  Object.entries(subjectProgress.value)
+    .filter(([, v]) => v.rounds > 0)
+    .map(([code, v]) => ({ code, name: SUBJECT_NAMES[code] ?? code, ...v })),
+);
 const puzzleMastery = ref(loadMastery());
 const seenPuzzleIds = ref<string[]>([]);
 
 onMounted(() => {
   puzzleStats.value = loadPuzzleStats();
+  subjectProgress.value = loadSubjectProgress();
   puzzleMastery.value = loadMastery();
   void sharedActivityCache.loadSeenPuzzleIds().then((ids) => {
     seenPuzzleIds.value = ids;
@@ -337,6 +346,25 @@ function formatUnlockDate(ts: number): string {
         累计讲解播放时长（不含暂停和检查点等待）。听完与掌握分开看：听完 = 听完过的例题，掌握 = 讲完后 3
         道变式小题全对的例题。
       </p>
+    </section>
+
+
+    <!-- 学科精练聚合（语文/英语/历史/化学/生物，本地聚合） -->
+    <section v-if="subjectRows.length > 0" class="report-section" data-testid="report-subjects" aria-label="学科精练">
+      <h3 class="section-title">
+        <ControlIconSvg name="book" :size="18" />
+        学科精练
+      </h3>
+      <ul class="report-diff-list">
+        <li v-for="row in subjectRows" :key="row.code" class="report-diff-row">
+          <span>{{ row.name }}</span>
+          <strong>
+            {{ row.rounds }} 轮 · 答对 {{ row.correct }}/{{ row.answered }} · 已掌握 {{ row.correctIds.length }} 题
+            <template v-if="row.wrongIds.length > 0">· 待巩固 {{ row.wrongIds.length }} 题</template>
+          </strong>
+        </li>
+      </ul>
+      <p class="report-footnote">口径：已掌握 = 曾答对的去重题数；待巩固 = 历史错题中尚未答对的题数，可在学科页重练错题。</p>
     </section>
 
     <!-- 6. 成就 -->
