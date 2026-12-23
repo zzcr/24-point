@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('life theatre', () => {
+  test('mobile 390: 生活语文对话、重选不惩罚、刷新恢复、完成点亮', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/subjects/chinese');
+    await page.getByRole('button', { name: /生活小剧场/ }).click();
+    await expect(page).toHaveURL(/#\/subjects\/chinese\/life/);
+    await expect(page.locator('.life-card')).toHaveCount(12);
+
+    await page.locator('.life-card', { hasText: '早上打招呼' }).click();
+    await expect(page.locator('.life-bubble').first()).toContainText('早上好呀');
+    const choiceBox = await page.locator('.life-choice').first().boundingBox();
+    expect(choiceBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const fontSize = await page.locator('.life-bubble').first().evaluate(
+      (el) => parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(fontSize).toBeGreaterThanOrEqual(15);
+
+    // 选不太合适：温和反应 + 可重选，该选项置灰
+    await page.locator('.life-choice', { hasText: '低着头快步走过去' }).click();
+    await expect(page.locator('.life-bubble', { hasText: '打个招呼再走也不迟' })).toBeVisible();
+    await expect(page.locator('.life-choice', { hasText: '低着头快步走过去' })).toBeDisabled();
+
+    // 刷新恢复到当前轮次（继续入口）
+    await page.reload();
+    await page.getByRole('button', { name: /继续上次的情景/ }).click();
+    await expect(page.locator('.life-bubble', { hasText: '打个招呼再走也不迟' })).toBeVisible();
+
+    // 走完三轮
+    await page.locator('.life-choice', { hasText: '李老师早上好' }).click();
+    await page.locator('.life-choice', { hasText: '对不起，我现在就还给你' }).click();
+    await page.locator('.life-choice', { hasText: '边走边聊' }).click();
+    await expect(page.locator('.life-ending')).toContainText('情景完成');
+    await page.getByRole('button', { name: '选其他情景' }).click();
+    await expect(page.locator('.life-card', { hasText: '早上打招呼' })).toContainText('已完成');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
