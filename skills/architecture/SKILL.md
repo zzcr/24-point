@@ -53,6 +53,8 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 | `starsprout.landscape-hint.dismissed.v1` | 横屏提示已读标记，重置全部数据时一并清空                              |
 | `starsprout.account.guest.v1`            | 本地游客档案+年级+学期计划，mock 永不联网，退出保留、删除数据独立操作 |
 | `starsprout.history.map.v1`              | 历史地图已点亮朝代 id 列表，校验过滤非法值                       |
+| `starsprout.subjects.progress.v1`        | 通用学科聚合：掌握/错题题 id、轮次与答对数，校验 normalize      |
+| `starsprout.subjects.session.v1`         | 通用学科进行中一轮会话，同步落盘、刷新恢复、结算清槽             |
 | `starsprout.admin.theme.v1`              | 管理后台主题偏好（深浅色 + 品牌色），仅 admin app 读写，不进儿童端    |
 
 约定：key 用 `starsprout.<域>.<名>.v<N>`；读档一律校验 + normalize，存储不可用静默降级不白屏；「重置全部数据」必须清掉所有 key 与 IndexedDB 数据。

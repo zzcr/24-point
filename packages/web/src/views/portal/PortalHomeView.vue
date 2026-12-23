@@ -19,6 +19,7 @@ import { useMath24Store } from '@/stores/useMath24Store';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { useArcadeStore } from '@/stores/useArcadeStore';
+import { loadSubjectProgress, progressOf } from '@/core/subjects/subjectProgress';
 
 const router = useRouter();
 /** 入口按下即进入 loading 态并防重复点：等待期卡片持续反馈，不再按下即弹起像没反应。 */
@@ -48,6 +49,7 @@ const arcade = useArcadeStore();
 const currentGrade = ref(activeGrade());
 const currentBandLabel = computed(() => GRADE_BAND_LABELS[gradeBandOf(currentGrade.value)]);
 const taxonomy = ref<SubjectWithModules[]>([]);
+const subjectProgressMap = loadSubjectProgress();
 const gradePickerOpen = ref(false);
 
 async function refreshTaxonomy(): Promise<void> {
@@ -307,12 +309,15 @@ const modules = computed<ModuleTile[]>(() => {
     return taxonomy.value.map((sub) => {
       const icon = iconMap[sub.code] ?? 'math24';
       const moduleNames = sub.modules.map((m) => m.name).join(' · ');
+      const prog = progressOf(subjectProgressMap, sub.code);
       const statText =
-        sub.code === 'math'
-          ? `${sub.modules.length} 个思维模块`
-          : sub.questionCount > 0
-            ? `${sub.questionCount} 道赛题`
-            : `${sub.modules.length} 个模块`;
+        prog.rounds > 0
+          ? `继续练习 · 已练 ${prog.rounds} 轮`
+          : sub.code === 'math'
+            ? `${sub.modules.length} 个思维模块`
+            : sub.questionCount > 0
+              ? `${sub.questionCount} 道赛题`
+              : `${sub.modules.length} 个模块`;
       return {
         id: icon,
         prefetchKey: 'subject',
