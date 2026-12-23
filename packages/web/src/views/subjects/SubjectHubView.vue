@@ -20,6 +20,8 @@ import { loadLitDynasties } from '@/core/history/historyMap';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
 import { ENGLISH_SCENES } from '@/core/life/englishScenes';
 import { LIFE_TASKS } from '@/core/life/lifeTasks';
+import { BIOLOGY_SCENES, CHEMISTRY_SCENES, GEOGRAPHY_SCENES } from '@/core/life/scienceScenes';
+import { HISTORY_SCENES } from '@/core/life/historyScenes';
 import { loadLifeState } from '@/core/life/lifeTheatre';
 import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf, recordRound, saveSubjectProgress } from '@/core/subjects/subjectProgress';
 
@@ -35,12 +37,19 @@ const litDynastyCount = ref(loadLitDynasties().length);
 const lifeStateSnapshot = loadLifeState();
 const lifeEntry = computed(() => {
   const code = subjectCode.value;
-  const scenes = code === 'chinese' ? CHINESE_SCENES : code === 'english' ? ENGLISH_SCENES : [];
+  const scenes =
+    code === 'chinese' ? CHINESE_SCENES
+    : code === 'english' ? ENGLISH_SCENES
+    : code === 'chemistry' ? CHEMISTRY_SCENES
+    : code === 'biology' ? BIOLOGY_SCENES
+    : code === 'geography' ? GEOGRAPHY_SCENES
+    : code === 'history' ? HISTORY_SCENES
+    : [];
   const tasks = LIFE_TASKS.filter((t) => t.subject === code);
   if (scenes.length === 0 && tasks.length === 0) return null;
   const doneScenes = scenes.filter((sc) => lifeStateSnapshot.completed.includes(sc.id)).length;
   const doneTasks = tasks.filter((t) => lifeStateSnapshot.tasksDone.includes(t.id)).length;
-  const label = code === 'chinese' ? '生活语文' : code === 'english' ? '对话英语' : '生活任务卡';
+  const label = code === 'chinese' ? '生活语文' : code === 'english' ? '对话英语' : code === 'history' ? '历史穿越对话' : scenes.length ? '生活科学观察' : '生活任务卡';
   const parts: string[] = [];
   if (scenes.length) parts.push(`已完成 ${doneScenes}/${scenes.length} 个情景`);
   if (tasks.length) parts.push(`任务 ${doneTasks}/${tasks.length}`);
