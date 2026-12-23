@@ -5,15 +5,30 @@ import { activeGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank } from '@/infrastructure/data/taxonomySource';
 import { useRouter } from 'vue-router';
 import {
-  CHINA_BASE_LAND,
   CIVILIZATIONS,
   DYNASTIES,
   WORLD_BASE_LAND,
-  MODERN_REFERENCE,
-  dynastyArea,
   loadLitDynasties,
   saveLitDynasties,
 } from '@/core/history/historyMap';
+import { CHINA_GEO } from '@/core/history/chinaGeo';
+import { regionsArea, type GeoDataset } from '@/core/history/geoMap';
+import HistoryGeoMap, { type MapPlace } from '@/components/subjects/HistoryGeoMap.vue';
+import chinaTerrain from '@/assets/history/china-terrain.webp';
+
+const chinaGeo = CHINA_GEO as unknown as GeoDataset;
+const chinaRegions = computed(() => chinaGeo.regions[selected.value.id] ?? []);
+const compareRegions = computed(() =>
+  compare.value ? (chinaGeo.regions[compare.value.id] ?? []) : [],
+);
+const capitalPlaces = computed<MapPlace[]>(() => [
+  {
+    name: selected.value.capital.name.split('（')[0]!.split(' / ')[0]!,
+    lon: selected.value.capital.lon,
+    lat: selected.value.capital.lat,
+    kind: 'capital',
+  },
+]);
 
 const router = useRouter();
 const selectedId = ref(DYNASTIES[2]!.id);
@@ -22,14 +37,6 @@ const lit = ref<string[]>(loadLitDynasties());
 const selected = computed(
   () => DYNASTIES.find((d) => d.id === selectedId.value) ?? DYNASTIES[0]!,
 );
-
-function centroid(points: string): { x: number; y: number } {
-  const pts = points.trim().split(/\s+/).map((p) => p.split(',').map(Number));
-  return {
-    x: pts.reduce((a, p) => a + (p[0] ?? 0), 0) / pts.length,
-    y: pts.reduce((a, p) => a + (p[1] ?? 0), 0) / pts.length,
-  };
-}
 
 function lightUp(id: string) {
   if (!lit.value.includes(id)) {
@@ -61,8 +68,8 @@ const compare = computed(
 );
 const compareVerdict = computed(() => {
   if (!compare.value) return '';
-  const a = dynastyArea(selected.value);
-  const b = dynastyArea(compare.value);
+  const a = regionsArea(chinaRegions.value);
+  const b = regionsArea(compareRegions.value);
   if (Math.abs(a - b) / Math.max(a, b) < 0.08) return '两个朝代的疆域大小差不多。';
   const bigger = a > b ? selected.value.name : compare.value.name;
   return `${bigger}的疆域示意范围更大。`;
@@ -199,40 +206,19 @@ function nextQuiz() {
     <p v-if="compare" class="hm-verdict" aria-live="polite">{{ compareVerdict }}</p>
 
     <div class="hm-card">
-      <svg
-        class="hm-svg"
-        viewBox="0 0 100 72"
-        role="img"
-        :aria-label="`${selected.name}疆域示意图：${selected.extent}`"
-      >
-        <polygon class="hm-land" :points="CHINA_BASE_LAND" />
-        <polygon class="hm-reference" :points="MODERN_REFERENCE" />
-        <g :key="selected.id" class="hm-regions">
-          <template v-for="r in selected.regions" :key="r.label">
-            <polygon class="hm-region" :class="`tone-${r.tone}`" :points="r.points">
-              <title>{{ r.label }}</title>
-            </polygon>
-            <text
-              v-if="selected.regions.length > 1"
-              class="hm-region-label"
-              :x="centroid(r.points).x"
-              :y="centroid(r.points).y"
-            >{{ r.label }}</text>
-          </template>
-        </g>
-        <g v-if="compare" class="hm-compare">
-          <polygon
-            v-for="r in compare.regions"
-            :key="r.label"
-            class="hm-compare-region"
-            :points="r.points"
-          />
-        </g>
-        <g class="hm-capital">
-          <text :x="selected.capital.x" :y="selected.capital.y" class="hm-star">★</text>
-        </g>
-      </svg>
-      <p class="hm-note">疆域为教学简化示意，不作为精确边界；虚线为现代中国大致轮廓参照。</p>
+      <HistoryGeoMap
+        :dataset="chinaGeo"
+        :terrain-src="chinaTerrain"
+        :regions="chinaRegions"
+        :compare-regions="compareRegions"
+        :places="capitalPlaces"
+        :label="`${selected.name}疆域地图：${selected.extent}`"
+      />
+      <p class="hm-note">
+        疆域为教学简化示意，不作为精确边界（{{ selected.mapYear }}）；虚线为现代中国轮廓参照。
+        底图 Made with Natural Earth（公有领域），疆域数据 Cliopatria（CC BY 4.0，Seshat
+        Global History Databank）筛选简化。
+      </p>
     </div>
 
     <article class="hm-card hm-detail" aria-live="polite">
