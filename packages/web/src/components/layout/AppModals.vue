@@ -210,8 +210,6 @@ async function handleResetAll(): Promise<void> {
             </div>
           </div>
 
-          <OfflinePackSetting />
-
           <div class="toggle-row">
             <div>
               <div class="modal-setting-title">
@@ -408,6 +406,8 @@ async function handleResetAll(): Promise<void> {
               {{ math24.settings.reducedMotion ? '已开启' : '已关闭' }}
             </button>
           </div>
+
+          <OfflinePackSetting />
         </div>
 
         <div
