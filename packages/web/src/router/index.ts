@@ -23,6 +23,9 @@ export const isRouteLoading = ref(false);
 /** 正在进入的路由名（驱动模块形加载骨架，科普三模块各有舞台形骨架） */
 export const pendingRouteName = ref('');
 
+/** 正在进入的路由路径（骨架标签按学科等参数对位，如化学学科） */
+export const pendingRoutePath = ref('');
+
 /** 路由 chunk/题库加载失败的目标路径（驱动可重试提示，不再停在原页像卡死） */
 export const routeLoadErrorPath = ref('');
 
@@ -187,6 +190,7 @@ router.beforeEach(async (to, from) => {
   if (to.fullPath !== from.fullPath) {
     isRouteLoading.value = true;
     pendingRouteName.value = String(to.name ?? '');
+    pendingRoutePath.value = to.path;
     routeLoadErrorPath.value = '';
   }
   // 先加载目标路由的内容模块，再放行：视图 setup 同步读题库，
@@ -206,6 +210,7 @@ router.beforeEach(async (to, from) => {
   } catch {
     isRouteLoading.value = false;
     pendingRouteName.value = '';
+    pendingRoutePath.value = '';
     if (loaderKey in routeLoaders) forgetPrefetchedRoute(loaderKey);
     routeLoadErrorPath.value = to.fullPath;
     return false;

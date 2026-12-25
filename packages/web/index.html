@@ -11,6 +11,7 @@
     <title>星芽探知馆 · StarSprout — 少儿交互科普与趣味赛题综合平台</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <!--starsprout-entry-preload-->
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <style>
       /*
@@ -225,6 +226,17 @@
           display: none;
         }
       }
+      .boot-module-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+      }
+      /* 深链直达：骨架只留顶栏+模块标题+主卡占位，不再先闪假首页模块格 */
+      .boot-entry-module .boot-welcome,
+      .boot-entry-module .boot-grid {
+        display: none;
+      }
       @media (prefers-reduced-motion: reduce) {
         .boot-bar {
           animation: none;
@@ -315,7 +327,21 @@
             </div>
           </div>
         </div>
+        <p class="boot-module-title" hidden></p>
         <p class="boot-loading-text" role="status">正在整理星际档案库...</p>
+        <script>
+          // 入口骨架对位：内联预加载脚本已识别目标模块，骨架标题与提示同步目标页。
+          (function () {
+            var entry = window.__starsproutEntry;
+            if (!entry || entry.name === 'home' || entry.name === 'login') return;
+            var shell = document.querySelector('.boot-shell');
+            var title = document.querySelector('.boot-module-title');
+            var text = document.querySelector('.boot-loading-text');
+            if (shell) shell.classList.add('boot-entry-module');
+            if (title) { title.textContent = entry.label; title.hidden = false; }
+            if (text) text.textContent = '正在进入' + entry.label + '…';
+          })();
+        </script>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

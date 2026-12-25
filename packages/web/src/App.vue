@@ -9,7 +9,8 @@ import AppToast from '@/components/layout/AppToast.vue';
 const AchievementCelebration = defineAsyncComponent(() => import('@/components/math24/AchievementCelebration.vue'));
 import type { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
 import type { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
-import { isRouteLoading, pendingRouteName, routeLoadErrorPath } from '@/router';
+import { isRouteLoading, pendingRouteName, pendingRoutePath, routeLoadErrorPath } from '@/router';
+import { entryLabelForPath } from '@/router/entryRoute';
 import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
@@ -26,12 +27,23 @@ const isFocusMode = computed(() => Boolean(route.meta.focusMode));
 const MODULE_SKELETONS: Record<string, string> = {
   home: '星芽探知馆',
   math24: '速算 24 点',
+  game: '速算 24 点',
   summary: '速算 24 点',
   science: '地球课堂',
+  'science-quiz': '地球课堂',
   world: '世界之最',
+  'world-quiz': '世界之最',
   cosmos: '宇宙科普',
+  'cosmos-quiz': '宇宙科普',
   puzzles: '思维动画馆',
+  'puzzle-play': '思维动画馆',
   games: '益智游戏馆',
+  'arcade-play': '益智游戏馆',
+  subject: '学科精练',
+  'history-map': '历史地图',
+  'life-theatre': '生活小剧场',
+  login: '星芽探知馆',
+  privacy: '隐私说明',
   archive: '个人中心',
   me: '个人中心',
 };
@@ -51,7 +63,9 @@ watch(isRouteLoading, (loading) => {
   }
 });
 const scienceSkeletonLabel = computed(() =>
-  skeletonVisible.value && isRouteLoading.value ? (MODULE_SKELETONS[pendingRouteName.value] ?? '') : '',
+  skeletonVisible.value && isRouteLoading.value
+    ? (pendingRoutePath.value ? entryLabelForPath(pendingRoutePath.value) : (MODULE_SKELETONS[pendingRouteName.value] ?? ''))
+    : '',
 );
 
 function retryRouteLoad(): void {
