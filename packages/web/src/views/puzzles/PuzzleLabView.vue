@@ -612,7 +612,7 @@ function clearSearch(): void {
 .puzzle-topic {
   position: relative;
   display: grid;
-  gap: var(--ss-space-1);
+  gap: var(--ss-space-2);
 }
 .puzzle-topic::before {
   content: '';
