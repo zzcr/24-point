@@ -11,6 +11,7 @@ import { HISTORY_SCENES } from '@/core/life/historyScenes';
 import {
   loadLifeState,
   nodeOf,
+  sortByFestival,
   saveLifeState,
   type LifeChoice,
   type LifeScene,
@@ -32,7 +33,7 @@ const scenes = computed<LifeScene[]>(() => SCENE_REGISTRY[subject.value] ?? []);
 const subjectName = computed(() =>
   subject.value === 'chinese' ? '生活语文' : subject.value === 'english' ? '对话英语' : subject.value === 'history' ? '历史穿越对话' : ['chemistry', 'biology', 'geography'].includes(subject.value) ? '生活科学观察' : '生活任务卡',
 );
-const tasks = computed(() => LIFE_TASKS.filter((t) => t.subject === subject.value));
+const tasks = computed(() => sortByFestival(LIFE_TASKS.filter((t) => t.subject === subject.value)));
 const tasksDoneCount = computed(() => tasks.value.filter((t) => state.value.tasksDone.includes(t.id)).length);
 const myBand = gradeBandOf(activeGrade());
 
@@ -44,7 +45,7 @@ const listRef = ref<HTMLElement | null>(null);
 const bands: GradeBand[] = ['low', 'mid', 'high', 'junior'];
 const scenesByBand = computed(() =>
   bands
-    .map((band) => ({ band, items: scenes.value.filter((s) => s.band === band) }))
+    .map((band) => ({ band, items: sortByFestival(scenes.value.filter((s) => s.band === band)) }))
     .filter((g) => g.items.length > 0),
 );
 const completedCount = computed(
@@ -180,7 +181,7 @@ function speak(text: string): void {
             class="life-card"
             @click="startScene(scene)"
           >
-            <span class="life-card-place">{{ scene.place }}</span>
+            <span class="life-card-place">{{ scene.place }} <span v-if="scene.festival" class="life-festival-badge">{{ scene.festival.label }}</span></span>
             <span class="life-card-title">{{ scene.title }}</span>
             <span class="life-card-intro">{{ scene.intro }}</span>
             <span class="life-card-goal">
@@ -197,6 +198,7 @@ function speak(text: string): void {
         <article v-for="task in tasks" :key="task.id" class="life-task-card">
           <span class="life-card-title">
             {{ task.title }}
+            <span v-if="task.festival" class="life-festival-badge">{{ task.festival.label }}</span>
             <span v-if="task.family" class="life-family-badge">和大人一起</span>
           </span>
           <span class="life-card-intro">{{ task.task }}</span>
@@ -444,6 +446,14 @@ function speak(text: string): void {
   border: 1px solid var(--border-soft);
   background: var(--surface-card);
   color: var(--text-primary);
+}
+.life-festival-badge {
+  font-size: var(--ss-font-size-xs);
+  color: var(--text-on-bright);
+  background: var(--accent-gold);
+  border-radius: var(--ss-radius-pill);
+  padding: var(--ss-space-hairline) var(--ss-space-2);
+  vertical-align: middle;
 }
 .life-family-badge {
   font-size: var(--ss-font-size-xs);

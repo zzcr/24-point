@@ -1,4 +1,6 @@
-/** 生活任务卡：语文/数学/生物各 6 张，自创；亲子角标可选，不录音不拍照不定位。 */
+import { CHRISTMAS_FESTIVAL, type LifeFestival } from './lifeTheatre';
+
+/** 生活任务卡：语文常规 6 + 圣诞亲子 1、数学/生物各 6，自创；亲子角标可选，不录音不拍照不定位。 */
 export interface LifeTask {
   id: string;
   subject: string;
@@ -7,6 +9,7 @@ export interface LifeTask {
   /** 完成方式：点选结果选项（可选）或自评 */
   options?: string[];
   family?: boolean;
+  festival?: LifeFestival;
   tip: string;
 }
 
@@ -17,6 +20,7 @@ export const LIFE_TASKS: LifeTask[] = [
   { id: 'task-cn-story', subject: 'chinese', title: '讲个小故事', task: '把今天发生的一件小事，讲给家人听，讲清起因经过结果。', family: true, tip: '按“先…然后…最后…”的顺序讲。' },
   { id: 'task-cn-poem', subject: 'chinese', title: '诗句找景', task: '抬头看看天空或路边的树，想一句描写它的诗句。', options: ['想到了，念出来啦', '想到了半句'], tip: '诗句就在生活里，观察是第一步。' },
   { id: 'task-cn-word', subject: 'chinese', title: '新词收藏家', task: '今天学一个新词，用它造一个句子说给家人听。', family: true, tip: '用新词造句，记得最牢。' },
+  { id: 'task-cn-christmas-star', subject: 'chinese', title: '今晚找一颗星星', task: '和家人一起到窗边或楼下，找一颗最亮的星星（阴天就找最亮的灯）；每人说一个新年小愿望，只说一个，说给星星听；回家把愿望写在纸星星上，挂在家里看得见的地方。', options: ['找到星星啦', '找到最亮的灯啦'], family: true, festival: CHRISTMAS_FESTIVAL, tip: '愿望只说一个最想要的；不拍照、不录音、不记录位置。' },
   { id: 'task-math-span', subject: 'math', title: '量一量餐桌', task: '用手拃量一量餐桌长边，大约有几拃？', options: ['5 拃以内', '6–10 拃', '10 拃以上'], tip: '拃是张开手掌拇指到中指的距离。' },
   { id: 'task-math-change', subject: 'math', title: '算算找零', task: '买一样东西时，先算一算应该找多少钱，再和大人核对。', family: true, tip: '付的钱减去价格，就是找零。' },
   { id: 'task-math-clock', subject: 'math', title: '认时钟', task: '看一看家里的钟，说出现在是几点几分。', options: ['说对啦', '差一点点'], tip: '短针看时，长针看分。' },
