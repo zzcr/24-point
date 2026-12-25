@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { GRADE_BAND_LABELS, gradeBandOf, type GradeBand } from '@starsprout/shared';
+import { GRADE_BAND_LABELS, gradeBandOf, type GradeBand } from '@starsprout/shared/grade';
 import { activeGrade } from '@/core/account/guest';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
 import { ENGLISH_SCENES } from '@/core/life/englishScenes';

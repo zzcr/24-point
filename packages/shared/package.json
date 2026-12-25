@@ -9,6 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./grade": {
+      "types": "./src/grade.ts",
+      "default": "./src/grade.ts"
     }
   },
   "scripts": {

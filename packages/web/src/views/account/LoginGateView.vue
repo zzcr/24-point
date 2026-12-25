@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { AccountSessionSchema, gradeShortLabel } from '@starsprout/shared';
+import { gradeShortLabel } from '@starsprout/shared/grade';
 import { loadGuest, signInGuest, signInParentSession } from '@/core/account/guest';
 import { useMath24Store } from '@/stores/useMath24Store';
 
@@ -81,7 +81,7 @@ async function submitParentAuth(): Promise<void> {
         raw?.error?.message ?? (authTab.value === 'register' ? '注册失败，请检查信息' : '登录失败，请检查邮箱与密码');
       return;
     }
-    const parsed = AccountSessionSchema.safeParse(raw);
+    const parsed = (await import('@starsprout/shared')).AccountSessionSchema.safeParse(raw);
     if (!parsed.success) {
       errorMsg.value = '服务端响应格式异常，请稍后重试';
       return;

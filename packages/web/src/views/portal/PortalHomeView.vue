@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { GRADE_BAND_LABELS, gradeBandOf, gradeShortLabel, type SubjectWithModules } from '@starsprout/shared';
+import { GRADE_BAND_LABELS, gradeBandOf, gradeShortLabel } from '@starsprout/shared/grade';
+import type { SubjectWithModules } from '@starsprout/shared';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { contentCatalog, ensureContentModule } from '@/application/contentCatalog';

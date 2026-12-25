@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GRADE_BANDS } from './grade';
 
 /**
  * 星芽探知馆内容服务 API 契约（单一源头）。
@@ -8,37 +9,9 @@ import { z } from 'zod';
 
 /* ---- 年级与学段契约（1-9 年级：小学 1-6 + 初中 7-9） ---- */
 export const GradeSchema = z.number().int().min(1).max(9);
-export type Grade = z.infer<typeof GradeSchema>;
-
-export const GRADE_BANDS = ['low', 'mid', 'high', 'junior'] as const;
 export const GradeBandSchema = z.enum(GRADE_BANDS);
-export type GradeBand = z.infer<typeof GradeBandSchema>;
-
-export const GRADE_BAND_LABELS: Record<GradeBand, string> = {
-  low: '小学低段（1-2年级）',
-  mid: '小学中段（3-4年级）',
-  high: '小学高段（5-6年级）',
-  junior: '初中段（7-9年级）',
-};
-
-export function gradeBandOf(grade: number): GradeBand {
-  if (grade <= 2) return 'low';
-  if (grade <= 4) return 'mid';
-  if (grade <= 6) return 'high';
-  return 'junior';
-}
-
-export function gradeLabel(grade: number): string {
-  if (grade <= 6) return `${grade} 年级`;
-  const names = ['初一', '初二', '初三'];
-  return `${names[grade - 7] ?? `${grade} 年级`}（${grade}年级）`;
-}
-
-export function gradeShortLabel(grade: number): string {
-  if (grade <= 6) return `${grade}年级`;
-  const names = ['初一', '初二', '初三'];
-  return names[grade - 7] ?? `${grade}年级`;
-}
+export { GRADE_BANDS, GRADE_BAND_LABELS, gradeBandOf, gradeLabel, gradeShortLabel } from './grade';
+export type { Grade, GradeBand } from './grade';
 
 /* ---- 学科与题库契约（Subject → Module → Bank） ---- */
 export const SUBJECT_CODES = ['chinese', 'math', 'english', 'geography', 'history', 'chemistry', 'biology'] as const;

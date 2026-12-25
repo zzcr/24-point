@@ -30,8 +30,7 @@ import { formatOperatorSymbol, type Operator } from '../core/math/fraction';
 import { createSinglePuzzleFromNumbers, generatePuzzleBatch, type PuzzleItem } from '../core/math/puzzleGenerator';
 import { dailyPuzzleNumbers, TUTORIAL_PUZZLE_NUMBERS } from '../core/math/dailyPuzzle';
 import { buildProgressiveHint, solve24, solveRemainingCards, type SolutionDetail } from '../core/math/solver';
-import { narrator } from '../infrastructure/audio/narrator';
-import { soundEngine } from '../infrastructure/audio/soundEngine';
+import { setNarrationSettings as applyNarrationSettings } from '../infrastructure/audio/narrationSettings';import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
 import { shouldPlayCountdownTick } from '../core/game/countdown';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
@@ -189,8 +188,7 @@ export class GameStore {
   async init(): Promise<void> {
     const hydrated = await this.repo.hydrateAll();
     soundEngine.setEnabled(hydrated.settings.soundEnabled);
-    narrator.setEnabled(hydrated.settings.narrationEnabled);
-    narrator.setStyle(hydrated.settings.narrationStyle);
+    applyNarrationSettings(hydrated.settings.narrationEnabled, hydrated.settings.narrationStyle);
 
     const active = hydrated.activeSession;
     let initialView: AppView = 'home';
@@ -1325,8 +1323,7 @@ export class GameStore {
     };
     soundEngine.setEnabled(updated.soundEnabled);
     // 讲解语音与全局音效解绑：各自只跟随自己的开关。
-    narrator.setEnabled(updated.narrationEnabled);
-    narrator.setStyle(updated.narrationStyle);
+    applyNarrationSettings(updated.narrationEnabled, updated.narrationStyle);
     await this.repo.saveSettings(updated);
     this.patch({ settings: updated });
   }
@@ -1346,8 +1343,7 @@ export class GameStore {
     }
     const fresh = await this.repo.resetAllData();
     soundEngine.setEnabled(fresh.settings.soundEnabled);
-    narrator.setEnabled(fresh.settings.narrationEnabled);
-    narrator.setStyle(fresh.settings.narrationStyle);
+    applyNarrationSettings(fresh.settings.narrationEnabled, fresh.settings.narrationStyle);
     this.patch({
       view: 'home',
       modal: 'none',

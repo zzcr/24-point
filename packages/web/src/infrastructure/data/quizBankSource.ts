@@ -1,4 +1,4 @@
-import { BankPayloadSchema, type BankId, type QuizQuestion } from '@starsprout/shared';
+import type { BankId, QuizQuestion } from '@starsprout/shared';
 
 /**
  * 科普赛题双模式数据源：
@@ -31,6 +31,8 @@ export async function loadQuizBank(
       headers: { accept: 'application/json' },
     });
     if (!res.ok) return packaged;
+    // zod 契约只在 api 模式按需加载，mock 首屏不背校验库体积。
+    const { BankPayloadSchema } = await import('@starsprout/shared');
     const payload = BankPayloadSchema.parse(await res.json());
     if (payload.bank !== bank || payload.questions.length === 0) return packaged;
     return payload.questions;
