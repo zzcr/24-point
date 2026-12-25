@@ -5,6 +5,7 @@
  * 3. 浏览器 SpeechSynthesis 兜底（优先 Online/Natural 神经音色，按意群断句与停顿层级模拟自然口语）。
  */
 import { ofetch } from 'ofetch';
+import { onNarrationSettings } from './narrationSettings';
 import {
   NARRATION_NEURAL_VOICES,
   narrationAudioKey,
@@ -516,3 +517,9 @@ export function chineseVoiceReady(): boolean | null {
 }
 
 export const narrator = new Narrator();
+
+// 首屏设置经轻量门面传入：引擎加载即同步当前值，后续变更实时跟随。
+onNarrationSettings((s) => {
+  narrator.setEnabled(s.enabled);
+  narrator.setStyle(s.style as NarrationStyleId);
+});

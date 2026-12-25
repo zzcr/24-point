@@ -30,17 +30,7 @@ import { formatOperatorSymbol, type Operator } from '../core/math/fraction';
 import { createSinglePuzzleFromNumbers, generatePuzzleBatch, type PuzzleItem } from '../core/math/puzzleGenerator';
 import { dailyPuzzleNumbers, TUTORIAL_PUZZLE_NUMBERS } from '../core/math/dailyPuzzle';
 import { buildProgressiveHint, solve24, solveRemainingCards, type SolutionDetail } from '../core/math/solver';
-// 朗读引擎按需加载移出首屏主包；设置先行记录，模块到达后补应用。
-let narrationSettings: { enabled: boolean; style: string } | null = null;
-function applyNarrationSettings(enabled: boolean, style: string): void {
-  narrationSettings = { enabled, style };
-  void import('../infrastructure/audio/narrator').then(({ narrator }) => {
-    if (narrationSettings) {
-      applyNarrationSettings(narrationSettings.enabled, narrationSettings.style as Parameters<typeof narrator.setStyle>[0]);
-    }
-  }).catch(() => undefined);
-}
-import { soundEngine } from '../infrastructure/audio/soundEngine';
+import { setNarrationSettings as applyNarrationSettings } from '../infrastructure/audio/narrationSettings';import { soundEngine } from '../infrastructure/audio/soundEngine';
 import { createDefaultProfile, createDefaultSettings } from '../core/game/defaults';
 import { shouldPlayCountdownTick } from '../core/game/countdown';
 import { recordDailySolve, useStreakMakeup as applyStreakMakeup } from '../core/game/dailyGoal';
