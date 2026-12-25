@@ -23,9 +23,11 @@ describe('responsiveImage', () => {
 });
 
 describe('idle prefetch', () => {
-  it('idle-prefetches the six portal modules then game + me (2026-12-16 点击卡反馈后扩围)', () => {
+  it('idle 预取覆盖全部路由含七学科/历史地图/生活小剧场（离线三批补齐）', () => {
     expect([...IDLE_PREFETCH_KEYS]).toEqual([
-      'math24', 'games', 'puzzles', 'science', 'world', 'cosmos', 'game', 'me',
+      'subject', 'math24', 'games', 'puzzles', 'life-theatre', 'arcade-play', 'puzzle-play',
+      'game', 'quiz', 'summary', 'science', 'world', 'cosmos', 'history-map', 'me', 'archive',
+      'login', 'privacy',
     ]);
   });
 });

@@ -36,6 +36,8 @@ const MODULE_SKELETONS: Record<string, string> = {
   me: '个人中心',
 };
 const swUpdated = ref(false);
+const isOffline = ref(typeof navigator !== 'undefined' && !navigator.onLine);
+function onOnlineChange(): void { isOffline.value = !navigator.onLine; }
 function onSwUpdated(): void { swUpdated.value = true; }
 function reloadForUpdate(): void { window.location.reload(); }
 const skeletonVisible = ref(false);
@@ -102,6 +104,8 @@ onMounted(async () => {
 
   window.addEventListener('keydown', handleGlobalKeyDown);
   window.addEventListener('starsprout:sw-updated', onSwUpdated);
+  window.addEventListener('online', onOnlineChange);
+  window.addEventListener('offline', onOnlineChange);
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
   // 身份单一源头：游客档案昵称为准，同步到学习档案，全站同名。
@@ -127,6 +131,8 @@ watchEffect(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleGlobalKeyDown);
   window.removeEventListener('starsprout:sw-updated', onSwUpdated);
+  window.removeEventListener('online', onOnlineChange);
+  window.removeEventListener('offline', onOnlineChange);
   math24.destroy();
   starfield?.destroy();
 });
@@ -222,6 +228,7 @@ onBeforeUnmount(() => {
       <button type="button" class="route-load-retry" @click="reloadForUpdate">刷新看看</button>
       <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="swUpdated = false">×</button>
     </div>
+    <div v-if="isOffline" class="offline-pill" role="status">离线模式 · 本地游玩</div>
     <BackToTop v-if="!isFocusMode" />
     <AppModals />
     <ImageViewerOverlay />
