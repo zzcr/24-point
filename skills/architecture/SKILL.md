@@ -51,6 +51,7 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 | `starsprout.puzzle.mastery.v1`           | 思维动画馆掌握标记（与听过分开统计）                                  |
 | `starsprout.puzzle.stats.v1`             | 思维动画馆学习统计（次数/时长/分布）                                  |
 | `starsprout.landscape-hint.dismissed.v1` | 横屏提示已读标记，重置全部数据时一并清空                              |
+| `starsprout.pwa.iosGuide.dismissed.v1`    | iOS 添加到主屏幕引导已关闭标记，设置页离线包行内                         |
 | `starsprout.account.guest.v1`            | 本地游客档案+年级+学期计划，mock 永不联网，退出保留、删除数据独立操作 |
 | `starsprout.history.map.v1`              | 历史地图已点亮朝代 id 列表，校验过滤非法值                       |
 | `starsprout.subjects.progress.v1`        | 通用学科聚合：掌握/错题题 id、轮次与答对数，校验 normalize      |
