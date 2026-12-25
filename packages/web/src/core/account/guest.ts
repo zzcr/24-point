@@ -1,4 +1,5 @@
-import { AccountSessionSchema, gradeBandOf, type AccountSession, type GradeBand } from '@starsprout/shared';
+import { gradeBandOf, type GradeBand } from '@starsprout/shared/grade';
+import type { AccountSession } from '@starsprout/shared';
 
 /** 本地游客档案（mock/Pages）：数据只存本机，永不联网。老进度原地承接，不清档。 */
 export const GUEST_KEY = 'starsprout.account.guest.v1';
@@ -154,6 +155,8 @@ export async function ensureApiSession(
   try {
     const res = await fetchFn('/api/auth/me');
     if (res.ok) {
+      // zod 契约只在 api 模式按需加载，不进首屏主包（Pages mock 永不触发）。
+      const { AccountSessionSchema } = await import('@starsprout/shared');
       const parsed = AccountSessionSchema.safeParse(await res.json().catch(() => null));
       if (parsed.success) {
         signInParentSession(parsed.data, 'api');

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { AccountSessionSchema } from '@starsprout/shared';
 import LogoutButton from '@/components/account/LogoutButton.vue';
 import { loadGuest, signInParentSession } from '@/core/account/guest';
 import { loadPlan } from '@/core/account/plan';
@@ -42,7 +41,7 @@ async function bindAccount(mode: 'register' | 'login'): Promise<void> {
       syncMsg.value = data?.error?.message ?? '绑定失败，请重试';
       return;
     }
-    const parsed = AccountSessionSchema.safeParse(data);
+    const parsed = (await import('@starsprout/shared')).AccountSessionSchema.safeParse(data);
     if (parsed.success) {
       guest.value = signInParentSession(parsed.data);
     }

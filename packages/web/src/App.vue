@@ -7,8 +7,8 @@ import AppHeader from '@/components/layout/AppHeader.vue';
 const AppModals = defineAsyncComponent(() => import('@/components/layout/AppModals.vue'));
 import AppToast from '@/components/layout/AppToast.vue';
 const AchievementCelebration = defineAsyncComponent(() => import('@/components/math24/AchievementCelebration.vue'));
-import { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
-import { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
+import type { CosmicFxCanvas } from '@/infrastructure/canvas/cosmicFx';
+import type { StarfieldCanvas } from '@/infrastructure/canvas/starfield';
 import { isRouteLoading, pendingRouteName, routeLoadErrorPath } from '@/router';
 import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
@@ -89,10 +89,16 @@ onMounted(async () => {
   const starCanvas = document.getElementById('starfield-canvas') as HTMLCanvasElement | null;
   const fxCanvas = document.getElementById('confetti-canvas') as HTMLCanvasElement | null;
 
-  starfield = starCanvas ? new StarfieldCanvas(starCanvas) : null;
-  fx = fxCanvas ? new CosmicFxCanvas(fxCanvas) : null;
-  appStore.attachCanvases(starfield, fx);
-  starfield?.start();
+  // 星空/庆祝画布非首屏必需：动态加载移出主包，骨架与首页先行。
+  void Promise.all([
+    import('@/infrastructure/canvas/starfield'),
+    import('@/infrastructure/canvas/cosmicFx'),
+  ]).then(([{ StarfieldCanvas }, { CosmicFxCanvas }]) => {
+    starfield = starCanvas ? new StarfieldCanvas(starCanvas) : null;
+    fx = fxCanvas ? new CosmicFxCanvas(fxCanvas) : null;
+    appStore.attachCanvases(starfield, fx);
+    starfield?.start();
+  }).catch(() => undefined);
 
   window.addEventListener('keydown', handleGlobalKeyDown);
   window.addEventListener('starsprout:sw-updated', onSwUpdated);

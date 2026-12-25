@@ -1,4 +1,4 @@
-import { TaxonomyPayloadSchema, type BankId, type QuizQuestion, type SubjectWithModules } from '@starsprout/shared';
+import type { BankId, QuizQuestion, SubjectWithModules } from '@starsprout/shared';
 import { currentDataMode } from '@/core/account/guest';
 import { loadQuizBank } from './quizBankSource';
 
@@ -279,7 +279,7 @@ export async function loadTaxonomy(grade?: number): Promise<SubjectWithModules[]
       headers: { accept: 'application/json' },
     });
     if (!res.ok) return fallback;
-    const payload = TaxonomyPayloadSchema.parse(await res.json());
+    const payload = (await import('@starsprout/shared')).TaxonomyPayloadSchema.parse(await res.json());
     return payload.subjects.length > 0 ? payload.subjects : fallback;
   } catch {
     return fallback;
