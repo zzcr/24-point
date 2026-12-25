@@ -16,6 +16,35 @@ test.describe('history map', () => {
     await expect(page.locator('.hm-events li')).toHaveCount(3);
     void chip;
 
+    // 详情卡垂直节奏回归（2026-12-25 真机截图：CTA 紧贴最后一个选项）：
+    // 区块间距走统一 gap，选项组与橙色 CTA 之间至少 20px
+    await expect(page.locator('.hm-quiz-prompt')).toBeVisible();
+    const gaps = await page.evaluate(() => {
+      const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const options = document.querySelectorAll('.hm-quiz-option');
+      const lastOption = options[options.length - 1]!.getBoundingClientRect();
+      const firstOption = options[0]!.getBoundingClientRect();
+      const secondOption = options[1]!.getBoundingClientRect();
+      return {
+        titleToStory: rect('.hm-story').top - rect('.hm-detail h2').bottom,
+        storyToFacts: rect('.hm-facts').top - rect('.hm-story').bottom,
+        eventsToQuiz: rect('.hm-quiz-box').top - rect('.hm-events').bottom,
+        optionGap: secondOption.top - firstOption.bottom,
+        lastOptionToCta: rect('.hm-quiz').top - lastOption.bottom,
+        ctaHeight: rect('.hm-quiz').height,
+        optionHeight: firstOption.height,
+      };
+    });
+    expect(gaps.titleToStory).toBeGreaterThanOrEqual(12);
+    expect(gaps.titleToStory).toBeLessThanOrEqual(20);
+    expect(gaps.storyToFacts).toBeGreaterThanOrEqual(12);
+    expect(gaps.storyToFacts).toBeLessThanOrEqual(20);
+    expect(gaps.eventsToQuiz).toBeGreaterThanOrEqual(20);
+    expect(gaps.optionGap).toBeGreaterThanOrEqual(8);
+    expect(gaps.lastOptionToCta).toBeGreaterThanOrEqual(20);
+    expect(gaps.ctaHeight).toBeGreaterThanOrEqual(44);
+    expect(gaps.optionHeight).toBeGreaterThanOrEqual(44);
+
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
