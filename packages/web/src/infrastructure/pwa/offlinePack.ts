@@ -119,6 +119,6 @@ export function scheduleIdleOfflineDownload(): void {
     void downloadOfflinePack(tiers);
   };
   const ric = window.requestIdleCallback;
-  if (typeof ric === 'function') ric(() => window.setTimeout(run, 3000), { timeout: 15000 });
-  else window.setTimeout(run, 5000);
+  if (typeof ric === 'function') ric(() => window.setTimeout(run, 12000), { timeout: 30000 });
+  else window.setTimeout(run, 15000);
 }

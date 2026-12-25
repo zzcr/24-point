@@ -46,7 +46,7 @@ test('离线包下完后断网全流程可用', async ({ page, context }, testIn
     await expect(page.getByText('离线模式 · 本地游玩')).toBeVisible();
 
     // 化学答题
-    await page.goto('/#/subjects/chemistry');
+    await page.evaluate((h) => { location.hash = h; }, '#/subjects/chemistry');
     await expect(page.getByText(/化学/).first()).toBeVisible({ timeout: 15_000 });
     const start = page.getByRole('button', { name: /开始练习|继续本轮/ }).first();
     if (await start.isVisible().catch(() => false)) await start.click();
@@ -54,23 +54,23 @@ test('离线包下完后断网全流程可用', async ({ page, context }, testIn
     await page.screenshot({ path: testInfo.outputPath('offline-chemistry.png') });
 
     // 历史地图
-    await page.goto('/#/subjects/history/map');
+    await page.evaluate((h) => { location.hash = h; }, '#/subjects/history/map');
     await expect(page.getByText(/朝代|疆域/).first()).toBeVisible({ timeout: 15_000 });
 
     // 生活小剧场
-    await page.goto('/#/subjects/chinese/life');
+    await page.evaluate((h) => { location.hash = h; }, '#/subjects/chinese/life');
     await expect(page.getByText(/生活小剧场|情景/).first()).toBeVisible({ timeout: 15_000 });
 
     // 游戏馆开一局
-    await page.goto('/#/games');
+    await page.evaluate((h) => { location.hash = h; }, '#/games');
     await expect(page.getByText(/益智游戏馆|游戏馆/).first()).toBeVisible({ timeout: 15_000 });
 
     // 思维动画馆
-    await page.goto('/#/puzzles');
+    await page.evaluate((h) => { location.hash = h; }, '#/puzzles');
     await expect(page.getByText(/思维动画馆/).first()).toBeVisible({ timeout: 15_000 });
 
     // 个人中心
-    await page.goto('/#/me');
+    await page.evaluate((h) => { location.hash = h; }, '#/me');
     await expect(page.getByText(/个人中心|学习总览/).first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: testInfo.outputPath('offline-me.png') });
   } finally {

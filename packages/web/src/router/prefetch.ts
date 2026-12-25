@@ -38,19 +38,12 @@ export const IDLE_PREFETCH_KEYS: readonly PrefetchRouteKey[] = [
   'games',
   'puzzles',
   'life-theatre',
-  'arcade-play',
-  'puzzle-play',
-  'game',
-  'quiz',
-  'summary',
   'science',
   'world',
   'cosmos',
   'history-map',
   'me',
-  'archive',
-  'login',
-  'privacy',
+  'game',
 ];
 
 /** 路由对应的题库模块，预取视图时一并预热，守卫不再串行等。 */
