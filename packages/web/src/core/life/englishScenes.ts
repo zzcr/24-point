@@ -1,6 +1,6 @@
-import { linearScene, type LifeScene } from './lifeTheatre';
+import { CHRISTMAS_FESTIVAL, linearScene, type LifeScene } from './lifeTheatre';
 
-/** 对话英语 10 情景（自创）：英文对话 + 中文对照 alt 在选项上，点读英文。 */
+/** 对话英语情景（自创）：常规 10 + 圣诞节日 1；提示句中文对照，选项保持英文，点读英文。 */
 export const ENGLISH_SCENES: LifeScene[] = [
   linearScene(
     { id: 'en-hello', subject: 'english', title: 'Say Hello', band: 'low', place: 'School gate', intro: '在校门口遇到新同学 Lucy。', goal: '用英语打招呼和自我介绍', summary: 'Hello! My name is… 是最常用的自我介绍开头。' },
@@ -212,6 +212,29 @@ export const ENGLISH_SCENES: LifeScene[] = [
     ],
     '商量计划用 Shall we / How about，约定时间地点更具体。',
   ),
+
+  linearScene(
+    {
+      id: 'en-merry-christmas', subject: 'english', title: 'Merry Christmas!', band: 'low', place: 'At school',
+      intro: '在学校，米娅看见一棵圣诞树。',
+      goal: '用英语送圣诞祝福、感谢礼物',
+      summary: 'You shared the Christmas cheer!（你把圣诞的快乐分享出去了！）',
+      festival: CHRISTMAS_FESTIVAL,
+    },
+    [
+      ['Mia', 'Wow, what a big tree!', [
+        ['best', 'Merry Christmas, Mia! Do you like the star on top?', "Mia says: Yes! It's so shiny."],
+        ['ok', 'Hi, Mia.', 'Mia says: Hi! Merry Christmas!'],
+        ['retry', "Don't touch my tree.", 'Mia says: Oh... sorry.（节日里先送祝福，更友好。）'],
+      ]],
+      ['Mia', 'I made a card for you.', [
+        ['best', 'Thank you! I made one for you too.', "Mia says: Really? Let's open them together!"],
+        ['ok', 'Thank you, Mia.', "Mia says: You're welcome."],
+        ['retry', 'Is there a toy inside?', 'Mia says: No, just my drawing...（先谢谢对方的心意，再好奇也不迟。）'],
+      ]],
+    ],
+    'You shared the Christmas cheer!（你把圣诞的快乐分享出去了！）',
+  ),
 ];
 
 /** 对话中文对照（提示句意，帮助理解；选项保持英文练习）。 */
@@ -246,6 +269,8 @@ const PROMPT_ALT: Record<string, string> = {
   'Shall we study together this weekend?': '这周末我们一起学习好吗？',
   'What shall we review first?': '我们先复习什么？',
   'See you at nine on Saturday!': '周六九点见！',
+  'Wow, what a big tree!': '哇，好大一棵树！',
+  'I made a card for you.': '我给你做了一张卡片。',
 };
 for (const scene of ENGLISH_SCENES) {
   for (const node of scene.nodes) {

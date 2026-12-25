@@ -30,6 +30,15 @@ export interface LifeNode {
   ending?: string;
 }
 
+export interface LifeFestival {
+  label: string;
+  /** 每年重复的节日窗口（月/日，含起止日；支持跨年窗口） */
+  startMonth: number;
+  startDay: number;
+  endMonth: number;
+  endDay: number;
+}
+
 export interface LifeScene {
   id: string;
   subject: string;
@@ -41,6 +50,33 @@ export interface LifeScene {
   start: string;
   nodes: LifeNode[];
   summary: string;
+  festival?: LifeFestival;
+}
+
+/** 圣诞节日窗口：12 月 20–26 日置顶，节后自动沉底但不删除。 */
+export const CHRISTMAS_FESTIVAL: LifeFestival = {
+  label: '圣诞',
+  startMonth: 12,
+  startDay: 20,
+  endMonth: 12,
+  endDay: 26,
+};
+
+export function isFestivalActive(festival: LifeFestival | undefined, date = new Date()): boolean {
+  if (!festival) return false;
+  const value = (date.getMonth() + 1) * 100 + date.getDate();
+  const start = festival.startMonth * 100 + festival.startDay;
+  const end = festival.endMonth * 100 + festival.endDay;
+  return start <= end ? value >= start && value <= end : value >= start || value <= end;
+}
+
+/** 节日窗口内置顶；窗口外节日内容沉底保留；普通内容保持原相对顺序。 */
+export function sortByFestival<T extends { festival?: LifeFestival }>(items: T[], date = new Date()): T[] {
+  const rank = (item: T) => (!item.festival ? 0 : isFestivalActive(item.festival, date) ? -1 : 1);
+  return items
+    .map((item, index) => ({ item, index, rank: rank(item) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ item }) => item);
 }
 
 type ChoiceTuple = [ChoiceTier, string, string] | [ChoiceTier, string, string, string];
