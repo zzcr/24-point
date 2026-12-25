@@ -350,7 +350,7 @@ function speak(text: string): void {
 @media (min-width: 640px) { .life-grid { grid-template-columns: 1fr 1fr; } }
 .life-card {
   display: grid;
-  gap: var(--ss-space-1);
+  gap: var(--ss-space-2);
   text-align: left;
   min-height: 44px;
   padding: var(--ss-inset-card-compact);

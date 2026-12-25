@@ -523,6 +523,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   flex: 1;
   margin-top: var(--ss-space-1);
+  padding-bottom: var(--ss-space-3);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -736,7 +737,7 @@ onBeforeUnmount(() => {
 }
 
 .guide-footer {
-  margin-top: var(--ss-space-2);
+  margin-top: var(--ss-space-3);
 }
 
 .earth-mobile-guide.fullscreen .guide-footer {

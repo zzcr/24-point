@@ -2038,7 +2038,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--ss-space-2);
-  margin-top: var(--ss-space-2);
+  margin-top: var(--ss-space-4); /* 卡片 gap 8 + 此 16 = CTA 前 24px */
 }
 
 .game-overlay-actions .btn-cosmic,

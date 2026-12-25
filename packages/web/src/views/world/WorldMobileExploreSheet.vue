@@ -662,7 +662,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 78px;
   display: flex;
-  margin-top: var(--ss-space-1);
+  margin-top: var(--ss-space-2);
   overflow: hidden;
 }
 

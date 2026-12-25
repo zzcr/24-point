@@ -445,7 +445,7 @@ defineExpose({ resetView, zoomIn, zoomOut, view });
   bottom: var(--ss-space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--ss-space-1);
+  gap: var(--ss-space-2);
 }
 .geo-map-controls button {
   width: 44px;
