@@ -133,7 +133,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/precache-manifest.json')) return;
 
-  if (request.mode === 'navigate') {
+  // 只接管 HTML 导航：favicon 等静态文件导航不能误返回首页缓存。
+  if (request.mode === 'navigate' && !/\.[a-z0-9]+$/i.test(url.pathname.replace(/\.html$/, ''))) {
     event.respondWith(navigationSWR(event));
     return;
   }
