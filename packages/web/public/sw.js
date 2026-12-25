@@ -144,3 +144,39 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(staleWhileRevalidate(event));
 });
+
+/** 页面指挥分级下载：串行 cache.add，失败单个跳过，进度回报设置页。 */
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'download-tiers') return;
+  const port = event.ports && event.ports[0];
+  const tiers = Array.isArray(data.tiers) ? data.tiers : ['t1', 't2'];
+  event.waitUntil(
+    (async () => {
+      try {
+        const manifest = await fetchManifest();
+        const all = [...manifest.tiers.t0, ...manifest.tiers.t1, ...manifest.tiers.t2];
+        const wanted = tiers.flatMap((tier) => manifest.tiers[tier] || []);
+        const cache = await caches.open(CACHE_NAME);
+        let done = 0;
+        for (const url of all) {
+          if (await cache.match(url, { ignoreVary: true })) done += 1;
+        }
+        for (const url of wanted) {
+          try {
+            if (!(await cache.match(url, { ignoreVary: true }))) {
+              await cache.add(url);
+              done += 1;
+            }
+          } catch {
+            /* 单个失败跳过，下次空闲/手动重试 */
+          }
+          if (port) port.postMessage({ type: 'offline-progress', done, total: all.length });
+        }
+      } catch {
+        /* 清单不可用：静默结束，页面按现状刷新状态 */
+      }
+      if (port) port.postMessage({ type: 'offline-done' });
+    })(),
+  );
+});

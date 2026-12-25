@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import OfflinePackSetting from '@/components/layout/OfflinePackSetting.vue';
 import { THEME_OPTIONS } from '@/composables/useTheme';
 import { FONT_SIZE_OPTIONS, type FontSizeId } from '@/composables/useFontSize';
 import { useFocusTrap } from '@/composables/useFocusTrap';
@@ -405,6 +406,8 @@ async function handleResetAll(): Promise<void> {
               {{ math24.settings.reducedMotion ? '已开启' : '已关闭' }}
             </button>
           </div>
+
+          <OfflinePackSetting />
         </div>
 
         <div

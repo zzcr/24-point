@@ -3,6 +3,8 @@
  * 注册失败只记日志，不阻塞启动。sw.js 相对路径解析，作用域与应用同目录。
  * 新版本激活后派发 starsprout:sw-updated 事件，App 显示轻提示刷新（不强制）。
  */
+import { scheduleIdleOfflineDownload } from './offlinePack';
+
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const hadController = Boolean(navigator.serviceWorker.controller);
@@ -11,7 +13,10 @@ export function registerServiceWorker(): void {
       window.dispatchEvent(new CustomEvent('starsprout:sw-updated'));
     }
   });
-  navigator.serviceWorker.register('sw.js').catch((error: unknown) => {
-    console.warn('Service Worker 注册失败', error);
-  });
+  navigator.serviceWorker
+    .register('sw.js')
+    .then(() => scheduleIdleOfflineDownload())
+    .catch((error: unknown) => {
+      console.warn('Service Worker 注册失败', error);
+    });
 }

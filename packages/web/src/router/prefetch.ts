@@ -33,14 +33,17 @@ export type PrefetchRouteKey = keyof typeof routeLoaders;
 
 /** 首页 idle 预取顺序：六栏目大厅（小→大）后接对局/档案。 */
 export const IDLE_PREFETCH_KEYS: readonly PrefetchRouteKey[] = [
+  'subject',
   'math24',
   'games',
   'puzzles',
+  'life-theatre',
   'science',
   'world',
   'cosmos',
-  'game',
+  'history-map',
   'me',
+  'game',
 ];
 
 /** 路由对应的题库模块，预取视图时一并预热，守卫不再串行等。 */

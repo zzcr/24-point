@@ -1607,3 +1607,19 @@ body.reduced-motion .header-actions-inner {
     box-shadow: none;
   }
 }
+
+/* 离线标识：断网时小条提示本地游玩，点击穿透不遮操作区，恢复网络自动消失。 */
+.offline-pill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--ss-space-12) + var(--ss-space-10) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: var(--ss-z-route-progress);
+  padding: var(--ss-space-1) var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: var(--ss-font-size-sm);
+  pointer-events: none;
+  white-space: nowrap;
+}
