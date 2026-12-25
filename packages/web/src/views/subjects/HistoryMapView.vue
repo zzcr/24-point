@@ -489,12 +489,20 @@ function nextQuiz() {
 .hm-note {
   color: var(--text-muted);
   font-size: var(--ss-font-size-sm);
-  margin: var(--ss-space-2) 0 0;
+  line-height: var(--ss-leading-snug);
+  margin: var(--ss-space-3) 0 0;
+}
+/* 详情卡统一垂直节奏：区块间距只走 flex gap，不靠浏览器默认外边距叠加
+   （默认 margin 曾让标题/大事/答题间距参差，CTA 更是紧贴最后一个选项） */
+.hm-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-4);
 }
 .hm-detail h2 {
   font-size: var(--ss-font-size-xl);
   color: var(--text-primary);
-  margin: 0 0 var(--ss-space-2);
+  margin: 0;
 }
 .hm-years {
   color: var(--text-secondary);
@@ -504,35 +512,48 @@ function nextQuiz() {
 .hm-story {
   color: var(--text-primary);
   font-size: var(--ss-font-size-base);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
+  margin: 0;
+}
+.hm-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--ss-space-2);
 }
 .hm-facts div {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   gap: var(--ss-gap-inline);
-  margin-top: var(--ss-space-2);
+  align-items: baseline;
 }
 .hm-facts dt {
-  flex: 0 0 auto;
   color: var(--accent-gold);
-  font-weight: 700;
+  font-weight: var(--ss-weight-bold);
+  line-height: var(--ss-leading-relaxed);
 }
 .hm-facts dd {
   margin: 0;
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
 }
 .hm-detail h3 {
   color: var(--text-primary);
   font-size: var(--ss-font-size-lg);
+  margin: 0;
 }
 .hm-events {
   color: var(--text-secondary);
-  line-height: 1.8;
+  line-height: var(--ss-leading-snug);
+  margin: 0;
   padding-left: var(--ss-space-5);
+  display: grid;
+  gap: var(--ss-space-2);
 }
 .hm-quiz {
   min-height: 48px;
   width: 100%;
+  /* 与答题区拉开一档：flex gap 16 + 8 = 24px，不再紧贴选项 */
+  margin-top: var(--ss-space-2);
 }
 .hm-mode {
   display: flex;
@@ -632,16 +653,21 @@ function nextQuiz() {
 .hm-junior {
   color: var(--text-secondary);
   font-size: var(--ss-font-size-sm);
+  line-height: var(--ss-leading-snug);
+  margin: 0;
 }
 .hm-quiz-box {
-  margin-top: var(--ss-space-4);
+  /* 答题是独立语义区块：分隔线 + 上内距，与大事区拉开（gap 16 + 8 = 24px） */
+  margin-top: var(--ss-space-2);
+  padding-top: var(--ss-space-4);
+  border-top: 1px solid var(--border-soft);
   display: grid;
   gap: var(--ss-space-3);
 }
 .hm-quiz-prompt {
   color: var(--text-primary);
   font-size: var(--ss-font-size-base);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   margin: 0;
 }
 .hm-quiz-options {
@@ -669,7 +695,7 @@ function nextQuiz() {
 }
 .hm-quiz-feedback {
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--ss-leading-relaxed);
   margin: 0;
 }
 .hm-quiz-next { min-height: 44px; }
@@ -679,7 +705,7 @@ function nextQuiz() {
 .hm-picked {
   margin: 0; padding: var(--ss-space-3) var(--ss-space-4);
   border-radius: var(--ss-radius-md); background: var(--surface-selected);
-  color: var(--text-primary); line-height: 1.6; position: relative;
+  color: var(--text-primary); line-height: var(--ss-leading-relaxed); position: relative;
 }
 .hm-picked-close {
   min-width: 44px; min-height: 44px; border: 0; background: transparent;
