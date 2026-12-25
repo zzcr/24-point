@@ -156,7 +156,13 @@ self.addEventListener('message', (event) => {
       try {
         const manifest = await fetchManifest();
         const all = [...manifest.tiers.t0, ...manifest.tiers.t1, ...manifest.tiers.t2];
-        const wanted = tiers.flatMap((tier) => manifest.tiers[tier] || []);
+        const tierUrls = tiers.flatMap((tier) => manifest.tiers[tier] || []);
+        // 页面按入口同域排好序的显式清单优先（只认清单内 URL，防任意下载）。
+        const allowed = new Set(tierUrls);
+        const wanted =
+          Array.isArray(data.urls) && data.urls.length > 0
+            ? data.urls.filter((url) => allowed.has(url))
+            : tierUrls;
         const cache = await caches.open(CACHE_NAME);
         let done = 0;
         for (const url of all) {

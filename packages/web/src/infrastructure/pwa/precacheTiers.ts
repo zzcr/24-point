@@ -1,22 +1,15 @@
 /**
  * 离线包分级（构建期生成 precache-manifest.json，SW 按级下载）：
- * - T0 外壳：首页/登录门/全局弹窗，SW 安装即预缓存，打开秒开；
- * - T1 核心玩法：学科/对局/题目/小剧场/题库等全部 JS/CSS，首页空闲串行下载；
+ * - T0 外壳必需：仅主包 JS/CSS（+构建注入的 shell 文件），SW 安装即预缓存；
+ *   首页/登录门/全局弹窗改为 T1 空闲补下，直达非首页时不抢入口带宽
+ *   （入口 chunk 已由 index 内联脚本并行预加载，见 entryRoute）；
+ * - T1 核心玩法：学科/对局/题目/小剧场/题库等全部 JS/CSS，入口空闲串行下载；
  * - T2 大资源：历史地图与地形图、科普三模块、图片 WebP，T1 后继续空闲下载。
  * 图片只收 WebP（JPG 仅在线兜底），离线包总量控制在约 2.5MB。
  */
 export type PrecacheTier = 't0' | 't1' | 't2';
 
-const T0_PATTERNS = [
-  /(^|\/)index-[^/]+\.(js|css)$/,
-  /PortalHomeView-[^/]+\.(js|css)$/,
-  /LoginGateView-[^/]+\.(js|css)$/,
-  /AppModals-[^/]+\.(js|css)$/,
-  /AchievementCelebration-[^/]+\.(js|css)$/,
-  /ImageViewerOverlay-[^/]+\.(js|css)$/,
-  // T0 视图的共享小依赖，缺一首页/弹窗离线就进不去
-  /(grade|taxonomySource|subjectProgress|narrator|useFocusTrap|useOverlayLayer|praiseVoice)-[^/]+\.(js|css)$/,
-];
+const T0_PATTERNS = [/(^|\/)index-[^/]+\.(js|css)$/];
 
 const T2_PATTERNS = [
   /HistoryMapView-[^/]+\.(js|css)$/,

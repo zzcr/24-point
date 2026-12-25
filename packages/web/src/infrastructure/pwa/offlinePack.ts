@@ -1,8 +1,9 @@
 import { reactive } from 'vue';
 import type { PrecacheManifest, PrecacheTier } from './precacheTiers';
+import { matchEntryRoute } from '@/router/entryRoute';
 
 /**
- * 离线包：首页空闲时指挥 SW 分级串行下载全站资源（T1 核心玩法 → T2 大资源），
+ * 离线包：入口可交互后空闲指挥 SW 串行下载全站资源（入口同域优先），
  * 之后断网全功能可用。Wi-Fi/4G 自动；saveData/2g 不自动，设置页手动下载；
  * 3g 只自动下 T1。进度状态供设置页展示，不弹窗不遮操作区。
  */
@@ -32,6 +33,44 @@ export function autoDownloadTiers(conn?: ConnectionLike): PrecacheTier[] {
   if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g') return [];
   if (conn.effectiveType === '3g') return ['t1'];
   return ['t1', 't2'];
+}
+
+
+/** 入口同域资源关键词：短访也先下同域子集，断网先保入口域可用。 */
+const ENTRY_URL_KEYWORDS: Record<string, readonly string[]> = {
+  subject: ['SubjectHubView', 'LifeTheatreView', 'HistoryMapView', 'subject', 'life', 'history'],
+  'history-map': ['HistoryMapView', 'terrain', 'SubjectHubView', 'LifeTheatreView', 'history'],
+  'life-theatre': ['LifeTheatreView', 'SubjectHubView', 'HistoryMapView', 'life'],
+  games: ['GamePlayView', 'GameLobbyView', 'arcade'],
+  'arcade-play': ['GameLobbyView', 'GamePlayView', 'arcade'],
+  puzzles: ['PuzzleFocusView', 'PuzzleLabView', 'puzzle'],
+  'puzzle-play': ['PuzzleLabView', 'PuzzleFocusView', 'puzzle'],
+  science: ['ScienceView', 'QuizFocusView', 'WorldView', 'CosmosView'],
+  'science-quiz': ['ScienceView', 'QuizFocusView', 'WorldView', 'CosmosView'],
+  world: ['WorldView', 'QuizFocusView', 'ScienceView', 'CosmosView'],
+  'world-quiz': ['WorldView', 'QuizFocusView', 'ScienceView', 'CosmosView'],
+  cosmos: ['CosmosView', 'QuizFocusView', 'ScienceView', 'WorldView'],
+  'cosmos-quiz': ['CosmosView', 'QuizFocusView', 'ScienceView', 'WorldView'],
+  math24: ['Math24LobbyView', 'Math24PlayView', 'GameLobbyView'],
+  game: ['Math24LobbyView', 'GameLobbyView'],
+  summary: ['Math24LobbyView', 'GameLobbyView'],
+  home: ['PortalHomeView', 'LoginGateView', 'AppModals'],
+  login: ['LoginGateView', 'PortalHomeView', 'AppModals'],
+  me: ['MeView', 'SubjectHubView'],
+  archive: ['MeView', 'SubjectHubView'],
+};
+
+/** 按入口同域关键词稳定排序离线下载清单；未命中保持原档位顺序。 */
+export function orderOfflineUrls(urls: readonly string[], entryName: string): string[] {
+  const keywords = ENTRY_URL_KEYWORDS[entryName] ?? [];
+  const rank = (url: string): number => {
+    const index = keywords.findIndex((keyword) => url.includes(keyword));
+    return index === -1 ? keywords.length : index;
+  };
+  return urls
+    .map((url, index) => ({ url, index, rank: rank(url) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((item) => item.url);
 }
 
 async function fetchManifest(): Promise<PrecacheManifest> {
@@ -79,6 +118,15 @@ export function downloadOfflinePack(tiers: PrecacheTier[] = ['t1', 't2']): Promi
     const worker = registration.active ?? navigator.serviceWorker.controller;
     if (!worker) return;
     offlinePackState.status = 'downloading';
+    // 入口感知排序：先下入口同域子集，短访断网也先保同域可用。
+    let orderedUrls: string[] | undefined;
+    try {
+      const manifest = await fetchManifest();
+      const wanted = tiers.flatMap((tier) => manifest.tiers[tier]);
+      orderedUrls = orderOfflineUrls(wanted, matchEntryRoute(window.location.hash).name);
+    } catch {
+      orderedUrls = undefined;
+    }
     await new Promise<void>((resolve) => {
       const channel = new MessageChannel();
       channel.port1.onmessage = (event: MessageEvent) => {
@@ -89,7 +137,7 @@ export function downloadOfflinePack(tiers: PrecacheTier[] = ['t1', 't2']): Promi
         }
         if (data.type === 'offline-done') resolve();
       };
-      worker.postMessage({ type: 'download-tiers', tiers }, [channel.port2]);
+      worker.postMessage({ type: 'download-tiers', tiers, urls: orderedUrls }, [channel.port2]);
       // SW 异常时不无限等：2 分钟后按现状刷新状态。
       window.setTimeout(resolve, 120_000);
     });
@@ -103,7 +151,7 @@ export function downloadOfflinePack(tiers: PrecacheTier[] = ['t1', 't2']): Promi
 
 let idleScheduled = false;
 
-/** 首页可交互后空闲自动下载（只调度一次），并申请持久化存储降低回收概率。 */
+/** 入口可交互后空闲自动下载（只调度一次），并申请持久化存储降低回收概率。 */
 export function scheduleIdleOfflineDownload(): void {
   if (idleScheduled || typeof window === 'undefined' || !import.meta.env.PROD) return;
   idleScheduled = true;
@@ -118,7 +166,9 @@ export function scheduleIdleOfflineDownload(): void {
     }
     void downloadOfflinePack(tiers);
   };
+  // 入口可交互 + 空闲即启动（不再固定延后 12s）：短访也先下入口同域子集；
+  // 串行下载 + 同域排序避免与入口页后续资源抢带宽。
   const ric = window.requestIdleCallback;
-  if (typeof ric === 'function') ric(() => window.setTimeout(run, 12000), { timeout: 30000 });
-  else window.setTimeout(run, 15000);
+  if (typeof ric === 'function') ric(run, { timeout: 5000 });
+  else window.setTimeout(run, 5000);
 }

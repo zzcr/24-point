@@ -6,6 +6,7 @@
  */
 import { ensureContentModule } from '@/application/contentCatalog';
 import type { ContentModuleKey } from '@/core/ports/contentRepository';
+import { matchEntryRoute } from '@/router/entryRoute';
 
 export const routeLoaders = {
   home: () => import('@/views/portal/PortalHomeView.vue'),
@@ -56,6 +57,43 @@ const routeContent: Partial<Record<PrefetchRouteKey, ContentModuleKey[]>> = {
   archive: ['science', 'world', 'cosmos'],
   me: ['science', 'world', 'cosmos'],
 };
+
+
+/** 入口同域优先的 idle 预取顺序：直达哪域，先热哪域的相邻页。 */
+const ENTRY_PREFETCH_ORDERS: Record<string, readonly PrefetchRouteKey[]> = {
+  subject: ['subject', 'life-theatre', 'history-map'],
+  'history-map': ['history-map', 'subject', 'life-theatre'],
+  'life-theatre': ['life-theatre', 'subject', 'history-map'],
+  games: ['arcade-play', 'games'],
+  'arcade-play': ['games', 'arcade-play'],
+  puzzles: ['puzzle-play', 'puzzles'],
+  'puzzle-play': ['puzzles', 'puzzle-play'],
+  science: ['science', 'world', 'cosmos'],
+  'science-quiz': ['science', 'world', 'cosmos'],
+  world: ['world', 'science', 'cosmos'],
+  'world-quiz': ['world', 'science', 'cosmos'],
+  cosmos: ['cosmos', 'science', 'world'],
+  'cosmos-quiz': ['cosmos', 'science', 'world'],
+  math24: ['math24', 'game', 'games'],
+  game: ['math24', 'games'],
+  summary: ['math24', 'games'],
+  me: ['me', 'subject'],
+  archive: ['me', 'subject'],
+};
+
+/** 按入口路由旋转预取顺序：同域在前，其余按默认顺序补齐不重复。 */
+export function idlePrefetchOrderForEntry(entryName: string): PrefetchRouteKey[] {
+  const head = ENTRY_PREFETCH_ORDERS[entryName] ?? [];
+  const rest = IDLE_PREFETCH_KEYS.filter((key) => !head.includes(key));
+  return [...head, ...rest];
+}
+
+/** 专注页（对局/答题）直达时后台预取延后，避免与对局资源抢带宽。 */
+export const FOCUS_ENTRY_PREFETCH_DELAY_MS = 30_000;
+const FOCUS_ENTRY_NAMES = new Set(['game', 'arcade-play', 'puzzle-play', 'science-quiz', 'world-quiz', 'cosmos-quiz']);
+export function idlePrefetchDelayForEntry(entryName: string): number {
+  return FOCUS_ENTRY_NAMES.has(entryName) ? FOCUS_ENTRY_PREFETCH_DELAY_MS : 900;
+}
 
 const prefetched = new Set<PrefetchRouteKey>();
 
@@ -158,9 +196,13 @@ export function scheduleIdlePrefetchFor(keys: readonly PrefetchRouteKey[]): void
   window.setTimeout(() => scheduleStep(runNext), 600);
 }
 
-/** 首页可交互后 idle 预热六栏目；只调度一次。 */
+/** 入口可交互后 idle 预热：顺序按入口同域旋转，专注页延后；只调度一次。 */
 export function scheduleIdlePrefetch(): void {
   if (idleScheduled || typeof window === 'undefined') return;
   idleScheduled = true;
-  window.setTimeout(() => scheduleIdlePrefetchFor(IDLE_PREFETCH_KEYS), 900);
+  const entryName = matchEntryRoute(window.location.hash).name;
+  window.setTimeout(
+    () => scheduleIdlePrefetchFor(idlePrefetchOrderForEntry(entryName)),
+    idlePrefetchDelayForEntry(entryName),
+  );
 }
