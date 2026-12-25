@@ -223,7 +223,8 @@ onBeforeUnmount(() => {
       <button type="button" class="route-load-retry" @click="retryRouteLoad">点这里重试</button>
       <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="dismissRouteLoadError">×</button>
     </div>
-    <div v-if="swUpdated && !routeLoadErrorPath" class="route-load-error" role="status">
+    <!-- 新版轻提示：对局/专注页不打扰，离开后再出现；可关闭不强制刷新 -->
+    <div v-if="swUpdated && !routeLoadErrorPath && !isFocusMode" class="route-load-error" role="status">
       <span>有新版本啦。</span>
       <button type="button" class="route-load-retry" @click="reloadForUpdate">刷新看看</button>
       <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="swUpdated = false">×</button>
