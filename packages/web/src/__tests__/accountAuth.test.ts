@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   API_ACCOUNT_KEY,
+  saveGuest,
   GUEST_KEY,
   ensureApiSession,
   isSignedIn,
@@ -43,7 +44,7 @@ describe('account auth isolation & api session gate', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 401 }));
     const authed = await ensureApiSession(fetchMock as unknown as typeof fetch, 'api');
     expect(authed).toBe(false);
-    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me');
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', expect.anything());
   });
 
   it('hydrates parent session when /api/auth/me returns 200', async () => {
@@ -85,6 +86,22 @@ describe('account auth isolation & api session gate', () => {
     const second = await ensureApiSession(fetchMock as unknown as typeof fetch, 'api');
     expect(second).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('已登录家长断网/服务端不可达时凭本地会话离线直进，401 才拦截', async () => {
+    const now = new Date().toISOString();
+    saveGuest({
+      signedIn: true, authMode: 'parent', accountId: 'acc-1', email: 'p@example.com',
+      profile: { id: 'stu-1', nickname: '豆豆', grade: 2, createdAt: now, updatedAt: now, version: 1 },
+    }, 'api');
+    const offlineFetch = vi.fn(async () => { throw new Error('offline'); });
+    expect(await ensureApiSession(offlineFetch as unknown as typeof fetch, 'api')).toBe(true);
+    expect(loadGuest('api')?.signedIn).toBe(true);
+    const fivexx = vi.fn(async () => new Response(null, { status: 503 }));
+    expect(await ensureApiSession(fivexx as unknown as typeof fetch, 'api')).toBe(true);
+    const unauthorized = vi.fn(async () => new Response(null, { status: 401 }));
+    expect(await ensureApiSession(unauthorized as unknown as typeof fetch, 'api')).toBe(false);
+    expect(loadGuest('api')?.signedIn).toBe(false);
   });
 
   it('allows explicit guest trial in api mode and blocks again after sign out', async () => {

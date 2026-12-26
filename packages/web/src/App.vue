@@ -15,6 +15,16 @@ import { scheduleIdlePrefetch } from '@/router/prefetch';
 import { useAppStore } from '@/stores/useAppStore';
 import { useMath24Store } from '@/stores/useMath24Store';
 import { loadGuest } from '@/core/account/guest';
+import {
+  connectionState,
+  dismissOfflineBanner,
+  installConnectionListeners,
+  isParentSyncMode,
+  offlineBannerText,
+  offlinePillText,
+  setConnectionFocusMode,
+  setConnectionToast,
+} from '@/infrastructure/sync/connectionState';
 
 const route = useRoute();
 const router = useRouter();
@@ -48,8 +58,10 @@ const MODULE_SKELETONS: Record<string, string> = {
   me: '个人中心',
 };
 const swUpdated = ref(false);
-const isOffline = ref(typeof navigator !== 'undefined' && !navigator.onLine);
-function onOnlineChange(): void { isOffline.value = !navigator.onLine; }
+const isOffline = computed(() => connectionState.status === 'offline');
+const offlineBanner = computed(() => offlineBannerText(isParentSyncMode()));
+const pillText = computed(() => offlinePillText(connectionState.pendingCount));
+watch(isFocusMode, (v) => setConnectionFocusMode(v), { immediate: true });
 function onSwUpdated(): void { swUpdated.value = true; }
 function reloadForUpdate(): void { window.location.reload(); }
 const skeletonVisible = ref(false);
@@ -118,8 +130,8 @@ onMounted(async () => {
 
   window.addEventListener('keydown', handleGlobalKeyDown);
   window.addEventListener('starsprout:sw-updated', onSwUpdated);
-  window.addEventListener('online', onOnlineChange);
-  window.addEventListener('offline', onOnlineChange);
+  setConnectionToast((text) => math24.showToast(text, 'success'));
+  installConnectionListeners();
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
   // 身份单一源头：游客档案昵称为准，同步到学习档案，全站同名。
@@ -145,8 +157,6 @@ watchEffect(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleGlobalKeyDown);
   window.removeEventListener('starsprout:sw-updated', onSwUpdated);
-  window.removeEventListener('online', onOnlineChange);
-  window.removeEventListener('offline', onOnlineChange);
   math24.destroy();
   starfield?.destroy();
 });
@@ -243,7 +253,12 @@ onBeforeUnmount(() => {
       <button type="button" class="route-load-retry" @click="reloadForUpdate">刷新看看</button>
       <button type="button" class="route-load-dismiss" aria-label="关闭提示" @click="swUpdated = false">×</button>
     </div>
-    <div v-if="isOffline" class="offline-pill" role="status">离线模式 · 本地游玩</div>
+    <!-- 断网横幅：只提醒一次，可关闭、5s 自动消失、点击穿透不遮操作区，专注页延后 -->
+    <div v-if="connectionState.bannerVisible && !routeLoadErrorPath" class="offline-banner" role="status" data-testid="offline-banner">
+      <span>{{ offlineBanner }}</span>
+      <button type="button" class="offline-banner-close" aria-label="关闭离线提示" @click="dismissOfflineBanner">×</button>
+    </div>
+    <div v-if="isOffline" class="offline-pill" role="status" data-testid="offline-pill">{{ pillText }}</div>
     <BackToTop v-if="!isFocusMode" />
     <AppModals />
     <ImageViewerOverlay />
