@@ -62,7 +62,7 @@ async function submitParentAuth(): Promise<void> {
             email: trimmedEmail,
             password: password.value,
             guardianConsent: true,
-            consentVersion: '2026-12-18-v1',
+            consentVersion: '2026-12-26-v2',
             nickname: nickname.value.trim() || '小星芽',
             grade: grade.value,
           }
@@ -167,7 +167,7 @@ async function submitParentAuth(): Promise<void> {
             </div>
             <label class="consent">
               <input v-model="consent" type="checkbox" />
-              <span>我是监护人，同意为孩子创建学习档案（只同步档案、计划与聚合统计）</span>
+              <span>我是监护人，同意为孩子创建学习档案（只同步档案、计划、聚合与错题收藏编号）</span>
             </label>
           </template>
 

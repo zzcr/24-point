@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import LogoutButton from '@/components/account/LogoutButton.vue';
 import { loadGuest, signInParentSession } from '@/core/account/guest';
 import { connectionState } from '@/infrastructure/sync/connectionState';
-import { enqueueSync, loadSyncState, syncNow } from '@/infrastructure/sync/syncEngine';
+import { enqueueSync, loadSyncConflicts, loadSyncState, resolveSyncConflict, syncNow } from '@/infrastructure/sync/syncEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
@@ -17,6 +17,28 @@ const password = ref('');
 const consent = ref(false);
 const syncMsg = ref('');
 const syncingNow = ref(false);
+const syncConflicts = ref(loadSyncConflicts());
+const syncHistory = ref(loadSyncState().history.slice(-3).reverse());
+watch(
+  () => connectionState.conflictCount,
+  () => {
+    syncConflicts.value = loadSyncConflicts();
+    syncHistory.value = loadSyncState().history.slice(-3).reverse();
+  },
+);
+function conflictLabel(c: { kind: string; local: unknown; cloud: unknown }): string {
+  const l = c.local as Record<string, unknown>;
+  const cl = c.cloud as Record<string, unknown>;
+  return c.kind === 'profile'
+    ? `档案：本机「${l.nickname} · ${l.grade} 年级」/ 云端「${cl.nickname} · ${cl.grade} 年级」`
+    : `计划：本机「${l.termLabel}」/ 云端「${cl.termLabel}」`;
+}
+async function chooseConflict(id: string, choice: 'local' | 'cloud'): Promise<void> {
+  await resolveSyncConflict(id, choice);
+  syncConflicts.value = loadSyncConflicts();
+  syncHistory.value = loadSyncState().history.slice(-3).reverse();
+  guest.value = loadGuest();
+}
 const syncStatusText = computed(() => {
   if (!isApi) return '游客档案只存本机，不联网同步';
   if (!isParentSignedIn.value) return '绑定家长账号后可同步';
@@ -40,6 +62,8 @@ async function manualSync(): Promise<void> {
     const ok = await syncNow(true);
     syncMsg.value = ok ? '同步完成。' : '同步没成功，数据都在本机，联网后会自动重试。';
     guest.value = loadGuest();
+    syncConflicts.value = loadSyncConflicts();
+    syncHistory.value = loadSyncState().history.slice(-3).reverse();
   } finally {
     syncingNow.value = false;
   }
@@ -58,7 +82,7 @@ async function bindAccount(mode: 'register' | 'login'): Promise<void> {
               email: email.value,
               password: password.value,
               guardianConsent: consent.value,
-              consentVersion: '2026-12-18-v1',
+              consentVersion: '2026-12-26-v2',
               nickname: guest.value?.profile.nickname ?? '小星芽',
               grade: guest.value?.profile.grade ?? 3,
             }
@@ -127,13 +151,26 @@ async function deleteData(): Promise<void> {
         {{ connectionState.status === 'failed' ? '重试' : '立即同步' }}
       </button>
     </div>
+    <div v-if="isParentSignedIn && syncConflicts.length" class="conflict-zone" data-testid="sync-conflicts">
+      <h4>冲突待处理（双份都保留）</h4>
+      <div v-for="c in syncConflicts" :key="c.id" class="conflict-row">
+        <span>{{ conflictLabel(c) }}</span>
+        <span class="row">
+          <button type="button" @click="chooseConflict(c.id, 'local')">用本机版</button>
+          <button type="button" @click="chooseConflict(c.id, 'cloud')">用云端版</button>
+        </span>
+      </div>
+    </div>
+    <p v-if="isParentSignedIn && syncHistory.length" class="hint">
+      最近同步：{{ syncHistory.map((h) => h.note).join(' · ') }}
+    </p>
     <template v-if="isApi && !isParentSignedIn">
       <h4>绑定家长账号同步</h4>
       <label>家长邮箱<input v-model="email" type="email" autocomplete="email" /></label>
       <label>密码<input v-model="password" type="password" autocomplete="current-password" /></label>
       <label class="consent">
         <input v-model="consent" type="checkbox" />
-        我是监护人，同意为孩子创建学习档案（只同步档案/计划/聚合）
+        我是监护人，同意为孩子创建学习档案（只同步档案/计划/聚合/错题收藏编号）
       </label>
       <div class="row">
         <button type="button" @click="bindAccount('register')">注册并绑定</button>
@@ -228,6 +265,18 @@ input[type='checkbox'] {
   width: 24px;
   height: 24px;
   flex: none;
+}
+.conflict-zone {
+  display: grid;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  border: 1px solid var(--status-warning-border);
+  background: var(--status-warning-bg);
+}
+.conflict-row {
+  display: grid;
+  gap: var(--ss-space-2);
 }
 .danger-zone {
   display: grid;

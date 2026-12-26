@@ -67,5 +67,19 @@ describe('sync', () => {
     const conflict = await put({ ...idem, profile: { ...idem.profile, version: first.version }, payloadHash: 'hash-3', plan: { ...payload.plan, termLabel: '另一台改的计划' } });
     expect(conflict.status).toBe(409);
     expect((await conflict.json()).error.cloud.plan.termLabel).toContain('秋季');
+    // 错题/收藏 id 并集 + 墓碑不复活
+    const cur = await (await app.request(`/api/sync/${pid}`, { headers:{cookie} })).json();
+    await put({ ...idem, profile: { ...idem.profile, version: cur.profile.version }, payloadHash: 'hash-4',
+      reviewItems: [
+        { id:'chemistry:c1', kind:'wrong', status:'active', updatedAt: 100, removedAt: null },
+        { id:'math24:k1', kind:'favorite', status:'active', updatedAt: 100, removedAt: null },
+      ] });
+    await put({ ...idem, profile: { ...idem.profile, version: cur.profile.version }, payloadHash: 'hash-5',
+      reviewItems: [{ id:'chemistry:c1', kind:'wrong', status:'removed', updatedAt: 200, removedAt: 200 }] });
+    await put({ ...idem, profile: { ...idem.profile, version: cur.profile.version }, payloadHash: 'hash-6',
+      reviewItems: [{ id:'chemistry:c1', kind:'wrong', status:'active', updatedAt: 100, removedAt: null }] });
+    const got4 = await (await app.request(`/api/sync/${pid}`, { headers:{cookie} })).json();
+    expect(got4.reviewItems).toHaveLength(2);
+    expect(got4.reviewItems.find((i: any) => i.id === 'chemistry:c1').status).toBe('removed');
   });
 });

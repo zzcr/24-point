@@ -274,7 +274,7 @@ export type AdminDashboard = z.infer<typeof AdminDashboardSchema>;
 /* ---- 用户账号 / 孩子档案 / 学期计划契约（2026-12-18 红线变更后） ----
  * 儿童不注册；家长账号仅 api 模式；mock 只有本地游客。最小化收集：
  * 不收真名/学校/生日/手机号。 */
-export const CONSENT_VERSION = '2026-12-18-v1';
+export const CONSENT_VERSION = '2026-12-26-v2';
 export const StudentProfileSchema = z.object({
   id: z.string().min(1).max(64),
   accountId: z.string().min(1).max(64),
@@ -351,6 +351,14 @@ export const PlanAggregateSchema = z.object({
   deviceId: z.string().min(1).max(64).default('legacy'),
 });
 export type PlanAggregate = z.infer<typeof PlanAggregateSchema>;
+export const SyncReviewItemSchema = z.object({
+  id: z.string().min(1).max(128),
+  kind: z.enum(['wrong', 'favorite']),
+  status: z.enum(['active', 'mastered', 'removed']),
+  updatedAt: z.number().int().nonnegative(),
+  removedAt: z.number().int().nonnegative().nullable().default(null),
+});
+export type SyncReviewItem = z.infer<typeof SyncReviewItemSchema>;
 export const SyncPayloadSchema = z.object({
   profile: StudentProfileSchema,
   plan: SemesterPlanSchema.nullable(),
@@ -359,5 +367,7 @@ export const SyncPayloadSchema = z.object({
   deviceId: z.string().min(1).max(64).optional(),
   payloadHash: z.string().min(1).max(128).optional(),
   baseVersion: z.number().int().nonnegative().optional(),
+  /** 错题/收藏只同步题目 id 与状态（additive），不同步作答内容。 */
+  reviewItems: z.array(SyncReviewItemSchema).max(2000).default([]),
 });
 export type SyncPayload = z.infer<typeof SyncPayloadSchema>;

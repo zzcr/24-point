@@ -1,6 +1,6 @@
 import { loadGuest, saveGuest } from '@/core/account/guest';
 import type { SemesterPlanLocal } from '@/core/account/plan';
-import { loadSubjectProgress } from '@/core/subjects/subjectProgress';
+import { loadSubjectProgress, saveSubjectProgress } from '@/core/subjects/subjectProgress';
 import { loadLifeState } from '@/core/life/lifeTheatre';
 import {
   connectionState,
@@ -8,10 +8,12 @@ import {
   markAuthExpired,
   markOffline,
   markSyncFailed,
+  markConflict,
   markSyncing,
   markSynced,
   setConnectionProbe,
 } from './connectionState';
+import { mergeReviewItems, mergeSyncPayloads, type SyncConflict, type SyncReviewItem } from './mergeSync';
 
 /**
  * 待同步队列（outbox）与恢复自动同步（离线同步 B）。
@@ -227,6 +229,93 @@ export function observeTotals(state: SyncLocalState, totals: TotalsMap, today: s
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.module.localeCompare(b.module)).slice(-400);
 }
 
+export function collectReviewItems(): SyncReviewItem[] {
+  const state = loadSyncState();
+  const now = Date.now();
+  const current: SyncReviewItem[] = [];
+  for (const [subject, p] of Object.entries(loadSubjectProgress())) {
+    for (const id of p.wrongIds) {
+      current.push({ id: `${subject}:${id}`, kind: 'wrong', status: 'active', updatedAt: p.lastAt || now, removedAt: null });
+    }
+  }
+  current.push(...((reviewProvider?.() ?? []) as SyncReviewItem[]));
+  const currentKeys = new Set(current.map((i) => `${i.kind}:${i.id}`));
+  const tombstones = ((state.reviewTombstones ?? []) as SyncReviewItem[]).filter(
+    (t) => now - (t.removedAt ?? t.updatedAt) < 90 * 864e5 && !currentKeys.has(`${t.kind}:${t.id}`),
+  );
+  for (const key of state.lastReviewIds ?? []) {
+    if (!currentKeys.has(key) && !tombstones.some((t) => `${t.kind}:${t.id}` === key)) {
+      const [kind, ...rest] = key.split(':');
+      tombstones.push({
+        id: rest.join(':'),
+        kind: kind === 'favorite' ? 'favorite' : 'wrong',
+        status: 'removed',
+        updatedAt: now,
+        removedAt: now,
+      });
+    }
+  }
+  state.reviewTombstones = tombstones;
+  state.lastReviewIds = [...currentKeys];
+  saveSyncState(state);
+  return mergeReviewItems(current, tombstones);
+}
+
+export function applyReviewItems(items: readonly SyncReviewItem[]): void {
+  const state = loadSyncState();
+  state.reviewTombstones = items.filter((i) => i.status === 'removed');
+  state.lastReviewIds = items.filter((i) => i.status !== 'removed').map((i) => `${i.kind}:${i.id}`);
+  saveSyncState(state);
+  // 学科错题集真实回流本机；其余模块 id 已记墓碑/清单防复活。
+  const map = loadSubjectProgress();
+  let changed = false;
+  for (const [subject, p] of Object.entries(map)) {
+    const wrong = items
+      .filter((i) => i.kind === 'wrong' && i.status === 'active' && i.id.startsWith(`${subject}:`))
+      .map((i) => i.id.slice(subject.length + 1));
+    if (JSON.stringify([...wrong].sort()) !== JSON.stringify([...p.wrongIds].sort())) {
+      map[subject] = { ...p, wrongIds: wrong };
+      changed = true;
+    }
+  }
+  if (changed) saveSubjectProgress(map);
+}
+
+export function loadSyncConflicts(): SyncConflict[] {
+  const state = loadSyncState();
+  return ((state.conflicts ?? []) as SyncConflict[]).filter((c) => c.expiresAt > Date.now());
+}
+
+export async function resolveSyncConflict(id: string, choice: 'local' | 'cloud'): Promise<boolean> {
+  const state = loadSyncState();
+  const conflicts = (state.conflicts ?? []) as SyncConflict[];
+  const target = conflicts.find((c) => c.id === id);
+  if (!target) return false;
+  const chosen = (choice === 'local' ? target.local : target.cloud) as Record<string, unknown>;
+  const guest = loadGuest('api');
+  if (guest) {
+    if (target.kind === 'profile') {
+      saveGuest({
+        ...guest,
+        profile: {
+          ...guest.profile,
+          nickname: String(chosen.nickname ?? guest.profile.nickname),
+          grade: Number(chosen.grade ?? guest.profile.grade),
+          avatarId: String(chosen.avatarId ?? guest.profile.avatarId ?? 'sprout'),
+          updatedAt: new Date().toISOString(),
+        },
+      }, 'api');
+    } else {
+      saveGuest({ ...guest, plan: { ...chosen, updatedAt: new Date().toISOString(), version: Number(chosen.version ?? 1) + 1 } }, 'api');
+    }
+  }
+  state.conflicts = conflicts.filter((c) => c.id !== id);
+  saveSyncState(state);
+  markConflict(loadSyncConflicts().length);
+  enqueueSync();
+  return syncNow(true);
+}
+
 export function buildSyncPayload(): { payload: SyncPayloadLocal; dirtyKinds: string[] } | null {
   if (!isParentSyncMode()) return null;
   const guest = loadGuest('api');
@@ -246,9 +335,9 @@ export function buildSyncPayload(): { payload: SyncPayloadLocal; dirtyKinds: str
     updatedAt: guest.profile.updatedAt,
     version: guest.profile.version ?? 1,
   };
-  const reviewItems = reviewProvider?.() ?? undefined;
+  const reviewItems = collectReviewItems();
   const parts: Record<string, unknown> = { profile, plan, aggregates };
-  if (reviewItems) parts.review = reviewItems;
+  parts.review = reviewItems;
   const dirtyKinds = Object.entries(parts)
     .filter(([kind, value]) => state.lastHashes[kind] !== hashJson(value))
     .map(([kind]) => kind);
@@ -260,7 +349,7 @@ export function buildSyncPayload(): { payload: SyncPayloadLocal; dirtyKinds: str
     deviceId: state.deviceId,
     payloadHash: '',
     baseVersion: profile.version,
-    ...(reviewItems ? { reviewItems } : {}),
+    reviewItems,
   };
   payload.payloadHash = hashJson({ ...payload, payloadHash: '' });
   return { payload, dirtyKinds };
@@ -362,7 +451,7 @@ function recordHistory(ok: boolean, note: string): void {
 }
 
 /** 执行一次同步；成功 true。专注页延后（manual 除外）。 */
-export async function syncNow(manual = false): Promise<boolean> {
+export async function syncNow(manual = false, mergedRetry = false): Promise<boolean> {
   if (!isParentSyncMode() || syncing) return false;
   if (focusMode && !manual) return false;
   enqueueSync();
@@ -403,7 +492,41 @@ export async function syncNow(manual = false): Promise<boolean> {
         return false;
       }
       if (res.status === 409) {
-        const data = (await res.json().catch(() => null)) as { error?: { cloud?: unknown } } | null;
+        const data = (await res.json().catch(() => null)) as { error?: { cloud?: SyncPayloadLocal } } | null;
+        if (data?.error?.cloud && !mergedRetry) {
+          const { merged, conflicts } = mergeSyncPayloads(outbox.payload, data.error.cloud);
+          const state = loadSyncState();
+          const kept = ((state.conflicts ?? []) as SyncConflict[]).filter(
+            (c) => !conflicts.some((n) => n.kind === c.kind),
+          );
+          state.conflicts = [...kept, ...conflicts];
+          saveSyncState(state);
+          const guestNow = loadGuest('api');
+          if (guestNow) {
+            saveGuest({
+              ...guestNow,
+              profile: {
+                ...guestNow.profile,
+                nickname: merged.profile.nickname,
+                grade: merged.profile.grade,
+                avatarId: merged.profile.avatarId,
+                updatedAt: merged.profile.updatedAt,
+                version: merged.profile.version,
+              },
+              plan: merged.plan ?? guestNow.plan,
+            }, 'api');
+          }
+          applyReviewItems((merged.reviewItems ?? []) as SyncReviewItem[]);
+          markConflict(loadSyncConflicts().length);
+          recordHistory(conflicts.length === 0, conflicts.length === 0 ? '已自动合并' : '冲突待家长处理');
+          // 以合并结果重推一次（新 baseVersion），不静默覆盖云端。
+          try { localStorage.removeItem(SYNC_OUTBOX_KEY); } catch { /* ignore */ }
+          const prevHashes = loadSyncState();
+          prevHashes.lastHashes = {};
+          saveSyncState(prevHashes);
+          enqueueSync();
+          return syncNow(true, true);
+        }
         if (conflictHandler && data?.error?.cloud) {
           const merged = await conflictHandler(data.error.cloud, outbox.payload);
           if (merged) return true;
@@ -414,7 +537,8 @@ export async function syncNow(manual = false): Promise<boolean> {
         return false;
       }
       if (!res.ok) throw new Error(`http ${res.status}`);
-      const data = (await res.json().catch(() => null)) as { version?: number } | null;
+      const data = (await res.json().catch(() => null)) as { version?: number; reviewItems?: SyncReviewItem[] } | null;
+      if (data?.reviewItems) applyReviewItems(data.reviewItems);
       const guest = loadGuest('api');
       if (guest && data?.version) {
         saveGuest({ ...guest, profile: { ...guest.profile, version: data.version } }, 'api');
@@ -424,7 +548,7 @@ export async function syncNow(manual = false): Promise<boolean> {
         profile: hashJson({ ...outbox.payload.profile, version: data?.version ?? outbox.payload.profile.version }),
         plan: hashJson(outbox.payload.plan),
         aggregates: hashJson(outbox.payload.aggregates),
-        ...(outbox.payload.reviewItems ? { review: hashJson(outbox.payload.reviewItems) } : {}),
+        review: hashJson(data?.reviewItems ?? outbox.payload.reviewItems ?? []),
       };
       state.lastSyncedAt = Date.now();
       saveSyncState(state);
@@ -467,6 +591,7 @@ export function installSyncEngine(): void {
   const state = loadSyncState();
   connectionState.lastSyncedAt = state.lastSyncedAt;
   connectionState.pendingCount = loadOutbox()?.dirtyKinds.length ?? 0;
+  connectionState.conflictCount = loadSyncConflicts().length;
   // 启动入队比对 + 在线静默同步；周期检查兜住 store 累计变化。
   scheduleSync(1500);
   setInterval(() => {

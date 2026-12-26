@@ -411,7 +411,7 @@ function formatUnlockDate(ts: number): string {
 
     <!-- 隐私说明 -->
     <footer class="report-privacy" data-testid="report-privacy">
-      <p>游客模式数据只保存在这台设备；自部署版绑定家长账号后，仅同步档案、学期计划与学习聚合。</p>
+      <p>游客模式数据只保存在这台设备；自部署版绑定家长账号后，仅同步档案、学期计划、学习聚合与错题收藏编号。</p>
     </footer>
   </div>
 </template>

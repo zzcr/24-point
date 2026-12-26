@@ -183,6 +183,11 @@ export function openDb(path: string): { db: Db; sqlite: Database.Database } {
       student_id TEXT PRIMARY KEY, payload_hash TEXT, plan_hash TEXT,
       plan_version INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS sync_review_items (
+      student_id TEXT NOT NULL, item_id TEXT NOT NULL, kind TEXT NOT NULL,
+      status TEXT NOT NULL, updated_at INTEGER NOT NULL, removed_at INTEGER,
+      PRIMARY KEY (student_id, item_id, kind)
+    );
     CREATE TABLE IF NOT EXISTS audit_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, bank TEXT,
       question_id TEXT, detail TEXT NOT NULL, created_at TEXT NOT NULL
