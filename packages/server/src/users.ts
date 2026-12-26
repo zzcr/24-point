@@ -124,6 +124,8 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
     sql.transaction(() => {
       sql.prepare('DELETE FROM semester_plans WHERE student_id=?').run(id);
       sql.prepare('DELETE FROM plan_aggregates WHERE student_id=?').run(id);
+      sql.prepare('DELETE FROM sync_aggregate_shards WHERE student_id=?').run(id);
+      sql.prepare('DELETE FROM sync_state WHERE student_id=?').run(id);
       sql.prepare('DELETE FROM student_profiles WHERE id=?').run(id);
     })();
     return c.json(sessionPayload(accountOf(c)));
@@ -135,6 +137,8 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
       for (const p of profiles(accountId)) {
         sql.prepare('DELETE FROM semester_plans WHERE student_id=?').run(p.id);
         sql.prepare('DELETE FROM plan_aggregates WHERE student_id=?').run(p.id);
+        sql.prepare('DELETE FROM sync_aggregate_shards WHERE student_id=?').run(p.id);
+        sql.prepare('DELETE FROM sync_state WHERE student_id=?').run(p.id);
       }
       sql.prepare('DELETE FROM student_profiles WHERE account_id=?').run(accountId);
       sql.prepare('DELETE FROM user_sessions WHERE account_id=?').run(accountId);
@@ -146,18 +150,25 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
 
 
   // ---- 档案/计划/聚合同步：只同步聚合，单局进度永不上云；乐观锁冲突 409 ----
+  const hashJson = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+  function syncAggregates(pid: string) {
+    return (sql.prepare(`SELECT date,module,SUM(completed) AS completed,SUM(mastered) AS mastered,SUM(minutes) AS minutes
+      FROM sync_aggregate_shards WHERE student_id=? GROUP BY date,module ORDER BY date,module`).all(pid) as any[])
+      .map((r) => ({ date: r.date, module: r.module, completedCount: r.completed, masteredCount: r.mastered, minutes: r.minutes, deviceId: 'merged' }));
+  }
+  function syncPayloadOf(pid: string, own: any) {
+    const planRow = sql.prepare('SELECT payload FROM semester_plans WHERE student_id=?').get(pid) as any;
+    return SyncPayloadSchema.parse({
+      profile: StudentProfileSchema.parse({ id: own.id, accountId: own.account_id, nickname: own.nickname, avatarId: own.avatar_id, grade: own.grade, createdAt: own.created_at, updatedAt: own.updated_at, version: own.version }),
+      plan: planRow ? SemesterPlanSchema.parse(JSON.parse(planRow.payload)) : null,
+      aggregates: syncAggregates(pid),
+    });
+  }
   app.get('/api/sync/:profileId', requireUser, (c) => {
     const pid = c.req.param('profileId');
     const own = sql.prepare('SELECT * FROM student_profiles WHERE id=? AND account_id=?').get(pid, accountOf(c)) as any;
     if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
-    const planRow = sql.prepare('SELECT payload FROM semester_plans WHERE student_id=?').get(pid) as any;
-    const aggregates = (sql.prepare('SELECT * FROM plan_aggregates WHERE student_id=? ORDER BY date').all(pid) as any[])
-      .map((r) => ({ date: r.date, module: r.module, completedCount: r.completed, masteredCount: r.mastered, minutes: r.minutes }));
-    return c.json(SyncPayloadSchema.parse({
-      profile: StudentProfileSchema.parse({ id: own.id, accountId: own.account_id, nickname: own.nickname, avatarId: own.avatar_id, grade: own.grade, createdAt: own.created_at, updatedAt: own.updated_at, version: own.version }),
-      plan: planRow ? SemesterPlanSchema.parse(JSON.parse(planRow.payload)) : null,
-      aggregates,
-    }));
+    return c.json(syncPayloadOf(pid, own));
   });
 
   app.put('/api/sync/:profileId', requireUser, async (c) => {
@@ -165,27 +176,50 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
     const own = sql.prepare('SELECT * FROM student_profiles WHERE id=? AND account_id=?').get(pid, accountOf(c)) as any;
     if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
     const parsed = SyncPayloadSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: { code: 'invalid_input', message: '同步数据格式不正确' } }, 400);
-    const { profile, plan, aggregates } = parsed.data;
+    if (!parsed.success || parsed.data.profile.id !== pid) return c.json({ error: { code: 'invalid_input', message: '同步数据格式不正确' } }, 400);
+    const { profile, plan, aggregates, payloadHash } = parsed.data;
+    const state = sql.prepare('SELECT * FROM sync_state WHERE student_id=?').get(pid) as any;
+    // 幂等：同载荷哈希重复提交（断网重试）直接成功，不产生重复版本。
+    if (payloadHash && state?.payload_hash === payloadHash) {
+      return c.json({ ok: true, version: own.version, idempotent: true });
+    }
     if (profile.version < own.version) {
-      return c.json({ error: { code: 'version_conflict', message: '云端有更新的档案，请先拉取再同步' } }, 409);
+      return c.json({ error: { code: 'version_conflict', message: '云端有更新的档案，请先拉取再同步', cloud: syncPayloadOf(pid, own) } }, 409);
+    }
+    const planHash = plan ? hashJson({ ...plan, studentId: pid }) : null;
+    if (plan && state && plan.version < state.plan_version) {
+      return c.json({ error: { code: 'version_conflict', message: '云端有更新的计划，请先拉取再同步', cloud: syncPayloadOf(pid, own) } }, 409);
+    }
+    if (plan && state?.plan_hash && plan.version === state.plan_version && planHash !== state.plan_hash) {
+      return c.json({ error: { code: 'version_conflict', message: '两台设备都改了计划，请先拉取再同步', cloud: syncPayloadOf(pid, own) } }, 409);
     }
     const now = new Date().toISOString();
+    const profileChanged = profile.nickname !== own.nickname || profile.grade !== own.grade || profile.avatarId !== own.avatar_id;
+    const nextVersion = profile.version > own.version ? profile.version : profileChanged ? own.version + 1 : own.version;
     sql.transaction(() => {
       sql.prepare('UPDATE student_profiles SET nickname=?,grade=?,avatar_id=?,version=?,updated_at=? WHERE id=?')
-        .run(profile.nickname, profile.grade, profile.avatarId, profile.version, now, pid);
+        .run(profile.nickname, profile.grade, profile.avatarId, nextVersion, profileChanged ? now : own.updated_at, pid);
       if (plan) {
         sql.prepare('INSERT INTO semester_plans VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,version=excluded.version,updated_at=excluded.updated_at')
           .run(plan.id, pid, JSON.stringify({ ...plan, studentId: pid }), plan.version, now);
       }
       for (const a of aggregates) {
+        // 设备分片：同一设备取大（累计快照幂等），跨设备读取求和不丢数。
+        sql.prepare(`INSERT INTO sync_aggregate_shards VALUES (?,?,?,?,?,?,?)
+          ON CONFLICT(student_id,date,module,device_id) DO UPDATE SET
+          completed=MAX(completed,excluded.completed), mastered=MAX(mastered,excluded.mastered), minutes=MAX(minutes,excluded.minutes)`)
+          .run(pid, a.date, a.module, a.deviceId ?? parsed.data.deviceId ?? 'legacy', a.completedCount, a.masteredCount, a.minutes);
         sql.prepare(`INSERT INTO plan_aggregates VALUES (?,?,?,?,?,?)
           ON CONFLICT(student_id,date,module) DO UPDATE SET
           completed=MAX(completed,excluded.completed), mastered=MAX(mastered,excluded.mastered), minutes=MAX(minutes,excluded.minutes)`)
           .run(pid, a.date, a.module, a.completedCount, a.masteredCount, a.minutes);
       }
+      sql.prepare(`INSERT INTO sync_state VALUES (?,?,?,?,?)
+        ON CONFLICT(student_id) DO UPDATE SET payload_hash=excluded.payload_hash,
+        plan_hash=COALESCE(excluded.plan_hash,plan_hash), plan_version=MAX(plan_version,excluded.plan_version), updated_at=excluded.updated_at`)
+        .run(pid, payloadHash ?? null, planHash, plan?.version ?? state?.plan_version ?? 0, now);
     })();
-    return c.json({ ok: true, version: profile.version });
+    return c.json({ ok: true, version: nextVersion, planVersion: plan?.version ?? state?.plan_version ?? 0 });
   });
 
   return app;

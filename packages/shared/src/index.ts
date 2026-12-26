@@ -347,11 +347,17 @@ export const PlanAggregateSchema = z.object({
   completedCount: z.number().int().nonnegative(),
   masteredCount: z.number().int().nonnegative().default(0),
   minutes: z.number().int().nonnegative().default(0),
+  /** 设备分片 id（additive）：跨设备同日聚合按分片求和，旧数据归 legacy。 */
+  deviceId: z.string().min(1).max(64).default('legacy'),
 });
 export type PlanAggregate = z.infer<typeof PlanAggregateSchema>;
 export const SyncPayloadSchema = z.object({
   profile: StudentProfileSchema,
   plan: SemesterPlanSchema.nullable(),
   aggregates: z.array(PlanAggregateSchema).max(400),
+  /** 同步设备 id 与载荷哈希（additive）：幂等重试不产生重复版本。 */
+  deviceId: z.string().min(1).max(64).optional(),
+  payloadHash: z.string().min(1).max(128).optional(),
+  baseVersion: z.number().int().nonnegative().optional(),
 });
 export type SyncPayload = z.infer<typeof SyncPayloadSchema>;

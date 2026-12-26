@@ -1338,6 +1338,8 @@ export class GameStore {
     try {
       localStorage.removeItem(SCIENCE_EXPLORE_KEY);
       localStorage.removeItem(LANDSCAPE_HINT_DISMISSED_KEY);
+      localStorage.removeItem('starsprout.sync.outbox.v1');
+      localStorage.removeItem('starsprout.sync.state.v1');
     } catch {
       // 存储不可用时忽略。
     }

@@ -42,8 +42,14 @@ export const connectionState = reactive<ConnectionState>({
 });
 
 /** 是否 api 家长模式（才提同步、才建队列）。 */
+let parentModeOverride: boolean | null = null;
+export function setParentSyncModeOverrideForTest(v: boolean | null): void {
+  parentModeOverride = v;
+}
 export function isParentSyncMode(): boolean {
-  if (currentDataMode() !== 'api') return false;
+  if (parentModeOverride !== null) {
+    if (!parentModeOverride) return false;
+  } else if (currentDataMode() !== 'api') return false;
   const guest = loadGuest('api');
   return guest?.signedIn === true && guest.authMode === 'parent';
 }
@@ -195,4 +201,5 @@ export function resetConnectionStateForTest(): void {
   focusMode = false;
   toastFn = null;
   probeFn = null;
+  parentModeOverride = null;
 }

@@ -3,7 +3,8 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import LogoutButton from '@/components/account/LogoutButton.vue';
 import { loadGuest, signInParentSession } from '@/core/account/guest';
-import { loadPlan } from '@/core/account/plan';
+import { connectionState } from '@/infrastructure/sync/connectionState';
+import { enqueueSync, loadSyncState, syncNow } from '@/infrastructure/sync/syncEngine';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const router = useRouter();
@@ -15,6 +16,34 @@ const email = ref('');
 const password = ref('');
 const consent = ref(false);
 const syncMsg = ref('');
+const syncingNow = ref(false);
+const syncStatusText = computed(() => {
+  if (!isApi) return '游客档案只存本机，不联网同步';
+  if (!isParentSignedIn.value) return '绑定家长账号后可同步';
+  if (connectionState.status === 'syncing' || connectionState.status === 'probing') return '正在同步…';
+  if (connectionState.status === 'auth-expired') return '登录已过期，重新登录后继续同步，本地数据都在';
+  if (connectionState.status === 'conflict') return `有 ${Math.max(1, connectionState.conflictCount)} 项冲突待处理，本地数据都在`;
+  if (connectionState.pendingCount > 0) return `有 ${connectionState.pendingCount} 项待同步，联网后自动同步`;
+  if (connectionState.status === 'failed' || connectionState.status === 'offline') return '同步没成功（网络暂时连不上），数据都在本机';
+  const at = connectionState.lastSyncedAt || loadSyncState().lastSyncedAt;
+  if (at) {
+    const d = new Date(at);
+    const today = new Date().toDateString() === d.toDateString();
+    return `已同步 · ${today ? '今天' : `${d.getMonth() + 1}月${d.getDate()}日`} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  return '已同步';
+});
+async function manualSync(): Promise<void> {
+  syncingNow.value = true;
+  try {
+    enqueueSync();
+    const ok = await syncNow(true);
+    syncMsg.value = ok ? '同步完成。' : '同步没成功，数据都在本机，联网后会自动重试。';
+    guest.value = loadGuest();
+  } finally {
+    syncingNow.value = false;
+  }
+}
 const confirmDeleteArmed = ref(false);
 
 async function bindAccount(mode: 'register' | 'login'): Promise<void> {
@@ -45,26 +74,9 @@ async function bindAccount(mode: 'register' | 'login'): Promise<void> {
     if (parsed.success) {
       guest.value = signInParentSession(parsed.data);
     }
-    const pid = data.activeProfileId;
-    const plan = loadPlan();
-    const up = await fetch(`/api/sync/${pid}`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        profile: data.profiles[0],
-        plan: plan ? { ...plan, studentId: pid } : null,
-        aggregates: [
-          {
-            date: new Date().toISOString().slice(0, 10),
-            module: 'math24',
-            completedCount: math24.profile.totalSolved,
-            masteredCount: 0,
-            minutes: 0,
-          },
-        ],
-      }),
-    });
-    syncMsg.value = up.ok ? '已绑定家长账号，档案与计划已同步。' : '账号已绑定，同步稍后重试，本地数据都在。';
+    enqueueSync();
+    const ok = await syncNow(true);
+    syncMsg.value = ok ? '已绑定家长账号，档案与计划已同步。' : '账号已绑定，待同步已排队，联网后自动同步，本地数据都在。';
   } catch {
     syncMsg.value = '网络不可用，本地游客数据都在，稍后重试。';
   }
@@ -104,6 +116,17 @@ async function deleteData(): Promise<void> {
             : '游客档案（只存本机，不联网）'
       }}
     </p>
+    <div class="sync-row" data-testid="sync-status-row">
+      <span>{{ syncStatusText }}</span>
+      <button
+        v-if="isParentSignedIn"
+        type="button"
+        :disabled="syncingNow || connectionState.status === 'syncing'"
+        @click="manualSync"
+      >
+        {{ connectionState.status === 'failed' ? '重试' : '立即同步' }}
+      </button>
+    </div>
     <template v-if="isApi && !isParentSignedIn">
       <h4>绑定家长账号同步</h4>
       <label>家长邮箱<input v-model="email" type="email" autocomplete="email" /></label>
@@ -149,6 +172,16 @@ async function deleteData(): Promise<void> {
 .account-panel p,
 .hint {
   color: var(--text-secondary);
+}
+.sync-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
 }
 .row {
   display: flex;

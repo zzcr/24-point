@@ -62,6 +62,7 @@ export function saveGuest(s: GuestState, mode: DataMode = currentDataMode()): vo
   } catch {
     /* ignore */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('starsprout:sync-dirty'));
 }
 
 export function isSignedIn(mode: DataMode = currentDataMode()): boolean {

@@ -27,7 +27,7 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 ## 服务后台与双模式（第一期）
 
 - pnpm monorepo（统一收口在 `packages/*`）：`packages/web`（`@starsprout/web` 主前端应用）、`packages/server`（Hono + Drizzle + SQLite，题库只读 API + 管理员鉴权 CRUD + 审计）、`packages/admin`（管理后台独立 app，Naive UI 组件库；内部分层 api/stores/views/components/theme，主题单一源头 `theme/tokens.ts` 与主站色板对齐，NConfigProvider 深浅色+品牌色可定制、偏好本地持久化）、`packages/shared`（Zod API 契约单一源头）、`packages/content`（三套科普赛题单一数据源，题干答案只搬运不改字）、`packages/mock`（浏览器内 mock 适配器，与 server 同路由同契约，契约测试双跑防漂移）。
-- 双模式：`VITE_DATA_MODE=mock` 为 GitHub Pages 构建（工作流写死，永不联网、打包题库、体验不变）；`api` 为自部署（拉同源 `/api/banks/:bank` 契约校验，失败回退打包题库）。进度双模式都留本地，IndexedDB v4 不动；儿童不注册；家长账号仅 api 模式，mock 只有本地游客（localStorage `starsprout.account.guest.v1`）永不联网；api 仅同步档案/计划/聚合，单局进度只存本机；管理员与家长用户会话隔离。
+- 双模式：`VITE_DATA_MODE=mock` 为 GitHub Pages 构建（工作流写死，永不联网、打包题库、体验不变）；`api` 为自部署（拉同源 `/api/banks/:bank` 契约校验，失败回退打包题库）。进度双模式都留本地，IndexedDB v4 不动；儿童不注册；家长账号仅 api 模式，mock 只有本地游客（localStorage `starsprout.account.guest.v1`）永不联网；api 仅同步档案/计划/聚合/错题收藏 id，单局进度只存本机；离线 outbox 队列恢复自动同步；管理员与家长用户会话隔离。
 - 依赖方向：应用包（`packages/web`、`packages/admin`、`packages/server`）→ 基础包（`packages/shared`、`packages/content`、`packages/mock`），基础包不得反向依赖应用包，`shared` 不依赖业务包；内部依赖 `workspace:*`，公共版本走 pnpm catalog（钉住与根锁文件一致，防连带升级前端依赖）。
 - 自部署：根目录 `docker-compose.yml`（Caddy 同源托管 `/`、`/admin`、`/api/*` + server + SQLite 卷），运维见 `docs/backend-operations.md`。密钥只走环境变量（`.env.example` 占位）。
 - 每 PR 合并后核实 Pages 部署成功且线上可用；Pages 构建永远走 mock，不依赖后端可用性。
@@ -57,6 +57,8 @@ description: 修改本仓库存储、题库、游戏引擎、注册表、路由�
 | `starsprout.subjects.progress.v1`        | 通用学科聚合：掌握/错题题 id、轮次与答对数，校验 normalize      |
 | `starsprout.life.theatre.v1`            | 生活小剧场：已完成情景、进行中对话会话、生活任务完成 id，校验 normalize |
 | `starsprout.subjects.session.v1`         | 通用学科进行中一轮会话，同步落盘、刷新恢复、结算清槽             |
+| `starsprout.sync.outbox.v1`              | api 家长待同步快照队列（档案/计划/聚合/错题收藏 id），服务端确认才清，mock 永不写 |
+| `starsprout.sync.state.v1`               | 同步设备 id/基线/按日聚合账本/上次同步/冲突副本，mock 永不写 |
 | `starsprout.admin.theme.v1`              | 管理后台主题偏好（深浅色 + 品牌色），仅 admin app 读写，不进儿童端    |
 
 约定：key 用 `starsprout.<域>.<名>.v<N>`；读档一律校验 + normalize，存储不可用静默降级不白屏；「重置全部数据」必须清掉所有 key 与 IndexedDB 数据。
