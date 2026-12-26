@@ -25,7 +25,7 @@ import {
   setConnectionFocusMode,
   setConnectionToast,
 } from '@/infrastructure/sync/connectionState';
-import { installSyncEngine, setSyncFocusMode, setSyncTotalsProvider } from '@/infrastructure/sync/syncEngine';
+import { installSyncEngine, setSyncFocusMode, setSyncReviewProvider, setSyncTotalsProvider } from '@/infrastructure/sync/syncEngine';
 import { useScienceStore } from '@/stores/useScienceStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { useCosmosStore } from '@/stores/useCosmosStore';
@@ -158,6 +158,30 @@ onMounted(async () => {
     if (world.totalAnswered > 0) totals.world = { completed: world.totalAnswered, mastered: world.totalCorrect, minutes: 0 };
     if (cosmos.totalAnswered > 0) totals.cosmos = { completed: cosmos.totalAnswered, mastered: cosmos.totalCorrect, minutes: 0 };
     return totals;
+  });
+  // 错题/收藏只同步 id 与状态：24 点收藏/错题 + 科普三模块错题。
+  setSyncReviewProvider(() => {
+    const now = Date.now();
+    const items: { id: string; kind: 'wrong' | 'favorite'; status: 'active' | 'mastered'; updatedAt: number; removedAt: null }[] = [];
+    for (const r of math24.reviewBank) {
+      items.push({
+        id: `math24:${r.key}`,
+        kind: r.reason === 'bookmark' ? 'favorite' : 'wrong',
+        status: r.mastered ? 'mastered' : 'active',
+        updatedAt: r.updatedAt || now,
+        removedAt: null,
+      });
+    }
+    for (const [module, stats] of [
+      ['science', useScienceStore().quizStats],
+      ['world', useWorldStore().quizStats],
+      ['cosmos', useCosmosStore().quizStats],
+    ] as const) {
+      for (const id of stats.wrongQuestionIds) {
+        items.push({ id: `${module}:${id}`, kind: 'wrong', status: 'active', updatedAt: stats.updatedAt || now, removedAt: null });
+      }
+    }
+    return items;
   });
   installSyncEngine();
 

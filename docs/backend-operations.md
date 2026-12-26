@@ -62,7 +62,7 @@ git pull && docker compose up -d --build   # 升级（先跑一次 backup.sh）
 
 ## 家长账号与同步（api 模式）
 
-- 家长邮箱+密码注册，监护人同意版本 `2026-12-18-v1` 落库；每账号最多 3 个孩子档案（昵称+年级）。
+- 家长邮箱+密码注册，监护人同意版本 `2026-12-26-v2` 落库；每账号最多 3 个孩子档案（昵称+年级）。
 - 会话 Cookie `starsprout_user_session`（HttpOnly，30 天，可撤销），与管理员会话隔离；登录限流 5 次失败锁 15 分钟。
 - 同步接口 `GET/PUT /api/sync/:profileId` 只同步档案/学期计划/学习聚合，单局进度不上云；冲突 409 需先拉取。
 - 找回密码首期管理员协助：核实邮箱后在数据库重置 `parent_accounts.password_hash`（用 server 的 hash-password 工具生成）并删除该账号全部 `user_sessions`。

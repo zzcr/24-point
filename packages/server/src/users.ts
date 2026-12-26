@@ -126,6 +126,7 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
       sql.prepare('DELETE FROM plan_aggregates WHERE student_id=?').run(id);
       sql.prepare('DELETE FROM sync_aggregate_shards WHERE student_id=?').run(id);
       sql.prepare('DELETE FROM sync_state WHERE student_id=?').run(id);
+      sql.prepare('DELETE FROM sync_review_items WHERE student_id=?').run(id);
       sql.prepare('DELETE FROM student_profiles WHERE id=?').run(id);
     })();
     return c.json(sessionPayload(accountOf(c)));
@@ -139,6 +140,7 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
         sql.prepare('DELETE FROM plan_aggregates WHERE student_id=?').run(p.id);
         sql.prepare('DELETE FROM sync_aggregate_shards WHERE student_id=?').run(p.id);
         sql.prepare('DELETE FROM sync_state WHERE student_id=?').run(p.id);
+        sql.prepare('DELETE FROM sync_review_items WHERE student_id=?').run(p.id);
       }
       sql.prepare('DELETE FROM student_profiles WHERE account_id=?').run(accountId);
       sql.prepare('DELETE FROM user_sessions WHERE account_id=?').run(accountId);
@@ -162,6 +164,8 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
       profile: StudentProfileSchema.parse({ id: own.id, accountId: own.account_id, nickname: own.nickname, avatarId: own.avatar_id, grade: own.grade, createdAt: own.created_at, updatedAt: own.updated_at, version: own.version }),
       plan: planRow ? SemesterPlanSchema.parse(JSON.parse(planRow.payload)) : null,
       aggregates: syncAggregates(pid),
+      reviewItems: (sql.prepare('SELECT * FROM sync_review_items WHERE student_id=? ORDER BY item_id,kind').all(pid) as any[])
+        .map((r) => ({ id: r.item_id, kind: r.kind, status: r.status, updatedAt: r.updated_at, removedAt: r.removed_at })),
     });
   }
   app.get('/api/sync/:profileId', requireUser, (c) => {
@@ -177,7 +181,7 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
     if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
     const parsed = SyncPayloadSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success || parsed.data.profile.id !== pid) return c.json({ error: { code: 'invalid_input', message: '同步数据格式不正确' } }, 400);
-    const { profile, plan, aggregates, payloadHash } = parsed.data;
+    const { profile, plan, aggregates, payloadHash, reviewItems } = parsed.data;
     const state = sql.prepare('SELECT * FROM sync_state WHERE student_id=?').get(pid) as any;
     // 幂等：同载荷哈希重复提交（断网重试）直接成功，不产生重复版本。
     if (payloadHash && state?.payload_hash === payloadHash) {
@@ -214,12 +218,24 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
           completed=MAX(completed,excluded.completed), mastered=MAX(mastered,excluded.mastered), minutes=MAX(minutes,excluded.minutes)`)
           .run(pid, a.date, a.module, a.completedCount, a.masteredCount, a.minutes);
       }
+      for (const item of reviewItems) {
+        // 集合并集 + 删除墓碑：新者胜，墓碑不被旧 active 复活。
+        sql.prepare(`INSERT INTO sync_review_items VALUES (?,?,?,?,?,?)
+          ON CONFLICT(student_id,item_id,kind) DO UPDATE SET
+          status=excluded.status, updated_at=excluded.updated_at, removed_at=excluded.removed_at
+          WHERE excluded.updated_at >= sync_review_items.updated_at`)
+          .run(pid, item.id, item.kind, item.status, item.updatedAt, item.removedAt);
+      }
       sql.prepare(`INSERT INTO sync_state VALUES (?,?,?,?,?)
         ON CONFLICT(student_id) DO UPDATE SET payload_hash=excluded.payload_hash,
         plan_hash=COALESCE(excluded.plan_hash,plan_hash), plan_version=MAX(plan_version,excluded.plan_version), updated_at=excluded.updated_at`)
         .run(pid, payloadHash ?? null, planHash, plan?.version ?? state?.plan_version ?? 0, now);
     })();
-    return c.json({ ok: true, version: nextVersion, planVersion: plan?.version ?? state?.plan_version ?? 0 });
+    return c.json({
+      ok: true, version: nextVersion, planVersion: plan?.version ?? state?.plan_version ?? 0,
+      reviewItems: (sql.prepare('SELECT * FROM sync_review_items WHERE student_id=? ORDER BY item_id,kind').all(pid) as any[])
+        .map((r) => ({ id: r.item_id, kind: r.kind, status: r.status, updatedAt: r.updated_at, removedAt: r.removed_at })),
+    });
   });
 
   return app;

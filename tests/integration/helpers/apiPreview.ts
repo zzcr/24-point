@@ -5,7 +5,7 @@ import fs from 'node:fs';
 export async function startApiPreview(port: number): Promise<{ base: string; stop: () => void }> {
   const outDir = `/tmp/starsprout-api-dist-${port}`;
   if (!fs.existsSync(`${outDir}/index.html`)) {
-    execFileSync('node_modules/.bin/vite', ['build', '--outDir', outDir, '--emptyOutDir'], {
+    execFileSync('node_modules/.bin/vite', ['build', '--outDir', outDir, '--emptyOutDir', '--bypass-lock'], {
       cwd: `${process.cwd()}/packages/web`,
       env: { ...process.env, VITE_DATA_MODE: 'api' },
       stdio: 'pipe',
