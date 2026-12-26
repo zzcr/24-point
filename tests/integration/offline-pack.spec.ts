@@ -43,7 +43,8 @@ test('离线包下完后断网全流程可用', async ({ page, context }, testIn
   try {
     await page.reload();
     await expect(page.getByRole('button', { name: '速算 24 点' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('离线模式 · 本地游玩')).toBeVisible();
+    await expect(page.getByTestId('offline-pill')).toBeVisible();
+    await expect(page.getByTestId('offline-pill')).toHaveText('离线模式');
 
     // 化学答题
     await page.evaluate((h) => { location.hash = h; }, '#/subjects/chemistry');

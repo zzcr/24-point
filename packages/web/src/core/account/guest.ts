@@ -15,6 +15,9 @@ export interface GuestProfile {
   grade: number;
   createdAt: string;
   updatedAt: string;
+  /** api 家长档案的云端基线版本（离线同步乐观锁）；游客档案无此字段。 */
+  version?: number;
+  avatarId?: string;
 }
 
 export interface GuestState {
@@ -103,13 +106,20 @@ export function signInParentSession(session: AccountSession, mode: DataMode = 'a
   const existing = loadGuest(mode);
   const now = new Date().toISOString();
   const active = session.profiles.find((p) => p.id === session.activeProfileId) ?? session.profiles[0];
+  // 离线改过档案（本地 updatedAt 更新）时不被服务端旧档案覆盖，待同步队列上传。
+  const localNewer =
+    existing?.authMode === 'parent' &&
+    existing.profile.id === active?.id &&
+    existing.profile.updatedAt > (active?.updatedAt ?? '');
   const profile: GuestProfile = active
     ? {
         id: active.id,
-        nickname: active.nickname,
-        grade: active.grade,
+        nickname: localNewer ? existing!.profile.nickname : active.nickname,
+        grade: localNewer ? existing!.profile.grade : active.grade,
         createdAt: active.createdAt,
-        updatedAt: active.updatedAt,
+        updatedAt: localNewer ? existing!.profile.updatedAt : active.updatedAt,
+        version: active.version,
+        avatarId: active.avatarId,
       }
     : {
         id: 'parent-default',
@@ -153,7 +163,11 @@ export async function ensureApiSession(
     return true;
   }
   try {
-    const res = await fetchFn('/api/auth/me');
+    const signal =
+      typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+        ? AbortSignal.timeout(5000)
+        : undefined;
+    const res = await fetchFn('/api/auth/me', signal ? { signal } : undefined);
     if (res.ok) {
       // zod 契约只在 api 模式按需加载，不进首屏主包（Pages mock 永不触发）。
       const { AccountSessionSchema } = await import('@starsprout/shared');
@@ -163,8 +177,14 @@ export async function ensureApiSession(
         return true;
       }
     }
+    if (res.status !== 401 && existing?.signedIn && existing.authMode === 'parent') {
+      // 服务端暂不可达（5xx 等）：凭本地会话态离线直进，不踢回登录门。
+      return true;
+    }
   } catch {
-    /* 后端暂不可达时视作未登录，交由登录页提示或允许游客试用 */
+    // 断网/超时：已登录家长凭本地会话态离线直进，联网后静默校验；
+    // 从未登录则仍走登录门（可游客试用）。
+    if (existing?.signedIn && existing.authMode === 'parent') return true;
   }
   apiSessionVerified = false;
   if (existing?.signedIn) {

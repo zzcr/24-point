@@ -1608,7 +1608,42 @@ body.reduced-motion .header-actions-inner {
   }
 }
 
-/* 离线标识：断网时小条提示本地游玩，点击穿透不遮操作区，恢复网络自动消失。 */
+/* 断网横幅：底部小条抬到悬浮底栏上方，点击穿透（仅关闭钮可点），不遮下一题/操作区。 */
+.offline-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--ss-space-12) + var(--ss-space-10) + var(--ss-space-12) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: var(--ss-z-route-progress);
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: var(--ss-space-2) var(--ss-space-3);
+  border-radius: var(--ss-radius-2xl);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-weight-bold);
+  line-height: var(--ss-leading-snug);
+  pointer-events: none;
+}
+.offline-banner > span { flex: 1 1 auto; min-width: 0; }
+.offline-banner-close {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* 离线标识：状态 pill（类 iCloud 角标），断网才出现、点击穿透不遮操作区，恢复自动消失。 */
 .offline-pill {
   position: fixed;
   left: 50%;
