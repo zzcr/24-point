@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { buildPrecacheManifest, precacheTierOf } from '@/infrastructure/pwa/precacheTiers';
 
 describe('precacheTiers 离线包分级', () => {
-  it('T0 外壳含主包/首页/登录门/全局弹窗', () => {
+  it('T0 只含外壳必需主包，首页/登录门/弹窗空闲补下不抢入口带宽', () => {
     expect(precacheTierOf('./assets/index-abc.js')).toBe('t0');
-    expect(precacheTierOf('./assets/PortalHomeView-abc.js')).toBe('t0');
-    expect(precacheTierOf('./assets/LoginGateView-abc.css')).toBe('t0');
-    expect(precacheTierOf('./assets/AppModals-abc.js')).toBe('t0');
+    expect(precacheTierOf('./assets/index-abc.css')).toBe('t0');
+    expect(precacheTierOf('./assets/PortalHomeView-abc.js')).toBe('t1');
+    expect(precacheTierOf('./assets/LoginGateView-abc.css')).toBe('t1');
+    expect(precacheTierOf('./assets/AppModals-abc.js')).toBe('t1');
   });
 
   it('T1 核心玩法、T2 大资源，JPG 不进离线包只下 WebP', () => {
