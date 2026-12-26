@@ -47,8 +47,9 @@ test('离线包下完后断网全流程可用', async ({ page, context }, testIn
 
     // 化学答题
     await page.evaluate((h) => { location.hash = h; }, '#/subjects/chemistry');
-    await expect(page.getByText(/化学/).first()).toBeVisible({ timeout: 15_000 });
-    const start = page.getByRole('button', { name: /开始练习|继续本轮/ }).first();
+    // 用开始按钮断言到达：getByText(/化学/).first() 会命中菜单里隐藏的学科名，CI 曾误报 hidden。
+    await expect(page.getByRole('button', { name: /开始本轮练习|继续本轮/ }).first()).toBeVisible({ timeout: 15_000 });
+    const start = page.getByRole('button', { name: /开始本轮练习|继续本轮/ }).first();
     if (await start.isVisible().catch(() => false)) await start.click();
     await page.waitForTimeout(800);
     await page.screenshot({ path: testInfo.outputPath('offline-chemistry.png') });
