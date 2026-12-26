@@ -27,7 +27,7 @@ interface ColdRoute {
 
 const COLD_ROUTES: ColdRoute[] = [
   { name: 'home', hash: '#/', skeletonLabel: '', chunk: /PortalHomeView-[^/]+\.js/, content: /今日|星芽探知馆/ },
-  { name: 'chemistry', hash: '#/subjects/chemistry', skeletonLabel: '化学学科', chunk: /SubjectHubView-[^/]+\.js/, content: /开始练习|继续本轮/ },
+  { name: 'chemistry', hash: '#/subjects/chemistry', skeletonLabel: '化学学科', chunk: /SubjectHubView-[^/]+\.js/, content: /开始本轮练习|继续本轮/ },
   { name: 'history-map', hash: '#/subjects/history/map', skeletonLabel: '历史地图', chunk: /HistoryMapView-[^/]+\.js/, content: /朝代|疆域/ },
   { name: 'life', hash: '#/subjects/chinese/life', skeletonLabel: '生活小剧场', chunk: /LifeTheatreView-[^/]+\.js/, content: /情景|生活小剧场/ },
   { name: 'games', hash: '#/games', skeletonLabel: '益智游戏馆', chunk: /GameLobbyView-[^/]+\.js/, content: /选一款游戏/ },
@@ -103,7 +103,7 @@ test('直达学科停留后断网同域可用（不回首页）', async ({ brows
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(GUEST);
   await page.goto('/#/subjects/chemistry');
-  await expect(page.getByText(/开始练习|继续本轮/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/开始本轮练习|继续本轮/).first()).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => navigator.serviceWorker.ready);
   // 等离线包下全（入口同域优先，本地应远快于 20s 验收线）。
   await expect
