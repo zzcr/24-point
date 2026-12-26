@@ -165,14 +165,14 @@ export function createUsersApp(deps: { db: Db; secureCookies: boolean }) {
     });
   }
   app.get('/api/sync/:profileId', requireUser, (c) => {
-    const pid = c.req.param('profileId');
+    const pid = c.req.param('profileId') ?? '';
     const own = sql.prepare('SELECT * FROM student_profiles WHERE id=? AND account_id=?').get(pid, accountOf(c)) as any;
     if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
     return c.json(syncPayloadOf(pid, own));
   });
 
   app.put('/api/sync/:profileId', requireUser, async (c) => {
-    const pid = c.req.param('profileId');
+    const pid = c.req.param('profileId') ?? '';
     const own = sql.prepare('SELECT * FROM student_profiles WHERE id=? AND account_id=?').get(pid, accountOf(c)) as any;
     if (!own) return c.json({ error: { code: 'not_found', message: '档案不存在' } }, 404);
     const parsed = SyncPayloadSchema.safeParse(await c.req.json().catch(() => null));
