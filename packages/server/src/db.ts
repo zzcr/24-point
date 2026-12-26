@@ -174,12 +174,24 @@ export function openDb(path: string): { db: Db; sqlite: Database.Database } {
       completed INTEGER NOT NULL DEFAULT 0, mastered INTEGER NOT NULL DEFAULT 0, minutes INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (student_id, date, module)
     );
+    CREATE TABLE IF NOT EXISTS sync_aggregate_shards (
+      student_id TEXT NOT NULL, date TEXT NOT NULL, module TEXT NOT NULL, device_id TEXT NOT NULL DEFAULT 'legacy',
+      completed INTEGER NOT NULL DEFAULT 0, mastered INTEGER NOT NULL DEFAULT 0, minutes INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (student_id, date, module, device_id)
+    );
+    CREATE TABLE IF NOT EXISTS sync_state (
+      student_id TEXT PRIMARY KEY, payload_hash TEXT, plan_hash TEXT,
+      plan_version INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS audit_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, bank TEXT,
       question_id TEXT, detail TEXT NOT NULL, created_at TEXT NOT NULL
     );
   `);
   ensureQuestionColumns(sqlite);
+  // 旧聚合迁入 legacy 设备分片（幂等，重复启动不重复计）。
+  sqlite.prepare(`INSERT OR IGNORE INTO sync_aggregate_shards
+    SELECT student_id,date,module,'legacy',completed,mastered,minutes FROM plan_aggregates`).run();
   return { db: drizzle(sqlite), sqlite };
 }
 

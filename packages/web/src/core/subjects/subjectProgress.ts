@@ -64,6 +64,7 @@ export function saveSubjectProgress(map: SubjectProgressMap): void {
   } catch {
     /* 存储不可用静默降级 */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('starsprout:sync-dirty'));
 }
 
 export function progressOf(map: SubjectProgressMap, subject: string): SubjectProgress {

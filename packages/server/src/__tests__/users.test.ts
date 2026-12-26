@@ -51,5 +51,21 @@ describe('sync', () => {
     // stale profile version conflict after bump
     await put({ ...payload, profile: { ...me.profiles[0], version: 5 } });
     expect((await put(payload)).status).toBe(409);
+    // 幂等：同 payloadHash 重试不产生重复版本
+    const idem = { ...payload, profile: { ...me.profiles[0], version: 5, nickname: '新昵称' }, payloadHash: 'hash-1', deviceId: 'dev-a',
+      aggregates: [{ date:'2026-12-19', module:'chemistry', completedCount: 8, masteredCount: 6, minutes: 10, deviceId: 'dev-a' }] };
+    const first = await (await put(idem)).json();
+    const second = await (await put(idem)).json();
+    expect(second.idempotent).toBe(true); expect(second.version).toBe(first.version);
+    // 设备分片：另一台设备同日同模块求和，不少计
+    await put({ ...idem, profile: { ...idem.profile, version: first.version }, payloadHash: 'hash-2', deviceId: 'dev-b',
+      aggregates: [{ date:'2026-12-19', module:'chemistry', completedCount: 4, masteredCount: 3, minutes: 5, deviceId: 'dev-b' }] });
+    const got3 = await (await app.request(`/api/sync/${pid}`, { headers:{cookie} })).json();
+    const chem = got3.aggregates.find((a: any) => a.module === 'chemistry');
+    expect(chem.completedCount).toBe(12); expect(chem.masteredCount).toBe(9);
+    // 计划同版本双改冲突 409 且带云端副本
+    const conflict = await put({ ...idem, profile: { ...idem.profile, version: first.version }, payloadHash: 'hash-3', plan: { ...payload.plan, termLabel: '另一台改的计划' } });
+    expect(conflict.status).toBe(409);
+    expect((await conflict.json()).error.cloud.plan.termLabel).toContain('秋季');
   });
 });

@@ -197,4 +197,5 @@ export function saveLifeState(state: LifeState): void {
   } catch {
     /* 存储不可用静默降级 */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('starsprout:sync-dirty'));
 }

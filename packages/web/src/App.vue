@@ -25,6 +25,10 @@ import {
   setConnectionFocusMode,
   setConnectionToast,
 } from '@/infrastructure/sync/connectionState';
+import { installSyncEngine, setSyncFocusMode, setSyncTotalsProvider } from '@/infrastructure/sync/syncEngine';
+import { useScienceStore } from '@/stores/useScienceStore';
+import { useWorldStore } from '@/stores/useWorldStore';
+import { useCosmosStore } from '@/stores/useCosmosStore';
 
 const route = useRoute();
 const router = useRouter();
@@ -60,8 +64,13 @@ const MODULE_SKELETONS: Record<string, string> = {
 const swUpdated = ref(false);
 const isOffline = computed(() => connectionState.status === 'offline');
 const offlineBanner = computed(() => offlineBannerText(isParentSyncMode()));
-const pillText = computed(() => offlinePillText(connectionState.pendingCount));
-watch(isFocusMode, (v) => setConnectionFocusMode(v), { immediate: true });
+const pillText = computed(() =>
+  isOffline.value ? offlinePillText(connectionState.pendingCount) : `待同步 ${connectionState.pendingCount} 项`,
+);
+const showSyncPill = computed(
+  () => isOffline.value || (connectionState.pendingCount > 0 && connectionState.status !== 'syncing'),
+);
+watch(isFocusMode, (v) => { setConnectionFocusMode(v); setSyncFocusMode(v); }, { immediate: true });
 function onSwUpdated(): void { swUpdated.value = true; }
 function reloadForUpdate(): void { window.location.reload(); }
 const skeletonVisible = ref(false);
@@ -132,6 +141,25 @@ onMounted(async () => {
   window.addEventListener('starsprout:sw-updated', onSwUpdated);
   setConnectionToast((text) => math24.showToast(text, 'success'));
   installConnectionListeners();
+  // 真实全模块聚合源：24 点 + 科普三模块累计（学科/小剧场/动画馆由引擎读本机聚合）。
+  setSyncTotalsProvider(() => {
+    const science = useScienceStore().quizStats;
+    const world = useWorldStore().quizStats;
+    const cosmos = useCosmosStore().quizStats;
+    const totals: Record<string, { completed: number; mastered: number; minutes: number }> = {};
+    if (math24.profile.totalSolved > 0) {
+      totals.math24 = {
+        completed: math24.profile.totalSolved,
+        mastered: math24.reviewBank.filter((r) => r.mastered).length,
+        minutes: 0,
+      };
+    }
+    if (science.totalAnswered > 0) totals.science = { completed: science.totalAnswered, mastered: science.totalCorrect, minutes: 0 };
+    if (world.totalAnswered > 0) totals.world = { completed: world.totalAnswered, mastered: world.totalCorrect, minutes: 0 };
+    if (cosmos.totalAnswered > 0) totals.cosmos = { completed: cosmos.totalAnswered, mastered: cosmos.totalCorrect, minutes: 0 };
+    return totals;
+  });
+  installSyncEngine();
 
   const { shouldResumeMath24 } = await appStore.bootstrapAll();
   // 身份单一源头：游客档案昵称为准，同步到学习档案，全站同名。
@@ -258,7 +286,7 @@ onBeforeUnmount(() => {
       <span>{{ offlineBanner }}</span>
       <button type="button" class="offline-banner-close" aria-label="关闭离线提示" @click="dismissOfflineBanner">×</button>
     </div>
-    <div v-if="isOffline" class="offline-pill" role="status" data-testid="offline-pill">{{ pillText }}</div>
+    <div v-if="showSyncPill" class="offline-pill" role="status" data-testid="offline-pill">{{ pillText }}</div>
     <BackToTop v-if="!isFocusMode" />
     <AppModals />
     <ImageViewerOverlay />
