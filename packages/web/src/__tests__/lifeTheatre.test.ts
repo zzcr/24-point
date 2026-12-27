@@ -4,7 +4,7 @@ import { ENGLISH_SCENES } from '@/core/life/englishScenes';
 import { LIFE_TASKS } from '@/core/life/lifeTasks';
 import { BIOLOGY_SCENES, CHEMISTRY_SCENES, GEOGRAPHY_SCENES } from '@/core/life/scienceScenes';
 import { HISTORY_SCENES } from '@/core/life/historyScenes';
-import { CHRISTMAS_FESTIVAL, isFestivalActive, LIFE_THEATRE_KEY, loadLifeState, saveLifeState, sortByFestival, validateScene } from '@/core/life/lifeTheatre';
+import { CHRISTMAS_FESTIVAL, NEWYEAR_FESTIVAL, isFestivalActive, LIFE_THEATRE_KEY, loadLifeState, saveLifeState, sortByFestival, validateScene } from '@/core/life/lifeTheatre';
 
 describe('life theatre', () => {
   beforeEach(() => {
@@ -17,9 +17,9 @@ describe('life theatre', () => {
   });
 
   it('生活语文情景学段分层且对话图合法（含圣诞节日情景）', () => {
-    expect(CHINESE_SCENES).toHaveLength(15);
+    expect(CHINESE_SCENES).toHaveLength(16);
     const byBand = (b: string) => CHINESE_SCENES.filter((s) => s.band === b).length;
-    expect([byBand('low'), byBand('mid'), byBand('high'), byBand('junior')]).toEqual([4, 5, 4, 2]);
+    expect([byBand('low'), byBand('mid'), byBand('high'), byBand('junior')]).toEqual([5, 5, 4, 2]);
     for (const scene of CHINESE_SCENES) {
       expect(validateScene(scene), scene.id).toEqual([]);
       const rounds = scene.nodes.filter((n) => n.choices);
@@ -31,12 +31,12 @@ describe('life theatre', () => {
   });
 
   it('对话英语情景合法且带中文对照（含圣诞）；任务卡含圣诞亲子卡', () => {
-    expect(ENGLISH_SCENES).toHaveLength(11);
+    expect(ENGLISH_SCENES).toHaveLength(12);
     for (const scene of ENGLISH_SCENES) {
       expect(validateScene(scene), scene.id).toEqual([]);
       expect(scene.nodes.filter((n) => n.choices).every((n) => n.alt)).toBe(true);
     }
-    expect(LIFE_TASKS.filter((t) => t.subject === 'chinese')).toHaveLength(7);
+    expect(LIFE_TASKS.filter((t) => t.subject === 'chinese')).toHaveLength(8);
     for (const code of ['math', 'biology']) {
       expect(LIFE_TASKS.filter((t) => t.subject === code)).toHaveLength(6);
     }
@@ -68,6 +68,24 @@ describe('life theatre', () => {
     const items = [{ id: 'a' }, { id: 'xmas', festival: CHRISTMAS_FESTIVAL }, { id: 'b' }];
     expect(sortByFestival(items, new Date(2026, 11, 25)).map((i) => i.id)).toEqual(['xmas', 'a', 'b']);
     expect(sortByFestival(items, new Date(2026, 11, 27)).map((i) => i.id)).toEqual(['a', 'b', 'xmas']);
+  });
+
+  it('元旦情景轮次与跨年窗口置顶/窗口外沉底', () => {
+    const cn = CHINESE_SCENES.find((s) => s.id === 'cn-newyear-first-page');
+    const en = ENGLISH_SCENES.find((s) => s.id === 'en-happy-new-year');
+    const task = LIFE_TASKS.find((t) => t.id === 'task-cn-newyear-letter');
+    expect(cn?.nodes.filter((n) => n.choices)).toHaveLength(4);
+    expect(en?.nodes.filter((n) => n.choices)).toHaveLength(2);
+    expect(task?.family).toBe(true);
+    expect(task?.festival?.label).toBe('元旦');
+    expect(isFestivalActive(NEWYEAR_FESTIVAL, new Date(2026, 11, 30))).toBe(true);
+    expect(isFestivalActive(NEWYEAR_FESTIVAL, new Date(2027, 0, 1))).toBe(true);
+    expect(isFestivalActive(NEWYEAR_FESTIVAL, new Date(2027, 0, 2))).toBe(true);
+    expect(isFestivalActive(NEWYEAR_FESTIVAL, new Date(2027, 0, 3))).toBe(false);
+    expect(isFestivalActive(NEWYEAR_FESTIVAL, new Date(2026, 11, 29))).toBe(false);
+    const items = [{ id: 'a' }, { id: 'ny', festival: NEWYEAR_FESTIVAL }, { id: 'b' }];
+    expect(sortByFestival(items, new Date(2027, 0, 1)).map((i) => i.id)).toEqual(['ny', 'a', 'b']);
+    expect(sortByFestival(items, new Date(2027, 0, 3)).map((i) => i.id)).toEqual(['a', 'b', 'ny']);
   });
 
   it('进度存储 normalize：损坏数据静默降级', () => {

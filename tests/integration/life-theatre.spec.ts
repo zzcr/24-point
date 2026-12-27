@@ -6,7 +6,7 @@ test.describe('life theatre', () => {
     await page.goto('/#/subjects/chinese');
     await page.getByRole('button', { name: /生活小剧场/ }).click();
     await expect(page).toHaveURL(/#\/subjects\/chinese\/life/);
-    await expect(page.locator('.life-card')).toHaveCount(15);
+    await expect(page.locator('.life-card')).toHaveCount(16);
 
     await page.locator('.life-card', { hasText: '早上打招呼' }).click();
     await expect(page.locator('.life-bubble').first()).toContainText('早上好呀');
@@ -42,7 +42,7 @@ test.describe('life theatre', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/subjects/english');
     await page.getByRole('button', { name: /生活小剧场/ }).click();
-    await expect(page.locator('.life-card')).toHaveCount(11);
+    await expect(page.locator('.life-card')).toHaveCount(12);
     await page.locator('.life-card', { hasText: 'Say Hello' }).click();
     await page.getByRole('button', { name: '中文对照' }).click();
     await expect(page.locator('.life-alt-note')).toContainText('你叫什么名字');
@@ -100,6 +100,36 @@ test.describe('christmas life theatre', () => {
     await page.locator('.life-choice', { hasText: 'Do you like the star' }).click();
     await page.locator('.life-choice', { hasText: 'I made one for you too' }).click();
     await expect(page.locator('.life-ending')).toContainText('Christmas cheer');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('new year life theatre', () => {
+  test('mobile 390: 元旦跨年窗口内语文/英语/任务卡置顶带角标并可完成对话', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(new Date('2027-01-01T10:00:00+08:00'));
+    await page.goto('/#/subjects/chinese/life');
+    await expect(page.locator('.life-card').first()).toContainText('新年第一页');
+    await expect(page.locator('.life-card').first().locator('.life-festival-badge')).toHaveText('元旦');
+    await expect(page.locator('.life-task-card').first()).toContainText('给明年的自己留一句话');
+    await expect(page.locator('.life-task-card').first()).toContainText('和大人一起');
+    await page.locator('.life-card').first().click();
+    await page.locator('.life-choice', { hasText: '别管我，我自己想' }).click();
+    await expect(page.locator('.life-bubble', { hasText: '先回一句祝福' })).toBeVisible();
+    await page.locator('.life-choice', { hasText: '奶奶新年好' }).click();
+    await page.locator('.life-choice', { hasText: '这周每天练五道' }).click();
+    await page.locator('.life-choice', { hasText: '您也一起吃' }).click();
+    await page.locator('.life-choice', { hasText: '祝您新年身体健康' }).click();
+    await expect(page.locator('.life-ending')).toContainText('写下能走的第一步');
+    await page.goto('/#/subjects/english/life');
+    await expect(page.locator('.life-card').first()).toContainText('Happy New Year!');
+    await page.locator('.life-card').first().click();
+    await page.getByRole('button', { name: '中文对照' }).click();
+    await expect(page.locator('.life-alt-note')).toContainText('新笔记本');
+    await page.locator('.life-choice', { hasText: 'What will you write' }).click();
+    await page.locator('.life-choice', { hasText: 'Great plan' }).click();
+    await expect(page.locator('.life-ending')).toContainText('kind words');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   });
