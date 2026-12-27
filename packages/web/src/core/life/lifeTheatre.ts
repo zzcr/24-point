@@ -62,6 +62,14 @@ export const CHRISTMAS_FESTIVAL: LifeFestival = {
   endDay: 26,
 };
 
+export const NEWYEAR_FESTIVAL: LifeFestival = {
+  label: '元旦',
+  startMonth: 12,
+  startDay: 30,
+  endMonth: 1,
+  endDay: 2,
+};
+
 export function isFestivalActive(festival: LifeFestival | undefined, date = new Date()): boolean {
   if (!festival) return false;
   const value = (date.getMonth() + 1) * 100 + date.getDate();

@@ -1,6 +1,6 @@
-import { CHRISTMAS_FESTIVAL, linearScene, type LifeScene } from './lifeTheatre';
+import { CHRISTMAS_FESTIVAL, NEWYEAR_FESTIVAL, linearScene, type LifeScene } from './lifeTheatre';
 
-/** 对话英语情景（自创）：常规 10 + 圣诞节日 1；提示句中文对照，选项保持英文，点读英文。 */
+/** 对话英语情景（自创）：常规 10 + 圣诞/元旦节日各 1；提示句中文对照，选项保持英文，点读英文。 */
 export const ENGLISH_SCENES: LifeScene[] = [
   linearScene(
     { id: 'en-hello', subject: 'english', title: 'Say Hello', band: 'low', place: 'School gate', intro: '在校门口遇到新同学 Lucy。', goal: '用英语打招呼和自我介绍', summary: 'Hello! My name is… 是最常用的自我介绍开头。' },
@@ -235,6 +235,28 @@ export const ENGLISH_SCENES: LifeScene[] = [
     ],
     'You shared the Christmas cheer!（你把圣诞的快乐分享出去了！）',
   ),
+  linearScene(
+    {
+      id: 'en-happy-new-year', subject: 'english', title: 'Happy New Year!', band: 'low', place: 'At school',
+      intro: '1 月 1 日，米娅带了一本新笔记本到学校。',
+      goal: '用英语送新年祝福、鼓励朋友的小目标',
+      summary: 'You started the new year with kind words!（你用好听的话开启了新的一年！）',
+      festival: NEWYEAR_FESTIVAL,
+    },
+    [
+      ['Mia', 'Happy New Year! Look at my new notebook.', [
+        ['best', 'Happy New Year, Mia! What will you write on the first page?', 'Mia says: My plan for this year!'],
+        ['ok', 'Happy New Year!', 'Mia says: Thank you! Same to you.'],
+        ['retry', 'Give it to me. I want it.', "Mia says: Oh... it's mine.（先送祝福、再好奇，别直接要别人的东西。）"],
+      ]],
+      ['Mia', 'I want to read ten books this year.', [
+        ['best', 'Great plan! I will practise maths every week.', "Mia says: Let's cheer for each other!"],
+        ['ok', 'Wow, ten books!', 'Mia says: One book at a time.'],
+        ['retry', "That's too hard. You can't do it.", 'Mia says: I can try...（朋友说目标时，先鼓励，再一起想小步子。）'],
+      ]],
+    ],
+    'You started the new year with kind words!（你用好听的话开启了新的一年！）',
+  ),
 ];
 
 /** 对话中文对照（提示句意，帮助理解；选项保持英文练习）。 */
@@ -271,6 +293,8 @@ const PROMPT_ALT: Record<string, string> = {
   'See you at nine on Saturday!': '周六九点见！',
   'Wow, what a big tree!': '哇，好大一棵树！',
   'I made a card for you.': '我给你做了一张卡片。',
+  'Happy New Year! Look at my new notebook.': '新年快乐！看我的新笔记本。',
+  'I want to read ten books this year.': '我今年想读十本书。',
 };
 for (const scene of ENGLISH_SCENES) {
   for (const node of scene.nodes) {
