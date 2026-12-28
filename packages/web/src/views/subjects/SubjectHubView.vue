@@ -12,6 +12,8 @@ import {
   type SubjectWithModules,
 } from '@starsprout/shared';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import SceneStage from '@/components/scene/SceneStage.vue';
+import { sceneForSubject } from '@/core/scene/sceneCatalog';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { activeGrade, setGuestGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonomySource';
@@ -381,6 +383,7 @@ onMounted(() => {
       </div>
     </header>
 
+
     <div v-if="gradeDrawerOpen" class="grade-drawer-backdrop" @click.self="gradeDrawerOpen = false">
       <div class="grade-drawer" role="dialog" aria-modal="true" aria-label="切换年级">
         <div class="grade-drawer-head">
@@ -440,6 +443,7 @@ onMounted(() => {
         <h2>本学科探索模块</h2>
         <span class="section-meta">共 {{ subject?.modules.length ?? 0 }} 个专题模块</span>
       </div>
+      <SceneStage :scene-id="sceneForSubject(subjectCode).id" compact />
       <div class="subject-module-grid">
         <button
           v-for="mod in subject?.modules ?? []"
@@ -500,6 +504,8 @@ onMounted(() => {
             <span>{{ filteredQuestions.length > 0 ? '开始本轮练习' : '使用全部题目练习' }}</span>
           </button>
         </div>
+
+        <SceneStage :scene-id="sceneForSubject(subjectCode).id" compact />
 
         <div class="segmented" role="tablist" aria-label="学段范围">
           <button type="button" role="tab" class="segmented-item" :aria-selected="scopeMode === 'grade'" :class="{ active: scopeMode === 'grade' }" @click="scopeMode = 'grade'">本学段</button>

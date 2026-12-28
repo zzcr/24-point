@@ -273,6 +273,27 @@ async function handleResetAll(): Promise<void> {
             <div>
               <div class="modal-setting-title">
                 <ControlIconSvg name="sparkle" :size="16" />
+                场景星芽陪伴
+              </div>
+              <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">
+                学科与游戏场景里星芽常驻陪伴，可关闭
+              </div>
+            </div>
+            <button
+              class="nav-pill"
+              :class="{ active: math24.settings.sceneCompanionEnabled }"
+              :aria-pressed="math24.settings.sceneCompanionEnabled"
+              data-scene-companion-setting
+              @click="toggleSetting('sceneCompanionEnabled')"
+            >
+              {{ math24.settings.sceneCompanionEnabled ? '已开启' : '已关闭' }}
+            </button>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="modal-setting-title">
+                <ControlIconSvg name="sparkle" :size="16" />
                 消消乐称赞语音
               </div>
               <div style="font-size: var(--ss-font-size-sm); color: var(--text-muted)">

@@ -3,6 +3,8 @@ import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { GRADE_BAND_LABELS, gradeBandOf, type GradeBand } from '@starsprout/shared/grade';
 import { activeGrade } from '@/core/account/guest';
+import SceneStage from '@/components/scene/SceneStage.vue';
+import { sceneForSubject } from '@/core/scene/sceneCatalog';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
 import { ENGLISH_SCENES } from '@/core/life/englishScenes';
 import { LIFE_TASKS } from '@/core/life/lifeTasks';
@@ -157,6 +159,7 @@ function speak(text: string): void {
       <p class="module-subtitle">
         走进生活情景，选一句你想说的话<span v-if="scenes.length"> · 已完成 {{ completedCount }}/{{ scenes.length }} 个情景</span>
       </p>
+      <SceneStage v-if="!activeScene" :scene-id="sceneForSubject(subject).id" compact />
     </header>
 
     <section v-if="!activeScene" aria-label="情景列表">

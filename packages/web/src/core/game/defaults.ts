@@ -112,6 +112,7 @@ export function createDefaultSettings(): UserSettings {
     fallingGhostEnabled: false,
     match3PraiseVoiceEnabled: false,
     puzzleCompanionEnabled: true,
+    sceneCompanionEnabled: true,
   };
 }
 
@@ -143,6 +144,10 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     typeof source.puzzleCompanionEnabled === 'boolean'
       ? source.puzzleCompanionEnabled
       : defaults.puzzleCompanionEnabled;
+  const sceneCompanionEnabled =
+    typeof source.sceneCompanionEnabled === 'boolean'
+      ? source.sceneCompanionEnabled
+      : defaults.sceneCompanionEnabled;
 
   return {
     ...defaults,
@@ -157,5 +162,6 @@ export function normalizeUserSettings(raw?: Partial<UserSettings> | null): UserS
     fallingGhostEnabled,
     match3PraiseVoiceEnabled,
     puzzleCompanionEnabled,
+    sceneCompanionEnabled,
   };
 }

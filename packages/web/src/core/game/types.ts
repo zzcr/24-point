@@ -162,6 +162,8 @@ export interface UserSettings {
   match3PraiseVoiceEnabled: boolean;
   /** 思维动画馆星芽陪伴（默认开、安静陪伴，可关闭）。 */
   puzzleCompanionEnabled: boolean;
+  /** 场景舞台星芽陪伴（默认开、常驻场景，可在设置关闭）。老存档缺失归一化为 true。 */
+  sceneCompanionEnabled: boolean;
 }
 
 export interface SolvedPuzzleRecord {
