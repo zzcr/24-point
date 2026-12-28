@@ -216,7 +216,7 @@ function tapProp(prop: SceneProp): void {
   min-height: 192px;
 }
 .scene-stage.is-compact {
-  min-height: 148px;
+  min-height: 118px;
 }
 .scene-art {
   position: absolute;
