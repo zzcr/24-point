@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import SceneStage from '@/components/scene/SceneStage.vue';
+import { gameSceneOf } from '@/core/scene/gameScenes';
+import { sceneById, type SceneId } from '@/core/scene/sceneCatalog';
 import Match3Glyph from './boards/Match3Glyph.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute, scheduleIdlePrefetchFor } from '@/router/prefetch';
@@ -31,6 +33,17 @@ const ACCENT_VARS: Record<ArcadeAccent, string> = {
 };
 
 const games = computed(() => contentCatalog.arcade.games);
+/** 游戏馆按场景分组：每个场景是一个摊位区，游戏与学科同世界。 */
+const sceneGroups = computed(() => {
+  const order: SceneId[] = [];
+  const byScene = new Map<SceneId, ArcadeGameDef[]>();
+  for (const game of games.value) {
+    const sceneId = gameSceneOf(game.id).sceneId;
+    if (!byScene.has(sceneId)) { byScene.set(sceneId, []); order.push(sceneId); }
+    byScene.get(sceneId)!.push(game);
+  }
+  return order.map((sceneId) => ({ scene: sceneById(sceneId), games: byScene.get(sceneId)! }));
+});
 const MATCH3_PREVIEW_KINDS = [0, 1, 2, 0, 3, 0, 4, 1, 2, 5, 0, 3, 4, 2, 1, 5] as const;
 // 单局进度存档（localStorage 同步读），有存档的游戏卡片显示「继续」徽标。
 const progressSlots = ref<Partial<Record<ArcadeGameId, ArcadeProgressSlot>>>(listArcadeProgressSlots());
@@ -141,8 +154,13 @@ onMounted(() => {
         </div>
       </div>
 
+      <div v-for="group in sceneGroups" :key="group.scene.id" class="game-scene-group">
+        <h3 class="game-scene-head">
+          <span class="game-scene-name">{{ group.scene.name }}</span>
+          <span class="game-scene-task">{{ group.scene.task }}</span>
+        </h3>
       <div class="game-grid">
-        <article v-for="game in games" :key="game.id" class="game-card" :style="{ '--game-accent': accentOf(game.id) }">
+        <article v-for="game in group.games" :key="game.id" class="game-card" :style="{ '--game-accent': accentOf(game.id) }">
           <div class="game-card-preview" aria-hidden="true">
             <div v-if="game.preview === '2048'" class="mini-board mini-2048">
               <span class="mini-tile tile-4">2</span>
@@ -341,6 +359,7 @@ onMounted(() => {
             </div>
           </div>
         </article>
+      </div>
       </div>
     </section>
   </section>

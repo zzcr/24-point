@@ -4,6 +4,8 @@ import { computed, onBeforeUnmount, provide, ref, watch, defineAsyncComponent } 
 import { useRoute, useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import SceneStage from '@/components/scene/SceneStage.vue';
+import { gameSceneOf } from '@/core/scene/gameScenes';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { bestStatsForDifficulty, type ArcadeResult } from '@/core/games/arcadeStats';
 import { ARCADE_DIFFICULTY_LABELS, type ArcadeDifficulty } from '@/core/games/types';
@@ -331,6 +333,15 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </header>
+
+    <SceneStage
+      v-if="game"
+      class="game-scene-strip"
+      :scene-id="gameSceneOf(game.id).sceneId"
+      :task="gameSceneOf(game.id).mission"
+      slim
+      :interactive="false"
+    />
 
     <p v-if="restoredHint" class="game-restored-hint" role="status">
       <ControlIconSvg name="refresh" :size="12" />

@@ -3452,3 +3452,17 @@
 
 /* 棋盘卡内标题与顶栏重复，隐藏标题只留状态/操作。 */
 .game-board-head h2 { display: none; }
+
+/* 游戏馆按场景分组标题 */
+.game-scene-group { display: grid; gap: var(--ss-space-3); margin-top: var(--ss-space-5); }
+.game-scene-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ss-space-2) var(--ss-space-3); margin: 0; }
+.game-scene-name {
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-extrabold);
+  color: var(--text-primary);
+}
+.game-scene-task { font-size: var(--ss-font-size-sm); color: var(--text-secondary); font-weight: var(--ss-weight-semibold); }
+.game-scene-strip { margin: var(--ss-space-2) var(--ss-space-3) 0; }
+@media (max-height: 640px) {
+  .game-scene-strip { display: none; }
+}
