@@ -108,6 +108,8 @@ description: 新增或修改本仓库 .vue/.css 样式、页面、弹窗、设�
 
 ## 动效与庆祝
 
+- **三级动画规范（2026-12-28 场景化确立）**：入场级 `motion-enter`（升起淡入 280ms）、选择级 `motion-select`（选中弹跳 180ms）、完成级 `motion-complete`（庆祝跳跃 520ms），定义在 `SceneStage.vue` 全局样式随场景 chunk 懒加载，首屏不增体积。场景微动效（星光闪烁/河流水流/树冠摇摆/火焰跳动/气球漂浮/星芽待机）只走 transform/opacity；减弱动效时微动效静止、三级动画降 150ms 淡入。
+
 - 动效只走 transform/opacity，时长/缓动取 `--ss-duration-*` / `--ss-easing-*`；减弱动效（系统 `prefers-reduced-motion` 与站内开关同等生效）降为 150ms 纯淡入，不直接删除全部反馈。
 - 庆祝克制：只在有意义时刻（通关、集齐、新纪录），按表现分档强度；低分/失败不撒满屏纸屑，改温和鼓励。反馈即时：答对脉冲、答错轻抖动，错误不用红叉。
 - 3D/canvas 动画离屏或切后台必须停绘（IntersectionObserver + `visibilitychange`），回来自动恢复不跳帧；骨架屏与模块相关（舞台形骨架），不给无关的通用骨架。

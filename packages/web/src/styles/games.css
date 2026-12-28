@@ -3466,3 +3466,18 @@
 @media (max-height: 640px) {
   .game-scene-strip { display: none; }
 }
+
+/* 入场级动画：游戏卡片错落升起（transform/opacity，减弱动效静态） */
+.game-card { animation: game-card-rise var(--ss-duration-slow) var(--ss-easing-out) both; }
+.game-grid .game-card:nth-child(2) { animation-delay: 40ms; }
+.game-grid .game-card:nth-child(3) { animation-delay: 80ms; }
+.game-grid .game-card:nth-child(4) { animation-delay: 120ms; }
+.game-grid .game-card:nth-child(n+5) { animation-delay: 160ms; }
+@keyframes game-card-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-card { animation: none; }
+}
+body.reduced-motion .game-card { animation: none; }
