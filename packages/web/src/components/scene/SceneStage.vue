@@ -48,7 +48,7 @@ function tapProp(prop: SceneProp): void {
 
 <template>
   <div
-    class="scene-stage"
+    class="scene-stage motion-enter"
     :class="{ 'is-compact': compact, 'is-slim': slim }"
     :style="{ '--scene-accent': `var(${scene.accentVar})` }"
     :data-scene="scene.id"
@@ -113,7 +113,7 @@ function tapProp(prop: SceneProp): void {
         <path d="M92 66 L110 44 L128 66 L116 60 L108 68 L100 60z" class="scene-snow" />
         <path d="M150 120 L214 58 L278 120z" class="scene-mountain is-alt" />
         <path d="M198 76 L214 58 L230 76 L219 70 L212 77 L205 70z" class="scene-snow" />
-        <path d="M170 120 q14 10 4 18 q-8 7 6 12" class="scene-river" />
+        <path d="M170 120 q14 10 4 18 q-8 7 6 12" class="scene-river scene-flow" />
         <circle cx="306" cy="96" r="17" class="scene-compass" />
         <path d="M306 84 l5 12-5 12-5-12z" class="scene-needle" />
       </g>
@@ -138,22 +138,22 @@ function tapProp(prop: SceneProp): void {
         <path d="M168 96 h32 l6 14 a6 6 0 0 1-6 8 h-32 a6 6 0 0 1-6-8z" class="scene-liquid is-alt" />
         <circle cx="182" cy="104" r="2.6" class="scene-foam" />
         <path d="M262 120 h36 l-6-14 h-24z" class="scene-prop-fill" />
-        <path d="M280 106 q-8-14 0-24 q8 10 0 24z" class="scene-flame" />
+        <path d="M280 106 q-8-14 0-24 q8 10 0 24z" class="scene-flame scene-flicker" />
         <path d="M52 122 h256" class="scene-line-solid" />
       </g>
       <!-- 生物森林 -->
       <g v-else-if="scene.id === 'biology-forest'">
         <path d="M96 120 v-34" class="scene-trunk" />
-        <circle cx="96" cy="62" r="30" class="scene-canopy" />
+        <circle cx="96" cy="62" r="30" class="scene-canopy scene-sway" />
         <circle cx="72" cy="78" r="19" class="scene-canopy is-alt" />
         <circle cx="120" cy="78" r="19" class="scene-canopy is-alt" />
         <path d="M238 120 v-26" class="scene-trunk" />
-        <circle cx="238" cy="76" r="23" class="scene-canopy" />
+        <circle cx="238" cy="76" r="23" class="scene-canopy scene-sway" />
         <path d="M168 118 a16 12 0 0 1 32 0z" class="scene-mushroom" />
         <rect x="178" y="118" width="12" height="8" class="scene-stem" />
         <circle cx="178" cy="110" r="2.4" class="scene-snow" />
         <circle cx="190" cy="112" r="1.8" class="scene-snow" />
-        <path d="M292 62 q-14-12-20 0 q12 8 20 0 q8 8 20 0 q-6-12-20 0z" class="scene-butterfly" />
+        <path d="M292 62 q-14-12-20 0 q12 8 20 0 q8 8 20 0 q-6-12-20 0z" class="scene-butterfly scene-bob" />
       </g>
       <!-- 宇宙空间站 -->
       <g v-else-if="scene.id === 'cosmos'">
@@ -164,7 +164,7 @@ function tapProp(prop: SceneProp): void {
         <path d="M252 108 q4-40 26-58 q10 28-4 58z" class="scene-rocket" />
         <circle cx="270" cy="76" r="6" class="scene-window" />
         <path d="M252 108 l-14 12 16 2z M274 108 l14 12-16 2z" class="scene-fin" />
-        <path d="M262 112 q2 16-4 24 q10-6 8-24z" class="scene-flame" />
+        <path d="M262 112 q2 16-4 24 q10-6 8-24z" class="scene-flame scene-flicker" />
       </g>
       <!-- 星芽广场 -->
       <g v-else>
@@ -177,7 +177,7 @@ function tapProp(prop: SceneProp): void {
         <circle cx="70" cy="72" r="6" class="scene-cabin" />
         <path d="M96 122 l16-44 16 44" class="scene-line" />
         <path d="M216 120 v-30 h64 v30 M210 90 l38-20 38 20" class="scene-stall" />
-        <circle cx="312" cy="52" r="14" class="scene-balloon" />
+        <circle cx="312" cy="52" r="14" class="scene-balloon scene-bob" />
         <path d="M312 66 q-4 14 2 24" class="scene-line" />
       </g>
     </svg>
@@ -380,4 +380,44 @@ body.reduced-motion .scene-bubble { animation: scene-fade 150ms ease; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* 三级动画规范：入场 / 选择 / 完成，全站场景页共用（随场景 chunk 懒加载） */
+:global(.motion-enter) { animation: motion-rise var(--ss-duration-slow) var(--ss-easing-out) both; }
+:global(.motion-select) { animation: motion-pop var(--ss-duration-base) var(--ss-easing-bounce) both; }
+:global(.motion-complete) { animation: motion-celebrate 520ms var(--ss-easing-bounce) both; }
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-pop {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+@keyframes motion-celebrate {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-8px) scale(1.04); }
+  70% { transform: translateY(2px) scale(0.99); }
+  100% { transform: translateY(0) scale(1); }
+}
+/* 场景微动效：只走 transform/opacity，表达状态与生机 */
+.scene-star { animation: scene-twinkle 2.6s ease-in-out infinite alternate; }
+.scene-flow { stroke-dasharray: 7 6; animation: scene-flow 1.6s linear infinite; }
+.scene-sway { transform-origin: center; transform-box: fill-box; animation: scene-sway 3.4s ease-in-out infinite alternate; }
+.scene-flicker { transform-origin: bottom center; transform-box: fill-box; animation: scene-flicker 700ms ease-in-out infinite alternate; }
+.scene-bob { animation: scene-bob 2.8s ease-in-out infinite alternate; }
+.scene-companion :deep(.star-mascot) { animation: scene-bob 3.2s ease-in-out infinite alternate; }
+@keyframes scene-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes scene-flow { to { stroke-dashoffset: -13; } }
+@keyframes scene-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@keyframes scene-flicker { from { transform: scaleY(0.9); opacity: 0.85; } to { transform: scaleY(1.08); opacity: 1; } }
+@keyframes scene-bob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .scene-star, .scene-flow, .scene-sway, .scene-flicker, .scene-bob,
+  .scene-companion :deep(.star-mascot) { animation: none; }
+  :global(.motion-enter), :global(.motion-select), :global(.motion-complete) { animation: scene-fade 150ms ease both; }
+}
+body.reduced-motion .scene-star, body.reduced-motion .scene-flow, body.reduced-motion .scene-sway,
+body.reduced-motion .scene-flicker, body.reduced-motion .scene-bob,
+body.reduced-motion .scene-companion :deep(.star-mascot) { animation: none; }
 </style>

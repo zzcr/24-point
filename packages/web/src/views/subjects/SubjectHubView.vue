@@ -612,7 +612,7 @@ onMounted(() => {
           <p v-if="showHint && selectedIndex === null" class="arena-hint">提示：{{ activeQuestion.hint }}</p>
         </div>
 
-        <div v-if="selectedIndex !== null" ref="feedbackRef" class="arena-feedback arena-slide-in">
+        <div v-if="selectedIndex !== null" ref="feedbackRef" class="arena-feedback arena-slide-in motion-select">
           <p class="feedback-title" :class="selectedIndex === activeQuestion.correctIndex ? 'ok' : 'encourage'">
             {{
               selectedIndex === activeQuestion.correctIndex
@@ -633,7 +633,7 @@ onMounted(() => {
 
       <!-- 本轮小结 -->
       <div v-else class="quiz-summary-card">
-        <div class="summary-stars" :aria-label="`本轮获得 ${summaryStars} 颗星`">
+        <div class="summary-stars motion-complete" :aria-label="`本轮获得 ${summaryStars} 颗星`">
           <span v-for="i in 3" :key="i" class="summary-star" :class="{ lit: i <= summaryStars }">
             <ControlIconSvg name="star" :size="34" />
           </span>

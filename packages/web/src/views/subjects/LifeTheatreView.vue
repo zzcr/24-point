@@ -181,7 +181,7 @@ function speak(text: string): void {
             v-for="scene in group.items"
             :key="scene.id"
             type="button"
-            class="life-card"
+            class="life-card motion-enter"
             @click="startScene(scene)"
           >
             <span class="life-card-place">{{ scene.place }} <span v-if="scene.festival" class="life-festival-badge">{{ scene.festival.label }}</span></span>
