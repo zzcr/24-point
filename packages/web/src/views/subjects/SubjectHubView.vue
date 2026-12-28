@@ -13,6 +13,7 @@ import {
 } from '@starsprout/shared';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import SceneStage from '@/components/scene/SceneStage.vue';
+import SceneMission from '@/components/scene/SceneMission.vue';
 import { sceneForSubject } from '@/core/scene/sceneCatalog';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { activeGrade, setGuestGrade } from '@/core/account/guest';
@@ -444,6 +445,7 @@ onMounted(() => {
         <span class="section-meta">共 {{ subject?.modules.length ?? 0 }} 个专题模块</span>
       </div>
       <SceneStage :scene-id="sceneForSubject(subjectCode).id" compact />
+      <SceneMission v-if="subjectCode === 'math'" subject-code="math" :result="null" />
       <div class="subject-module-grid">
         <button
           v-for="mod in subject?.modules ?? []"
@@ -573,6 +575,13 @@ onMounted(() => {
         </div>
 
         <h2 :key="currentIndex" class="arena-prompt arena-slide-in">{{ activeQuestion.prompt }}</h2>
+
+        <SceneMission
+          :key="`mission-${currentIndex}`"
+          :subject-code="subjectCode"
+          :result="selectedIndex === null ? null : selectedIndex === activeQuestion.correctIndex"
+          :spoken-line="selectedIndex === null ? null : activeQuestion.options[selectedIndex]"
+        />
 
         <div :key="`opt-${currentIndex}`" class="arena-options arena-slide-in">
           <button
