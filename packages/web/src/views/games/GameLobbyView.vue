@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { contentCatalog } from '@/application/contentCatalog';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import SceneStage from '@/components/scene/SceneStage.vue';
 import Match3Glyph from './boards/Match3Glyph.vue';
 import { soundEngine } from '@/infrastructure/audio/soundEngine';
 import { prefetchRoute, scheduleIdlePrefetchFor } from '@/router/prefetch';
@@ -126,6 +127,8 @@ onMounted(() => {
         <span>局已玩 · 通关 {{ totalWins }} 次</span>
       </div>
     </header>
+
+    <SceneStage scene-id="arcade-plaza" compact />
 
     <section class="glass-panel game-lobby-section">
       <div class="game-lobby-head">

@@ -12,6 +12,8 @@ import {
   type SubjectWithModules,
 } from '@starsprout/shared';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import SceneStage from '@/components/scene/SceneStage.vue';
+import { sceneForSubject } from '@/core/scene/sceneCatalog';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { activeGrade, setGuestGrade } from '@/core/account/guest';
 import { loadSubjectQuizBank, loadTaxonomy } from '@/infrastructure/data/taxonomySource';
@@ -379,6 +381,7 @@ onMounted(() => {
           </p>
         </div>
       </div>
+      <SceneStage :scene-id="sceneForSubject(subjectCode).id" />
     </header>
 
     <div v-if="gradeDrawerOpen" class="grade-drawer-backdrop" @click.self="gradeDrawerOpen = false">
