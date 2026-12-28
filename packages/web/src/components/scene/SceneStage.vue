@@ -19,8 +19,10 @@ const props = withDefaults(
     compact?: boolean;
     /** 是否显示可点道具（专注对局可关）。 */
     interactive?: boolean;
+    /** 窄条档：游戏局内用，只留场景名+任务+星芽。 */
+    slim?: boolean;
   }>(),
-  { task: undefined, mood: 'welcome', compact: false, interactive: true },
+  { task: undefined, mood: 'welcome', compact: false, interactive: true, slim: false },
 );
 
 const emit = defineEmits<{ (e: 'prop-tap', prop: SceneProp): void }>();
@@ -47,7 +49,7 @@ function tapProp(prop: SceneProp): void {
 <template>
   <div
     class="scene-stage"
-    :class="{ 'is-compact': compact }"
+    :class="{ 'is-compact': compact, 'is-slim': slim }"
     :style="{ '--scene-accent': `var(${scene.accentVar})` }"
     :data-scene="scene.id"
     role="group"
@@ -200,7 +202,7 @@ function tapProp(prop: SceneProp): void {
     </div>
 
     <div v-if="showCompanion" class="scene-companion" :class="{ 'is-reacting': reaction }">
-      <StarMascot :mood="reaction ? 'celebrate' : mood" :size="compact ? 44 : 56" label="星芽" />
+      <StarMascot :mood="reaction ? 'celebrate' : mood" :size="slim ? 40 : compact ? 44 : 56" label="星芽" />
       <p v-if="reaction" class="scene-bubble" role="status">{{ reaction }}</p>
     </div>
   </div>
@@ -217,6 +219,9 @@ function tapProp(prop: SceneProp): void {
 }
 .scene-stage.is-compact {
   min-height: 118px;
+}
+.scene-stage.is-slim {
+  min-height: 72px;
 }
 .scene-art {
   position: absolute;

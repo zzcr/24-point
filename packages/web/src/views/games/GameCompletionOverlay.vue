@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
+import { gameSceneOf } from '@/core/scene/gameScenes';
+import { sceneById } from '@/core/scene/sceneCatalog';
+
+const route = useRoute();
+const router = useRouter();
+const gameScene = computed(() => gameSceneOf(String(route.params.gameId ?? '')));
+const sceneName = computed(() => sceneById(gameScene.value.sceneId).name);
 
 /**
  * 游戏完成结算弹窗：可关闭露出最终棋盘，方便截图保存战果。
@@ -24,6 +32,13 @@ const dismissed = ref(false);
         <ControlIconSvg name="close" :size="18" />
       </button>
       <slot />
+      <button
+        type="button"
+        class="completion-study-btn"
+        @click="router.push(`/subjects/${gameScene.subjectCode}`)"
+      >
+        回{{ sceneName }}继续学{{ gameScene.subjectName }} ›
+      </button>
     </div>
   </div>
   <div v-else class="completion-reopen">
@@ -39,6 +54,19 @@ const dismissed = ref(false);
   position: relative;
 }
 
+.completion-study-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  border: 1.5px solid var(--accent-cyan);
+  background: var(--surface-glass-strong);
+  color: var(--text-primary);
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-weight-bold);
+  cursor: pointer;
+}
 .completion-close {
   position: absolute;
   top: var(--ss-space-2);
