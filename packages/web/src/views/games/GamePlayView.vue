@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
     </header>
 
     <SceneStage
-      v-if="game"
+      v-if="game && game.id !== 'falling'"
       class="game-scene-strip"
       :scene-id="gameSceneOf(game.id).sceneId"
       :task="gameSceneOf(game.id).mission"

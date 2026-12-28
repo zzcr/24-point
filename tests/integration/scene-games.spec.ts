@@ -12,9 +12,9 @@ test.describe('scene games alignment', () => {
     await expect(page.locator('.game-scene-strip')).toContainText('连出反应链');
   });
 
-  test('mobile 390: 星块下落进数学星轨站', async ({ page }) => {
+  test('mobile 390: 三图消进地理山川', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#/games/falling');
-    await expect(page.locator('.game-scene-strip[data-scene="math-orbit"]')).toBeVisible();
+    await page.goto('/#/games/triple');
+    await expect(page.locator('.game-scene-strip[data-scene="geography-mountains"]')).toBeVisible();
   });
 });
