@@ -145,13 +145,13 @@ const state = computed<XingyaMood>(() => (props.mood === 'welcome' ? 'idle' : pr
 .mascot-heart { fill: var(--accent-pink); }
 
 /* 四态动效：只走 transform，幅度克制 */
-.star-mascot.is-idle .mascot-body { animation: xingya-bob 3.2s ease-in-out infinite alternate; }
+.star-mascot.is-idle .mascot-body { animation: xingya-bob 1.6s ease-in-out 3 alternate; }
 .star-mascot.is-thinking .mascot-head {
   transform-origin: 36px 44px;
-  animation: xingya-tilt 2.4s ease-in-out infinite alternate;
+  animation: xingya-tilt 1.2s ease-in-out 3 alternate;
 }
 .star-mascot.is-celebrate .mascot-body { animation: xingya-jump 620ms var(--ss-easing-bounce) 2; }
-.star-mascot.is-encourage .mascot-body { animation: xingya-lean 1.8s ease-in-out infinite alternate; }
+.star-mascot.is-encourage .mascot-body { animation: xingya-lean 900ms ease-in-out 3 alternate; }
 @keyframes xingya-bob { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
 @keyframes xingya-tilt { from { transform: rotate(-3deg); } to { transform: rotate(2deg); } }
 @keyframes xingya-jump {
