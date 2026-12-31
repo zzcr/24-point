@@ -6,7 +6,9 @@
  */
 import { computed, ref } from 'vue';
 import SceneStage from './SceneStage.vue';
-import StarMascot from '@/components/common/StarMascot.vue';
+import XingyaCompanion from './XingyaCompanion.vue';
+import { subjectQuizLine } from '@/core/scene/xingyaStates';
+import { useMath24Store } from '@/stores/useMath24Store';
 import { sceneForSubject } from '@/core/scene/sceneCatalog';
 
 const props = defineProps<{
@@ -15,12 +17,17 @@ const props = defineProps<{
   result: boolean | null;
   /** 语文舞台：已选中的句子，未选为 null。 */
   spokenLine?: string | null;
+  /** 长时间未答（卡住）→ 星芽思考态。 */
+  stuck?: boolean;
+  /** 已打开提示 → 星芽思考态。 */
+  hintOpen?: boolean;
+  /** 选中的选项原文，表扬落到具体选择。 */
+  pickedOption?: string | null;
 }>();
 
 const scene = computed(() => sceneForSubject(props.subjectCode));
-const mood = computed(() =>
-  props.result === true ? 'celebrate' : props.result === false ? 'encourage' : 'thinking',
-);
+const math24 = useMath24Store();
+const showCompanion = computed(() => math24.settings.sceneCompanionEnabled);
 
 /* 化学：试剂瓶点选/拖拽倒入烧杯 */
 const REAGENTS = [
@@ -51,6 +58,20 @@ function toggleStar(i: number): void {
   litStars.value = next;
 }
 const starCount = computed(() => litStars.value.size);
+
+/* 星芽四态 + 具体表扬：动作（倒试剂/点数/选句）与结果共同决定 */
+const companion = computed(() =>
+  subjectQuizLine({
+    subjectCode: props.subjectCode,
+    result: props.result,
+    stuck: props.stuck,
+    hintOpen: props.hintOpen,
+    pouredCount: poured.value.length,
+    spokenLine: props.spokenLine,
+    litStars: starCount.value,
+    pickedOption: props.pickedOption,
+  }),
+);
 </script>
 
 <template>
@@ -95,7 +116,7 @@ const starCount = computed(() => litStars.value.size);
           {{ poured.length ? `已倒入 ${poured.length} 种，咕嘟咕嘟反应中` : '点试剂瓶，或拖进烧杯' }}
         </span>
       </div>
-      <StarMascot :mood="mood" :size="48" label="星芽" />
+      <XingyaCompanion v-if="showCompanion" class="mission-companion" :mood="companion.mood" :line="companion.line" :size="56" />
     </div>
 
     <!-- 语文对话舞台 -->
@@ -108,8 +129,8 @@ const starCount = computed(() => litStars.value.size);
         <p class="dialogue-bubble is-mine" role="status">
           {{ spokenLine ?? '选一句你想说的话吧' }}
         </p>
-        <StarMascot :mood="mood" :size="48" label="星芽" />
       </div>
+      <XingyaCompanion v-if="showCompanion" :mood="companion.mood" :line="companion.line" :size="56" />
     </div>
 
     <!-- 数学点数分组 -->
@@ -131,11 +152,11 @@ const starCount = computed(() => litStars.value.size);
       <span class="mission-caption" role="status">
         点亮了 {{ starCount }} 颗{{ starCount >= 5 ? `，圈成 ${Math.floor(starCount / 5)} 组还剩 ${starCount % 5}` : '，满 5 颗圈成一组' }}
       </span>
-      <StarMascot :mood="mood" :size="48" label="星芽" />
+      <XingyaCompanion v-if="showCompanion" class="mission-companion" :mood="companion.mood" :line="companion.line" :size="56" />
     </div>
 
     <!-- 其余学科：场景舞台 + 表情反应 -->
-    <SceneStage v-else :scene-id="scene.id" compact :mood="mood" :interactive="false" />
+    <SceneStage v-else :scene-id="scene.id" compact :mood="companion.mood" :line="companion.line" :interactive="false" />
   </div>
 </template>
 
@@ -146,12 +167,16 @@ const starCount = computed(() => litStars.value.size);
 .mission-lab,
 .mission-count {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ss-space-3);
   padding: var(--ss-space-3) var(--ss-space-4);
   border: 1px solid var(--border-soft);
   border-radius: var(--ss-radius-lg);
   background: var(--surface-card);
+}
+.mission-companion {
+  flex-basis: 100%;
 }
 .mission-reagents {
   display: flex;

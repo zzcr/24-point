@@ -8,7 +8,7 @@ test.describe('science guided routes and atlas', () => {
     const panel = page.getByTestId('explore-panel-world');
     await panel.scrollIntoViewIfNeeded();
     await expect(panel.getByTestId('explore-guide')).toBeVisible();
-    await expect(panel.locator('[data-mascot-mood="welcome"]')).toBeVisible();
+    await expect(panel.locator('[data-mascot-mood="idle"]')).toBeVisible();
     await expect(panel.getByTestId('stamp-status')).toContainText('今天还没盖章');
     await expect(panel.getByTestId('route-station')).toContainText('世界最高峰');
 

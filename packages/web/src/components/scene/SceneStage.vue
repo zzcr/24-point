@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue';
 import StarMascot from '@/components/common/StarMascot.vue';
 import { sceneById, type SceneId, type SceneProp } from '@/core/scene/sceneCatalog';
+import type { XingyaMood } from '@/core/scene/xingyaStates';
 import { useMath24Store } from '@/stores/useMath24Store';
 
 const props = withDefaults(
@@ -14,7 +15,9 @@ const props = withDefaults(
     sceneId: SceneId;
     /** 任务条文案，缺省用场景自带任务。 */
     task?: string;
-    mood?: 'welcome' | 'thinking' | 'celebrate' | 'encourage';
+    mood?: XingyaMood | 'welcome';
+    /** 星芽台词（具体表扬/鼓励），道具反应时被反应文案覆盖。 */
+    line?: string;
     /** 紧凑档：答题/游戏页用，高度更矮。 */
     compact?: boolean;
     /** 是否显示可点道具（专注对局可关）。 */
@@ -22,7 +25,7 @@ const props = withDefaults(
     /** 窄条档：游戏局内用，只留场景名+任务+星芽。 */
     slim?: boolean;
   }>(),
-  { task: undefined, mood: 'welcome', compact: false, interactive: true, slim: false },
+  { task: undefined, mood: 'idle', line: undefined, compact: false, interactive: true, slim: false },
 );
 
 const emit = defineEmits<{ (e: 'prop-tap', prop: SceneProp): void }>();
@@ -201,9 +204,9 @@ function tapProp(prop: SceneProp): void {
       </button>
     </div>
 
-    <div v-if="showCompanion" class="scene-companion" :class="{ 'is-reacting': reaction }">
-      <StarMascot :mood="reaction ? 'celebrate' : mood" :size="slim ? 40 : compact ? 44 : 56" label="星芽" />
-      <p v-if="reaction" class="scene-bubble" role="status">{{ reaction }}</p>
+    <div v-if="showCompanion" class="scene-companion" :class="{ 'is-reacting': reaction }" :data-xingya-mood="reaction ? 'celebrate' : mood">
+      <StarMascot :mood="reaction ? 'celebrate' : mood" :size="slim ? 40 : compact ? 52 : 60" label="星芽" />
+      <p v-if="reaction || line" class="scene-bubble" role="status">{{ reaction ?? line }}</p>
     </div>
   </div>
 </template>
@@ -345,8 +348,8 @@ function tapProp(prop: SceneProp): void {
 }
 .scene-bubble {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--ss-space-2));
+  right: calc(100% + var(--ss-space-2));
+  bottom: var(--ss-space-1);
   width: max-content;
   max-width: 200px;
   margin: 0;

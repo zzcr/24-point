@@ -4,6 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { GRADE_BAND_LABELS, gradeBandOf, type GradeBand } from '@starsprout/shared/grade';
 import { activeGrade } from '@/core/account/guest';
 import SceneStage from '@/components/scene/SceneStage.vue';
+import XingyaCompanion from '@/components/scene/XingyaCompanion.vue';
+import { lifeTheatreLine } from '@/core/scene/xingyaStates';
+import { useMath24Store } from '@/stores/useMath24Store';
 import { sceneForSubject } from '@/core/scene/sceneCatalog';
 import { CHINESE_SCENES } from '@/core/life/chineseScenes';
 import { ENGLISH_SCENES } from '@/core/life/englishScenes';
@@ -21,6 +24,7 @@ import {
 } from '@/core/life/lifeTheatre';
 
 const route = useRoute();
+const math24 = useMath24Store();
 const router = useRouter();
 const subject = computed(() => String(route.params.subject ?? 'chinese'));
 const SCENE_REGISTRY: Record<string, LifeScene[]> = {
@@ -42,6 +46,7 @@ const myBand = gradeBandOf(activeGrade());
 const state = ref<LifeState>(loadLifeState());
 const activeScene = ref<LifeScene | null>(null);
 const showAlt = ref(false);
+const lastTier = ref<'best' | 'ok' | 'retry' | null>(null);
 const listRef = ref<HTMLElement | null>(null);
 
 const bands: GradeBand[] = ['low', 'mid', 'high', 'junior'];
@@ -62,6 +67,13 @@ const currentNode = computed(() =>
     : null,
 );
 const finished = computed(() => Boolean(currentNode.value?.ending));
+const companion = computed(() =>
+  lifeTheatreLine({
+    tier: lastTier.value,
+    finished: finished.value,
+    sceneTitle: activeScene.value?.title,
+  }),
+);
 
 function persist(): void {
   saveLifeState(state.value);
@@ -69,6 +81,7 @@ function persist(): void {
 
 function startScene(scene: LifeScene, resume = false): void {
   activeScene.value = scene;
+  lastTier.value = null;
   if (!resume || state.value.session?.sceneId !== scene.id) {
     const first = nodeOf(scene, scene.start);
     state.value = {
@@ -89,6 +102,7 @@ function choose(choice: LifeChoice): void {
   const session = state.value.session;
   const scene = activeScene.value;
   if (!session || !scene || finished.value) return;
+  lastTier.value = choice.tier;
   const transcript = [
     ...session.transcript,
     { who: 'me' as const, speaker: '我', text: choice.text },
@@ -254,6 +268,12 @@ function speak(text: string): void {
         </span>
       </div>
 
+      <XingyaCompanion
+        v-if="math24.settings.sceneCompanionEnabled"
+        :mood="companion.mood"
+        :line="companion.line"
+        :size="56"
+      />
       <div class="life-transcript" aria-live="polite">
         <div
           v-for="(line, i) in state.session?.transcript ?? []"
