@@ -54,6 +54,7 @@ import {
   stepAccent,
 } from '@/core/puzzles/choreography';
 import StarMascot from '@/components/common/StarMascot.vue';
+import { puzzleCompanionLine } from '@/core/scene/xingyaStates';
 import type { PuzzleSpeed } from '@/core/puzzles/puzzleRhythm';
 import { variantId } from '@/core/puzzles/variants';
 import MasteryCheckPanel from '@/views/puzzles/MasteryCheckPanel.vue';
@@ -276,12 +277,15 @@ const cameraZoom = computed(() =>
       })
     : 1,
 );
-const companionMood = computed<'welcome' | 'thinking' | 'celebrate' | 'encourage'>(() => {
-  if (checkpointOpen.value) return 'encourage';
-  if (!guided.value) return 'welcome';
-  if (player.stepIndex.value >= steps.value.length - 1) return 'celebrate';
-  return current.value && stepAccent(current.value) === 'key' ? 'thinking' : 'welcome';
-});
+const companion = computed(() =>
+  puzzleCompanionLine({
+    checkpointOpen: checkpointOpen.value,
+    finished: guided.value && player.stepIndex.value >= steps.value.length - 1,
+    keyStep: Boolean(current.value && stepAccent(current.value) === 'key'),
+    guided: guided.value,
+  }),
+);
+const companionMood = computed(() => companion.value.mood);
 const stars = computed(() =>
   completionStars({ mastered: mastered.value, seen: seen.value.includes(problem.value.id) }),
 );
@@ -1208,6 +1212,7 @@ onBeforeUnmount(() => {
             :key="`${problem.id}-${player.stepIndex.value}-${companionMood}`"
           >
             <StarMascot :mood="companionMood" :size="40" />
+            <span class="companion-line" role="status">{{ companion.line }}</span>
             <button class="companion-close" aria-label="关闭星芽陪伴" title="关闭星芽陪伴" @click="closeCompanion">
               ×
             </button>

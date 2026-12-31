@@ -14,6 +14,9 @@ import {
 import ControlIconSvg from '@/components/common/ControlIconSvg.vue';
 import SceneStage from '@/components/scene/SceneStage.vue';
 import SceneMission from '@/components/scene/SceneMission.vue';
+import XingyaCompanion from '@/components/scene/XingyaCompanion.vue';
+import { roundSummaryLine } from '@/core/scene/xingyaStates';
+import { useMath24Store } from '@/stores/useMath24Store';
 import { sceneForSubject } from '@/core/scene/sceneCatalog';
 import ModuleIconSvg, { type ModuleIconId } from '@/components/common/ModuleIconSvg.vue';
 import { activeGrade, setGuestGrade } from '@/core/account/guest';
@@ -30,6 +33,7 @@ import { SUBJECT_SESSION_KEY, groupTopics, loadSubjectProgress, progressOf, reco
 
 const route = useRoute();
 const router = useRouter();
+const math24 = useMath24Store();
 
 const currentGrade = ref(activeGrade());
 const taxonomy = ref<SubjectWithModules[]>([]);
@@ -114,6 +118,16 @@ const results = ref<{ id: string; correct: boolean }[]>([]);
 const exitConfirmOpen = ref(false);
 const feedbackRef = ref<HTMLElement | null>(null);
 const hasSavedSession = ref(false);
+/* 卡住检测：18 秒未答 → 星芽思考态陪想（不催促、不计时惩罚） */
+const stuck = ref(false);
+let stuckTimer: ReturnType<typeof setTimeout> | null = null;
+function armStuckTimer(): void {
+  if (stuckTimer) clearTimeout(stuckTimer);
+  stuck.value = false;
+  if (sessionActive.value && selectedIndex.value === null && !finished.value) {
+    stuckTimer = setTimeout(() => { stuck.value = true; }, 18000);
+  }
+}
 
 interface SavedSession {
   subject: string;
@@ -190,6 +204,13 @@ const summaryMessage = computed(() =>
         : '没关系，错题正是学会的入口，慢慢来',
 );
 
+const summaryCompanion = computed(() =>
+  roundSummaryLine({
+    total: sessionQuestions.value.length,
+    correct: correctCount.value,
+    wrongCount: wrongQuestions.value.length,
+  }),
+);
 const TIER_LABELS: Record<QuizQuestion['tier'], string> = {
   starter: '启蒙入门',
   medium: '能力进阶',
@@ -338,6 +359,7 @@ function openRoute(path: string): void {
   void router.push(path);
 }
 
+watch([sessionActive, currentIndex, selectedIndex, finished], () => armStuckTimer());
 watch(subjectCode, () => {
   scopeMode.value = 'grade';
   tierFilter.value = 'all';
@@ -581,6 +603,9 @@ onMounted(() => {
           :subject-code="subjectCode"
           :result="selectedIndex === null ? null : selectedIndex === activeQuestion.correctIndex"
           :spoken-line="selectedIndex === null ? null : activeQuestion.options[selectedIndex]"
+          :stuck="stuck"
+          :hint-open="showHint && selectedIndex === null"
+          :picked-option="selectedIndex === null ? null : activeQuestion.options[selectedIndex]"
         />
 
         <div :key="`opt-${currentIndex}`" class="arena-options arena-slide-in">
@@ -616,7 +641,7 @@ onMounted(() => {
           <p class="feedback-title" :class="selectedIndex === activeQuestion.correctIndex ? 'ok' : 'encourage'">
             {{
               selectedIndex === activeQuestion.correctIndex
-                ? '答对啦，理解得很透彻！'
+                ? '这一步对上了，看看解析怎么说：'
                 : '没关系，看看解析就掌握这道知识点啦：'
             }}
           </p>
@@ -639,6 +664,13 @@ onMounted(() => {
           </span>
         </div>
         <h2>{{ summaryMessage }}</h2>
+        <XingyaCompanion
+          v-if="math24.settings.sceneCompanionEnabled"
+          class="summary-companion"
+          :mood="summaryCompanion.mood"
+          :line="summaryCompanion.line"
+          :size="60"
+        />
         <p class="summary-stat">
           共完成 <strong>{{ sessionQuestions.length }}</strong> 题，答对 <strong>{{ correctCount }}</strong> 题
           · 已掌握本学科 {{ masteredPct }}%
@@ -1366,6 +1398,7 @@ onMounted(() => {
 
 /* PR C：结算激励与错题回流 */
 .quiz-summary-card { border-radius: var(--ss-radius-lg); text-align: left; justify-items: stretch; }
+.summary-companion { justify-content: center; }
 .summary-stars { display: flex; gap: var(--ss-space-2); justify-content: center; }
 .summary-star { color: var(--text-muted); opacity: 0.45; }
 .summary-star.lit { color: var(--accent-gold); opacity: 1; animation: arena-pop 420ms var(--ss-easing-standard); }
